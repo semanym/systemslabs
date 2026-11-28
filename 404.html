@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>404 — SystemsLabs</title>
+<title>404 — 未找到页面 · SystemsLabs</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111318'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='ui-monospace,monospace' font-size='14' font-weight='700' fill='%23fafaf8'%3ESL%3C/text%3E%3C/svg%3E">
 <style>
   :root {
@@ -122,15 +122,15 @@
 </head>
 <body>
   <main class="card">
-    <div class="code-pill">HTTP 404 · DANGLING ROUTE</div>
-    <h1 id="t-title">Exhibit Not Found</h1>
+    <div class="code-pill" id="t-pill">HTTP 404 · 页面不存在</div>
+    <h1 id="t-title">未找到该展品页面</h1>
     <p id="t-desc">
-      This route does not exist in SystemsLabs (or the page was moved). Return to the main gallery to launch any of the fifteen interactive labs &amp; studios or read the seven field guides.
+      SystemsLabs 中不存在当前访问路径（或页面已移动）。请返回首页入口，启动十五套交互实验室与演练室，或阅读七篇深度技术长文。
     </p>
     <div class="actions">
-      <a class="btn-primary" href="./index.html" id="t-back">&larr; Back to SystemsLabs</a>
+      <a class="btn-primary" href="./index.html" id="t-back">&larr; 返回 SystemsLabs 首页</a>
     </div>
-    <nav class="quick-links" aria-label="Exhibits">
+    <nav class="quick-links" aria-label="展品直达">
       <a href="./labs/goruntimelab.html">GoRuntimeLab</a>
       <a href="./labs/distsyslab.html">DistSysLab</a>
       <a href="./labs/llmenginelab.html">LLMEngineLab</a>
@@ -146,13 +146,13 @@
       <a href="./labs/perfqueuelab.html">PerfQueueLab</a>
       <a href="./labs/warbook.html">SRE Warbook</a>
       <a href="./labs/decisionlab.html">DecisionLab</a>
-      <a href="./essays/long-horizon-agent-reliability.html">Agent Reliability</a>
-      <a href="./essays/go-runtime-metastable-failure.html">Go Field Guide</a>
-      <a href="./essays/linux-network-stack-field-guide.html">Linux Net Guide</a>
-      <a href="./essays/database-internals-field-guide.html">Database Guide</a>
-      <a href="./essays/cpu-microarchitecture-field-guide.html">CPU Arch Guide</a>
-      <a href="./essays/raft-to-crdt-clocks-gossip.html">Raft to CRDT</a>
-      <a href="./essays/storage-coding-sketches-scalability.html">Storage &amp; USL</a>
+      <a href="./essays/long-horizon-agent-reliability.html" data-en="Agent Reliability">Agent 可靠性</a>
+      <a href="./essays/go-runtime-metastable-failure.html" data-en="Go Field Guide">Go 排障指南</a>
+      <a href="./essays/linux-network-stack-field-guide.html" data-en="Linux Net Guide">Linux 网络栈</a>
+      <a href="./essays/database-internals-field-guide.html" data-en="Database Guide">数据库内核</a>
+      <a href="./essays/cpu-microarchitecture-field-guide.html" data-en="CPU Arch Guide">CPU 微架构</a>
+      <a href="./essays/raft-to-crdt-clocks-gossip.html" data-en="Raft to CRDT">Raft 与 CRDT</a>
+      <a href="./essays/storage-coding-sketches-scalability.html" data-en="Storage &amp; USL">存储与 USL</a>
     </nav>
   </main>
 <script>
@@ -162,11 +162,17 @@
     if (theme === "dark" || (!theme && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
       document.documentElement.setAttribute("data-theme", "dark");
     }
-    if (localStorage.getItem("systemslabs.lang") === "zh") {
-      document.documentElement.setAttribute("lang", "zh-CN");
-      document.getElementById("t-title").textContent = "未找到该展品页面";
-      document.getElementById("t-desc").textContent = "SystemsLabs 中不存在当前访问路径。请返回首页入口，启动十五套交互实验室与演练室，或阅读七篇深度技术长文。";
-      document.getElementById("t-back").textContent = "← 返回 SystemsLabs 首页";
+    const q = new URLSearchParams(window.location.search).get("lang");
+    const saved = localStorage.getItem("systemslabs_lang") || localStorage.getItem("systemslabs.lang");
+    const lang = (q === "en" || q === "zh") ? q : ((saved === "en" || saved === "zh") ? saved : "zh");
+    if (lang === "en") {
+      document.documentElement.setAttribute("lang", "en");
+      document.title = "404 — Page Not Found · SystemsLabs";
+      document.getElementById("t-pill").textContent = "HTTP 404 · DANGLING ROUTE";
+      document.getElementById("t-title").textContent = "Exhibit Not Found";
+      document.getElementById("t-desc").textContent = "This route does not exist in SystemsLabs (or the page was moved). Return to the main gallery to launch any of the fifteen interactive labs & studios or read the seven field guides.";
+      document.getElementById("t-back").textContent = "← Back to SystemsLabs";
+      document.querySelectorAll("[data-en]").forEach((el) => { el.textContent = el.getAttribute("data-en"); });
     }
   } catch (_) {}
 })();

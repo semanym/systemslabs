@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SystemsLabs — Interactive Visual Laboratories for Systems Engineers</title>
+<title>SystemsLabs — 面向系统工程师的交互式可视化实验室</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111318'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='ui-monospace,monospace' font-size='14' font-weight='700' fill='%23fafaf8'%3ESL%3C/text%3E%3C/svg%3E">
-<meta name="description" content="Break the runtime, watch the invariant fail, fix it live. Fifteen offline interactive systems, AI, performance, SRE & decision labs plus seven production field guides — 43 simulations, 12 SRE war-games, 148 unit tests, 0 external CDN.">
+<meta name="description" content="亲手击穿运行时、亲眼目睹不变量失守、现场修复看曲线回稳。15 套离线交互式系统工程、AI、性能、SRE 与决策实验室 + 7 篇生产排障长文：43 个仿真实验、12 场故障演练、148 项单元测试、零外部 CDN。">
 <style>
   :root {
     --bg: #fafaf8;
@@ -1173,8 +1173,8 @@
 
     <div class="controls">
       <div class="seg-group" role="group" aria-label="Language">
-        <button class="seg-btn active" id="lang-en" type="button" data-lang-set="en">EN</button>
-        <button class="seg-btn" id="lang-zh" type="button" data-lang-set="zh">中文</button>
+        <button class="seg-btn" id="lang-en" type="button" data-lang-set="en">EN</button>
+        <button class="seg-btn active" id="lang-zh" type="button" data-lang-set="zh">中文</button>
       </div>
       <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle color theme">
         <span id="theme-icon" aria-hidden="true">&#9790;</span>
@@ -2742,7 +2742,7 @@
 
     <div class="principles-grid">
       <div class="principle-card">
-        <div class="principle-num">01 · DETERMINISTIC STATE MACHINES</div>
+        <div class="principle-num" data-i18n="prin1Num">01 · 确定性状态机</div>
         <h3 class="principle-title" data-i18n="prin1Title">Tested Like Production Engines</h3>
         <p class="principle-text" data-i18n="prin1Text">
           Each playground runs a real discrete-tick simulation engine rather than pre-baked keyframes. Every core invariant — from schedtick%61 GRQ checks, Raft rollbacks, and B+Tree splits to RS(6+3) GF(2⁸) recovery, ReDoS curves, RoPE attention, CUDA bank conflicts, and USL cliffs — is asserted by 148 automated unit tests.
@@ -2750,7 +2750,7 @@
       </div>
 
       <div class="principle-card">
-        <div class="principle-num">02 · BREAK-FIRST PEDAGOGY</div>
+        <div class="principle-num" data-i18n="prin2Num">02 · 先破坏、再修复</div>
         <h3 class="principle-title" data-i18n="prin2Title">Sabotage Before You Optimize</h3>
         <p class="principle-text" data-i18n="prin2Text">
           Every app exposes deliberate fault switches: turn the GC write barrier OFF, sever a Raft minority leader, trigger MVCC Write Skew, pack hot counters onto one 64B cache line, push USL past N*, or skip draining an EPOLLET socket. Watching the invariant break builds sharper intuition than static diagrams.
@@ -2758,7 +2758,7 @@
       </div>
 
       <div class="principle-card">
-        <div class="principle-num">03 · ZERO-CDN ARCHIVAL ARTIFACTS</div>
+        <div class="principle-num" data-i18n="prin3Num">03 · 零 CDN 离线存档</div>
         <h3 class="principle-title" data-i18n="prin3Title">Single-File, Offline Forever</h3>
         <p class="principle-text" data-i18n="prin3Text">
           Zero third-party scripts, zero remote web fonts, zero trackers. Every lab, performance/SRE studio, and field guide is a standalone HTML document that opens identically on GitHub Pages, inside an airplane, or archived on a USB stick ten years from now.
@@ -2968,6 +2968,10 @@
       readEssay: "Read Essay →",
       secMethodTitle: "How Every Exhibit Is Built",
       secMethodSub: "Deterministic verification over hand-wavy animations",
+      prin1Num: "01 · DETERMINISTIC STATE MACHINES",
+      prin2Num: "02 · BREAK-FIRST PEDAGOGY",
+      prin3Num: "03 · ZERO-CDN ARCHIVAL ARTIFACTS",
+      pageTitle: "SystemsLabs — Interactive Visual Laboratories for Systems Engineers",
       prin1Title: "Tested Like Production Engines",
       prin1Text: "Each playground runs a real discrete-tick simulation engine rather than pre-baked keyframes. Every core invariant — from schedtick%61 GRQ checks, Raft rollbacks, and B+Tree splits to RS(6+3) GF(2⁸) recovery, ReDoS curves, RoPE attention, CUDA bank conflicts, and USL cliffs — is asserted by 148 automated unit tests.",
       prin2Title: "Sabotage Before You Optimize",
@@ -3149,6 +3153,10 @@
       readEssay: "阅读长文 →",
       secMethodTitle: "展品构建方法论",
       secMethodSub: "用确定性仿真与单元测试替代「示意图式动画」",
+      prin1Num: "01 · 确定性状态机",
+      prin2Num: "02 · 先破坏、再修复",
+      prin3Num: "03 · 零 CDN 离线存档",
+      pageTitle: "SystemsLabs — 面向系统工程师的交互式可视化实验室",
       prin1Title: "像生产引擎一样做单测",
       prin1Text: "每个实验室背后都是离散步进的真实状态机，而非写死的关键帧动画。从 schedtick%61 全局队列检查、Raft 回滚、B+Tree 页分裂，到 RS(6+3) GF(2⁸) 恢复、ReDoS 曲线、RoPE 注意力、CUDA Bank 冲突与 USL 悬崖，全部由 148 个自动化单测锁死不变量。",
       prin2Title: "先亲手搞坏，再动手修复",
@@ -3168,7 +3176,7 @@
   };
 
   const state = {
-    lang: "en",
+    lang: "zh",
     theme: "light",
     topic: "all",
     query: ""
@@ -3209,9 +3217,10 @@
   }
 
   function applyLang(lang) {
-    state.lang = lang === "zh" ? "zh" : "en";
+    state.lang = lang === "en" ? "en" : "zh";
     root.setAttribute("lang", state.lang === "zh" ? "zh-CN" : "en");
     const dict = I18N[state.lang];
+    if (dict.pageTitle) document.title = dict.pageTitle;
 
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const k = el.getAttribute("data-i18n");
@@ -3225,11 +3234,19 @@
       const k = el.getAttribute("data-i18n-placeholder");
       if (dict[k] !== undefined) el.setAttribute("placeholder", dict[k]);
     });
+    document.querySelectorAll(".artifact-meta").forEach((el) => {
+      el.textContent = state.lang === "zh"
+        ? el.textContent.replace(/·\s*offline\b/i, "· 离线单文件")
+        : el.textContent.replace(/·\s*离线单文件/, "· offline");
+    });
 
     document.getElementById("lang-en").classList.toggle("active", state.lang === "en");
     document.getElementById("lang-zh").classList.toggle("active", state.lang === "zh");
     applyFilter();
-    try { localStorage.setItem("systemslabs.lang", state.lang); } catch (_) {}
+    try {
+      localStorage.setItem("systemslabs_lang", state.lang);
+      localStorage.setItem("systemslabs.lang", state.lang);
+    } catch (_) {}
   }
 
   function applyFilter() {
@@ -3339,13 +3356,13 @@
   let initLang = params.get("lang");
   try {
     if (!initTheme) initTheme = localStorage.getItem("systemslabs.theme");
-    if (!initLang) initLang = localStorage.getItem("systemslabs.lang");
+    if (!initLang) initLang = localStorage.getItem("systemslabs_lang") || localStorage.getItem("systemslabs.lang");
   } catch (_) {}
   if (!initTheme && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
     initTheme = "dark";
   }
 
-  applyLang(initLang === "zh" ? "zh" : "en");
+  applyLang(initLang === "en" ? "en" : "zh");
   applyTheme(initTheme === "dark" ? "dark" : "light");
 })();
 </script>

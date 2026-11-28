@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DecisionLab — 4 Mathematical Laws of Real-World Decision-Making</title>
+  <title>DecisionLab — 决定现实胜率的 4 大反直觉数学法则</title>
   <style>
 /* DecisionLab — Daylight Editorial Paper + Crisp Obsidian Dark Mode */
 
@@ -189,7 +189,7 @@ input[type="range"] { width: 100%; accent-color: var(--blue); cursor: pointer; m
 </style>
 </head>
 <body>
-<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html" class="sl-cur">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html" class="sl-cur">DecisionLab</a><a href="../index.html#essays" data-sl-essays="1">深度长文</a></div></div></div>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
@@ -1499,10 +1499,39 @@ const { secretaryTheoreticalProb, secretaryCurve, secretarySimulate, DEFAULT_ARM
 
 
 
+function __slResolveLang(extraParams) {
+  try {
+    const q = new URLSearchParams(window.location.search).get('lang');
+    if (q === 'en' || q === 'zh') return q;
+    if (extraParams) {
+      const h = extraParams.get('lang');
+      if (h === 'en' || h === 'zh') return h;
+    }
+    const saved = localStorage.getItem('systemslabs_lang') || localStorage.getItem('systemslabs.lang');
+    if (saved === 'en' || saved === 'zh') return saved;
+  } catch (_) {}
+  return 'zh';
+}
+function __slSaveLang(lang) {
+  try {
+    const v = lang === 'en' ? 'en' : 'zh';
+    localStorage.setItem('systemslabs_lang', v);
+    localStorage.setItem('systemslabs.lang', v);
+  } catch (_) {}
+}
+function __slSyncChrome(lang) {
+  const isZh = lang !== 'en';
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = isZh ? 'zh-CN' : 'en';
+    document.title = isZh ? 'DecisionLab — 决定现实胜率的 4 大反直觉数学法则' : 'DecisionLab — 4 Mathematical Laws of Real-World Decision-Making';
+    const el = document.querySelector('[data-sl-essays]');
+    if (el) el.textContent = isZh ? '深度长文' : 'Essays';
+  }
+}
 const params = new URLSearchParams(window.location.search);
 
 const state = {
-  lang: params.get('lang') === 'en' ? 'en' : 'zh',
+  lang: __slResolveLang(),
   theme: params.get('theme') === 'dark' ? 'dark' : 'light',
   lab: ['kelly', 'bayes', 'ipd', 'bandit'].includes(params.get('lab')) ? params.get('lab') : 'kelly',
   kelly: { f: 1.0, p: 0.5, b: 0.5, a: 0.4, seed: 42, preset: 'fullbet' },
@@ -1535,7 +1564,7 @@ const takeawaysHTML = (t) => `<section class="takeaway-card"><h3>${t.takeawayTit
 function renderTopbar() {
   const t = I18N[state.lang];
   document.documentElement.dataset.theme = state.theme;
-  document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+  __slSyncChrome(state.lang);
   document.getElementById('brand-sub').textContent = t.brandSub;
   document.getElementById('lang-btn').textContent = t.langToggle;
   document.getElementById('theme-btn').textContent = state.theme === 'dark' ? t.themeLight : t.themeDark;
@@ -1704,7 +1733,7 @@ function render() {
 document.addEventListener('click', (e) => {
   const tab = e.target.closest('[data-lab]');
   if (tab) { state.lab = tab.dataset.lab; render(); return; }
-  if (e.target.id === 'lang-btn') { state.lang = state.lang === 'zh' ? 'en' : 'zh'; render(); return; }
+  if (e.target.id === 'lang-btn') { state.lang = state.lang === 'zh' ? 'en' : 'zh'; __slSaveLang(state.lang); render(); return; }
   if (e.target.id === 'theme-btn') { state.theme = state.theme === 'dark' ? 'light' : 'dark'; render(); return; }
 
   const kp = e.target.closest('[data-kelly-preset]');

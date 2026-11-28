@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" data-theme="paper">
+<html lang="zh-CN" data-theme="paper">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CRDTClockLab — Vector Clocks, CRDTs &amp; Epidemic Gossip</title>
+  <title>CRDTClockLab — 向量时钟、CRDT 与流行病 Gossip 实验室</title>
   <style>
 /* CRDTClockLab — Editorial Daylight Paper & Ink Dark-Mode Stylesheet */
 :root, :root[data-theme='paper'] {
@@ -286,7 +286,7 @@ body {
 </style>
 </head>
 <body>
-<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html" class="sl-cur">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html" class="sl-cur">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays" data-sl-essays="1">深度长文</a></div></div></div>
   <div class="app-shell">
     <header class="masthead">
       <div>
@@ -561,7 +561,36 @@ function esc(s) {
     .replaceAll('"', '&quot;');
 }
 
-function createI18n(initialLang = 'en') {
+function __slResolveLang(extraParams) {
+  try {
+    const q = new URLSearchParams(window.location.search).get('lang');
+    if (q === 'en' || q === 'zh') return q;
+    if (extraParams) {
+      const h = extraParams.get('lang');
+      if (h === 'en' || h === 'zh') return h;
+    }
+    const saved = localStorage.getItem('systemslabs_lang') || localStorage.getItem('systemslabs.lang');
+    if (saved === 'en' || saved === 'zh') return saved;
+  } catch (_) {}
+  return 'zh';
+}
+function __slSaveLang(lang) {
+  try {
+    const v = lang === 'en' ? 'en' : 'zh';
+    localStorage.setItem('systemslabs_lang', v);
+    localStorage.setItem('systemslabs.lang', v);
+  } catch (_) {}
+}
+function __slSyncChrome(lang) {
+  const isZh = lang !== 'en';
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = isZh ? 'zh-CN' : 'en';
+    document.title = isZh ? 'CRDTClockLab — 向量时钟、CRDT 与流行病 Gossip 实验室' : 'CRDTClockLab — Vector Clocks, CRDTs & Epidemic Gossip';
+    const el = document.querySelector('[data-sl-essays]');
+    if (el) el.textContent = isZh ? '深度长文' : 'Essays';
+  }
+}
+function createI18n(initialLang = 'zh') {
   let lang = initialLang;
   function t(key, vars = {}) {
     const table = DICT[lang] || DICT.en;
@@ -2278,7 +2307,7 @@ function renderGossipLab(container, sim, i18n, uiState, callbacks) {
 
 
 function bootApp() {
-  const i18n = createI18n('en');
+  const i18n = createI18n(__slResolveLang());
   const vcSim = createVClockSim();
   vcSim.runClassicDivergence();
 
@@ -2324,6 +2353,7 @@ function bootApp() {
   }
 
   function renderChrome() {
+    __slSyncChrome(i18n.lang);
     const { t } = i18n;
     els.kicker.textContent = t('kicker');
     els.title.textContent = t('title');
@@ -2431,7 +2461,8 @@ function bootApp() {
   });
 
   els.btnLang.addEventListener('click', () => {
-    i18n.toggle();
+    const next = i18n.toggle();
+    __slSaveLang(next);
     renderAll();
   });
 

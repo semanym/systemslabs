@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OSSchedVMLab — CFS Throttling · 4-Level VM &amp; TLB · S3-FIFO Cache Eviction</title>
+  <title>OSSchedVMLab — CFS 限流 · 四级页表与 TLB · S3-FIFO 缓存实验室</title>
   <style>
 /* OSSchedVMLab — Editorial Daylight Paper + Ink Dark Mode (100% Zero-CDN) */
 
@@ -264,7 +264,7 @@ html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); fo
 </style>
 </head>
 <body>
-<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html" class="sl-cur">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html" class="sl-cur">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays" data-sl-essays="1">深度长文</a></div></div></div>
   <div id="app"></div>
   <script>
 (() => {
@@ -1960,10 +1960,39 @@ const APP_WS_OPTIONS = [
   { label: '256 MB', bytes: 256 * 1024 * 1024 },
 ];
 
+function __slResolveLang(extraParams) {
+  try {
+    const q = new URLSearchParams(window.location.search).get('lang');
+    if (q === 'en' || q === 'zh') return q;
+    if (extraParams) {
+      const h = extraParams.get('lang');
+      if (h === 'en' || h === 'zh') return h;
+    }
+    const saved = localStorage.getItem('systemslabs_lang') || localStorage.getItem('systemslabs.lang');
+    if (saved === 'en' || saved === 'zh') return saved;
+  } catch (_) {}
+  return 'zh';
+}
+function __slSaveLang(lang) {
+  try {
+    const v = lang === 'en' ? 'en' : 'zh';
+    localStorage.setItem('systemslabs_lang', v);
+    localStorage.setItem('systemslabs.lang', v);
+  } catch (_) {}
+}
+function __slSyncChrome(lang) {
+  const isZh = lang !== 'en';
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = isZh ? 'zh-CN' : 'en';
+    document.title = isZh ? 'OSSchedVMLab — CFS 限流 · 四级页表与 TLB · S3-FIFO 缓存实验室' : 'OSSchedVMLab — CFS Throttling · 4-Level VM & TLB · S3-FIFO Cache Eviction';
+    const el = document.querySelector('[data-sl-essays]');
+    if (el) el.textContent = isZh ? '深度长文' : 'Essays';
+  }
+}
 const appParams = new URLSearchParams(window.location.search);
 
 const appState = {
-  lang: appParams.get('lang') === 'zh' ? 'zh' : 'en',
+  lang: __slResolveLang(),
   theme: appParams.get('theme') === 'dark' ? 'dark' : 'light',
   tab: ['cfs', 'vm', 'cache'].includes(appParams.get('lab')) ? appParams.get('lab') : 'cfs',
   timer: null,
@@ -2043,7 +2072,7 @@ function appRebuildEvict(preStep = 550) {
 
 function appRender() {
   document.documentElement.setAttribute('data-theme', appState.theme);
-  document.documentElement.setAttribute('lang', appState.lang === 'zh' ? 'zh-CN' : 'en');
+  __slSyncChrome(appState.lang);
   const L = appState.lang;
   const themeLbl = appState.theme === 'dark' ? tStr(L, 'themeLight') : tStr(L, 'themeDark');
   const body =
@@ -2086,7 +2115,7 @@ function appBindEvents() {
     if (!btn) return;
 
     if (btn.dataset.tab) { appStopTimer(); appState.tab = btn.dataset.tab; appRender(); return; }
-    if (btn.dataset.act === 'toggle-lang') { appState.lang = appState.lang === 'en' ? 'zh' : 'en'; appRender(); return; }
+    if (btn.dataset.act === 'toggle-lang') { appState.lang = appState.lang === 'en' ? 'zh' : 'en'; __slSaveLang(appState.lang); appRender(); return; }
     if (btn.dataset.act === 'toggle-theme') { appState.theme = appState.theme === 'light' ? 'dark' : 'light'; appRender(); return; }
 
     if (btn.dataset.cfsPreset) {

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StorageEncodingLab — Compression, Erasure Coding &amp; Probabilistic Sketches</title>
+  <title>StorageEncodingLab — 压缩编码、纠删码与概率草图实验室</title>
   <style>
 /* StorageEncodingLab — Editorial Daylight Paper + Ink Dark Mode */
 :root {
@@ -641,7 +641,7 @@ table.mini-table th {
 </style>
 </head>
 <body>
-<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html" class="sl-cur">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html" class="sl-cur">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays" data-sl-essays="1">深度长文</a></div></div></div>
   <div id="app"></div>
   <script>
 (function() {
@@ -3011,10 +3011,39 @@ const {  renderDeflateLab  } = __require('render-deflate.js');
 const {  renderEccLab  } = __require('render-ecc.js');
 const {  renderSketchLab  } = __require('render-sketch.js');
 
+function __slResolveLang(extraParams) {
+  try {
+    const q = new URLSearchParams(window.location.search).get('lang');
+    if (q === 'en' || q === 'zh') return q;
+    if (extraParams) {
+      const h = extraParams.get('lang');
+      if (h === 'en' || h === 'zh') return h;
+    }
+    const saved = localStorage.getItem('systemslabs_lang') || localStorage.getItem('systemslabs.lang');
+    if (saved === 'en' || saved === 'zh') return saved;
+  } catch (_) {}
+  return 'zh';
+}
+function __slSaveLang(lang) {
+  try {
+    const v = lang === 'en' ? 'en' : 'zh';
+    localStorage.setItem('systemslabs_lang', v);
+    localStorage.setItem('systemslabs.lang', v);
+  } catch (_) {}
+}
+function __slSyncChrome(lang) {
+  const isZh = lang !== 'en';
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = isZh ? 'zh-CN' : 'en';
+    document.title = isZh ? 'StorageEncodingLab — 压缩编码、纠删码与概率草图实验室' : 'StorageEncodingLab — Compression, Erasure Coding & Probabilistic Sketches';
+    const el = document.querySelector('[data-sl-essays]');
+    if (el) el.textContent = isZh ? '深度长文' : 'Essays';
+  }
+}
 function getInitialParams() {
   const params = new URLSearchParams(window.location.search);
   const tab = ['deflate', 'ecc', 'sketch'].includes(params.get('tab')) ? params.get('tab') : 'deflate';
-  const lang = params.get('lang') === 'zh' ? 'zh' : 'en';
+  const lang = __slResolveLang();
   const theme = params.get('theme') === 'dark' ? 'dark' : 'light';
   return { tab, lang, theme };
 }
@@ -3052,7 +3081,7 @@ function initApp() {
 
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', state.theme);
-    document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+    __slSyncChrome(state.lang);
   }
 
   function render(opts = {}) {
@@ -3085,6 +3114,7 @@ function initApp() {
 
     root.querySelector('#btn-lang').addEventListener('click', () => {
       state.lang = state.lang === 'en' ? 'zh' : 'en';
+      __slSaveLang(state.lang);
       render();
     });
 

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CPUArchLab — Modern CPU Microarchitecture &amp; Concurrency Hardware Lab</title>
+  <title>CPUArchLab — 现代 CPU 微架构与并发硬件实验室</title>
   <style>
 /* =========================================================================
  * CPUArchLab — Editorial Daylight Paper + Ink Dark Design System
@@ -295,7 +295,7 @@ html, body {
 </style>
 </head>
 <body>
-<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html" class="sl-cur">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html" class="sl-cur">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays" data-sl-essays="1">深度长文</a></div></div></div>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
@@ -323,8 +323,8 @@ html, body {
 
       <div class="topbar-utils">
         <div class="segmented" role="group" aria-label="Language">
-          <button class="seg-btn active" id="lang-en" data-lang="en" type="button">EN</button>
-          <button class="seg-btn" id="lang-zh" data-lang="zh" type="button">中文</button>
+          <button class="seg-btn" id="lang-en" data-lang="en" type="button">EN</button>
+          <button class="seg-btn active" id="lang-zh" data-lang="zh" type="button">中文</button>
         </div>
         <button class="util-btn" id="theme-toggle" type="button">
           <span class="theme-dot" aria-hidden="true"></span>
@@ -600,8 +600,8 @@ html, body {
   </main>
 
   <footer class="site-footer">
-    <span>CPUArchLab · SystemsLabs Collection · 100% Offline Single-File Laboratory</span>
-    <span class="mono">64B MESI · 5-Stage BHT · Store Buffer &amp; Memory Ordering</span>
+    <span id="ca-footer-left">CPUArchLab · SystemsLabs 展品集 · 100% 离线单文件实验室</span>
+    <span class="mono" id="ca-footer-right">64B MESI · 5 级流水线 BHT · Store Buffer 与内存序</span>
   </footer>
 
   <script>
@@ -2504,8 +2504,37 @@ const { SCENARIO_DEKKER, SCENARIO_MP, MODE_RELAXED, MODE_FENCED, createMemOrderS
 const { renderCacheArchitecture, renderThroughputSparkline, renderMatrixHeatmap } = __require('./render-cache.js');
 const { renderPipelineGantt, renderBhtFsm, renderBranchChart } = __require('./render-branch.js');
 const { renderMemOrderDiagram, renderOutcomeAndTrace } = __require('./render-memorder.js');
+function __slResolveLang(extraParams) {
+  try {
+    const q = new URLSearchParams(window.location.search).get('lang');
+    if (q === 'en' || q === 'zh') return q;
+    if (extraParams) {
+      const h = extraParams.get('lang');
+      if (h === 'en' || h === 'zh') return h;
+    }
+    const saved = localStorage.getItem('systemslabs_lang') || localStorage.getItem('systemslabs.lang');
+    if (saved === 'en' || saved === 'zh') return saved;
+  } catch (_) {}
+  return 'zh';
+}
+function __slSaveLang(lang) {
+  try {
+    const v = lang === 'en' ? 'en' : 'zh';
+    localStorage.setItem('systemslabs_lang', v);
+    localStorage.setItem('systemslabs.lang', v);
+  } catch (_) {}
+}
+function __slSyncChrome(lang) {
+  const isZh = lang !== 'en';
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = isZh ? 'zh-CN' : 'en';
+    document.title = isZh ? 'CPUArchLab — 现代 CPU 微架构与并发硬件实验室' : 'CPUArchLab — Modern CPU Microarchitecture & Concurrency Hardware Lab';
+    const el = document.querySelector('[data-sl-essays]');
+    if (el) el.textContent = isZh ? '深度长文' : 'Essays';
+  }
+}
 const state = {
-  lang: 'en',
+  lang: __slResolveLang(),
   theme: 'light',
   activeTab: 'cache',
   cacheSim: createCacheSim('false_sharing'),
@@ -2539,10 +2568,20 @@ function updateMemModeLabels() {
 }
 
 function applyStaticI18n() {
-  document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+  __slSyncChrome(state.lang);
+  $('lang-en').classList.toggle('active', state.lang === 'en');
+  $('lang-zh').classList.toggle('active', state.lang === 'zh');
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     el.textContent = t(el.getAttribute('data-i18n'));
   });
+  const fl = $('ca-footer-left');
+  if (fl) fl.textContent = state.lang === 'zh'
+    ? 'CPUArchLab · SystemsLabs 展品集 · 100% 离线单文件实验室'
+    : 'CPUArchLab · SystemsLabs Collection · 100% Offline Single-File Laboratory';
+  const fr = $('ca-footer-right');
+  if (fr) fr.textContent = state.lang === 'zh'
+    ? '64B MESI · 5 级流水线 BHT · Store Buffer 与内存序'
+    : '64B MESI · 5-Stage BHT · Store Buffer & Memory Ordering';
   $('theme-label').textContent = state.theme === 'dark' ? t('common.themeLight') : t('common.themeDark');
   updatePlayButtons();
   updateMemModeLabels();
@@ -2695,6 +2734,7 @@ function bindEvents() {
   ['en', 'zh'].forEach((lang) => {
     $(`lang-${lang}`).addEventListener('click', () => {
       state.lang = lang;
+      __slSaveLang(lang);
       $('lang-en').classList.toggle('active', lang === 'en');
       $('lang-zh').classList.toggle('active', lang === 'zh');
       applyStaticI18n();
