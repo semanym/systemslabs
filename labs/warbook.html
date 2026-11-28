@@ -1,0 +1,2177 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SRE Warbook — Staff-Level Incident Triage &amp; Architecture Simulator</title>
+  <style>
+:root {
+  --bg: #F6F3EC;
+  --surface: #FFFFFF;
+  --surface-alt: #FAF8F3;
+  --code-bg: #151921;
+  --code-fg: #E4EAF2;
+  --border: #DED8CB;
+  --border-strong: #C7BFB0;
+  --ink: #161A20;
+  --muted: #586170;
+  --accent: #1E568A;
+  --accent-soft: rgba(30, 86, 138, 0.1);
+  --danger: #C23526;
+  --danger-soft: rgba(194, 53, 38, 0.1);
+  --warn: #B86B0A;
+  --warn-soft: rgba(184, 107, 10, 0.12);
+  --ok: #167452;
+  --ok-soft: rgba(22, 116, 82, 0.11);
+  --shadow: 0 1px 2px rgba(20, 24, 30, 0.05), 0 6px 18px rgba(20, 24, 30, 0.04);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
+  --font-serif: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+[data-theme="dark"] {
+  --bg: #0D1117;
+  --surface: #141A22;
+  --surface-alt: #1A222D;
+  --code-bg: #0A0E14;
+  --code-fg: #DCE5F0;
+  --border: #263140;
+  --border-strong: #37465B;
+  --ink: #E8EEF5;
+  --muted: #93A2B6;
+  --accent: #5EA6EB;
+  --accent-soft: rgba(94, 166, 235, 0.14);
+  --danger: #F06556;
+  --danger-soft: rgba(240, 101, 86, 0.15);
+  --warn: #EAA83C;
+  --warn-soft: rgba(234, 168, 60, 0.15);
+  --ok: #38BC89;
+  --ok-soft: rgba(56, 188, 137, 0.15);
+  --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px 24px; background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.brand-title { font-family: var(--font-serif); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; margin: 0; white-space: nowrap; }
+.brand-tag { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 7px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-weight: 600; white-space: nowrap; }
+.brand-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.topbar-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.pill-stat { font-family: var(--font-mono); font-size: 12px; padding: 5px 10px; border-radius: 6px; background: var(--surface-alt); border: 1px solid var(--border); }
+.pill-stat strong { color: var(--accent); }
+.btn {
+  padding: 6px 11px; border-radius: 6px; border: 1px solid var(--border-strong);
+  background: var(--surface); font-size: 12px; font-weight: 600; transition: background 0.15s, border-color 0.15s;
+}
+.btn:hover { background: var(--surface-alt); border-color: var(--accent); }
+.btn-primary { background: var(--accent); color: #FFFFFF; border-color: var(--accent); }
+.btn-primary:hover { filter: brightness(1.08); background: var(--accent); }
+.btn-ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.btn-ghost:hover { color: var(--ink); background: var(--surface-alt); border-color: var(--border); }
+
+.workspace {
+  max-width: 1460px; margin: 0 auto; padding: 20px 24px 40px;
+  display: grid; grid-template-columns: 344px minmax(0, 1fr); gap: 20px; align-items: start;
+}
+
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); }
+.sidebar { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 68px; }
+
+.scoreboard { padding: 14px 16px 10px; }
+.score-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.section-kicker { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+.rank-badge { font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.kpi-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 7px; padding: 7px 8px; text-align: center; }
+.kpi-num { font-family: var(--font-mono); font-size: 16px; font-weight: 700; line-height: 1.2; }
+.kpi-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+.radar-wrap { width: 100%; display: flex; justify-content: center; }
+.radar-svg { width: 100%; max-width: 312px; height: auto; display: block; }
+.radar-ring { fill: none; stroke: var(--border); stroke-width: 1; }
+.radar-axis { stroke: var(--border); stroke-width: 1; stroke-dasharray: 2 2; }
+.radar-fill { fill: var(--accent); fill-opacity: 0.2; stroke: var(--accent); stroke-width: 2; }
+.radar-dot { fill: var(--accent); }
+.radar-label { font-size: 9.5px; fill: var(--muted); font-weight: 600; }
+
+.deck-panel { overflow: hidden; }
+.deck-header { padding: 11px 14px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--surface-alt); }
+.deck-list { max-height: calc(100vh - 420px); min-height: 260px; overflow-y: auto; }
+.inc-item {
+  width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--border);
+  background: transparent; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px;
+  transition: background 0.12s;
+}
+.inc-item:last-child { border-bottom: 0; }
+.inc-item:hover { background: var(--surface-alt); }
+.inc-item.active { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.inc-item-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.inc-code { font-family: var(--font-mono); font-size: 11px; color: var(--muted); font-weight: 700; }
+.inc-title-sm { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.35; }
+.inc-meta-sm { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); }
+
+.badge { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; flex-shrink: 0; }
+.badge-sev0 { background: var(--danger-soft); color: var(--danger); }
+.badge-sev1 { background: var(--warn-soft); color: var(--warn); }
+.badge-ok { background: var(--ok-soft); color: var(--ok); }
+.badge-bandaid { background: var(--warn-soft); color: var(--warn); }
+.badge-trap { background: var(--danger-soft); color: var(--danger); }
+.badge-pending { background: var(--surface-alt); color: var(--muted); border: 1px solid var(--border); }
+
+.console { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.alert-card { padding: 18px 20px; border-top: 4px solid var(--danger); }
+.alert-card.resolved { border-top-color: var(--ok); }
+.alert-card.degraded { border-top-color: var(--warn); }
+.alert-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.alert-top > div:first-child { flex: 1; min-width: 0; }
+.alert-title { font-family: var(--font-serif); font-size: 21px; font-weight: 700; margin: 6px 0 6px; line-height: 1.3; }
+.topo-pill { font-family: var(--font-mono); font-size: 12px; color: var(--accent); background: var(--accent-soft); padding: 3px 9px; border-radius: 5px; display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+.alert-desc { margin: 12px 0 0; font-size: 14px; color: var(--ink); background: var(--surface-alt); border-left: 3px solid var(--danger); padding: 10px 12px; border-radius: 0 6px 6px 0; }
+.alert-card.resolved .alert-desc { border-left-color: var(--ok); }
+
+.hud-group { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.hud-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 7px 11px; min-width: 112px; }
+.hud-lbl { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.06em; }
+.hud-val { font-family: var(--font-mono); font-size: 16px; font-weight: 700; margin-top: 1px; }
+.blast-bar { height: 5px; background: var(--border); border-radius: 99px; overflow: hidden; margin-top: 5px; }
+.blast-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+
+.section-card { padding: 16px 20px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.section-title { font-size: 14px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px; }
+.section-hint { font-size: 12px; color: var(--muted); }
+
+.spark-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.spark-card { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 11px 8px; }
+.spark-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+.spark-title { font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spark-val { font-family: var(--font-mono); font-size: 15px; font-weight: 700; white-space: nowrap; }
+.spark-val small { font-size: 10.5px; font-weight: 600; margin-left: 2px; opacity: 0.85; }
+.spark-svg { width: 100%; height: 68px; display: block; }
+.spark-base-line { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 3 3; }
+.spark-fault-line { stroke: var(--danger); stroke-width: 1.1; stroke-dasharray: 2 2; opacity: 0.7; }
+.spark-act-line { stroke: var(--ok); stroke-width: 1.2; stroke-dasharray: 2 2; opacity: 0.85; }
+.spark-foot { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+.probe-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.probe-card {
+  border: 1px solid var(--border); border-radius: 8px; padding: 11px 13px; background: var(--surface-alt);
+  display: flex; flex-direction: column; gap: 7px; transition: border-color 0.15s;
+}
+.probe-card.ran { background: var(--surface); border-color: var(--accent); }
+.probe-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.probe-btn {
+  width: 100%; text-align: left; border: 0; background: transparent; padding: 0;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+}
+.probe-btn:disabled { cursor: default; }
+.probe-name { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.35; }
+.probe-cost { font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: var(--surface); border: 1px solid var(--border-strong); white-space: nowrap; flex-shrink: 0; }
+.probe-cmd { font-family: var(--font-mono); font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.probe-out {
+  font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5;
+  background: var(--code-bg); color: var(--code-fg); padding: 9px 11px; border-radius: 6px;
+  border-left: 3px solid var(--accent);
+}
+.probe-signal-tag { font-family: var(--font-mono); font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; align-self: flex-start; }
+.sig-high { background: var(--ok-soft); color: var(--ok); }
+.sig-medium { background: var(--accent-soft); color: var(--accent); }
+.sig-herring { background: var(--warn-soft); color: var(--warn); }
+
+.decision-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.opt-card {
+  text-align: left; border: 1.5px solid var(--border-strong); border-radius: 9px; padding: 13px 14px;
+  background: var(--surface); display: flex; flex-direction: column; gap: 6px; transition: all 0.15s;
+}
+.opt-card:hover:not(:disabled) { border-color: var(--accent); background: var(--surface-alt); transform: translateY(-1px); }
+.opt-card:disabled { cursor: default; opacity: 0.78; }
+.opt-card.chosen { opacity: 1; box-shadow: 0 0 0 2px var(--accent-soft); }
+.opt-card.reveal-optimal { border-color: var(--ok); background: var(--ok-soft); opacity: 1; }
+.opt-card.reveal-bandaid { border-color: var(--warn); }
+.opt-card.reveal-trap { border-color: var(--danger); }
+.opt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.opt-letter { font-family: var(--font-mono); font-size: 12px; font-weight: 700; width: 22px; height: 22px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; background: var(--surface-alt); border: 1px solid var(--border-strong); flex-shrink: 0; }
+.opt-label { font-size: 13.5px; font-weight: 700; color: var(--ink); line-height: 1.4; }
+.opt-summary { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+.verdict-card { padding: 18px 20px; border-left: 5px solid var(--ok); }
+.verdict-card.bandaid { border-left-color: var(--warn); }
+.verdict-card.trap { border-left-color: var(--danger); }
+.verdict-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.verdict-title { font-family: var(--font-serif); font-size: 18px; font-weight: 700; margin: 0; }
+.verdict-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.verdict-chip { font-family: var(--font-mono); font-size: 12px; padding: 4px 9px; border-radius: 6px; background: var(--surface-alt); border: 1px solid var(--border); }
+
+.autopsy-list { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
+.autopsy-row { padding: 10px 12px; border-radius: 7px; background: var(--surface-alt); border: 1px solid var(--border); font-size: 13px; line-height: 1.5; }
+.autopsy-row.chosen-row { border-color: var(--accent); }
+.autopsy-head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 4px; font-weight: 700; }
+.autopsy-head > span:last-child { min-width: 0; }
+
+.deep-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.deep-box { padding: 13px 15px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-alt); }
+.formula-block {
+  font-family: var(--font-mono); font-size: 12px; background: var(--code-bg); color: var(--code-fg);
+  padding: 8px 10px; border-radius: 6px; margin: 8px 0; overflow-x: auto;
+}
+.deep-body { font-size: 13px; line-height: 1.55; margin: 6px 0 0; }
+.verdict-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+@media (max-width: 1180px) {
+  .spark-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 960px) {
+  .workspace { grid-template-columns: 1fr; padding: 14px; }
+  .sidebar { position: static; }
+  .deck-list { max-height: 300px; }
+  .probe-list, .decision-grid, .deep-grid { grid-template-columns: 1fr; }
+  .alert-top { flex-wrap: wrap; }
+  .brand-sub { display: none; }
+}
+  
+/* SystemsLabs Portal Breadcrumb */
+.sl-portal-bar{background:var(--surface-alt,#f4f3ee);border-bottom:1px solid var(--border,#dfddd4);font-size:11px;line-height:1.25}
+.sl-portal-bar-inner{max-width:1320px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.sl-portal-back{display:inline-flex;align-items:center;gap:6px;color:var(--ink,#111318);text-decoration:none;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;flex-shrink:0}
+.sl-portal-back:hover{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-portal-siblings a{color:var(--ink-muted,var(--ink-2,var(--muted,#676e7c)));text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-portal-siblings a:hover,.sl-portal-siblings a.sl-cur{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings a.sl-cur{font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html" class="sl-cur">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+  <div id="app"></div>
+  <script>
+'use strict';
+(function() {
+// --- scenarios_part1.js ---
+const SCENARIOS_PART1 = [
+  {
+    id: 'S01',
+    code: 'INC-101',
+    severity: 'SEV-0',
+    domain: 'flow',
+    baselineMttr: 8,
+    service: 'api-gateway -> order-svc -> pricing-svc',
+    title: {
+      zh: '15s 下游抖动引发的级联重试风暴（亚稳态故障）',
+      en: 'Cascading Retry Storm After 15s Downstream Blip (Metastable Failure)'
+    },
+    alert: {
+      zh: 'pricing-svc 短暂抖动 15 秒并在 3 分钟前恢复健康，但 order-svc 错误率仍锁死在 68%，pricing-svc CPU 持续 99% 且 P99 超过 4.2s，重启部分 Pod 无效。',
+      en: 'pricing-svc had a 15s GC blip 3m ago and recovered, yet order-svc error rate stays locked at 68%, pricing-svc CPU is pegged at 99% with P99 > 4.2s, and pod restarts do not recover.'
+    },
+    telemetry: {
+      faultIdx: 3,
+      series: {
+        qps: { unit: 'k/s', baseline: 12, vals: [12, 12.2, 11.9, 13.5, 29, 44, 48, 47, 46, 48] },
+        p99: { unit: 'ms', baseline: 45, vals: [42, 46, 44, 890, 2400, 3900, 4200, 4150, 4300, 4250] },
+        err: { unit: '%', baseline: 0.1, vals: [0.1, 0.1, 0.2, 18, 49, 66, 69, 68, 70, 68] },
+        sat: { label: 'CPU', unit: '%', baseline: 34, vals: [33, 35, 34, 78, 96, 99, 99, 100, 99, 99] }
+      }
+    },
+    probes: [
+      {
+        id: 'p1',
+        costMin: 2,
+        signal: 'high',
+        cmd: 'promql: sum by(layer,attempt) (rate(rpc_client_req_total[1m]))',
+        label: { zh: '按调用层与重试次数拆解 QPS', en: 'Break down QPS by hop and retry attempt' },
+        output: {
+          zh: 'api-gateway->order-svc: attempt=1: 12k/s, attempt=2..3: 14k/s; order-svc->pricing-svc: attempt=1: 24k/s, attempt=2..3: 24k/s (总放大 4.0x，无退避抖动)。',
+          en: 'api-gateway->order-svc: attempt=1: 12k/s, attempt=2..3: 14k/s; order-svc->pricing-svc: attempt=1: 24k/s, attempt=2..3: 24k/s (4.0x amplification, zero jitter).'
+        }
+      },
+      {
+        id: 'p2',
+        costMin: 2,
+        signal: 'high',
+        cmd: 'kubectl logs pricing-svc --tail=50 | grep deadline',
+        label: { zh: '检查 pricing-svc 请求队列与超时状态', en: 'Inspect pricing-svc queue depth and deadlines' },
+        output: {
+          zh: '队列等待中位耗时 2.8s，71% 的请求在进入业务处理前上游 client deadline(1.5s) 已过期，CPU 全在白算已放弃的请求。',
+          en: 'Median queue wait 2.8s; 71% of requests exceed upstream 1.5s client deadline before handler execution—CPU burns computing abandoned work.'
+        }
+      },
+      {
+        id: 'p3',
+        costMin: 3,
+        signal: 'medium',
+        cmd: 'curl pricing-svc:9090/debug/config | jq .retry_policy',
+        label: { zh: '拉取全链路超时与重试配置', en: 'Dump retry & timeout config across hops' },
+        output: {
+          zh: '每跳均配置 retries=3、无 retry budget；order-svc timeout=2s 但 gateway timeout=1.5s，且未透传 gRPC-Timeout。',
+          en: 'Every hop sets retries=3 with no retry budget; order-svc timeout=2s while gateway timeout=1.5s, and deadline is not propagated.'
+        }
+      },
+      {
+        id: 'p4',
+        costMin: 4,
+        signal: 'herring',
+        cmd: 'ethtool -S eth0 | grep -E "drop|retrans"',
+        label: { zh: '排查宿主机网卡丢包与 TCP 重传', en: 'Check NIC packet drops & TCP retransmits' },
+        output: {
+          zh: 'rx_dropped=0, TCP 重传率 0.002%，内核网络栈与交换机链路完全正常。',
+          en: 'rx_dropped=0, TCP retransmit ratio 0.002%; kernel networking and ToR links are completely clean.'
+        }
+      }
+    ],
+    options: [
+      {
+        id: 'a',
+        quality: 'trap',
+        blastDelta: 35,
+        label: { zh: '将全链路客户端超时从 1.5s 调大到 8s 给下游喘息时间', en: 'Increase client timeouts from 1.5s to 8s to let downstream finish' },
+        summary: { zh: '放大超时窗口，期望减少超时触发的重试。', en: 'Widen timeout window hoping fewer calls time out.' },
+        outcome: {
+          zh: '严重恶化！更长超时把所有在途请求锁死在队列与连接池里，goroutine/worker 耗尽并向上游 api-gateway 反向传播，引发全站雪崩。',
+          en: 'Catastrophic trap: longer timeouts trap in-flight calls in queues and pools, exhausting worker slots and cascading backpressure to api-gateway.'
+        }
+      },
+      {
+        id: 'b',
+        quality: 'optimal',
+        blastDelta: -60,
+        label: { zh: '紧急关闭非幂等/中间层重试 + 入口按优先级主动降载 35%', en: 'Kill intermediate retries + shed 35% low-priority ingress load' },
+        summary: { zh: '立刻斩断重试放大环路并把入站压到吞吐拐点之下，打破亚稳态。', en: 'Break the retry amplification loop and push ingress below the knee of the throughput curve.' },
+        outcome: {
+          zh: '精准止血！切断重试后 pricing-svc 负载 20 秒内从 48k 骤降至 9k/s，队列清空、P99 回到 45ms，随后平滑放开入口限流恢复 100% 流量。',
+          en: 'Optimal recovery: cutting retries drops pricing-svc load from 48k to 9k/s in 20s, draining queues back to 45ms P99 before smoothly restoring 100% ingress.'
+        }
+      },
+      {
+        id: 'c',
+        quality: 'bandaid',
+        blastDelta: -10,
+        label: { zh: '将 pricing-svc 紧急扩容 3 倍等待队列自然消化', en: 'Emergency 3x scale-out of pricing-svc to absorb queue' },
+        summary: { zh: '靠堆机器硬扛 4 倍重试放大流量。', en: 'Throw 3x compute at the 4x retry-amplified load.' },
+        outcome: {
+          zh: '治标且缓慢：扩容冷启动需 4-6 分钟，且 3x 仍低于 4x 放大系数，冷缓存 Pod 一接入立即被打满，MTTR 拖长且成本飙升。',
+          en: 'Slow bandaid: 4-6m scale-out lag plus cold pods still fail to outrun 4x amplification, extending outage duration and cost.'
+        }
+      },
+      {
+        id: 'd',
+        quality: 'trap',
+        blastDelta: 25,
+        label: { zh: '对 pricing-svc 执行滚动重启以清空积压内存与队列', en: 'Rolling-restart pricing-svc pods to clear queued backlog' },
+        summary: { zh: '试图通过重启清掉高 CPU 实例。', en: 'Restart saturated pods to reset CPU and queues.' },
+        outcome: {
+          zh: '火上浇油！滚动重启瞬间减少 25% 可用容量，剩余健康 Pod 承受更高并发且触发更多连接重置重试，亚稳态锁定更死。',
+          en: 'Worsens outage: rolling restart removes 25% capacity mid-storm, piling even higher load and connection-reset retries onto surviving pods.'
+        }
+      }
+    ],
+    invariant: {
+      formula: 'Q_eff = Q_in * (1 + r)^h;  Recover requires Q_eff < mu_max (hysteresis loop)',
+      zh: '多跳重试呈指数放大 (1+r)^h。系统陷入亚稳态后，即使原触发源消失，只要有效入站仍大于服务在过载态下的实际吞吐，就永远无法自愈，必须通过降载把工作点推回迟滞环左侧。',
+      en: 'Multi-hop retries amplify exponentially as (1+r)^h. Once in a metastable failure state, removing the trigger is insufficient—you must shed load below degraded capacity to exit the hysteresis loop.'
+    },
+    permanentFix: {
+      zh: '1) 仅在最外层做有界重试并加 Full-Jitter 退避；2) 全链路强制客户端 Retry Budget（重试占比上限 10%）；3) 透传 Deadline 并在服务端入口校验剩余时间，配合自适应并发限流（CoDel/AIMD）。',
+      en: '1) Retry only at the outermost safe layer with full-jitter backoff; 2) Enforce client-side Retry Budgets (<=10% of requests); 3) Propagate deadlines, reject expired work at entry, and add CoDel/AIMD adaptive concurrency limits.'
+    }
+  },
+  {
+    id: 'S02',
+    code: 'INC-102',
+    severity: 'SEV-1',
+    domain: 'runtime',
+    baselineMttr: 9,
+    service: 'feed-api (Go) -> singleflight -> item-store',
+    title: {
+      zh: 'Singleflight + Context 取消传染引发的请求雪崩',
+      en: 'Singleflight + Context Cancellation Poisoning Stampede'
+    },
+    alert: {
+      zh: '热门商品曝光突增，feed-api 错误率飙至 42%，日志刷屏 context canceled，但上游客户端超时并未收紧，item-store 本身无报错。',
+      en: 'Traffic spikes on a hot item; feed-api error rate jumps to 42% with massive "context canceled" logs, even though item-store is healthy and healthy callers had plenty of timeout budget.'
+    },
+    telemetry: {
+      faultIdx: 3,
+      series: {
+        qps: { unit: 'k/s', baseline: 18, vals: [18, 19, 18.5, 31, 33, 32, 34, 33, 31, 32] },
+        p99: { unit: 'ms', baseline: 28, vals: [27, 29, 28, 190, 240, 260, 255, 270, 265, 250] },
+        err: { unit: '%', baseline: 0.2, vals: [0.2, 0.2, 0.3, 38, 44, 42, 45, 41, 43, 42] },
+        sat: { label: 'Store QPS', unit: 'k/s', baseline: 1.2, vals: [1.2, 1.3, 1.2, 9.8, 12.4, 11.9, 13.1, 12.5, 11.8, 12.2] }
+      }
+    },
+    probes: [
+      {
+        id: 'p1',
+        costMin: 2,
+        signal: 'high',
+        cmd: 'git grep -n "sf.Do(" internal/item/loader.go',
+        label: { zh: '检查 singleflight.Do 调用处 context 传递方式', en: 'Inspect context passed into singleflight.Do' },
+        output: {
+          zh: 'sf.Do(key, func() { return store.Get(reqCtx, key) }) 直接捕获了首个到达请求的 reqCtx；无 Forget 与 detach 保护。',
+          en: 'sf.Do(key, func() { return store.Get(reqCtx, key) }) directly captures the leader request context reqCtx with no detach.'
+        }
+      },
+      {
+        id: 'p2',
+        costMin: 2,
+        signal: 'high',
+        cmd: 'trace-query --service feed-api --err "context canceled" --limit 5',
+        label: { zh: '对比首个请求与共享等待者的 Trace 生命周期', en: 'Compare leader vs coalesced waiter traces' },
+        output: {
+          zh: '弱网移动端 leader 在 18ms 时断连取消 reqCtx，导致同 key 下 87 个剩余预算 >800ms 的共享请求全部同时返回 context.Canceled！',
+          en: 'A flaky mobile leader disconnects at 18ms, canceling reqCtx and failing 87 coalesced waiters that still had >800ms timeout budget left.'
+        }
+      },
+      {
+        id: 'p3',
+        costMin: 3,
+        signal: 'medium',
+        cmd: 'promql: rate(singleflight_shared_err_total[1m]) / rate(singleflight_shared_total[1m])',
+        label: { zh: '查看 singleflight 共享扇出错误占比', en: 'Check shared-waiter error ratio on singleflight' },
+        output: {
+          zh: '共享请求中 61% 因 leader 取消失败，且失败结果直接回传触发下游客户端重试，打穿保护伞形成 10x 回源尖刺。',
+          en: '61% of coalesced calls fail from leader cancellation, triggering retries and a 10x origin stampede.'
+        }
+      },
+      {
+        id: 'p4',
+        costMin: 3,
+        signal: 'herring',
+        cmd: 'go tool pprof -top /debug/pprof/goroutine',
+        label: { zh: '抓取 Goroutine 剖析检查是否泄漏', en: 'Capture goroutine pprof for leaks' },
+        output: {
+          zh: 'Goroutine 总数稳定在 1,850，无持续增长或死锁栈，均正常退出。',
+          en: 'Goroutine count steady at 1,850; no monotonic growth or deadlock stacks.'
+        }
+      }
+    ],
+    options: [
+      {
+        id: 'a',
+        quality: 'optimal',
+        blastDelta: -55,
+        label: { zh: '热修用 DoChan + context.WithoutCancel 派生独立下游超时，等待者各自监听自身 ctx.Done', en: 'Patch to DoChan + detached bounded ctx (context.WithoutCancel); each waiter selects on own ctx' },
+        summary: { zh: '解耦 leader 生命周期与回源任务，单点取消不污染共享者。', en: 'Decouple origin fetch lifecycle from leader while honoring per-waiter cancellation.' },
+        outcome: {
+          zh: '根治传染！leader 断连仅退出自己，回源正常完成并惠及 87 个等待者，错误率 1 分钟内降至 0.3%，回源 QPS 回到 1.4k/s。',
+          en: 'Clean fix: leader disconnect only exits the leader, origin fetch completes for all 87 waiters, error rate falls to 0.3% and origin QPS normalizes.'
+        }
+      },
+      {
+        id: 'b',
+        quality: 'trap',
+        blastDelta: 40,
+        label: { zh: '直接关闭 singleflight 让所有热 Key 请求并发直连 item-store', en: 'Disable singleflight completely so calls hit item-store directly' },
+        summary: { zh: '绕开共享取消逻辑，全部直通底层存储。', en: 'Bypass coalescing so callers never share a cancel.' },
+        outcome: {
+          zh: '灾难！32k/s 热点流量瞬间击穿 item-store 分片，单分片 CPU 100% 导致全站该分片商品彻底不可用。',
+          en: 'Outage amplified: 32k/s hot-key traffic slams a single item-store shard to 100% CPU, taking down all keys on that shard.'
+        }
+      },
+      {
+        id: 'c',
+        quality: 'bandaid',
+        blastDelta: -12,
+        label: { zh: '在错误返回时立即调用 sf.Forget(key) 并在网关加一次自动重试', en: 'Call sf.Forget(key) on error and add an automatic gateway retry' },
+        summary: { zh: '快速丢弃失败批并重试一次。', en: 'Drop failed flight quickly and retry once.' },
+        outcome: {
+          zh: '部分缓解但有隐患：只要弱网比例高，下一批的新 leader 仍可能取消，同时双倍放大回源请求与尾延迟。',
+          en: 'Partial bandaid: next flight can still elect a flaky leader, while retries double origin load and inflate P99.'
+        }
+      },
+      {
+        id: 'd',
+        quality: 'trap',
+        blastDelta: 20,
+        label: { zh: '在 singleflight 内部改用 context.Background() 且不设任何超时', en: 'Use unbounded context.Background() inside singleflight with no timeout' },
+        summary: { zh: '彻底忽略取消信号避免中途打断。', en: 'Ignore all cancellations with no deadline.' },
+        outcome: {
+          zh: '埋下新雷！一旦 item-store 慢查或半开连接挂起，整批等待者无上限阻塞，随后引发 Goroutine 与连接池永久卡死。',
+          en: 'Hidden trap: any stalled item-store call hangs the entire coalesced group indefinitely, leaking goroutines and exhausting pools.'
+        }
+      }
+    ],
+    invariant: {
+      formula: 'P(group_fail) = 1 - (1 - p_leader_cancel) -> independent of waiter health; Shared work MUST outlive any single caller',
+      zh: '并发合并（Coalescing）的生命周期不变量：共享回源任务必须绑定独立的、有界的超时上下文（WithoutCancel + WithTimeout），而每个调用方仅通过 select{case <-ch: case <-reqCtx.Done():} 管理自身等待。',
+      en: 'Coalescing lifecycle invariant: shared origin work must run under an independent bounded timeout (WithoutCancel + WithTimeout), while each caller independently selects on its own ctx.Done().'
+    },
+    permanentFix: {
+      zh: '封装标准 singleflight wrapper：内部强制 DoChan + context.WithoutCancel(ctx) 叠加独立 upstreamTimeout，记录 leader_cancel 指标；并在超时异常时按条件 Forget 防止毒化下一批请求。',
+      en: 'Wrap singleflight in a shared library enforcing DoChan + context.WithoutCancel(ctx) with a strict upstream timeout, per-caller select on ctx.Done(), and conditional Forget on hung flights.'
+    }
+  },
+  {
+    id: 'S03',
+    code: 'INC-103',
+    severity: 'SEV-1',
+    domain: 'runtime',
+    baselineMttr: 10,
+    service: 'recs-scorer (Go 1.22, K8s 4c/8GiB)',
+    title: {
+      zh: 'GOMEMLIMIT + cgroup CFS CPU 限流死亡螺旋',
+      en: 'GOMEMLIMIT + cgroup CFS CPU Throttling Death Spiral'
+    },
+    alert: {
+      zh: 'recs-scorer 升级 Go 1.22 并开启 GOMEMLIMIT=7GiB、GOGC=off 后，高峰期平均 CPU 仅 62%，但 P99 从 35ms 飙至 1.8s，且没有 OOMKill。',
+      en: 'After setting GOMEMLIMIT=7GiB and GOGC=off on Go 1.22, average CPU is only 62%, no OOMKills occur, yet P99 latency explodes from 35ms to 1.8s during peak traffic.'
+    },
+    telemetry: {
+      faultIdx: 3,
+      series: {
+        qps: { unit: 'k/s', baseline: 8, vals: [8, 8.2, 8.5, 9.4, 9.6, 9.5, 9.4, 9.2, 9.3, 9.4] },
+        p99: { unit: 'ms', baseline: 35, vals: [34, 36, 38, 420, 1150, 1780, 1840, 1790, 1820, 1810] },
+        err: { unit: '%', baseline: 0.05, vals: [0.05, 0.05, 0.08, 4.2, 14, 21, 23, 22, 24, 22] },
+        sat: { label: 'CFS Throttle', unit: '%', baseline: 2, vals: [1, 2, 3, 48, 79, 88, 91, 89, 90, 91] }
+      }
+    },
+    probes: [
+      {
+        id: 'p1',
+        costMin: 2,
+        signal: 'high',
+        cmd: 'cat /sys/fs/cgroup/cpu.stat && env | grep GO',
+        label: { zh: '检查 cgroup CFS 限流统计与 GOMAXPROCS', en: 'Inspect cgroup cpu.stat throttling & GOMAXPROCS' },
+        output: {
+          zh: '宿主机 64 核，未设 automaxprocs，GOMAXPROCS=64 而 K8s cpu.limit=4 核；nr_throttled 占比 91%，每 100ms 周期前 6ms 就烧光 400ms 配额被冻 94ms！',
+          en: 'Host has 64 cores; GOMAXPROCS=64 while K8s cpu.limit=4 cores. 91% of 100ms CFS periods are throttled—64 threads burn 400ms quota in 6ms and freeze for 94ms!'
+        }
+      },
+      {
+        id: 'p2',
+        costMin: 2,
+        signal: 'high',
+        cmd: 'promql: go_gc_cycles_total & go_memstats_heap_inuse_bytes',
+        label: { zh: '查看 Go 堆内存水位与 GC 触发频率', en: 'Check Go heap live set vs GC cycle frequency' },
+        output: {
+          zh: 'Live heap=6.75GiB 紧贴 GOMEMLIMIT=7.0GiB，GC 频率从 0.5/s 飙到 48/s（持续 GC Thrashing），并行 Mark Worker 占满 CPU 配额触发更猛烈 CFS 冻结。',
+          en: 'Live heap=6.75GiB hugs GOMEMLIMIT=7.0GiB; GC cycles spike from 0.5/s to 48/s (GC thrashing), with 64-thread parallel mark workers burning CFS quota immediately.'
+        }
+      },
+      {
+        id: 'p3',
+        costMin: 3,
+        signal: 'medium',
+        cmd: 'go tool pprof -alloc_space /debug/pprof/heap',
+        label: { zh: '分析近期堆常驻对象构成', en: 'Profile live heap residency' },
+        output: {
+          zh: '本地模型特征缓存 LRU 上限设为 6GiB，本身并无内存泄漏，但留给 GC headroom 仅 250MiB。',
+          en: 'In-process feature LRU cap is 6GiB (no leak), leaving only 250MiB GC headroom below the 7GiB soft limit.'
+        }
+      },
+      {
+        id: 'p4',
+        costMin: 3,
+        signal: 'herring',
+        cmd: 'kubectl top pods --containers | grep recs-scorer',
+        label: { zh: '检查 Pod 平均 CPU 与 RSS 利用率', en: 'Check Pod average CPU and RSS via kubectl top' },
+        output: {
+          zh: 'CPU 2.48/4 cores (62%)，Memory 7.1/8 GiB (88%)——1 分钟聚合均值看起来“资源还有富余”，掩盖了 100ms 级 CFS 冻结。',
+          en: 'CPU 2.48/4 cores (62%), Mem 7.1/8 GiB (88%)—1m averages look comfortable, completely hiding sub-second CFS throttling freezes.'
+        }
+      }
+    ],
+    options: [
+      {
+        id: 'a',
+        quality: 'trap',
+        blastDelta: 30,
+        label: { zh: '把 GOMEMLIMIT 调低到 6.0GiB 防止内存逼近 8GiB 引发 OOM', en: 'Lower GOMEMLIMIT to 6.0GiB for extra OOM safety margin' },
+        summary: { zh: '收紧软内存上限，以为能压低内存压力。', en: 'Tighten soft memory cap to stay away from 8GiB OOM.' },
+        outcome: {
+          zh: '雪上加霜！Live heap 本就有 6.75GiB，低于 live set 的 GOMEMLIMIT 让 GC 退化为永动自旋（50% CPU 上限打满），服务彻底假死。',
+          en: 'Catastrophic: setting GOMEMLIMIT below the 6.75GiB live set forces perpetual GC thrashing up to Go’s 50% CPU cap, freezing the service.'
+        }
+      },
+      {
+        id: 'b',
+        quality: 'trap',
+        blastDelta: 20,
+        label: { zh: '开启更激进的 GOGC=20 加快内存回收速度', en: 'Set aggressive GOGC=20 to reclaim memory faster' },
+        summary: { zh: '试图更早回收垃圾降低堆占用。', en: 'Trigger GC more frequently to keep heap small.' },
+        outcome: {
+          zh: '适得其反！未修 GOMAXPROCS=64 时，高频 GC 唤醒更多并发 Mark Worker，每 100ms 更快烧完 CFS 配额，P99 恶化到 2.6s。',
+          en: 'Backfires: with GOMAXPROCS=64 still unfixed, hyper-frequent GC wakes parallel mark workers that burn CFS quota even faster.'
+        }
+      },
+      {
+        id: 'c',
+        quality: 'bandaid',
+        blastDelta: -15,
+        label: { zh: '仅把 K8s Pod 内存配额翻倍到 16GiB、GOMEMLIMIT=14GiB', en: 'Only double Pod memory to 16GiB and GOMEMLIMIT=14GiB' },
+        summary: { zh: '先靠加内存消除 GC Thrashing。', en: 'Add memory headroom to stop GC thrashing.' },
+        outcome: {
+          zh: '治标不治本：GC 频率下降，但 GOMAXPROCS=64 配 4 核 CPU limit 仍存在 45% CFS 限流抖动，高峰 P99 仍有 350ms 毛刺且浪费 2x 内存预算。',
+          en: 'Half-measure: stops GC thrashing, but GOMAXPROCS=64 on a 4-core CFS limit still causes 45% throttling spikes (350ms P99) at 2x memory cost.'
+        }
+      },
+      {
+        id: 'd',
+        quality: 'optimal',
+        blastDelta: -60,
+        label: { zh: '显式设置 GOMAXPROCS=4（匹配 CPU limit）+ 下调进程内 LRU 上限至 4GiB 恢复 GC 缓冲 + 改回 GOGC=100', en: 'Set GOMAXPROCS=4 (matching CPU limit) + cap in-process LRU to 4GiB for GC headroom + restore GOGC=100' },
+        summary: { zh: '同时斩断 64 线程 CFS 突发限流与紧贴 live-set 的 GC 抖动。', en: 'Simultaneously eliminate 64-thread CFS burst throttling and live-set GC thrashing.' },
+        outcome: {
+          zh: '完美根治！CFS 限流率从 91% 降到 <1%，GC 频率回到 0.6/s，P99 稳定在 32ms，错误率归零且无需增加单 Pod 预算。',
+          en: 'Full recovery: CFS throttling drops from 91% to <1%, GC cycles drop to 0.6/s, P99 stabilizes at 32ms with zero extra pod quota.'
+        }
+      }
+    ],
+    invariant: {
+      formula: 'T_burn = Quota / min(GOMAXPROCS, runnable_M);  GC_CPU ~ AllocRate / (GOMEMLIMIT - LiveSet)',
+      zh: '容器内 Go 调度与 GC 的双不变量：1) GOMAXPROCS 远大于 CFS 配额时，短突发即可在数毫秒内烧光整周期配额并冻结剩余时间；2) 当 LiveSet 逼近 GOMEMLIMIT，GC CPU 开销按 1/(Limit-LiveSet) 双曲线爆炸。',
+      en: 'Two container-Go invariants: 1) GOMAXPROCS >> CPU limit burns an entire 100ms CFS quota in milliseconds, stalling the rest of the period; 2) GC CPU explodes hyperbolically as LiveSet approaches GOMEMLIMIT.'
+    },
+    permanentFix: {
+      zh: 'Go 容器镜像默认集成 uber-go/automaxprocs（或升级支持 cgroup-aware GOMAXPROCS 的运行时）；业务内存缓存上限硬约束 <= 0.55 * GOMEMLIMIT；接入 nr_throttled_ratio 与 gc_cpu_fraction 告警，不依赖 1m CPU 均值。',
+      en: 'Enforce cgroup-aware GOMAXPROCS (automaxprocs or native runtime awareness), cap in-process caches at <=55% of GOMEMLIMIT, and alert on CFS throttled-period ratio + GC CPU fraction rather than 1m avg CPU.'
+    }
+  },
+  {
+    id: 'S04',
+    code: 'INC-104',
+    severity: 'SEV-0',
+    domain: 'cache',
+    baselineMttr: 8,
+    service: 'catalog-api -> redis-cluster -> mysql-primary',
+    title: {
+      zh: 'Redis 缓存穿透 + 热点 Key 过期击穿 MySQL 踩踏',
+      en: 'Redis Cache Penetration + Hot-Key Expiration MySQL Stampede'
+    },
+    alert: {
+      zh: '整点大促秒杀开启 10 秒后，mysql-primary CPU 瞬间 100%、Threads_running 飙至 1,400，catalog-api P99 > 5s，但 Redis 集群 CPU 仅 18%。',
+      en: '10s into a flash sale, mysql-primary hits 100% CPU with 1,400 Threads_running and catalog-api P99 > 5s, while Redis cluster CPU sits idle at 18%.'
+    },
+    telemetry: {
+      faultIdx: 3,
+      series: {
+        qps: { unit: 'k/s', baseline: 25, vals: [25, 26, 27, 88, 92, 90, 91, 89, 90, 91] },
+        p99: { unit: 'ms', baseline: 18, vals: [17, 18, 19, 2800, 5100, 5400, 5300, 5500, 5400, 5350] },
+        err: { unit: '%', baseline: 0.05, vals: [0.05, 0.05, 0.06, 41, 63, 67, 65, 68, 66, 67] },
+        sat: { label: 'MySQL CPU', unit: '%', baseline: 14, vals: [14, 15, 14, 98, 100, 100, 100, 100, 100, 100] }
+      }
+    },
+    probes: [
+      {
+        id: 'p1',
+        costMin: 2,
+        signal: 'high',
+        cmd: 'mysql -e "SELECT DIGEST_TEXT, COUNT_STAR FROM performance_schema.events_statements_summary_by_digest ORDER BY COUNT_STAR DESC LIMIT 3"',
+        label: { zh: '查 MySQL 高频慢查 SQL 指纹', en: 'Inspect top MySQL query digests' },
+        output: {
+          zh: '两类 SQL 占 94%：1) WHERE sku_id = 88001（爆款 Key 刚好在整点 TTL 同时过期，120 个 Pod 并发回源）；2) WHERE sku_id = ? 大量不存在的随机负数/探测 ID（爬虫扫库）。',
+          en: 'Two patterns account for 94%: 1) sku_id=88001 (top SKU TTL expired on the hour, 120 pods stampeded); 2) random nonexistent SKU IDs from scraper traffic.'
+        }
+      },
+      {
+        id: 'p2',
+        costMin: 2,
+        signal: 'high',
+        cmd: 'promql: rate(cache_miss_total[1m]) by (reason)',
+        label: { zh: '拆解缓存未命中来源与空值回源比', en: 'Break down cache misses by key type & null ratio' },
+        output: {
+          zh: '缓存命中率从 99.4% 跌至 31%：其中 48% 是空结果（未写空对象缓存），21% 是 3 个整点预热 SKU 同时过期。',
+          en: 'Cache hit ratio fell from 99.4% to 31%: 48% are DB misses returning NULL (not cached), 21% are 3 pre-warmed SKUs expiring at the exact same second.'
+        }
+      },
+      {
+        id: 'p3',
+        costMin: 3,
+        signal: 'medium',
+        cmd: 'redis-cli --hotkeys && redis-cli info stats | grep keyspace',
+        label: { zh: '核查 Redis 热点 Key 与驱逐情况', en: 'Check Redis hotkeys and eviction counters' },
+        output: {
+          zh: 'evicted_keys=0，内存仅用 42%；说明不是内存淘汰，而是整点固定 TTL=3600s 同步过期 + 穿透直达 DB。',
+          en: 'evicted_keys=0, memory 42%; not an eviction issue—synchronized fixed TTL=3600s expiration + null penetration bypassing Redis.'
+        }
+      },
+      {
+        id: 'p4',
+        costMin: 3,
+        signal: 'herring',
+        cmd: 'mysql -e "SHOW ENGINE INNODB STATUS\\G" | grep -A5 "DEADLOCK"',
+        label: { zh: '检查 InnoDB 死锁与主从复制延迟', en: 'Check InnoDB deadlocks & replication lag' },
+        output: {
+          zh: '最近 1 小时无死锁记录，全是只读 SELECT 查主键把 Buffer Pool 与 CPU 线程打满。',
+          en: 'Zero deadlocks in the last hour; load is pure primary-key SELECTs saturating CPU and thread scheduling.'
+        }
+      }
+    ],
+    options: [
+      {
+        id: 'a',
+        quality: 'trap',
+        blastDelta: 30,
+        label: { zh: '立即执行 FLUSHDB 重建整批 Redis 缓存并重新预热', en: 'Run FLUSHDB on Redis to rebuild clean cache' },
+        summary: { zh: '清空缓存试图重新同步状态。', en: 'Flush Redis to start fresh.' },
+        outcome: {
+          zh: '毁灭性操作！把仅剩 31% 的有效缓存全部清零，100% 流量 90k/s 砸向已过载的 MySQL，主库瞬间挂死。',
+          en: 'Catastrophic: wipes the remaining 31% cache hits, sending all 90k/s straight into saturated MySQL.'
+        }
+      },
+      {
+        id: 'b',
+        quality: 'bandaid',
+        blastDelta: -18,
+        label: { zh: '把所有只读流量临时切到 MySQL 只读副本并加 4 个只读节点', en: 'Fail over reads to MySQL read replicas and add 4 replicas' },
+        summary: { zh: '靠扩展 DB 只读算力硬扛回源。', en: 'Throw read replicas at the cache-miss flood.' },
+        outcome: {
+          zh: '慢且不彻底：只读副本扩容需 10+ 分钟，且爬虫随机无效 ID 穿透仍持续消耗所有副本连接，下一整点还会再炸。',
+          en: 'Slow bandaid: replicas take 10+m to provision, scraper misses still burn replica pools, and next hour’s expiry repeats it.'
+        }
+      },
+      {
+        id: 'c',
+        quality: 'optimal',
+        blastDelta: -60,
+        label: { zh: '开启短 TTL 空值负缓存(30s) + 热 Key 本地缓存兜底与分布式单飞限流回源 + 错峰预热爆款 TTL', en: 'Enable 30s negative-cache for NULLs + hot-key local cache & origin rate-limit + jittered re-warm' },
+        summary: { zh: '双管齐下：挡住无效 ID 穿透，并把热 Key 回源并发收敛到个位数。', en: 'Block null-ID penetration and collapse hot-key origin concurrency to single digits.' },
+        outcome: {
+          zh: '立竿见影！负缓存与单飞限流生效后 30 秒内 MySQL QPS 下降 96%、CPU 回落至 18%，热卖商品 100% 恢复丝滑响应。',
+          en: 'Immediate recovery: negative caching and coalesced origin limits cut MySQL QPS by 96% within 30s, restoring 18% CPU and 18ms P99.'
+        }
+      },
+      {
+        id: 'd',
+        quality: 'trap',
+        blastDelta: 25,
+        label: { zh: '把 MySQL max_connections 从 2,000 调高到 10,000', en: 'Raise MySQL max_connections from 2,000 to 10,000' },
+        summary: { zh: '放开数据库连接数上限减少连接拒绝。', en: 'Allow more concurrent DB connections to stop rejections.' },
+        outcome: {
+          zh: '加重崩溃！1,400 个活跃线程已经让上下文切换与互斥锁争用打爆 CPU，放进 10,000 连接直接把吞吐压到接近 0。',
+          en: 'Makes outage worse: 1,400 active threads already thrash CPU and mutexes; 10,000 connections collapse throughput toward zero.'
+        }
+      }
+    ],
+    invariant: {
+      formula: 'Q_db = Q_in * (p_null + p_hot * N_pods_stampede);  Fix: bound miss rate & decouple logical vs physical TTL',
+      zh: '缓存保护层不变量：存储层不能暴露在未收敛的缓存缺失扇出之下。有效 Key 必须用逻辑过期/随机抖动 TTL+单飞收敛；不存在的 Key 必须由布隆过滤器或短负缓存拦截。',
+      en: 'Cache-shield invariant: backing DBs must never face unbounded miss fanout. Valid hot keys need logical expiry/jittered TTL + coalescing; nonexistent keys need Bloom filters or short negative caching.'
+    },
+    permanentFix: {
+      zh: '1) 预热 Key 强制 TTL + rand(0, 20%) 抖动，爆款使用逻辑过期异步后台刷新 + L1 本地短缓存；2) 入口前置布隆过滤器或 ID 格式校验 + 30-60s 空值缓存；3) 严格限制单服务回源 DB 并发信号量。',
+      en: '1) Add random TTL jitter + logical-expiry async refresh + L1 local cache for hot keys; 2) Gate invalid IDs with Bloom filter/validation + 30-60s negative caching; 3) Enforce strict origin concurrency semaphores.'
+    }
+  },
+  {
+    id: 'S05',
+    code: 'INC-105',
+    severity: 'SEV-0',
+    domain: 'data',
+    baselineMttr: 11,
+    service: 'ledger-worker (JVM) -> redis-lock -> ledger-db',
+    title: {
+      zh: '缺少 Fencing Token 的分布式锁（STW GC 脑裂双写）',
+      en: 'Distributed Lock Without Fencing Tokens (STW GC Split-Brain Write)'
+    },
+    alert: {
+      zh: '对账系统告警：过去 20 分钟出现 14 笔商户结算重复入账！ledger-worker 明确使用了 Redis Redlock（TTL=10s）互斥，且未见 Redis 宕机。',
+      en: 'Reconciliation alert: 14 duplicate merchant payouts posted in 20m! ledger-worker uses a Redis distributed lock (TTL=10s) and Redis never went down.'
+    },
+    telemetry: {
+      faultIdx: 3,
+      series: {
+        qps: { unit: '/s', baseline: 420, vals: [410, 425, 420, 430, 440, 435, 428, 432, 430, 425] },
+        p99: { unit: 'ms', baseline: 120, vals: [115, 122, 118, 12400, 14800, 13900, 15200, 14100, 13600, 14400] },
+        err: { unit: 'dup', baseline: 0, vals: [0, 0, 0, 1, 3, 2, 4, 2, 1, 1] },
+        sat: { label: 'STW GC', unit: 's', baseline: 0.1, vals: [0.1, 0.1, 0.2, 12.8, 14.2, 13.1, 15.0, 13.7, 12.9, 13.8] }
+      }
+    },
+    probes: [
+      {
+        id: 'p1',
+        costMin: 2,
+        signal: 'high',
+        cmd: 'grep -E "lock_acquired|payout_commit|GC pause" ledger-worker.log | grep merchant=M902',
+        label: { zh: '按单笔重复商户拉取完整时间线日志', en: 'Correlate lock, GC pause & DB commit timeline for one duplicate' },
+        output: {
+          zh: 'T+0s Worker-A 拿到锁(TTL=10s)；T+1s Worker-A 触发 13.4s Full GC STW 暂停；T+10s 锁过期 Worker-B 拿锁并提交入账；T+14.4s Worker-A 醒来以为仍持锁，直接向 DB 写入第二笔！',
+          en: 'T+0s Worker-A acquires lock (TTL=10s); T+1s Worker-A enters 13.4s Full GC STW; T+10s lock expires, Worker-B acquires & commits; T+14.4s Worker-A resumes believing it holds the lock and writes a 2nd payout!'
+        }
+      },
+      {
+        id: 'p2',
+        costMin: 2,
+        signal: 'high',
+        cmd: 'mysql -e "SHOW CREATE TABLE merchant_payouts\\G"',
+        label: { zh: '检查 ledger-db 落库表结构与唯一约束', en: 'Inspect ledger-db schema & unique/version guards' },
+        output: {
+          zh: 'payout 表仅自增主键 id，既无 (merchant_id, settle_cycle) 唯一索引，也无 monotonic fencing_token 校验列。',
+          en: 'merchant_payouts has only auto-inc id—no unique key on (merchant_id, settle_cycle) and no monotonic fencing_token check.'
+        }
+      },
+      {
+        id: 'p3',
+        costMin: 3,
+        signal: 'medium',
+        cmd: 'redis-cli --stat && redis-cli info replication',
+        label: { zh: '核对 Redis 主从切换与锁删除日志', en: 'Check Redis failover history & unlock scripts' },
+        output: {
+          zh: 'Redis 运行平稳无主从切换；Worker-A 醒来后还执行了非原子 DEL，顺手把 Worker-C 的新锁也删了。',
+          en: 'Redis had zero failovers; Worker-A also ran a non-CAS DEL upon waking, deleting Worker-C’s active lock.'
+        }
+      },
+      {
+        id: 'p4',
+        costMin: 3,
+        signal: 'herring',
+        cmd: 'chronyc tracking | grep "System time"',
+        label: { zh: '排查宿主机 NTP 时钟漂移', en: 'Check host NTP clock skew' },
+        output: {
+          zh: '集群所有节点 NTP 偏差 < 1.2ms，远小于 10s 锁租约，时钟漂移并非本次主因。',
+          en: 'All hosts show NTP skew < 1.2ms, orders of magnitude smaller than the 10s lease.'
+        }
+      }
+    ],
+    options: [
+      {
+        id: 'a',
+        quality: 'trap',
+        blastDelta: 25,
+        label: { zh: '把 Redis 锁升级为 5 节点 Redlock 多数派算法', en: 'Upgrade single Redis lock to 5-node Redlock quorum' },
+        summary: { zh: '用多节点法定人数提升锁服务可靠性。', en: 'Use 5-node Redlock quorum for stronger locking.' },
+        outcome: {
+          zh: '完全无效！问题不在 Redis 丢锁，而在客户端进程暂停（STW GC/网络延迟）导致“持锁状态与落库时刻分离”，Redlock 同样无法阻止醒来的旧客户端写入。',
+          en: 'Trap: Redis did not lose the lock—process pause decouples lock check from DB write. 5-node Redlock still allows a paused client to write stale data.'
+        }
+      },
+      {
+        id: 'b',
+        quality: 'bandaid',
+        blastDelta: -15,
+        label: { zh: '把锁 TTL 从 10s 延长到 60s 并加后台 watchdog 自动续租', en: 'Extend lock TTL to 60s and add a background watchdog renewer' },
+        summary: { zh: '靠更长租约盖过 14s GC 停顿。', en: 'Stretch lease duration past the 14s GC pause.' },
+        outcome: {
+          zh: '只能降低概率而非正确性保证：一旦出现网络分区或 65s 级暂停仍会双写，且挂掉的节点要卡死 60s 才能恢复，资金链路不可接受。',
+          en: 'Probabilistic bandaid: any pause or network delay >60s still corrupts ledger state, and crashed workers stall processing for 60s.'
+        }
+      },
+      {
+        id: 'c',
+        quality: 'trap',
+        blastDelta: 20,
+        label: { zh: '写 DB 前多调一次 Redis GET 确认锁的值还是自己再写入', en: 'Add an extra Redis GET check right before the DB INSERT' },
+        summary: { zh: '提交前再验证一次锁归属。', en: 'Re-verify lock ownership immediately before DB write.' },
+        outcome: {
+          zh: '典型 TOCTOU 竞态！Redis GET 与 DB COMMIT 之间仍存在任意时长暂停窗口，且给 Redis 增加一倍往返，依然无法根治双写。',
+          en: 'Classic TOCTOU trap: an arbitrary pause can still occur between Redis GET and DB COMMIT, leaving split-brain writes intact.'
+        }
+      },
+      {
+        id: 'd',
+        quality: 'optimal',
+        blastDelta: -60,
+        label: { zh: '暂停自动入账 -> 在 ledger-db 加业务幂等唯一键 + 单调递增 Fencing Token 条件写（WHERE token < new_token），同时排查并修复 Full GC', en: 'Pause payouts -> enforce DB idempotency unique key + monotonic Fencing Token guard (WHERE token < new_token), then fix Full GC' },
+        summary: { zh: '把正确性门禁下推到存储层本身，锁仅作性能优化。', en: 'Push correctness enforcement into the storage engine itself; treat locks as efficiency hints only.' },
+        outcome: {
+          zh: '数学级根治！存储层直接拒绝任何携带过期 Fencing Token 或重复周期键的延迟写入，重复入账彻底归零，随后定位大对象分配解决 Full GC。',
+          en: 'Provably safe: storage deterministically rejects delayed writes carrying stale fencing tokens or duplicate cycle keys, cutting duplicates to zero.'
+        }
+      }
+    ],
+    invariant: {
+      formula: 'Safety requires Storage Guard: commit iff (token_req > token_stored) AND unique(biz_key)',
+      zh: '分布式系统正确性不变量（Kleppmann 定理）：异步网络中客户端可随时任意停顿，租约锁只能用于“减少重复计算的效率优化”；涉及资金/状态正确性必须由存储层检验单调递增 Fencing Token 或唯一幂等键。',
+      en: 'Correctness invariant (Kleppmann): in asynchronous systems with arbitrary client pauses, lease locks are only an efficiency optimization. Storage itself must enforce monotonic fencing tokens or idempotency keys.'
+    },
+    permanentFix: {
+      zh: '1) 所有写存储的受锁操作必须携带由共识服务（etcd revision/ZooKeeper zxid/DB sequence）颁发的单调 Fencing Token，存储层做 CAS 拒旧；2) 资金/账务表强制业务幂等唯一键；3) 解锁改用 Lua CAS 脚本并优化 JVM GC 避免长 STW。',
+      en: '1) Attach a monotonic fencing token (etcd revision/DB sequence) verified atomically by storage; 2) Enforce unique idempotency keys on ledger tables; 3) Use Lua CAS unlock and tune JVM GC to eliminate long STW pauses.'
+    }
+  },
+  {
+    id: 'S06',
+    code: 'INC-106',
+    severity: 'SEV-1',
+    domain: 'mesh',
+    baselineMttr: 9,
+    service: 'kafka-orders (64p) -> fulfillment-consumer (16 pods)',
+    title: {
+      zh: 'Kafka 毒丸消息触发 Consumer Group 再均衡风暴',
+      en: 'Kafka/MQ Consumer Poison Pill + Group Rebalance Storm'
+    },
+    alert: {
+      zh: 'fulfillment-consumer 消费积压 15 分钟内从 0 飙升至 480 万条，消费吞吐跌至接近 0，所有 64 个分区几乎全部停滞，但下游履约接口正常。',
+      en: 'fulfillment-consumer lag rockets from 0 to 4.8M messages in 15m; consumption throughput drops near zero across all 64 partitions even though downstream APIs are healthy.'
+    },
+    telemetry: {
+      faultIdx: 3,
+      series: {
+        qps: { unit: 'k/s', baseline: 14, vals: [14, 14.2, 13.8, 4.1, 0.8, 0.3, 0.2, 0.4, 0.2, 0.3] },
+        p99: { unit: 'lagM', baseline: 0.01, vals: [0.01, 0.01, 0.02, 0.4, 1.1, 1.9, 2.7, 3.4, 4.1, 4.8] },
+        err: { unit: 'reb/m', baseline: 0, vals: [0, 0, 0, 3, 6, 8, 9, 8, 9, 8] },
+        sat: { label: 'Paused', unit: '%', baseline: 0, vals: [0, 0, 0, 62, 89, 95, 97, 96, 98, 97] }
+      }
+    },
+    probes: [
+      {
+        id: 'p1',
+        costMin: 2,
+        signal: 'high',
+        cmd: 'kubectl logs -l app=fulfillment-consumer --tail=80 | grep -E "rebalance|Revoking|panic|poll"',
+        label: { zh: '查看消费组日志里的 Rebalance 与异常栈', en: 'Inspect consumer logs for rebalance & error loops' },
+        output: {
+          zh: '每 32 秒全组触发 Eager Rebalance（Stop-The-World）：partition-17 offset=9048122 含畸形 JSON 触发无限重试 35s，超过 max.poll.interval.ms(30s) 被 Broker 踢出组，随后该分区漂移到下一个 Pod 继续引爆！',
+          en: 'Full Eager Rebalance every 32s: partition-17 offset=9048122 has malformed JSON causing a 35s retry loop > max.poll.interval.ms(30s). Broker evicts the pod, reassigns p-17 to another pod, repeating across the whole group!'
+        }
+      },
+      {
+        id: 'p2',
+        costMin: 2,
+        signal: 'high',
+        cmd: 'kafka-consumer-groups --describe --group fulfillment-cg | sort -k5 -nr | head -5',
+        label: { zh: '检查各分区当前 Offset 推进与 Lag 分布', en: 'Check per-partition offset progress & lag' },
+        output: {
+          zh: 'partition-17 死锁在同一 offset；由于使用默认 Eager RangeAssignor，每次踢出单节点都会暂停全部 64 个分区重新分配，吞吐归零。',
+          en: 'partition-17 never advances; because Eager RangeAssignor stops the world on every rebalance, all 64 partitions stall continuously.'
+        }
+      },
+      {
+        id: 'p3',
+        costMin: 3,
+        signal: 'medium',
+        cmd: 'kafka-console-consumer --topic orders --partition 17 --offset 9048122 --max-messages 1',
+        label: { zh: '定点抽样读取 partition-17 卡住的消息载荷', en: 'Peek the stuck message at partition-17 offset 9048122' },
+        output: {
+          zh: '消息体缺失必填字段 schema_ver=3 且金额字段为字符串 "NaN"，属于不可恢复的反序列化/校验毒丸，而非瞬态故障。',
+          en: 'Payload has schema_ver=3 with amount="NaN"—a non-retriable deserialization/validation poison pill, not a transient error.'
+        }
+      },
+      {
+        id: 'p4',
+        costMin: 3,
+        signal: 'herring',
+        cmd: 'promql: kafka_broker_under_replicated_partitions',
+        label: { zh: '排查 Kafka Broker 磁盘 IO 与副本同步状态', en: 'Check Kafka broker disk IO & under-replicated partitions' },
+        output: {
+          zh: 'under_replicated_partitions=0，Broker 磁盘利用率 12%，消息生产端写入延迟 < 4ms。',
+          en: 'under_replicated_partitions=0, broker disk util 12%, producer latency < 4ms.'
+        }
+      }
+    ],
+    options: [
+      {
+        id: 'a',
+        quality: 'trap',
+        blastDelta: 30,
+        label: { zh: '把消费组 Pod 从 16 扩容到 64 加速消化 480 万积压', en: 'Scale consumer pods from 16 to 64 to burn down 4.8M lag' },
+        summary: { zh: '加机器提高并行消费能力。', en: 'Add pods for more parallelism.' },
+        outcome: {
+          zh: '雪上加霜！每新增一个 Pod 就多触发一轮全组 Rebalance，毒丸在 64 个节点间高速击鼓传花，64 节点全被锁死在 Rebalance 协商里。',
+          en: 'Makes storm worse: adding pods triggers even more stop-the-world rebalances while the poison pill hops across all 64 pods.'
+        }
+      },
+      {
+        id: 'b',
+        quality: 'optimal',
+        blastDelta: -60,
+        label: { zh: '立即将不可恢复反序列化/校验错误路由至死信队列 DLQ 并提交 Offset（或跳过该毒丸位点），隔离毒丸让其余 63 分区全速追赶', en: 'Route non-retriable parse/validation errors to DLQ & commit offset (or skip the poison offset) to stop eviction loop' },
+        summary: { zh: '立刻拔除毒丸止住踢出循环，保护剩余 63 个正常分区吞吐。', en: 'Isolate the poison pill immediately to end rebalances and restore 63 healthy partitions.' },
+        outcome: {
+          zh: '迅速止血！毒丸落入 DLQ 后再均衡瞬间归零，16 个 Pod 以 38k/s 全速追赶，480 万积压在 3 分钟内全部清零，随后人工审计修复 DLQ 消息。',
+          en: 'Immediate relief: sending the poison pill to DLQ halts rebalances instantly; 16 pods drain the 4.8M backlog at 38k/s in 3 minutes.'
+        }
+      },
+      {
+        id: 'c',
+        quality: 'bandaid',
+        blastDelta: -10,
+        label: { zh: '把 max.poll.interval.ms 调大到 30 分钟防止被踢出组', en: 'Raise max.poll.interval.ms to 30m to prevent eviction' },
+        summary: { zh: '拉长心跳窗口阻止再均衡。', en: 'Extend poll timeout to stop group evictions.' },
+        outcome: {
+          zh: '勉强保住 63 个分区，但 partition-17 仍永久死锁积压，且真正假死的消费者要 30 分钟才会被集群发现，故障探测严重退化。',
+          en: 'Bandaid: spares 63 partitions, but partition-17 remains permanently stuck and real dead consumers now take 30m to detect.'
+        }
+      },
+      {
+        id: 'd',
+        quality: 'trap',
+        blastDelta: 35,
+        label: { zh: '把全组消费位点直接重置为 latest 丢弃所有积压恢复实时性', en: 'Reset entire consumer group offsets to latest to drop lag' },
+        summary: { zh: '一刀切跳过积压直接消费最新消息。', en: 'Skip all backlog by resetting offsets to latest.' },
+        outcome: {
+          zh: '严重数据事故！直接丢弃 480 万条已支付待履约订单，且一旦再发来一条 schema_ver=3 消息，风暴立刻重演。',
+          en: 'Data-loss disaster: silently drops 4.8M paid fulfillment orders, and the very next schema_ver=3 message restarts the storm.'
+        }
+      }
+    ],
+    invariant: {
+      formula: 'T_batch_process(max.poll.records) < max.poll.interval.ms;  Poison(non-retriable) != Transient',
+      zh: '流消费隔离不变量：单批处理耗时（含重试）必须严格上界化且远小于 max.poll.interval.ms；不可重试的毒丸必须在有界次数内旁路到 DLQ，绝不能污染消费组心跳或引发全组 Stop-The-World 再均衡。',
+      en: 'Stream isolation invariant: worst-case batch processing + retry time must stay strictly below max.poll.interval.ms. Non-retriable poison pills must dead-letter fast instead of poisoning group membership.'
+    },
+    permanentFix: {
+      zh: '1) 区分可重试与不可重试错误，非幂等/校验异常直接进 DLQ，重试次数严格有界且总耗时 < 0.3 * max.poll.interval.ms；2) 启用 CooperativeStickyAssignor（增量再均衡）与静态成员 group.instance.id；3) 生产端强制 Schema Registry 兼容检查。',
+      en: '1) Separate non-retriable errors straight to DLQ and bound total retry time < 0.3 * max.poll.interval.ms; 2) Enable CooperativeStickyAssignor + static membership; 3) Enforce Schema Registry compatibility checks at produce time.'
+    }
+  }
+];
+
+// --- scenarios_part2.js ---
+const SCENARIOS_PART2 = [
+  {
+    id: 'S07', code: 'INC-107', severity: 'SEV-1', domain: 'flow', baselineMttr: 9,
+    service: 'search-aggregator -> 100x index-leaf-shards',
+    title: { zh: '100 路并发扇出微服务的尾延迟放大（1-(1-p)^100）', en: '100-Fanout Microservice Tail-Latency Amplification (1-(1-p)^100)' },
+    alert: {
+      zh: 'search-aggregator P99 从 110ms 飙升至 940ms，超时率 19%；但 100 个 index-leaf 分片各自的 P50=12ms、P99=45ms，全集群监控全绿。',
+      en: 'search-aggregator P99 jumped from 110ms to 940ms (19% timeouts), yet every one of the 100 index-leaf shards reports green P50=12ms and P99=45ms.'
+    },
+    telemetry: {
+      faultIdx: 3,
+      series: {
+        qps: { unit: 'k/s', baseline: 6, vals: [6, 6.1, 6.2, 6.3, 6.2, 6.4, 6.3, 6.2, 6.1, 6.2] },
+        p99: { unit: 'ms', baseline: 110, vals: [105, 112, 108, 620, 880, 940, 910, 960, 930, 940] },
+        err: { unit: '%', baseline: 0.2, vals: [0.2, 0.2, 0.3, 9, 17, 19, 18, 20, 19, 19] },
+        sat: { label: 'Leaf P99.9', unit: 'ms', baseline: 90, vals: [85, 92, 88, 540, 890, 950, 920, 970, 940, 950] }
+      }
+    },
+    probes: [
+      { id: 'p1', costMin: 2, signal: 'high', cmd: 'promql: histogram_quantile(0.995, sum by(le)(rate(leaf_rpc_ms_bucket[1m])))',
+        label: { zh: '下钻单分片 P99.5 / P99.9 长尾分布', en: 'Inspect per-shard P99.5 / P99.9 tail quantiles' },
+        output: { zh: '单分片 P99 虽仅 45ms，但 P99.5 突增到 920ms（每 200 次请求 1 次受后台 compaction 抖动影响）；100 路扇出命中至少 1 次慢片的概率 = 1-(1-0.005)^100 = 39.4%！', en: 'Shard P99 is 45ms, but P99.5 jumped to 920ms (1-in-200 calls hit background compaction). Over 100 fanout shards, P(>=1 slow) = 1-(1-0.005)^100 = 39.4%!' } },
+      { id: 'p2', costMin: 2, signal: 'high', cmd: 'trace-query --service search-aggregator --min-ms 800 --limit 5',
+        label: { zh: '查看慢 Trace 中 100 路并发的瓶颈形态', en: 'Inspect 100-way fanout waterfall in slow traces' },
+        output: { zh: '每次慢请求中 99 个分片都在 30ms 内返回，仅随机 1 个分片耗时 900ms；aggregator 严格等待 100/100 全部返回才响应，无对冲请求也无部分结果降级。', en: '99 of 100 shards finish in <30ms; 1 random shard takes 900ms. Aggregator blocks for 100/100 shards with no hedged requests or partial-result cutoff.' } },
+      { id: 'p3', costMin: 3, signal: 'medium', cmd: 'kubectl exec leaf-12 -- iostat -x 1 2 | grep nvme',
+        label: { zh: '检查 leaf 节点后台索引压缩 IO 尖刺', en: 'Check leaf node background index compaction IO' },
+        output: { zh: '新版本把 RocksDB compaction 并发从 1 调到 4 且未限速，每节点间歇出现 0.5% 概率的 900ms 读延迟毛刺。', en: 'Recent config raised RocksDB compaction threads from 1 to 4 without IO rate limit, injecting 0.5% 900ms read stalls.' } },
+      { id: 'p4', costMin: 3, signal: 'herring', cmd: 'promql: avg(rate(container_cpu_usage_seconds_total{app="search-aggregator"}[1m]))',
+        label: { zh: '检查 search-aggregator CPU 与 GC 耗时', en: 'Check search-aggregator CPU & GC pause' },
+        output: { zh: 'aggregator CPU 仅 19%，GC 停顿 < 2ms，计算聚合层本身完全无瓶颈。', en: 'Aggregator CPU is 19% and GC pauses < 2ms; aggregation layer is idle waiting on RPCs.' } }
+    ],
+    options: [
+      { id: 'a', quality: 'trap', blastDelta: 25,
+        label: { zh: '把 100 个分片进一步拆成 200 个小分片降低单分片数据量', en: 'Split 100 shards into 200 smaller shards to reduce per-shard work' },
+        summary: { zh: '缩小单分片体积期望加快查询。', en: 'Shrink shard size to speed up queries.' },
+        outcome: { zh: '数学反噬！扇出系数 N 翻倍到 200，命中慢尾概率从 39.4% 暴涨到 1-(0.995)^200 = 63.3%，尾延迟更加恶化。', en: 'Math backfires: doubling fanout N to 200 raises tail-hit probability from 39.4% to 63.3%, making P99 even worse.' } },
+      { id: 'b', quality: 'bandaid', blastDelta: -15,
+        label: { zh: '直接把 aggregator 下游超时从 800ms 放宽到 2.5s 消除报错', en: 'Raise aggregator downstream timeout from 800ms to 2.5s to silence errors' },
+        summary: { zh: '加长超时让慢分片都能等完。', en: 'Wait longer so slow shards stop timing out.' },
+        outcome: { zh: '报错率降了，但用户搜索体验全面恶化（P99 卡死 1s+），且长等待占用大量在途连接，流量稍增即触发内存告警。', en: 'Hides errors while destroying UX (1s+ P99) and holding in-flight buffers longer under peak load.' } },
+      { id: 'c', quality: 'optimal', blastDelta: -58,
+        label: { zh: '回滚 leaf compaction IO 并发并限速 + 开启基于 P95(35ms) 触发的 Hedged Requests（配 5% 额外预算）+ 允许 98/100 分片软截止降级', en: 'Throttle leaf compaction IO + enable P95-delayed Hedged Requests (5% budget cap) + 98/100 soft cutoff fallback' },
+        summary: { zh: '同时压低源头 P99.5 毛刺，并用有界对冲与软截止斩断长尾放大。', en: 'Suppress source P99.5 spikes while cutting tail amplification via bounded hedging and partial cutoff.' },
+        outcome: { zh: '教科书级恢复！单分片 P99.5 降至 60ms，即便偶发单节点抖动也被副本对冲吸收，aggregator P99 骤降至 58ms，仅增加 3.2% 后端流量。', en: 'Textbook recovery: compaction throttling + 35ms hedged requests drop aggregator P99 to 58ms with only +3.2% backend load.' } },
+      { id: 'd', quality: 'trap', blastDelta: 35,
+        label: { zh: '对所有 100 路查询无延迟同时双发副本取最快返回（0ms 全量对冲）', en: 'Send every shard query to 2 replicas simultaneously at t=0 (0ms hedging)' },
+        summary: { zh: '无条件双发赌至少一个副本快。', en: 'Always duplicate every RPC immediately to 2 replicas.' },
+        outcome: { zh: '直接打爆集群！后端总 QPS 瞬间翻倍至 200%，compaction 与读 IO 争用全面失控，所有副本一起变慢导致雪崩。', en: 'Cluster meltdown: immediate 2x QPS amplification saturates IO across all replicas simultaneously, collapsing latency.' } }
+    ],
+    invariant: {
+      formula: 'P_tail(N) = 1 - (1 - p)^N;  With 1 hedge at t=P95: extra_load <= 5%, tail_prob ~ p^2',
+      zh: '扇出尾延迟放大定律（Jeff Dean《The Tail at Scale》）：当并发扇出 N=100 时，哪怕单节点仅 0.5% 的慢尾也会被放大成 39.4% 的全局慢请求。必须把对冲请求延迟到 P95 触发并加预算上限，把 p 压到 p^2 同时额外开销 <5%。',
+      en: 'Fanout tail amplification (The Tail at Scale): at N=100, a 0.5% per-leaf glitch hits 39.4% of aggregate requests. Delaying hedged requests until P95 squares tail probability (p -> p^2) for <=5% extra load.'
+    },
+    permanentFix: {
+      zh: '1) 后台 compaction/快照强制 IO 限速与优先级隔离；2) 读扇出链路接入带 Retry/Hedge Budget(<=5%) 的延迟对冲请求 + 取消慢副本；3) 搜索召回层实现 98% 分片软超时截断返回。',
+      en: '1) IO-throttle background compactions; 2) Implement P95-delayed hedged requests with cancellation and <=5% hedge budget; 3) Support soft-deadline partial results (e.g., 98/100 shards) for search.'
+    }
+  },
+  {
+    id: 'S08', code: 'INC-108', severity: 'SEV-0', domain: 'data', baselineMttr: 9,
+    service: 'checkout-svc (40 pods) -> mysql-orders (pool=50/pod)',
+    title: { zh: '数据库行锁热点争用 + Little 定律连接池塌陷', en: 'Database Row-Lock Contention + Little’s Law Connection Pool Collapse' },
+    alert: {
+      zh: '大促主推单品开抢后，checkout-svc 不仅爆款下单失败，连完全无关的普通商品下单也全线报 "connection pool exhausted"，MySQL CPU 却只有 22%。',
+      en: 'During a flagship SKU launch, checkout-svc fails ALL orders (including unrelated SKUs) with "connection pool exhausted", while MySQL CPU sits at only 22%.'
+    },
+    telemetry: {
+      faultIdx: 3,
+      series: {
+        qps: { unit: 'k/s', baseline: 4.5, vals: [4.5, 4.6, 4.4, 3.1, 1.4, 0.6, 0.5, 0.6, 0.5, 0.5] },
+        p99: { unit: 'ms', baseline: 32, vals: [31, 33, 32, 1800, 4900, 5000, 5000, 5000, 5000, 5000] },
+        err: { unit: '%', baseline: 0.1, vals: [0.1, 0.1, 0.1, 34, 72, 86, 88, 87, 89, 88] },
+        sat: { label: 'Pool Used', unit: '%', baseline: 18, vals: [18, 19, 18, 84, 100, 100, 100, 100, 100, 100] }
+      }
+    },
+    probes: [
+      { id: 'p1', costMin: 2, signal: 'high', cmd: 'mysql -e "SELECT state, count(*) FROM information_schema.processlist GROUP BY state"',
+        label: { zh: '查看 MySQL 连接状态与锁等待分布', en: 'Inspect MySQL processlist states & lock waits' },
+        output: { zh: '2,000 个连接中 1,940 个处于 updating/Lock wait，全部阻塞在同一条语句：UPDATE inventory SET stock=stock-1 WHERE sku_id=77701；且该事务在锁行后还同步调了 120ms 外部风控 RPC 才 COMMIT！', en: '1,940 of 2,000 connections are stuck in row-lock wait on UPDATE inventory WHERE sku_id=77701—and the transaction calls a 120ms external risk RPC BEFORE committing!' } },
+      { id: 'p2', costMin: 2, signal: 'high', cmd: 'promql: sum(db_pool_in_use) / sum(db_pool_max) by (sku_tier)',
+        label: { zh: '检查连接池占用与事务持锁时长', en: 'Check DB pool saturation & tx hold duration' },
+        output: { zh: '单行串行吞吐上限仅为 1/0.12s = 8.3 TPS！按 Little 定律 L = lambda * W，只要该 SKU 到达率 300 QPS 且锁等待超时 5s，瞬间占满 1,500+ 全局共享连接池，饿死所有普通商品。', en: 'Single-row serial throughput caps at 1/0.12s = 8.3 TPS! By Little’s Law (L=lambda*W), 300 QPS * 5s wait consumes 1,500+ shared pool slots, starving every unrelated SKU.' } },
+      { id: 'p3', costMin: 3, signal: 'medium', cmd: 'mysql -e "SHOW VARIABLES LIKE \'innodb_lock_wait_timeout\'"',
+        label: { zh: '核查 InnoDB 锁等待超时与死锁检测配置', en: 'Check innodb_lock_wait_timeout & deadlock detection' },
+        output: { zh: 'innodb_lock_wait_timeout=50s（默认值），连接池 acquire_timeout=5s；大量客户端超时放弃后 SQL 仍在 MySQL 锁队列里挂着。', en: 'innodb_lock_wait_timeout=50s while pool acquire_timeout=5s; abandoned client queries linger in InnoDB lock queues.' } },
+      { id: 'p4', costMin: 3, signal: 'herring', cmd: 'mysql -e "SHOW STATUS LIKE \'Innodb_buffer_pool_reads\'"',
+        label: { zh: '排查 InnoDB Buffer Pool 命中率与磁盘读', en: 'Check InnoDB Buffer Pool hit ratio & disk reads' },
+        output: { zh: 'Buffer Pool 命中率 99.98%，磁盘 IOPS < 300，完全不是磁盘 IO 瓶颈。', en: 'Buffer Pool hit ratio 99.98%, disk IOPS < 300; zero IO bottleneck.' } }
+    ],
+    options: [
+      { id: 'a', quality: 'trap', blastDelta: 30,
+        label: { zh: '将每 Pod 数据库连接池从 50 扩大到 250（总连接 10,000）', en: 'Expand DB pool from 50 to 250 per pod (10,000 total connections)' },
+        summary: { zh: '扩容连接池缓解连接耗尽报错。', en: 'Add more DB connections to stop pool exhaustion.' },
+        outcome: { zh: '灾难加剧！单行 sku_id=77701 吞吐仍是 8.3 TPS，10,000 个连接排队让 InnoDB 死锁检测 O(N^2) 锁图遍历瞬间把 MySQL CPU 打到 100% 彻底卡死。', en: 'Catastrophic: serial row throughput is still 8.3 TPS, and 10,000 lock-waiting threads explode InnoDB deadlock detection CPU to 100%.' } },
+      { id: 'b', quality: 'optimal', blastDelta: -60,
+        label: { zh: '立刻对热点 sku_id=77701 实施单 SKU 并发限流（隔离舱壁）+ 将 innodb_lock_wait_timeout 紧急压低至 2s + 紧急将风控 RPC 移出 DB 事务外', en: 'Enforce per-SKU concurrency bulkhead on sku_id=77701 + lower innodb_lock_wait_timeout to 2s + move risk RPC outside DB tx' },
+        summary: { zh: '先用单 Key 舱壁阻止热点霸占全局池，再把行锁持有时间从 120ms 压回 1ms。', en: 'Isolate the hot key from the shared pool and shrink row-lock hold time from 120ms to ~1ms.' },
+        outcome: { zh: '一击解围！单 SKU 舱壁 10 秒内释放 95% 全局连接池，所有普通商品下单立刻 100% 恢复；RPC 移出事务后爆款单行 TPS 提升 80 倍以上。', en: 'Immediate recovery: per-SKU bulkhead frees 95% of the pool in 10s, restoring all normal SKUs; moving RPC outside tx boosts hot-SKU TPS >80x.' } },
+      { id: 'c', quality: 'bandaid', blastDelta: -15,
+        label: { zh: '把数据库隔离级别从 REPEATABLE READ 降级到 READ COMMITTED', en: 'Downgrade MySQL isolation level from REPEATABLE READ to READ COMMITTED' },
+        summary: { zh: '减少间隙锁范围，尝试缓解锁冲突。', en: 'Eliminate gap locks to reduce contention.' },
+        outcome: { zh: '治标不治本：此处是唯一主键上的纯行锁（Record Lock）而非间隙锁冲突，降隔离级别无法消除 120ms 事务持锁与全局连接池被占满。', en: 'Misses root cause: contention is on a single PK record lock, not gap locks; 120ms tx hold time still fills the pool.' } },
+      { id: 'd', quality: 'trap', blastDelta: 25,
+        label: { zh: '把 checkout-svc Pod 从 40 扩容到 120 分摊连接池压力', en: 'Scale checkout-svc from 40 to 120 pods to add pool capacity' },
+        summary: { zh: '通过加应用节点拿到更多总连接数。', en: 'Add app pods to multiply aggregate DB pool slots.' },
+        outcome: { zh: '同构放大！40->120 Pod 相当于把总连接从 2,000 冲到 6,000，全部挤在同一行锁上导致 MySQL 连接风暴与 OOM。', en: 'Same trap as pool expansion: 3x pods triple lock-wait connections against the exact same row, crashing MySQL.' } }
+    ],
+    invariant: {
+      formula: 'L = lambda * W;  HotRow_TPS_max = 1 / T_lock_hold;  Shared Pool collapses when L_hot >= PoolSize',
+      zh: 'Little 定律 + 单行串行不变量：单行热点最大吞吐恒等于 1/持锁时间。事务内严禁任何网络 RPC；且必须用单 Key 并发舱壁（Bulkhead）或快速失败防止单一热点吃空全局共享连接池。',
+      en: 'Little’s Law + hot-row invariant: max serial TPS is 1/T_lock_hold. Never perform RPCs inside a DB transaction, and isolate hot keys with per-key bulkheads so one row cannot exhaust a shared pool.'
+    },
+    permanentFix: {
+      zh: '1) 严格禁止 DB 事务内调用外部 RPC/HTTP；2) 爆款库存拆分多桶分片（Inventory Bucketing / Redis Lua 预扣减 + 异步对账）；3) 服务层引入按资源 Key 维度的并发舱壁与短锁等待超时。',
+      en: '1) Ban network RPCs inside DB transactions; 2) Shard hot inventory into N stock buckets or Redis atomic pre-deduct + async settle; 3) Add per-key concurrency bulkheads and tight lock timeouts.'
+    }
+  },
+  {
+    id: 'S09', code: 'INC-109', severity: 'SEV-0', domain: 'mesh', baselineMttr: 10,
+    service: 'global-lb -> 2-AZ app-tier (az-a, az-b) -> az-local-cache -> primary-db',
+    title: { zh: '多可用区切流灰度故障（冷缓存 + 扩容前 2x 流量过载）', en: 'Multi-AZ Failover Gray Failure (Cold Cache + 2x Traffic Before Autoscale)' },
+    alert: {
+      zh: 'az-a 出现轻微丢包后，运维一键将 100% 流量切往 az-b。切流 30 秒后 az-b 错误率从 0% 飙至 75%，全站彻底中断！',
+      en: 'After minor packet loss in az-a, operators failed 100% traffic to az-b. 30s later az-b error rate skyrocketed from 0% to 75%, causing a total global outage!'
+    },
+    telemetry: {
+      faultIdx: 3,
+      series: {
+        qps: { unit: 'k/s', baseline: 20, vals: [20, 20, 21, 41, 42, 39, 36, 35, 34, 35] },
+        p99: { unit: 'ms', baseline: 40, vals: [39, 41, 40, 980, 3400, 4800, 4900, 4700, 4850, 4800] },
+        err: { unit: '%', baseline: 0.1, vals: [0.1, 0.1, 0.2, 29, 64, 75, 76, 74, 75, 75] },
+        sat: { label: 'AZ-B CPU', unit: '%', baseline: 58, vals: [57, 59, 58, 98, 100, 100, 100, 100, 100, 100] }
+      }
+    },
+    probes: [
+      { id: 'p1', costMin: 2, signal: 'high', cmd: 'promql: az_capacity_utilization & az_cache_hit_ratio{az="az-b"}',
+        label: { zh: '核查 az-b 切流前水位与本地缓存命中率', en: 'Check az-b pre-failover headroom & cache hit ratio' },
+        output: { zh: 'az-b 平时按 58% CPU 运行（无 2x 冗余，仅靠 HPA 扩容）；且 az-b 仅缓存本地分片用户，切入 az-a 流量后缓存命中率从 96% 骤降到 48%，单请求 CPU 成本瞬间翻倍（实际等效 3.5x 负载）！', en: 'az-b ran at 58% CPU (no 2x static headroom, relying on HPA); plus az-b cache was cold for az-a users—hit ratio fell 96%->48%, creating ~3.5x effective load!' } },
+      { id: 'p2', costMin: 2, signal: 'high', cmd: 'kubectl get hpa app-tier -n prod-az-b -o wide',
+        label: { zh: '查看 az-b HPA 扩容状态与节点池余量', en: 'Check az-b HPA scaling state & node capacity' },
+        output: { zh: 'HPA 目标从 60 扩到 140 Pod，但 55 个新 Pod 卡在 Pending（机房 EC2/节点池需 6 分钟拉起），现有 60 个 Pod 已因超时重试彻底打死。', en: 'HPA wants 140 pods (from 60), but 55 pods are Pending waiting 6m for cluster autoscaler nodes while existing 60 pods drown in retries.' } },
+      { id: 'p3', costMin: 3, signal: 'medium', cmd: 'mtr -c 20 az-a-ingress.internal && promql: err_rate{az="az-a"}',
+        label: { zh: '复核原故障区 az-a 当前实际健康度', en: 'Re-verify actual health of evacuated az-a' },
+        output: { zh: 'az-a 丢包仅影响 3% 长尾连接（错误率 2.1%），核心服务和热缓存均完好！全量切走反而把 2% 局部劣化变成了 75% 全局全挂。', en: 'az-a only had 2.1% errors from minor packet loss and its warm cache is intact—full evacuation turned a 2% gray blip into a 75% total outage.' } },
+      { id: 'p4', costMin: 3, signal: 'herring', cmd: 'dig +short app.global-lb.internal',
+        label: { zh: '核查 DNS TTL 与全局负载均衡权重同步', en: 'Verify DNS TTL & global LB weight propagation' },
+        output: { zh: 'L7 全局网关权重已 100% 切到 az-b，无 DNS 缓存延迟问题。', en: 'L7 global LB weights shifted cleanly to 100% az-b; no DNS lag.' } }
+    ],
+    options: [
+      { id: 'a', quality: 'trap', blastDelta: 30,
+        label: { zh: '立即强行关停 az-a 所有实例防止任何残留探活干扰', en: 'Shut down all az-a instances to ensure clean isolation' },
+        summary: { zh: '彻底隔离 az-a，死守 az-b 等待扩容。', en: 'Terminate az-a completely and wait for az-b autoscale.' },
+        outcome: { zh: '自断退路！销毁了唯一保留热缓存且 97.9% 健康的容量池，全站在 az-b 节点池就绪前至少全挂 10+ 分钟。', en: 'Burns the lifeboat: destroys the 97.9%-healthy warm capacity pool, locking in a 10+m global outage.' } },
+      { id: 'b', quality: 'bandaid', blastDelta: -15,
+        label: { zh: '保持 100% 在 az-b，但原地开启 60% 全局硬限流等待新节点拉起', en: 'Keep 100% traffic on az-b and shed 60% of global traffic until nodes boot' },
+        summary: { zh: '硬砍 60% 业务流量保活 az-b。', en: 'Shed 60% global traffic to stabilize az-b.' },
+        outcome: { zh: '能把 az-b 从 75% 错误拉回 60% 主动拒流，但明知 az-a 仍有 97.9% 健康容量却不用，白白损失一半以上业务流量。', en: 'Stabilizes az-b but unnecessarily sacrifices 60% of users when az-a still has 97.9% healthy warm capacity.' } },
+      { id: 'c', quality: 'trap', blastDelta: 25,
+        label: { zh: '把 az-b 健康检查阈值调松，同时临时关闭缓存走直连主库', en: 'Relax az-b health checks and bypass cold cache directly to primary-db' },
+        summary: { zh: '绕过未命中缓存减少一次 RTT。', en: 'Skip cold cache to save a network hop.' },
+        outcome: { zh: '连环引爆！40k/s 流量直冲 primary-db 把全站数据库层也拉下水，变成双层 SEV-0。', en: 'Triggers a second SEV-0: 40k/s floods primary-db and takes down the database tier too.' } },
+      { id: 'd', quality: 'optimal', blastDelta: -62,
+        label: { zh: '立刻将流量回切为 40% az-a / 60% az-b（优先把 az-a 原分片热用户放回 az-a）+ 对 az-b 开启渐进灰度与低优先级降载，等新节点与缓存预热后再按 10% 步进迁离 az-a', en: 'Immediately shift back to 40% az-a / 60% az-b (preserving cache affinity) + shed low-priority load in az-b; only evacuate az-a in 10% steps after warm capacity lands' },
+        summary: { zh: '遵循切流容量守恒，先恢复热缓存与总容量，再做容量就绪后的渐进迁离。', en: 'Restore aggregate warm capacity first, then drain az-a incrementally only once replacement capacity and caches are warm.' },
+        outcome: { zh: '化险为夷！30 秒内全站可用性从 25% 恢复至 98.8%，待 az-b 节点池扩容并完成影子流量预热后平滑切走 az-a 排查网络。', en: 'Rapid recovery: global availability rebounds from 25% to 98.8% in 30s; az-a is then cleanly drained once az-b nodes and caches are warm.' } }
+    ],
+    invariant: {
+      formula: 'Failover Safe iff Cap_remaining >= (N/(N-1)) * Load * ColdCacheMultiplier (for N=2, need >2x; for N=3, need >1.5x)',
+      zh: '多活容灾容量守恒（N-1 定律）：双 AZ 架构要支持瞬时全切必须平时水位 <45% 且考虑冷缓存放大系数；切流永远不能把局部 2% 灰故障换成 100% 过载硬故障——未验证余量前必须分步切流+预热。',
+      en: 'N-1 failover invariant: a 2-AZ setup requires <45% steady utilization (even lower with cold-cache amplification) to absorb instant evacuation. Never trade a 2% gray failure for a 100% overload outage.'
+    },
+    permanentFix: {
+      zh: '1) 架构演进至 3 AZ（单区故障仅增 50% 负载而非 100%）并维持静态过配缓冲；2) 切流系统强制前置容量检查 + 自动影子预热 + 10% 步进熔断；3) 定期做受控 GameDay 真实切流演练。',
+      en: '1) Move from 2-AZ to 3-AZ (50% shift vs 100%) with static N-1 headroom; 2) Gate failover automation on capacity checks, shadow cache warming, and stepped traffic shifts; 3) Run regular GameDay failover drills.'
+    }
+  },
+  {
+    id: 'S10', code: 'INC-110', severity: 'SEV-1', domain: 'cache', baselineMttr: 10,
+    service: 'price-updater & item-reader -> redis-cache + mysql-primary',
+    title: { zh: 'Cache-Aside 并发读写竞态导致的静默脏数据', en: 'Silent Cache-Aside Dual-Write Race (Concurrent Read Writing Stale Data)' },
+    alert: {
+      zh: '大量商家投诉“改价已成功，但用户端半小时仍看到旧低价并下单”，监控全绿无报错、无慢查，MySQL 主从延迟 < 50ms。',
+      en: 'Merchants report price updates succeed yet buyers still see stale old prices for 30+ minutes. Error rates are 0%, latencies normal, and MySQL replication lag is < 50ms.'
+    },
+    telemetry: {
+      faultIdx: 3,
+      series: {
+        qps: { unit: 'k/s', baseline: 15, vals: [15, 16, 15.5, 22, 24, 23, 25, 24, 23, 24] },
+        p99: { unit: 'ms', baseline: 14, vals: [14, 15, 14, 16, 15, 16, 15, 16, 15, 15] },
+        err: { unit: 'stale', baseline: 0, vals: [0, 0, 1, 18, 42, 67, 89, 104, 118, 129] },
+        sat: { label: 'TTL', unit: 'min', baseline: 60, vals: [60, 60, 60, 60, 60, 60, 60, 60, 60, 60] }
+      }
+    },
+    probes: [
+      { id: 'p1', costMin: 2, signal: 'high', cmd: 'git grep -n -C6 "cache.Delete\\|cache.Set" internal/price/',
+        label: { zh: '审查写链路清缓存与读链路回填代码时序', en: 'Audit cache invalidation & read-through backfill code' },
+        output: { zh: '写路径：先 DEL cache 再 UPDATE DB（或 UPDATE DB 后 DEL cache 但读路径无版本号）；读路径：miss 时查只读从库（含 40ms 复制延迟）后直接无条件 SET key val EX 3600！', en: 'Write path deletes cache before DB update (or updates DB then deletes cache without versioning); read path misses, reads 40ms-lagging replica, and unconditionally runs SET key old_val EX 3600!' } },
+      { id: 'p2', costMin: 2, signal: 'high', cmd: 'redis-cli --csv MONITOR | grep "price:sku_5502" # staging repro',
+        label: { zh: '复现并抓取单 SKU 改价瞬间的 DB/Redis 命令交错顺序', en: 'Capture DB/Redis interleaving during a price update' },
+        output: { zh: 'T0: Writer 更新 DB(100->199) 并 DEL Redis；T+5ms: Reader miss 读从库拿到旧值 100（binlog 40ms 后才到）；T+9ms: Reader 执行 SET price:5502 100 EX 3600，脏数据被锁定整整 1 小时！', en: 'T0: Writer updates DB (100->199) & DEL Redis; T+5ms: Reader misses, reads stale 100 from lagging replica; T+9ms: Reader executes SET 100 EX 3600, pinning stale price for 1 hour!' } },
+      { id: 'p3', costMin: 3, signal: 'medium', cmd: 'promql: mysql_slave_seconds_behind_master & cache_write_rate',
+        label: { zh: '关联从库复制延迟与商家改价高峰曲线', en: 'Correlate replica lag with merchant batch price edits' },
+        output: { zh: '大促前批量改价时写 QPS 升至 1.2k/s，从库延迟从 5ms 抖至 45ms，每次改价后 45ms 窗口内只要有 1 次读 miss 就会把旧价焊死进 Redis 60 分钟。', en: 'Batch price edits raise replica lag to 45ms; any single read miss during that 45ms window welds stale data into Redis for 60m.' } },
+      { id: 'p4', costMin: 3, signal: 'herring', cmd: 'redis-cli info persistence | grep rdb_last_status',
+        label: { zh: '检查 Redis AOF/RDB 重写与主从数据同步', en: 'Check Redis persistence & replica sync status' },
+        output: { zh: 'Redis 持久化与主从复制偏移完全一致，脏值是由应用层主动 SET 进去的。', en: 'Redis replication offset is exact; the stale value was explicitly written by app readers.' } }
+    ],
+    options: [
+      { id: 'a', quality: 'trap', blastDelta: 30,
+        label: { zh: '把写链路改成“先更新 DB 再同步 UPDATE Redis（直接覆盖新值）”', en: 'Change write path to "Update DB then SET new value in Redis"' },
+        summary: { zh: '写完直接覆盖缓存避免 miss 查从库。', en: 'Overwrite Redis directly on write to avoid misses.' },
+        outcome: { zh: '引入新竞态！两个并发写请求 W1(旧)、W2(新) 在 DB 按 W1->W2 提交、在 Redis 按 W2->W1 落盘时，旧值永久覆盖新值；且大批量写还缓存大量冷数据。', en: 'Introduces write-write race: concurrent W1->W2 in DB can apply W2->W1 in Redis, permanently overwriting newer state.' } },
+      { id: 'b', quality: 'bandaid', blastDelta: -18,
+        label: { zh: '在写完 DB 删缓存后 sleep(500ms) 再执行一次延迟双删', en: 'Add a hardcoded sleep(500ms) delayed double-delete after DB update' },
+        summary: { zh: '等从库追平后再补删一次缓存。', en: 'Wait 500ms and issue a second DEL.' },
+        outcome: { zh: '脆弱的启发式：复制延迟尖刺超过 500ms 或进程在 sleep 期间重启仍会留下长达 1 小时的静默脏价，资金价格类场景不可靠。', en: 'Fragile heuristic: any replica lag >500ms or pod crash during sleep still pins stale prices for an hour.' } },
+      { id: 'c', quality: 'trap', blastDelta: 20,
+        label: { zh: '把 Redis 全局 TTL 从 60 分钟改成 1 秒强制高频刷新', en: 'Shrink Redis TTL from 60m to 1s globally to force refreshes' },
+        summary: { zh: '用超短 TTL 缩短脏数据可见时间。', en: 'Use 1s TTL so stale data expires quickly.' },
+        outcome: { zh: '击穿数据库！1s TTL 让缓存命中率暴跌，24k/s 商品读请求直打 MySQL 引发数据库过载雪崩。', en: 'DB stampede: 1s TTL collapses hit rate, slamming 24k/s directly into MySQL.' } },
+      { id: 'd', quality: 'optimal', blastDelta: -58,
+        label: { zh: '改为 DB 先写 + 订阅 Binlog(CDC) 异步失效并推进 Redis 单调版本号（Lua CAS：仅当 new_ver > cur_ver 才允许回填）+ 读回填优先走主库或带版本校验', en: 'Update DB -> CDC/Binlog invalidates & advances monotonic version + Redis Lua CAS backfill (write only if ver > stored_ver) + versioned/primary miss read' },
+        summary: { zh: '用单调版本号把无序并发读/写变成可比较偏序，彻底免疫乱序覆盖。', en: 'Use monotonic versions + Lua CAS so stale reads or out-of-order writes can never overwrite newer state.' },
+        outcome: { zh: '根治静默资损！即便从库延迟 500ms，携带旧版本号的读回填也会被 Redis Lua 原子拒写；Binlog 重试保证最终必删，脏价归零。', en: 'Eliminates silent staleness: Redis Lua CAS rejects any stale-version backfill regardless of replica lag, while CDC guarantees durable invalidation.' } }
+    ],
+    invariant: {
+      formula: 'Cache Write Safe iff monotonic_version(incoming) > monotonic_version(cached) (atomic CAS)',
+      zh: '缓存一致性不变量：在无锁并发读/写和异步主从复制下，单纯靠“操作顺序”或固定 sleep 永远无法消除交叉覆写。只有给数据附带由主库提交产生的单调版本号（update_seq/gtid）并在缓存侧做原子 CAS 拒旧，才能数学上杜绝旧覆盖新。',
+      en: 'Cache consistency invariant: under concurrent reads/writes and async replication, ordering alone or fixed sleeps cannot eliminate races. Only monotonic DB versions enforced via atomic cache CAS prevent stale overwrites.'
+    },
+    permanentFix: {
+      zh: '1) 核心价格/库存表增加单调 version 列；2) 缓存读写封装 Redis Lua CAS（仅接受更高版本，空回填附带墓碑/版本下界）；3) 失效链路走 Binlog/CDC 解耦并带重试；4) 强一致读场景改价后走主库读或 lease 令牌（Facebook Memcache Lease）。',
+      en: '1) Add monotonic version columns on critical rows; 2) Gate all Redis writes with Lua CAS (accept only newer versions) or Memcache-style leases; 3) Drive invalidations from CDC/Binlog with retries.'
+    }
+  },
+  {
+    id: 'S11', code: 'INC-111', severity: 'SEV-1', domain: 'proto', baselineMttr: 9,
+    service: 'edge-api -> K8s ClusterIP (L4) -> auth-grpc (3 -> 12 pods)',
+    title: { zh: 'HTTP/2 与 gRPC 扩容后的 L4 长连接钉死倾斜', en: 'HTTP/2 & gRPC L4 Connection Pinning After Backend Scale-Out' },
+    alert: {
+      zh: '早高峰 auth-grpc 已从 3 Pod 自动扩容到 12 Pod，但 P99 仍高达 1.4s 且错误率 18%——监控显示旧的 3 个 Pod CPU 100%，新扩的 9 个 Pod CPU 为 0%！',
+      en: 'auth-grpc autoscaled from 3 to 12 pods, yet P99 stays at 1.4s with 18% errors—the original 3 pods are pegged at 100% CPU while the 9 new pods sit at 0% CPU!'
+    },
+    telemetry: {
+      faultIdx: 3,
+      series: {
+        qps: { unit: 'k/s', baseline: 9, vals: [9, 10, 12, 21, 24, 25, 24, 25, 26, 25] },
+        p99: { unit: 'ms', baseline: 22, vals: [21, 23, 28, 410, 1150, 1420, 1390, 1450, 1410, 1430] },
+        err: { unit: '%', baseline: 0.05, vals: [0.05, 0.05, 0.2, 7, 15, 18, 17, 19, 18, 18] },
+        sat: { label: 'Skew Max/Min', unit: 'x', baseline: 1.1, vals: [1.1, 1.1, 1.2, 8.5, 42, 99, 99, 99, 99, 99] }
+      }
+    },
+    probes: [
+      { id: 'p1', costMin: 2, signal: 'high', cmd: 'kubectl exec edge-api-0 -- ss -tnp | grep :50051',
+        label: { zh: '检查 edge-api 到 auth-grpc 的 TCP 连接目标分布', en: 'Inspect active TCP connections from edge-api to auth-grpc' },
+        output: { zh: '每个 edge-api Pod 只维护了 1 条到 K8s ClusterIP (kube-proxy L4 iptables/IPVS) 的 HTTP/2 长连接，NAT 映射在建连时就永久钉死在了旧的 3 个 Pod IP 上！', en: 'Each edge-api pod holds 1 persistent HTTP/2 TCP connection through K8s ClusterIP (L4 NAT), permanently pinned to the original 3 pod IPs!' } },
+      { id: 'p2', costMin: 2, signal: 'high', cmd: 'promql: sum by(pod) (rate(grpc_server_handled_total{app="auth-grpc"}[1m]))',
+        label: { zh: '按 Pod 维度对比 gRPC QPS 与连接数', en: 'Compare gRPC RPS and connection count per pod' },
+        output: { zh: '旧 3 Pod 各承载 8.3k RPS（单连接内多路复用数千 HTTP/2 Stream），新 9 Pod 均已 Ready 且在 Endpoints 列表中，但连接数=0、QPS=0。', en: 'Original 3 pods handle 8.3k RPS each over multiplexed HTTP/2 streams; 9 new Ready pods are in K8s Endpoints with 0 connections and 0 RPS.' } },
+      { id: 'p3', costMin: 3, signal: 'medium', cmd: 'git grep -n "MaxConnectionAge\\|LoadBalancingPolicy" internal/grpc/',
+        label: { zh: '检查 gRPC Server Keepalive 与 Client LB 配置', en: 'Audit gRPC server MaxConnectionAge & client LB config' },
+        output: { zh: 'Server 端未配置 KeepaliveParams.MaxConnectionAge（连接永不主动 GOAWAY 轮换）；Client 端走 ClusterIP 默认 pick_first 而非 headless DNS + round_robin。', en: 'Server has no MaxConnectionAge (connections never rotate via GOAWAY); client uses ClusterIP + default pick_first instead of L7/client-side round_robin.' } },
+      { id: 'p4', costMin: 3, signal: 'herring', cmd: 'kubectl get endpointslices -l kubernetes.io/service-name=auth-grpc',
+        label: { zh: '核查 K8s EndpointSlice 与 Readiness 探针状态', en: 'Check K8s EndpointSlices & Readiness probes' },
+        output: { zh: '12 个 Pod 全部 Ready=True 且已同步至全部节点 kube-proxy 规则，服务发现本身没有延迟。', en: 'All 12 pods are Ready=True and present in EndpointSlices; service discovery is healthy.' } }
+    ],
+    options: [
+      { id: 'a', quality: 'trap', blastDelta: 25,
+        label: { zh: '把 auth-grpc 继续从 12 Pod 扩容到 30 Pod 稀释流量', en: 'Scale auth-grpc further from 12 to 30 pods' },
+        summary: { zh: '觉得扩得还不够多，继续加副本。', en: 'Add even more replicas to absorb load.' },
+        outcome: { zh: '完全无效且白烧钱！只要现有 HTTP/2 长连接不断开，多扩 100 个 Pod 依然 0 流量，旧 3 个 Pod 继续 100% 过载。', en: 'Zero effect: existing HTTP/2 connections remain L4-pinned to the original 3 pods while 27 new pods sit completely idle.' } },
+      { id: 'b', quality: 'bandaid', blastDelta: -20,
+        label: { zh: '滚动重启全部 edge-api 客户端 Pod 强迫重新建连', en: 'Rolling-restart all edge-api client pods to force reconnects' },
+        summary: { zh: '重启调用方重新走一遍 L4 建连分配。', en: 'Restart callers so new TCP connections land on new backends.' },
+        outcome: { zh: '临时有效但不可持续：一次重启暂时打散了连接，但只要几分钟后 auth-grpc 再次扩缩容，新节点依旧分不到流量，且重启客户端本身带来抖动。', en: 'Temporary bandaid: redistributes current connections once, but the very next autoscale event pins traffic again.' } },
+      { id: 'c', quality: 'optimal', blastDelta: -60,
+        label: { zh: '立刻启用客户端 L7/gRPC 负载均衡（Headless/xDS 服务发现 + round_robin/P2C）并在 Server 端配置 MaxConnectionAge=5m (+Jitter) 优雅 GOAWAY 轮换连接', en: 'Switch to L7/gRPC client-side LB (Headless/xDS discovery + round_robin/P2C) AND set server MaxConnectionAge=5m (+jitter) for graceful GOAWAY rotation' },
+        summary: { zh: '从 L4 按连接均衡升级为 L7 按请求均衡，并配合优雅连接轮换打散存量长连接。', en: 'Move from per-connection L4 LB to per-RPC L7 LB and gracefully rotate pinned connections with GOAWAY.' },
+        outcome: { zh: '彻底拉平！GOAWAY 优雅触发重连无损切流，12 个 Pod QPS 均匀稳定在 2.1k/s，CPU 全部回落至 26%，P99 恢复 21ms。', en: 'Perfect balance: graceful GOAWAY rotates connections with zero drops, evening all 12 pods to 2.1k RPS, 26% CPU, and 21ms P99.' } },
+      { id: 'd', quality: 'trap', blastDelta: 30,
+        label: { zh: '强制降级为 HTTP/1.1 短连接（Connection: close）每次 RPC 重做 TCP+TLS 握手', en: 'Disable keepalive (Connection: close) to force fresh TCP+TLS per RPC' },
+        summary: { zh: '干脆不用长连接，每次请求重新走 L4 均衡。', en: 'Force a new TCP+TLS handshake on every single request.' },
+        outcome: { zh: '性能崩溃！25k/s 全新 TLS 握手瞬间打满客户端与服务端 CPU，并耗尽宿主机临时端口（TIME_WAIT），延迟与报错雪崩。', en: 'CPU & port meltdown: 25k/s full TLS handshakes peg CPU on both sides and exhaust ephemeral ports in TIME_WAIT.' } }
+    ],
+    invariant: {
+      formula: 'L4 LB balances TCP connections (O(1) lifecycle); HTTP/2 multiplexes O(10^6) RPCs per conn -> MUST balance at L7 (per-RPC)',
+      zh: '传输层均衡不变量：L4（iptables/IPVS/NLB）只在 TCP 建连瞬间做一次路由决策，而 HTTP/2/gRPC 将数百万次 RPC 多路复用到单条长连接上。扩容弹性要求必须在 L7（Envoy/xDS/客户端 LB）按请求调度，或配合服务端 MaxConnectionAge 优雅 GOAWAY 轮换。',
+      en: 'L4 vs HTTP/2 invariant: L4 load balancers route once per TCP connection, while HTTP/2 multiplexes millions of RPCs onto one connection. Elastic scaling requires L7 per-request LB (Envoy/xDS/client-side) plus jittered MaxConnectionAge.'
+    },
+    permanentFix: {
+      zh: '1) gRPC 统一使用 L7 代理（Envoy/Service Mesh）或客户端 xDS/Resolver + P2C 负载均衡，禁止裸连 ClusterIP；2) 服务端标配 MaxConnectionAge（如 5-15m）+ MaxConnectionAgeGrace 防止任何长连接永久倾斜。',
+      en: '1) Route gRPC through L7 proxies (Envoy/xDS) or client-side P2C LB rather than bare ClusterIP; 2) Configure server MaxConnectionAge + Grace with jitter on all gRPC services.'
+    }
+  },
+  {
+    id: 'S12', code: 'INC-112', severity: 'SEV-0', domain: 'proto', baselineMttr: 10,
+    service: 'coding-agent-clients -> llm-gateway -> inference-cluster (KV-cache)',
+    title: { zh: 'LLM Agent 网关前缀缓存雪崩 + 静默重试放大', en: 'LLM Agent Gateway Prefix-Cache Collapse + Silent Retry Amplification' },
+    alert: {
+      zh: '智能体网关 TTFT（首字延迟）从 1.1s 飙升至 28s，上游推理集群 TPM/配额瞬间打穿触发大面积 429，但活跃用户数和会话并发完全没涨！',
+      en: 'Agent gateway TTFT jumped from 1.1s to 28s and inference cluster TPM quota hit massive 429s, yet active user count and session concurrency are flat!'
+    },
+    telemetry: {
+      faultIdx: 3,
+      series: {
+        qps: { unit: 'Mtok/m', baseline: 12, vals: [12, 12.5, 13, 38, 69, 84, 88, 86, 89, 87] },
+        p99: { unit: 's', baseline: 1.2, vals: [1.1, 1.2, 1.3, 9.5, 21, 28, 29, 27, 28, 28] },
+        err: { unit: '%', baseline: 0.3, vals: [0.3, 0.3, 0.4, 14, 39, 52, 54, 51, 53, 52] },
+        sat: { label: 'KV Hit', unit: '%', baseline: 89, vals: [89, 88, 90, 24, 6, 3, 2, 3, 2, 3] }
+      }
+    },
+    probes: [
+      { id: 'p1', costMin: 2, signal: 'high', cmd: 'promql: sum(rate(llm_prompt_cached_tokens[1m])) / sum(rate(llm_prompt_input_tokens[1m]))',
+        label: { zh: '核查 Prompt Prefix-Cache 命中率与最新上线 Diff', en: 'Check Prompt Prefix-Cache hit ratio & recent prompt diff' },
+        output: { zh: 'Prefix-Cache 命中率从 89% 断崖跌至 2%！10 分钟前网关上线了一个中间件：在 system prompt 第 2 行注入了精确到秒的 current_timestamp，每次请求前缀字节全变，120k 上下文每轮全量重算 Prefill！', en: 'Prefix-Cache hit ratio collapsed from 89% to 2%! A middleware deployed 10m ago injected a per-second current_timestamp at line 2 of the system prompt, busting the KV prefix on every turn so 120k context recomputes full prefill!' } },
+      { id: 'p2', costMin: 2, signal: 'high', cmd: 'gw-logs --filter "status=200 OR status=429" | awk "{print $retry,$total_tok}" | head',
+        label: { zh: '统计网关隐藏重试次数与真实消耗 Token 放大倍数', en: 'Measure hidden gateway retries & effective token amplification' },
+        output: { zh: '由于全量 Prefill 耗时 25s 超过网关 20s HeaderTimeout，网关自动静默重试 3 次（每次又带 120k 无缓存上下文），再加上上游慢响应未取消，把 12M TPM 放大成 87M TPM（7.2x 毒化）！', en: 'Full 120k prefill takes 25s > gateway 20s HeaderTimeout, triggering 3 silent retries per turn (each resending 120k uncached tokens)—amplifying 12M TPM to 87M TPM (7.2x)!' } },
+      { id: 'p3', costMin: 3, signal: 'medium', cmd: 'gw-ctl route inspect --pool inference-cluster',
+        label: { zh: '检查推理后端路由策略是否具备会话粘性', en: 'Inspect inference backend routing stickiness' },
+        output: { zh: '网关对 16 个推理节点采用纯随机轮询（Round-Robin），即便前缀相同，同一长会话的连续轮次也经常漂移到无本地 KV 缓存的冷节点。', en: 'Gateway round-robins across 16 inference replicas randomly—even matching prefixes miss node-local KV caches across turns.' } },
+      { id: 'p4', costMin: 3, signal: 'herring', cmd: 'promql: avg(llm_output_tokens_per_req)',
+        label: { zh: '检查模型平均生成 Output Token 长度是否暴增', en: 'Check if model output token length spiked' },
+        output: { zh: '平均输出长度维持在 420 tokens，问题 100% 在输入 Prefill 缓存失效与超时重试放大。', en: 'Average output length is steady at 420 tokens; 100% of the surge is uncached input prefill + retry amplification.' } }
+    ],
+    options: [
+      { id: 'a', quality: 'trap', blastDelta: 30,
+        label: { zh: '把网关客户端重试次数从 3 次提高到 6 次，确保用户侧不报 429', en: 'Increase gateway retries from 3 to 6 so users stop seeing 429s' },
+        summary: { zh: '多试几次试图对用户隐藏上游限流。', en: 'Retry harder to hide 429 errors from callers.' },
+        outcome: { zh: '核爆级放大！每次重试再提交 120k 无缓存 Prompt，总 TPM 冲向 14x 放大，彻底锁死整个推理集群队列。', en: 'Nuclear amplification: each retry resubmits 120k uncached tokens, pushing TPM toward 14x and wedging the entire inference cluster.' } },
+      { id: 'b', quality: 'optimal', blastDelta: -62,
+        label: { zh: '立即回滚 system prompt 动态时间戳（移到最末尾 user 消息或按小时粒度稳定化）+ 启用 session_id 一致性哈希粘性路由 + 将 HeaderTimeout 调至高于 Prefill P99 且按 Token 预算限制重试', en: 'Revert dynamic timestamp from system prefix (move volatile metadata to tail) + enable session_id sticky routing + align HeaderTimeout above prefill P99 with token-aware retry budget' },
+        summary: { zh: '恢复确定性字节前缀与节点 KV 粘性，同时止住超时触发的巨型 Prompt 静默重试。', en: 'Restore deterministic byte prefixes + KV stickiness, and stop timeout-driven mega-prompt retry storms.' },
+        outcome: { zh: '立竿见影！Prefix-Cache 命中率 1 分钟内反弹至 91%，TTFT 回到 1.0s，实际 Prefill TPM 从 87M 骤降至 11M，429 彻底消失且 Token 账单直降 85%。', en: 'Instant recovery: prefix-cache hit rate rebounds to 91% in 60s, TTFT returns to 1.0s, effective TPM drops from 87M to 11M, and 429s vanish.' } },
+      { id: 'c', quality: 'bandaid', blastDelta: -15,
+        label: { zh: '紧急把所有长会话上下文强制截断到 16k tokens', en: 'Force-truncate all agent session contexts to 16k tokens' },
+        summary: { zh: '砍上下文长度压低单次 Prefill 耗时。', en: 'Chop context length to speed up prefill.' },
+        outcome: { zh: '虽然压下了 TPM，但直接破坏了所有长程编程/排障 Agent 的任务质量与工具记忆，且前缀缓存本身依然是 2% 坏掉状态。', en: 'Cuts TPM at the cost of lobotomizing every multi-step agent session, while leaving prefix caching broken at 2%.' } },
+      { id: 'd', quality: 'trap', blastDelta: 25,
+        label: { zh: '在网关把每次请求的 tool definitions 列表按活跃度动态重排置顶', en: 'Dynamically reorder tool definitions by usage frequency on every turn' },
+        summary: { zh: '试图让模型更关注高频工具。', en: 'Reorder tools dynamically so frequent ones appear first.' },
+        outcome: { zh: '又一个缓存毒丸！Tool schema 位于 Prompt 最前部，每轮重排工具顺序与注入时间戳一样会导致 100% KV-Cache 前缀失效。', en: 'Another cache poison: tool schemas sit at the prompt prefix—reordering them invalidates 100% of KV cache every turn.' } }
+    ],
+    invariant: {
+      formula: 'KV_Cost ~ (1 - hit_ratio) * L_ctx * (1 + r_retry);  Prefix Cache requires byte-identical static prefix + session affinity',
+      zh: 'AI 网关经济学与容量不变量：长上下文 Agent 的推理成本与 Prefill 延迟由前缀缓存命中率主导。System prompt 与 Tool schemas 必须严格确定性字节不变（动态字段一律后置），配合 session_id 粘性路由与 Token 感知的重试预算（禁止短超时静默重发 100k 上下文）。',
+      en: 'AI gateway invariant: long-context prefill latency and cost are governed by prefix-cache hit rate. System prompts & tool schemas must be byte-deterministic (put volatile state at the tail), paired with session-sticky routing and token-aware retry budgets.'
+    },
+    permanentFix: {
+      zh: '1) CI 增加 Prompt 前缀稳定性单测（连续两轮字节 diff 检查前 90% 前缀哈希）；2) 网关按 session_id 做一致性哈希粘性路由 + 熔断降级；3) 重试预算按 Token/Prefill 成本而非请求数计费，HeaderTimeout 与上下文长度线性适配。',
+      en: '1) Add CI prefix-stability tests asserting identical prefix hashes across turns; 2) Route by consistent hash on session_id; 3) Budget retries by token/prefill cost and scale HeaderTimeout with context size.'
+    }
+  }
+];
+
+// --- engine.js ---
+const STORAGE_KEY = 'sre_warbook_state_v1';
+
+const DOMAINS = [
+  { id: 'flow', zh: '流控与尾延迟', en: 'Flow & Tail Latency' },
+  { id: 'runtime', zh: '运行时与内核', en: 'Runtime & Kernel' },
+  { id: 'cache', zh: '缓存与一致性', en: 'Cache & Consistency' },
+  { id: 'data', zh: '数据库与共识', en: 'DB & Consensus' },
+  { id: 'mesh', zh: '消息与容灾', en: 'MQ & Failover' },
+  { id: 'proto', zh: '传输与 AI 网关', en: 'RPC & AI Gateway' }
+];
+
+const ALL_SCENARIOS = [...SCENARIOS_PART1, ...SCENARIOS_PART2];
+
+function createInitialProgress() {
+  const incidents = {};
+  for (const sc of ALL_SCENARIOS) {
+    incidents[sc.id] = {
+      probesRun: [],
+      mttrMin: 2,
+      chosenOptionId: null,
+      status: 'pending',
+      score: 0,
+      blastRadius: sc.severity === 'SEV-0' ? 68 : 52,
+      breakdown: null
+    };
+  }
+  return {
+    version: 1,
+    lang: 'zh',
+    theme: 'light',
+    activeId: ALL_SCENARIOS[0].id,
+    incidents
+  };
+}
+
+function getScenarioById(id) {
+  return ALL_SCENARIOS.find((s) => s.id === id) || ALL_SCENARIOS[0];
+}
+
+function runProbe(progress, scenarioId, probeId) {
+  const sc = getScenarioById(scenarioId);
+  const inc = progress.incidents[sc.id];
+  if (!inc || inc.chosenOptionId) return { changed: false, state: inc };
+  const probe = sc.probes.find((p) => p.id === probeId);
+  if (!probe || inc.probesRun.includes(probeId)) {
+    return { changed: false, state: inc };
+  }
+  inc.probesRun = [...inc.probesRun, probeId];
+  inc.mttrMin += probe.costMin;
+  inc.blastRadius = Math.min(95, inc.blastRadius + probe.costMin * 2);
+  return { changed: true, state: inc, probe };
+}
+
+function evaluateDecision(scenario, incState, optionId) {
+  const option = scenario.options.find((o) => o.id === optionId);
+  if (!option) throw new Error(`Unknown option ${optionId} for ${scenario.id}`);
+
+  const runProbes = scenario.probes.filter((p) => incState.probesRun.includes(p.id));
+  const highSignalHits = runProbes.filter((p) => p.signal === 'high').length;
+  const herringHits = runProbes.filter((p) => p.signal === 'herring').length;
+  const finalMttr = incState.mttrMin + (option.quality === 'optimal' ? 2 : option.quality === 'bandaid' ? 6 : 12);
+  const overtime = Math.max(0, finalMttr - scenario.baselineMttr);
+
+  let decisionPts = 10;
+  let maxDiagPts = 5;
+  if (option.quality === 'optimal') {
+    decisionPts = 75;
+    maxDiagPts = 25;
+  } else if (option.quality === 'bandaid') {
+    decisionPts = 40;
+    maxDiagPts = 15;
+  }
+
+  let diagPts = maxDiagPts;
+  if (runProbes.length === 0) diagPts -= 10;
+  else if (highSignalHits === 0) diagPts -= 8;
+  diagPts -= herringHits * 6;
+  diagPts -= overtime * 2;
+  diagPts = Math.max(0, Math.min(maxDiagPts, diagPts));
+
+  const totalScore = Math.max(0, Math.min(100, decisionPts + diagPts));
+  const finalBlast = Math.max(4, Math.min(100, incState.blastRadius + option.blastDelta));
+
+  return {
+    option,
+    status: option.quality,
+    score: totalScore,
+    finalMttr,
+    finalBlast,
+    breakdown: {
+      decisionPts,
+      diagPts,
+      highSignalHits,
+      herringHits,
+      overtime
+    }
+  };
+}
+
+function commitDecision(progress, scenarioId, optionId) {
+  const sc = getScenarioById(scenarioId);
+  const inc = progress.incidents[sc.id];
+  if (!inc || inc.chosenOptionId) return { changed: false, state: inc };
+
+  const res = evaluateDecision(sc, inc, optionId);
+  inc.chosenOptionId = optionId;
+  inc.status = res.status;
+  inc.score = res.score;
+  inc.mttrMin = res.finalMttr;
+  inc.blastRadius = res.finalBlast;
+  inc.breakdown = res.breakdown;
+  return { changed: true, state: inc, result: res };
+}
+
+function resetIncident(progress, scenarioId) {
+  const sc = getScenarioById(scenarioId);
+  progress.incidents[sc.id] = {
+    probesRun: [],
+    mttrMin: 2,
+    chosenOptionId: null,
+    status: 'pending',
+    score: 0,
+    blastRadius: sc.severity === 'SEV-0' ? 68 : 52,
+    breakdown: null
+  };
+  return progress.incidents[sc.id];
+}
+
+function computeReadiness(progress) {
+  let completed = 0;
+  let optimalCount = 0;
+  let totalScore = 0;
+  let totalMttr = 0;
+
+  const domainBuckets = {};
+  for (const d of DOMAINS) domainBuckets[d.id] = { sum: 0, count: 0, done: 0 };
+
+  for (const sc of ALL_SCENARIOS) {
+    const inc = progress.incidents[sc.id];
+    const b = domainBuckets[sc.domain];
+    b.count += 1;
+    if (inc && inc.chosenOptionId) {
+      completed += 1;
+      totalScore += inc.score;
+      totalMttr += inc.mttrMin;
+      if (inc.status === 'optimal') optimalCount += 1;
+      b.sum += inc.score;
+      b.done += 1;
+    }
+  }
+
+  const avgScore = completed > 0 ? Math.round(totalScore / completed) : 0;
+  const overallReadiness = Math.round(totalScore / ALL_SCENARIOS.length);
+  const avgMttr = completed > 0 ? +(totalMttr / completed).toFixed(1) : 0;
+
+  const radar = DOMAINS.map((d) => {
+    const b = domainBuckets[d.id];
+    const val = b.count > 0 ? Math.round(b.sum / b.count) : 0;
+    return { id: d.id, zh: d.zh, en: d.en, score: val, done: b.done, total: b.count };
+  });
+
+  let rank = { zh: '待评定', en: 'Unranked' };
+  if (completed >= 1) {
+    if (overallReadiness >= 85 && optimalCount >= 10) rank = { zh: 'Principal SRE', en: 'Principal SRE' };
+    else if (overallReadiness >= 65) rank = { zh: 'Staff SRE', en: 'Staff SRE' };
+    else if (avgScore >= 65) rank = { zh: 'Senior SRE', en: 'Senior SRE' };
+    else rank = { zh: '值班排障中', en: 'On-Call Responder' };
+  }
+
+  return {
+    total: ALL_SCENARIOS.length,
+    completed,
+    optimalCount,
+    avgScore,
+    overallReadiness,
+    avgMttr,
+    rank,
+    radar
+  };
+}
+
+function loadProgress(storage) {
+  const base = createInitialProgress();
+  try {
+    const raw = storage && storage.getItem(STORAGE_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return base;
+    base.lang = parsed.lang === 'en' ? 'en' : 'zh';
+    base.theme = parsed.theme === 'dark' ? 'dark' : 'light';
+    if (parsed.activeId && base.incidents[parsed.activeId]) {
+      base.activeId = parsed.activeId;
+    }
+    if (parsed.incidents && typeof parsed.incidents === 'object') {
+      for (const sc of ALL_SCENARIOS) {
+        const saved = parsed.incidents[sc.id];
+        if (saved && typeof saved === 'object') {
+          base.incidents[sc.id] = {
+            ...base.incidents[sc.id],
+            ...saved,
+            probesRun: Array.isArray(saved.probesRun) ? saved.probesRun : []
+          };
+        }
+      }
+    }
+  } catch {
+    return base;
+  }
+  return base;
+}
+
+function saveProgress(progress, storage) {
+  try {
+    if (storage && typeof storage.setItem === 'function') {
+      storage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    }
+  } catch {
+    // Ignore storage quota or sandbox restrictions
+  }
+}
+
+// --- charts.js ---
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function formatNum(n) {
+  if (Math.abs(n) >= 1000) return `${(n / 1000).toFixed(1)}k`;
+  if (Math.abs(n) >= 100) return `${Math.round(n)}`;
+  if (Math.abs(n) >= 10) return `${+n.toFixed(1)}`;
+  return `${+n.toFixed(2)}`;
+}
+
+function computeAdjustedSeries(spec, status, isLowerBetter) {
+  const vals = [...spec.vals];
+  const last = vals[vals.length - 1];
+  const base = spec.baseline;
+  if (status === 'optimal') {
+    vals.push(+(last * 0.45 + base * 0.55).toFixed(2));
+    vals.push(+(base * 1.04).toFixed(2));
+  } else if (status === 'bandaid') {
+    vals.push(+(last * 0.8 + base * 0.2).toFixed(2));
+    vals.push(+(last * 0.72 + base * 0.28).toFixed(2));
+  } else if (status === 'trap') {
+    const worse = isLowerBetter ? Math.max(last * 1.25, base * 2) : Math.max(0.05, last * 0.65);
+    vals.push(+(last * 1.12).toFixed(2));
+    vals.push(+worse.toFixed(2));
+  }
+  return vals;
+}
+
+function renderSparklineCard({ key, title, spec, faultIdx, status, tone }) {
+  const isLowerBetter = key !== 'qps' && spec.label !== 'KV Hit';
+  const vals = computeAdjustedSeries(spec, status, isLowerBetter);
+  const w = 240;
+  const h = 76;
+  const padX = 8;
+  const padTop = 10;
+  const padBot = 10;
+  const plotW = w - padX * 2;
+  const plotH = h - padTop - padBot;
+
+  const all = [...vals, spec.baseline];
+  const minVal = Math.min(...all, 0);
+  const maxVal = Math.max(...all) * 1.12 || 1;
+  const span = maxVal - minVal || 1;
+
+  const xOf = (i) => padX + (i / Math.max(1, vals.length - 1)) * plotW;
+  const yOf = (v) => padTop + plotH - ((v - minVal) / span) * plotH;
+
+  const pts = vals.map((v, i) => [xOf(i), yOf(v)]);
+  const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const areaD = `${lineD} L${pts[pts.length - 1][0].toFixed(1)},${(h - padBot).toFixed(1)} L${pts[0][0].toFixed(1)},${(h - padBot).toFixed(1)} Z`;
+
+  const baseY = yOf(spec.baseline).toFixed(1);
+  const faultX = xOf(Math.min(faultIdx, vals.length - 1)).toFixed(1);
+  const actX = status !== 'pending' ? xOf(spec.vals.length - 1).toFixed(1) : null;
+
+  const currentVal = vals[vals.length - 1];
+  const strokeVar =
+    status === 'optimal'
+      ? 'var(--ok)'
+      : status === 'trap'
+        ? 'var(--danger)'
+        : tone === 'danger'
+          ? 'var(--danger)'
+          : tone === 'warn'
+            ? 'var(--warn)'
+            : 'var(--accent)';
+
+  const lastPt = pts[pts.length - 1];
+
+  return `
+    <div class="spark-card">
+      <div class="spark-head">
+        <span class="spark-title">${escapeHtml(title)}</span>
+        <span class="spark-val" style="color:${strokeVar}">${escapeHtml(formatNum(currentVal))}<small>${escapeHtml(spec.unit)}</small></span>
+      </div>
+      <svg class="spark-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="${escapeHtml(title)} telemetry">
+        <line x1="${padX}" y1="${baseY}" x2="${w - padX}" y2="${baseY}" class="spark-base-line" />
+        <line x1="${faultX}" y1="4" x2="${faultX}" y2="${h - 4}" class="spark-fault-line" />
+        ${actX ? `<line x1="${actX}" y1="4" x2="${actX}" y2="${h - 4}" class="spark-act-line" />` : ''}
+        <path d="${areaD}" fill="${strokeVar}" fill-opacity="0.12" />
+        <path d="${lineD}" fill="none" stroke="${strokeVar}" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" />
+        <circle cx="${lastPt[0].toFixed(1)}" cy="${lastPt[1].toFixed(1)}" r="3.4" fill="${strokeVar}" />
+      </svg>
+      <div class="spark-foot">
+        <span>base ${escapeHtml(formatNum(spec.baseline))}${escapeHtml(spec.unit)}</span>
+        <span>${status === 'pending' ? 't0 fault' : status === 'optimal' ? 'recovered' : status === 'bandaid' ? 'degraded' : 'amplified'}</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderTelemetryGrid(scenario, incState, lang) {
+  const s = scenario.telemetry.series;
+  const fIdx = scenario.telemetry.faultIdx;
+  const cards = [
+    { key: 'qps', title: lang === 'zh' ? '吞吐 / 流量' : 'Throughput', spec: s.qps, tone: 'accent' },
+    { key: 'p99', title: lang === 'zh' ? '尾延迟 / 积压' : 'Tail Latency / Lag', spec: s.p99, tone: 'warn' },
+    { key: 'err', title: lang === 'zh' ? '错误 / 异常信号' : 'Error / Anomaly', spec: s.err, tone: 'danger' },
+    { key: 'sat', title: s.sat.label, spec: s.sat, tone: 'warn' }
+  ];
+  return cards
+    .map((c) => renderSparklineCard({ ...c, faultIdx: fIdx, status: incState.status }))
+    .join('');
+}
+
+function renderReadinessRadar(radarData, lang) {
+  const cx = 170;
+  const cy = 118;
+  const rMax = 62;
+  const n = radarData.length;
+
+  const ptAt = (idx, ratio) => {
+    const angle = -Math.PI / 2 + (idx * 2 * Math.PI) / n;
+    return [cx + Math.cos(angle) * rMax * ratio, cy + Math.sin(angle) * rMax * ratio];
+  };
+
+  const rings = [0.33, 0.66, 1.0].map((ratio) => {
+    const pts = radarData.map((_, i) => ptAt(i, ratio).map((v) => v.toFixed(1)).join(',')).join(' ');
+    return `<polygon points="${pts}" class="radar-ring" />`;
+  });
+
+  const axes = radarData.map((_, i) => {
+    const [x, y] = ptAt(i, 1.0);
+    return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="radar-axis" />`;
+  });
+
+  const polyPts = radarData
+    .map((d, i) => ptAt(i, Math.max(0.08, d.score / 100)).map((v) => v.toFixed(1)).join(','))
+    .join(' ');
+
+  const dots = radarData.map((d, i) => {
+    const [x, y] = ptAt(i, Math.max(0.08, d.score / 100));
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" class="radar-dot" />`;
+  });
+
+  const labels = radarData.map((d, i) => {
+    const angle = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+    const lx = cx + Math.cos(angle) * (rMax + 15);
+    const ly = cy + Math.sin(angle) * (rMax + 16);
+    let anchor = 'middle';
+    if (Math.cos(angle) > 0.25) anchor = 'start';
+    else if (Math.cos(angle) < -0.25) anchor = 'end';
+    const text = lang === 'zh' ? d.zh : d.en;
+    return `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="${anchor}" class="radar-label">${escapeHtml(text)}</text>`;
+  });
+
+  return `
+    <svg class="radar-svg" viewBox="0 0 340 236" role="img" aria-label="Staff SRE Readiness Radar">
+      ${rings.join('')}
+      ${axes.join('')}
+      <polygon points="${polyPts}" class="radar-fill" />
+      ${dots.join('')}
+      ${labels.join('')}
+    </svg>
+  `;
+}
+
+// --- app.js ---
+const UI_TEXT = {
+  zh: {
+    brandSub: 'Staff 级 SRE 故障应急与分布式架构权衡演练台',
+    readiness: '就绪度',
+    completed: '已演练',
+    avgMttr: '均 MTTR',
+    score: '总就绪分',
+    deckTitle: '12 场核心线上故障演练',
+    mttrClock: '虚拟 MTTR',
+    par: '基准',
+    blastRadius: '爆炸半径',
+    telemetryTitle: '实时遥测脉搏',
+    telemetryHint: '虚线为基线，红线为故障触发点 t0；决策后显示演进曲线',
+    probesTitle: '诊断探针控制台',
+    probesHint: '点击执行只读探针（消耗虚拟 MTTR，含 1 个干扰项 Red Herring）',
+    probeRun: '执行',
+    probeDone: '已采集',
+    decisionsTitle: '止血决策面板',
+    decisionsHint: '选择你的第一响应止血动作（1 个最优、1 个权宜、2 个加重故障陷阱）',
+    verdictOptimal: '精准止血 — Staff 级最优响应',
+    verdictBandaid: '权宜缓解 — 存在残余风险与延迟代价',
+    verdictTrap: '误入陷阱 — 爆炸半径扩大 / 故障恶化',
+    decisionPts: '决策分',
+    diagPts: '诊断效率',
+    finalMttr: '最终 MTTR',
+    finalBlast: '残余影响面',
+    autopsyTitle: '四项决策复盘（含陷阱放大机理）',
+    invariantTitle: '系统 / 数学不变量',
+    permFixTitle: '永久架构根治方案',
+    retry: '重演本场',
+    next: '下一场故障 ->',
+    resetAll: '清空进度',
+    confirmReset: '确认清空全部 12 场演练进度？',
+    statusPending: '待响应',
+    statusOptimal: '最优',
+    statusBandaid: '权宜',
+    statusTrap: '陷阱',
+    sigHigh: '高信号线索',
+    sigMed: '佐证线索',
+    sigHerring: '干扰项 Red Herring',
+    chosenTag: '你的选择',
+    themeDark: '暗色模式',
+    themeLight: '纸质日间'
+  },
+  en: {
+    brandSub: 'Staff-Level SRE Incident Triage & Architecture Trade-Off Simulator',
+    readiness: 'Readiness',
+    completed: 'Completed',
+    avgMttr: 'Avg MTTR',
+    score: 'Readiness',
+    deckTitle: '12 Production Incident Drills',
+    mttrClock: 'Virtual MTTR',
+    par: 'par',
+    blastRadius: 'Blast Radius',
+    telemetryTitle: 'Live Telemetry Sparklines',
+    telemetryHint: 'Dashed line = baseline, red = fault t0; post-decision trajectory shown on commit',
+    probesTitle: 'Diagnostic Probe Console',
+    probesHint: 'Run read-only probes (costs virtual MTTR; includes 1 Red Herring)',
+    probeRun: 'Run',
+    probeDone: 'Collected',
+    decisionsTitle: 'Mitigation Decision Deck',
+    decisionsHint: 'Commit your primary mitigation (1 optimal, 1 risky bandaid, 2 outage-amplifying traps)',
+    verdictOptimal: 'OPTIMAL MITIGATION — Staff-Level Recovery',
+    verdictBandaid: 'RISKY BANDAID — Partial Relief With Residual Debt',
+    verdictTrap: 'TRAP TRIGGERED — Outage Amplified',
+    decisionPts: 'Decision',
+    diagPts: 'Diagnostics',
+    finalMttr: 'Final MTTR',
+    finalBlast: 'Residual Blast',
+    autopsyTitle: 'Decision Autopsy (Why Traps Fail)',
+    invariantTitle: 'Systems / Mathematical Invariant',
+    permFixTitle: 'Permanent Architectural Fix',
+    retry: 'Retry Incident',
+    next: 'Next Incident ->',
+    resetAll: 'Reset All',
+    confirmReset: 'Reset progress across all 12 incidents?',
+    statusPending: 'Pending',
+    statusOptimal: 'Optimal',
+    statusBandaid: 'Bandaid',
+    statusTrap: 'Trap',
+    sigHigh: 'HIGH SIGNAL',
+    sigMed: 'SUPPORTING',
+    sigHerring: 'RED HERRING',
+    chosenTag: 'YOUR PICK',
+    themeDark: 'Dark Mode',
+    themeLight: 'Daylight'
+  }
+};
+
+function domainName(domainId, lang) {
+  const d = DOMAINS.find((item) => item.id === domainId);
+  return d ? d[lang] : domainId;
+}
+
+function statusMeta(status, t) {
+  if (status === 'optimal') return { cls: 'badge-ok', text: t.statusOptimal };
+  if (status === 'bandaid') return { cls: 'badge-bandaid', text: t.statusBandaid };
+  if (status === 'trap') return { cls: 'badge-trap', text: t.statusTrap };
+  return { cls: 'badge-pending', text: t.statusPending };
+}
+
+function renderSidebar(state, readiness, t) {
+  const lang = state.lang;
+  const listHtml = ALL_SCENARIOS.map((sc) => {
+    const inc = state.incidents[sc.id];
+    const st = statusMeta(inc.status, t);
+    const activeCls = sc.id === state.activeId ? 'active' : '';
+    const sevCls = sc.severity === 'SEV-0' ? 'badge-sev0' : 'badge-sev1';
+    return `
+      <button type="button" class="inc-item ${activeCls}" data-action="select" data-id="${sc.id}">
+        <div class="inc-item-top">
+          <span class="inc-code">${escapeHtml(sc.code)}</span>
+          <span>
+            <span class="badge ${sevCls}">${escapeHtml(sc.severity)}</span>
+            <span class="badge ${st.cls}">${escapeHtml(inc.chosenOptionId ? `${st.text} ${inc.score}` : st.text)}</span>
+          </span>
+        </div>
+        <div class="inc-title-sm">${escapeHtml(sc.title[lang])}</div>
+        <div class="inc-meta-sm">
+          <span>${escapeHtml(domainName(sc.domain, lang))}</span>
+          <span>${inc.chosenOptionId ? `${inc.mttrMin}m` : `${t.par} ${sc.baselineMttr}m`}</span>
+        </div>
+      </button>
+    `;
+  }).join('');
+
+  return `
+    <aside class="sidebar">
+      <section class="panel scoreboard">
+        <div class="score-head">
+          <span class="section-kicker">Staff SRE Readiness</span>
+          <span class="rank-badge">${escapeHtml(readiness.rank[lang])}</span>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi-box">
+            <div class="kpi-num">${readiness.completed}/${readiness.total}</div>
+            <div class="kpi-lbl">${escapeHtml(t.completed)}</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-num">${readiness.overallReadiness}</div>
+            <div class="kpi-lbl">${escapeHtml(t.score)}</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-num">${readiness.completed ? `${readiness.avgMttr}m` : '--'}</div>
+            <div class="kpi-lbl">${escapeHtml(t.avgMttr)}</div>
+          </div>
+        </div>
+        <div class="radar-wrap">${renderReadinessRadar(readiness.radar, lang)}</div>
+      </section>
+      <section class="panel deck-panel">
+        <div class="deck-header">
+          <span class="section-kicker">${escapeHtml(t.deckTitle)}</span>
+          <span class="inc-code">${readiness.optimalCount}/12 OK</span>
+        </div>
+        <div class="deck-list">${listHtml}</div>
+      </section>
+    </aside>
+  `;
+}
+
+function renderProbes(sc, inc, lang, t) {
+  const locked = Boolean(inc.chosenOptionId);
+  return sc.probes.map((p) => {
+    const ran = inc.probesRun.includes(p.id);
+    const sigCls = p.signal === 'high' ? 'sig-high' : p.signal === 'herring' ? 'sig-herring' : 'sig-medium';
+    const sigTxt = p.signal === 'high' ? t.sigHigh : p.signal === 'herring' ? t.sigHerring : t.sigMed;
+    return `
+      <div class="probe-card ${ran ? 'ran' : ''}">
+        <button type="button" class="probe-btn" data-action="probe" data-probe="${p.id}" ${ran || locked ? 'disabled' : ''}>
+          <span class="probe-name">${escapeHtml(p.label[lang])}</span>
+          <span class="probe-cost">${ran ? escapeHtml(t.probeDone) : `+${p.costMin}m`}</span>
+        </button>
+        <div class="probe-cmd">$ ${escapeHtml(p.cmd)}</div>
+        ${ran ? `<div class="probe-out">${escapeHtml(p.output[lang])}</div>` : ''}
+        ${locked ? `<span class="probe-signal-tag ${sigCls}">${escapeHtml(sigTxt)}</span>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderDecisions(sc, inc, lang, t) {
+  const locked = Boolean(inc.chosenOptionId);
+  return sc.options.map((opt, idx) => {
+    const letter = String.fromCharCode(65 + idx);
+    const isChosen = inc.chosenOptionId === opt.id;
+    let extraCls = '';
+    if (locked) {
+      if (opt.quality === 'optimal') extraCls = 'reveal-optimal';
+      else if (isChosen && opt.quality === 'bandaid') extraCls = 'reveal-bandaid';
+      else if (isChosen && opt.quality === 'trap') extraCls = 'reveal-trap';
+    }
+    const qBadge = locked ? statusMeta(opt.quality, t) : null;
+    return `
+      <button type="button" class="opt-card ${isChosen ? 'chosen' : ''} ${extraCls}" data-action="decide" data-option="${opt.id}" ${locked ? 'disabled' : ''}>
+        <div class="opt-top">
+          <span class="opt-letter">${letter}</span>
+          ${qBadge ? `<span class="badge ${qBadge.cls}">${escapeHtml(qBadge.text)}</span>` : ''}
+        </div>
+        <div class="opt-label">${escapeHtml(opt.label[lang])}</div>
+        <div class="opt-summary">${escapeHtml(opt.summary[lang])}</div>
+      </button>
+    `;
+  }).join('');
+}
+
+function renderVerdict(sc, inc, lang, t) {
+  if (!inc.chosenOptionId) return '';
+  const cls = inc.status === 'optimal' ? '' : inc.status;
+  const title = inc.status === 'optimal' ? t.verdictOptimal : inc.status === 'bandaid' ? t.verdictBandaid : t.verdictTrap;
+  const bd = inc.breakdown || { decisionPts: 0, diagPts: 0 };
+
+  const autopsyHtml = sc.options.map((opt, idx) => {
+    const letter = String.fromCharCode(65 + idx);
+    const meta = statusMeta(opt.quality, t);
+    const chosen = opt.id === inc.chosenOptionId;
+    return `
+      <div class="autopsy-row ${chosen ? 'chosen-row' : ''}">
+        <div class="autopsy-head">
+          <span class="opt-letter">${letter}</span>
+          <span class="badge ${meta.cls}">${escapeHtml(meta.text)}</span>
+          ${chosen ? `<span class="badge badge-pending">${escapeHtml(t.chosenTag)}</span>` : ''}
+          <span>${escapeHtml(opt.label[lang])}</span>
+        </div>
+        <div>${escapeHtml(opt.outcome[lang])}</div>
+      </div>
+    `;
+  }).join('');
+
+  const curIdx = ALL_SCENARIOS.findIndex((s) => s.id === sc.id);
+  const nextSc = ALL_SCENARIOS[(curIdx + 1) % ALL_SCENARIOS.length];
+
+  return `
+    <section class="panel verdict-card ${cls}" id="verdict-panel">
+      <div class="verdict-head">
+        <h3 class="verdict-title">${escapeHtml(title)}</h3>
+        <div class="verdict-chips">
+          <span class="verdict-chip">${escapeHtml(t.decisionPts)}: <strong>${bd.decisionPts}/75</strong></span>
+          <span class="verdict-chip">${escapeHtml(t.diagPts)}: <strong>${bd.diagPts}/25</strong></span>
+          <span class="verdict-chip">Score: <strong>${inc.score}/100</strong></span>
+          <span class="verdict-chip">${escapeHtml(t.finalMttr)}: <strong>${inc.mttrMin}m</strong></span>
+          <span class="verdict-chip">${escapeHtml(t.finalBlast)}: <strong>${inc.blastRadius}%</strong></span>
+        </div>
+      </div>
+      <div class="section-kicker">${escapeHtml(t.autopsyTitle)}</div>
+      <div class="autopsy-list">${autopsyHtml}</div>
+      <div class="deep-grid">
+        <div class="deep-box">
+          <div class="section-kicker">${escapeHtml(t.invariantTitle)}</div>
+          <div class="formula-block">${escapeHtml(sc.invariant.formula)}</div>
+          <p class="deep-body">${escapeHtml(sc.invariant[lang])}</p>
+        </div>
+        <div class="deep-box">
+          <div class="section-kicker">${escapeHtml(t.permFixTitle)}</div>
+          <p class="deep-body">${escapeHtml(sc.permanentFix[lang])}</p>
+        </div>
+      </div>
+      <div class="verdict-actions">
+        <button type="button" class="btn" data-action="retry">${escapeHtml(t.retry)}</button>
+        <button type="button" class="btn btn-primary" data-action="select" data-id="${nextSc.id}">${escapeHtml(t.next)} (${escapeHtml(nextSc.code)})</button>
+      </div>
+    </section>
+  `;
+}
+
+function renderAppHtml(state) {
+  const lang = state.lang;
+  const t = UI_TEXT[lang];
+  const sc = getScenarioById(state.activeId);
+  const inc = state.incidents[sc.id];
+  const readiness = computeReadiness(state);
+  const sevCls = sc.severity === 'SEV-0' ? 'badge-sev0' : 'badge-sev1';
+  const alertStateCls = inc.status === 'optimal' ? 'resolved' : inc.status === 'bandaid' ? 'degraded' : '';
+  const blastColor = inc.blastRadius >= 70 ? 'var(--danger)' : inc.blastRadius >= 35 ? 'var(--warn)' : 'var(--ok)';
+
+  return `
+    <header class="topbar">
+      <div class="brand">
+        <h1 class="brand-title">SRE Warbook</h1>
+        <span class="brand-tag">Staff Incident Lab</span>
+        <span class="brand-sub">${escapeHtml(t.brandSub)}</span>
+      </div>
+      <div class="topbar-controls">
+        <span class="pill-stat">${escapeHtml(t.readiness)}: <strong>${readiness.overallReadiness}%</strong></span>
+        <button type="button" class="btn" data-action="lang">${lang === 'zh' ? 'EN' : '中文'}</button>
+        <button type="button" class="btn" data-action="theme">${state.theme === 'dark' ? escapeHtml(t.themeLight) : escapeHtml(t.themeDark)}</button>
+        <button type="button" class="btn btn-ghost" data-action="reset-all">${escapeHtml(t.resetAll)}</button>
+      </div>
+    </header>
+    <main class="workspace">
+      ${renderSidebar(state, readiness, t)}
+      <section class="console">
+        <article class="panel alert-card ${alertStateCls}">
+          <div class="alert-top">
+            <div>
+              <div>
+                <span class="badge ${sevCls}">${escapeHtml(sc.severity)}</span>
+                <span class="inc-code">${escapeHtml(sc.code)} · ${escapeHtml(domainName(sc.domain, lang))}</span>
+              </div>
+              <h2 class="alert-title">${escapeHtml(sc.title[lang])}</h2>
+              <span class="topo-pill">${escapeHtml(sc.service)}</span>
+            </div>
+            <div class="hud-group">
+              <div class="hud-box">
+                <div class="hud-lbl">${escapeHtml(t.mttrClock)}</div>
+                <div class="hud-val">${inc.mttrMin}m <small style="font-size:11px;color:var(--muted)">/ ${t.par} ${sc.baselineMttr}m</small></div>
+              </div>
+              <div class="hud-box">
+                <div class="hud-lbl">${escapeHtml(t.blastRadius)}</div>
+                <div class="hud-val" style="color:${blastColor}">${inc.blastRadius}%</div>
+                <div class="blast-bar"><div class="blast-fill" style="width:${inc.blastRadius}%;background:${blastColor}"></div></div>
+              </div>
+            </div>
+          </div>
+          <p class="alert-desc">${escapeHtml(sc.alert[lang])}</p>
+        </article>
+
+        <section class="panel section-card">
+          <div class="section-head">
+            <h3 class="section-title">${escapeHtml(t.telemetryTitle)}</h3>
+            <span class="section-hint">${escapeHtml(t.telemetryHint)}</span>
+          </div>
+          <div class="spark-grid">${renderTelemetryGrid(sc, inc, lang)}</div>
+        </section>
+
+        <section class="panel section-card">
+          <div class="section-head">
+            <h3 class="section-title">${escapeHtml(t.probesTitle)} (${inc.probesRun.length}/${sc.probes.length})</h3>
+            <span class="section-hint">${escapeHtml(t.probesHint)}</span>
+          </div>
+          <div class="probe-list">${renderProbes(sc, inc, lang, t)}</div>
+        </section>
+
+        <section class="panel section-card">
+          <div class="section-head">
+            <h3 class="section-title">${escapeHtml(t.decisionsTitle)}</h3>
+            <span class="section-hint">${escapeHtml(t.decisionsHint)}</span>
+          </div>
+          <div class="decision-grid">${renderDecisions(sc, inc, lang, t)}</div>
+        </section>
+
+        ${renderVerdict(sc, inc, lang, t)}
+      </section>
+    </main>
+  `;
+}
+
+function mountWarbook(rootEl) {
+  const storage = typeof window !== 'undefined' ? window.localStorage : null;
+  let state = loadProgress(storage);
+
+  function applyTheme() {
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+    }
+  }
+
+  function render() {
+    applyTheme();
+    rootEl.innerHTML = renderAppHtml(state);
+    saveProgress(state, storage);
+  }
+
+  rootEl.addEventListener('click', (e) => {
+    const target = e.target.closest('[data-action]');
+    if (!target) return;
+    const action = target.getAttribute('data-action');
+    if (action === 'select') {
+      state.activeId = target.getAttribute('data-id');
+      render();
+      if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (action === 'probe') {
+      runProbe(state, state.activeId, target.getAttribute('data-probe'));
+      render();
+    } else if (action === 'decide') {
+      commitDecision(state, state.activeId, target.getAttribute('data-option'));
+      render();
+      const vp = rootEl.querySelector('#verdict-panel');
+      if (vp && typeof vp.scrollIntoView === 'function') {
+        vp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    } else if (action === 'retry') {
+      resetIncident(state, state.activeId);
+      render();
+    } else if (action === 'lang') {
+      state.lang = state.lang === 'zh' ? 'en' : 'zh';
+      render();
+    } else if (action === 'theme') {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      render();
+    } else if (action === 'reset-all') {
+      const msg = UI_TEXT[state.lang].confirmReset;
+      if (typeof window === 'undefined' || window.confirm(msg)) {
+        const keepLang = state.lang;
+        const keepTheme = state.theme;
+        state = createInitialProgress();
+        state.lang = keepLang;
+        state.theme = keepTheme;
+        render();
+      }
+    }
+  });
+
+  render();
+  return { getState: () => state, rerender: render };
+}
+
+if (typeof document !== 'undefined') {
+  const root = document.getElementById('app');
+  if (root) mountWarbook(root);
+}
+})();
+
+  </script>
+</body>
+</html>

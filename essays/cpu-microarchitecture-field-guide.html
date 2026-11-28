@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>写给 Go/C++ 工程师的现代 CPU 微架构实战：64 字节伪共享、分支预测冲刷与无锁内存序</title>
+<style>
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --ink-muted: #475569;
+    --ink-soft: #64748b;
+    --border: #e2e8f0;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --code-bg: #f8fafc;
+    --code-border: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 40px 20px 80px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.8;
+    -webkit-font-smoothing: antialiased;
+  }
+  article {
+    max-width: 880px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 52px 56px 64px;
+    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.04);
+  }
+  @media (max-width: 720px) {
+    article { padding: 28px 22px 40px; }
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-bottom: 18px;
+  }
+  .tag {
+    background: var(--accent-soft);
+    color: #1d4ed8;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  h1 {
+    font-size: 30px;
+    line-height: 1.32;
+    letter-spacing: -0.02em;
+    margin: 0 0 24px;
+    color: var(--ink);
+  }
+  h2 {
+    font-size: 22px;
+    line-height: 1.4;
+    margin: 44px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    color: var(--ink);
+  }
+  h3 {
+    font-size: 17.5px;
+    margin: 28px 0 10px;
+    color: var(--ink);
+  }
+  p { margin: 0 0 16px; color: #1e293b; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(37, 99, 235, 0.25); }
+  a:hover { border-bottom-color: var(--accent); }
+  ul, ol { margin: 0 0 18px; padding-left: 24px; color: #1e293b; }
+  li { margin-bottom: 8px; }
+  strong { color: var(--ink); font-weight: 700; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.88em;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  pre {
+    margin: 18px 0 22px;
+    padding: 18px 20px;
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 10px;
+    overflow-x: auto;
+    line-height: 1.6;
+  }
+  pre code {
+    background: transparent;
+    padding: 0;
+    font-size: 13.5px;
+    color: #0f172a;
+  }
+  .math-block {
+    margin: 20px 0;
+    padding: 16px 20px;
+    background: #f8fafc;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    font-family: "Times New Roman", "STIX Two Math", Georgia, serif;
+    font-size: 18px;
+    text-align: center;
+    color: var(--ink);
+    overflow-x: auto;
+  }
+  .math {
+    font-family: "Times New Roman", "STIX Two Math", Georgia, serif;
+    font-style: italic;
+    font-size: 1.05em;
+  }
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    vertical-align: middle;
+    text-align: center;
+    margin: 0 4px;
+    font-size: 0.92em;
+  }
+  .frac .num { border-bottom: 1.2px solid var(--ink); padding: 0 4px 2px; }
+  .frac .den { padding: 2px 4px 0; }
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin: 18px 0 24px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #f8fafc;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  tr:nth-child(even) td { background: #fcfcfd; }
+  td.num, th.num { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  figure {
+    margin: 28px 0 32px;
+    padding: 0;
+  }
+  figure svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  blockquote {
+    margin: 18px 0;
+    padding: 12px 18px;
+    background: #f8fafc;
+    border-left: 3px solid #94a3b8;
+    color: var(--ink-muted);
+    border-radius: 0 8px 8px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  .refs {
+    margin-top: 36px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+  .refs li { margin-bottom: 6px; }
+
+/* SystemsLabs Portal Breadcrumb */
+.sl-essay-bar{max-width:880px;margin:0 auto 18px;display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;font-size:12px}
+.sl-essay-back{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface,#fff);border:1px solid var(--border,#e2e8f0);color:var(--ink,#0f172a);text-decoration:none;font-weight:600;white-space:nowrap;transition:border-color .15s,color .15s;flex-shrink:0}
+.sl-essay-back:hover{border-color:var(--accent,#2563eb);color:var(--accent,#2563eb)}
+.sl-essay-links{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-essay-links a{color:var(--ink-muted,#475569);text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-essay-links a:hover{color:var(--accent,#2563eb)}
+.sl-essay-companion{margin-top:40px;padding:18px 22px;border-radius:12px;background:var(--accent-soft,#eff6ff);border:1px solid #bfdbfe;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.sl-essay-companion-title{font-size:13px;font-weight:600;color:#1d4ed8;text-transform:uppercase;letter-spacing:0.04em}
+.sl-essay-companion-sub{font-size:14px;color:var(--ink,#0f172a);margin-top:2px}
+.sl-essay-companion-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sl-essay-companion a{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;background:#1d4ed8;color:#ffffff;text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
+.sl-essay-companion a:hover{background:#1e40af}
+
+</style>
+</head>
+<body>
+<nav class="sl-essay-bar" aria-label="SystemsLabs Portal"><a class="sl-essay-back" href="../index.html">&larr; Back to SystemsLabs</a><div class="sl-essay-links"><a href="../labs/goruntimelab.html">GoRuntimeLab</a><a href="../labs/distsyslab.html">DistSysLab</a><a href="../labs/llmenginelab.html">LLMEngineLab</a><a href="../labs/kernelnetlab.html">KernelNetLab</a><a href="../labs/dbinternalslab.html">DBInternalsLab</a><a href="../labs/cpuarchlab.html">CPUArchLab</a><a href="../labs/perfqueuelab.html">PerfQueueLab</a><a href="../labs/osschedvmlab.html">OSSchedVMLab</a><a href="../labs/storageencodinglab.html">StorageEncodingLab</a><a href="../labs/crdtclocklab.html">CRDTClockLab</a><a href="../labs/parserregexlab.html">ParserRegexLab</a><a href="../labs/mlmathlab.html">MLMathLab</a><a href="../labs/gpucomputelab.html">GPUComputeLab</a><a href="../labs/warbook.html">SRE Warbook</a><a href="../labs/decisionlab.html">DecisionLab</a></div></nav>
+<article>
+  <div class="meta">
+    <span class="tag">CPU Microarch</span>
+    <span class="tag">MESI False Sharing</span>
+    <span class="tag">Branch Prediction</span>
+    <span class="tag">Memory Ordering</span>
+    <span>Systems Engineering Field Guide</span>
+  </div>
+
+  <h1>写给 Go/C++ 工程师的现代 CPU 微架构实战：64 字节伪共享、分支预测冲刷与无锁内存序</h1>
+
+  <p>性能压测与跨架构迁移现场，常会出现三类彻底违背「直觉代码成本模型」的怪事：把一把全局互斥锁拆成 8 个独立线程私有计数器 <code>[8]atomic.Int64</code>，本想线性提速 8 倍，结果 8 核并发总吞吐反而比单核还慢；遍历一个 10 万元素的整数数组累加所有大于 128 的值，仅仅在循环前多加了一步排序，求和循环本身竟凭空快了 3 倍；还有一套在 x86-64 服务器上稳跑了三年的无锁环形队列，一迁到 ARM64（Graviton / Apple Silicon）高负载下就开始偶发读出全零脏载荷，查遍业务逻辑却找不到一处越界。</p>
+
+  <p>这三个反直觉现象背后的罪魁祸首，都不是算法时间复杂度，而是现代超标量多核 CPU 为了掩盖「计算比内存快 200 倍」的物理鸿沟所引入的三层硬件机制：<strong>64 字节缓存行与 MESI 一致性协议引发的伪共享、15 周期深流水线在分支猜错时的推测冲刷，以及隐藏在每个核心与 L1 缓存之间的 Store Buffer 与跨架构弱内存序</strong>。</p>
+
+  <p>本文面向日常写 Go 和 C++ 高并发服务的工程师，撇开抽象的计算机组成原理背诵，直接用真实周期账、汇编指令差异（<code>MOV</code> / <code>XCHG</code> / <code>CMOV</code> / <code>LDAR</code> / <code>STLR</code> / <code>DMB</code>）与 <code>perf</code> 现场指标拆解这三道硬件墙。如果你想亲手把相邻计数器拆成 64B 对齐看 MESI 无效化风暴瞬间归零、切换有序与随机数组观察 2-bit 预测器如何反复冲刷流水线，或者在 x86 TSO 与 ARM64 之间切换内存序步进复现 <code>(0, 0)</code> 读出，可以配合开源交互实验室 <strong>CPUArchLab</strong>（包含缓存行与伪共享、分支预测与无分支、Store Buffer 与内存序三个可视化仿真器）边读边验。</p>
+
+  <h2>一、实战盲区一：64 字节缓存行与 MESI 伪共享（False Sharing）</h2>
+
+  <p>写并发程序时，工程师习惯按「变量」思考数据归属：线程 0 只写 <code>stats[0]</code>，线程 1 只写 <code>stats[1]</code>，逻辑上零共享、零锁竞争，理应完美扩展。但 CPU 硬件根本不认识变量，它在 L1/L2/L3 缓存之间搬运与同步一致性的最小物理单位是<strong>缓存行（Cache Line）</strong>——主流 x86-64 处理器为 <strong>64 字节</strong>（Apple Silicon M 系列与部分 ARM64 服务端核心的 L2 同步粒度甚至达到 <strong>128 字节</strong>）。</p>
+
+  <h3>1. MESI 协议如何把多核扩展性变成「负扩展」？</h3>
+  <p>为了保证多颗核心看到的内存视图一致，硬件缓存一致性协议（经典模型为 <strong>MESI</strong>：Modified / Exclusive / Shared / Invalid）要求一条铁律：<strong>任意时刻，同一条缓存行要么被多个核心同时只读共享（<code>S</code>），要么只能被唯一一颗核心独占修改（<code>M</code>）</strong>。</p>
+  <p>当你在 Go 里写下 <code>var counters [8]atomic.Int64</code>（或在 C++ 里定义连续的 <code>struct { std::atomic&lt;int64_t&gt; rx, tx; }</code>）时，8 个 8 字节计数器恰好严丝合缝地挤进<strong>同一条 64 字节缓存行</strong>：</p>
+  <ol>
+    <li>Core 0 准备对 <code>counters[0]</code> 执行原子加 1，必须向片上互连发起 <strong>RFO（Read For Ownership）</strong> 独占请求，把 Core 1..7 本地 L1 中同一条缓存行全部置为 <strong><code>Invalid (I)</code></strong>，自己切到 <code>M</code> 态完成写入；</li>
+    <li>几纳秒后，Core 1 要改完全不相关的 <code>counters[1]</code>，却发现本地缓存行已被标废（Cache Miss）！Core 1 只好再发 RFO，迫使 Core 0 把脏缓存行刷给 L3/互连并降级为 <code>I</code> 态，由 Core 1 接管 <code>M</code> 态；</li>
+    <li>8 颗核心轮番抢夺同一条 64 字节缓存行，形成剧烈的<strong>缓存行乒乓（Cache Line Ping-Pong）</strong>——原本只需 <strong>4 个周期</strong>（~1.2 ns）的 L1 命中写入，每次都退化成 <strong>40–80 个周期</strong>（甚至跨 NUMA Socket 时高达 150–300 周期）的跨核一致性同步。核心开得越多，互连争抢越烈，总吞吐不升反降！</li>
+  </ol>
+
+  <h3>2. <code>cacheLinePad</code> / <code>alignas(64)</code> 的解法与真实收益边界</h3>
+  <p>解决伪共享的手段非常直接：在高频并发写入的相邻字段之间插入填充字节，强制让它们落入不同的物理缓存行。Go 标准库内部（如 <code>runtime/mstats.go</code>、<code>sync.Pool</code> 的 <code>poolLocal</code>）广泛嵌入 <code>cpu.CacheLinePad</code>，C++17 则提供 <code>alignas(64)</code>（或按目标架构用 128B 以同时避开 Intel 硬件相邻行空间预取器 Spatial Prefetcher 与 Apple Silicon 128B 缓存行）。</p>
+
+  <blockquote>
+    <p><strong>不要把 Padding 当成万能调料</strong>：缓存行填充的代价是结构体膨胀 8×–16×。如果某个结构体是「冷写、热读」（例如配置表、路由树节点）或者本身只由单线程访问，盲目加 64B Padding 会大幅降低 L1/L2 缓存里的有效对象密度，反而增加 Cache Miss。只有经过 <code>perf c2c</code> 证实存在高 <code>HITM</code>（Hit Modified，跨核命中脏缓存行）的多核高频写计数器、无锁队列头尾指针（<code>head</code> / <code>tail</code>）、分片锁数组，才值得精确隔离。</p>
+  </blockquote>
+
+  <h3>3. 同一枚硬币的另一面：矩阵行优先 vs 列优先的 8× 局部性落差</h3>
+  <p>缓存行不仅是并发瓶颈的源头，也决定单核密集计算的上限。遍历一个 <code>N × N</code> 的 <code>int64</code> 二维矩阵时，按行主序 <code>mat[i][j]</code>（Stride = 8B）访存，每次把一条 64B 缓存行拉进 L1 都能连续用完里面的全部 8 个元素，同时硬件流预取器（L1/L2 Stride Prefetcher）能提前数轮把下一条缓存行预热进 L1；而按列主序 <code>mat[j][i]</code>（Stride = <code>8N</code> 字节）访存，每拉进 64 字节只读 8 字节就扔掉其余 56 字节，带宽利用率跌至 12.5%，一旦步长跨越 4 KB 内存页边界还会同步引爆 L1 dTLB 抖动，实测耗时常比行主序慢 <strong>5–15 倍</strong>。</p>
+
+  <figure id="svg-fig-1">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 414" width="100%" role="img" aria-label="64 字节缓存行 MESI 伪共享乒乓 vs Padding 隔离与矩阵局部性对比">
+      <defs>
+        <marker id="cpu1-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+        </marker>
+        <marker id="cpu1-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+        <marker id="cpu1-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+        </marker>
+      </defs>
+      <rect x="1" y="1" width="878" height="412" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="28" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="15" font-weight="700" fill="#0F172A">图 1：64 字节缓存行 MESI 伪共享乒乓（False Sharing）vs Padding 隔离与访存局部性</text>
+      <text x="28" y="49" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#64748B">硬件一致性粒度是整条 64B 缓存行而非单个 8B 字段：相邻原子计数器引发 RFO 互废风暴，单次写入慢 15×</text>
+
+      <!-- Left Top: False Sharing Packed -->
+      <rect x="24" y="66" width="548" height="162" rx="10" fill="#FEF2F2" fill-opacity="0.45" stroke="#FCA5A5" stroke-width="1.4"/>
+      <text x="40" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#991B1B">反例：紧凑数组 [8]int64 挤在同一条 64B 缓存行（伪共享）</text>
+
+      <!-- Core 0 & Core 1 boxes -->
+      <rect x="44" y="102" width="126" height="42" rx="6" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.4"/>
+      <text x="107" y="120" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#0F172A" text-anchor="middle">Core 0 (L1)</text>
+      <text x="107" y="136" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" fill="#DC2626" text-anchor="middle">c[0]++ → State: M↔I</text>
+
+      <rect x="424" y="102" width="126" height="42" rx="6" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.4"/>
+      <text x="487" y="120" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#0F172A" text-anchor="middle">Core 1 (L1)</text>
+      <text x="487" y="136" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" fill="#DC2626" text-anchor="middle">c[1]++ → State: I↔M</text>
+
+      <!-- Ping-pong bidirectional RFO arrows -->
+      <line x1="176" y1="115" x2="416" y2="115" stroke="#DC2626" stroke-width="1.6" marker-end="url(#cpu1-red)"/>
+      <line x1="418" y1="131" x2="178" y2="131" stroke="#DC2626" stroke-width="1.6" marker-end="url(#cpu1-red)"/>
+      <text x="297" y="110" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="700" fill="#B91C1C" text-anchor="middle">RFO 独占抢夺 + Invalidate 乒乓 (40–80 cycles)</text>
+
+      <!-- Shared 64B Cache Line Visual -->
+      <rect x="44" y="160" width="506" height="44" rx="6" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.6"/>
+      <rect x="48" y="164" width="60" height="36" rx="3" fill="#FCA5A5"/>
+      <text x="78" y="186" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#7F1D1D" text-anchor="middle">c[0] 8B</text>
+      <rect x="112" y="164" width="60" height="36" rx="3" fill="#FED7AA"/>
+      <text x="142" y="186" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#9A3412" text-anchor="middle">c[1] 8B</text>
+      <rect x="176" y="164" width="60" height="36" rx="3" fill="#F1F5F9"/>
+      <text x="206" y="186" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#64748B" text-anchor="middle">c[2] 8B</text>
+      <rect x="240" y="164" width="306" height="36" rx="3" fill="#F8FAFC"/>
+      <text x="393" y="186" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#475569" text-anchor="middle">c[3] … c[7]（同处 1 条 64-Byte Cache Line）</text>
+
+      <text x="44" y="218" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10" fill="#991B1B">8 核并发下总吞吐低于单核（负扩展），perf c2c 观测到极高 Local/Remote HITM%</text>
+
+      <!-- Left Bottom: Padded Isolation -->
+      <rect x="24" y="242" width="548" height="150" rx="10" fill="#ECFDF5" fill-opacity="0.55" stroke="#6EE7B7" stroke-width="1.4"/>
+      <text x="40" y="264" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#065F46">正解：按 64B 对齐填充（pad [56]byte / alignas(64)），各占独立缓存行</text>
+
+      <!-- Cache Line A for Core 0 -->
+      <rect x="44" y="280" width="236" height="62" rx="7" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+      <text x="162" y="298" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.6" font-weight="700" fill="#065F46" text-anchor="middle">Cache Line A · Core 0 独占 (M)</text>
+      <rect x="52" y="306" width="54" height="28" rx="3" fill="#A7F3D0"/>
+      <text x="79" y="324" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" font-weight="700" fill="#065F46" text-anchor="middle">c[0] 8B</text>
+      <rect x="110" y="306" width="162" height="28" rx="3" fill="#F1F5F9" stroke="#CBD5E1" stroke-dasharray="3 2"/>
+      <text x="191" y="324" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#64748B" text-anchor="middle">padding [56]byte</text>
+
+      <!-- Cache Line B for Core 1 -->
+      <rect x="314" y="280" width="236" height="62" rx="7" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+      <text x="432" y="298" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.6" font-weight="700" fill="#065F46" text-anchor="middle">Cache Line B · Core 1 独占 (M)</text>
+      <rect x="322" y="306" width="54" height="28" rx="3" fill="#A7F3D0"/>
+      <text x="349" y="324" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" font-weight="700" fill="#065F46" text-anchor="middle">c[1] 8B</text>
+      <rect x="380" y="306" width="162" height="28" rx="3" fill="#F1F5F9" stroke="#CBD5E1" stroke-dasharray="3 2"/>
+      <text x="461" y="324" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#64748B" text-anchor="middle">padding [56]byte</text>
+
+      <text x="44" y="364" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#047857">零跨核 RFO · 本地 L1 命中 (~4 cycles/op) · 8 核接近线性 8× 扩展</text>
+      <text x="44" y="381" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#065F46">注：Apple Silicon / 跨双行空间预取器热写场景可按 128B 对齐</text>
+
+      <!-- Right Sidebar: Spatial Locality (Row vs Column Major) -->
+      <rect x="588" y="66" width="268" height="326" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="604" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#0F172A">单核空间局部性：行 vs 列遍历</text>
+
+      <!-- Row-major box -->
+      <rect x="604" y="104" width="236" height="122" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.3"/>
+      <text x="616" y="124" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.8" font-weight="700" fill="#1E40AF">行主序 mat[i][j]（Stride = 8B）</text>
+      <!-- 4x4 grid highlighting row -->
+      <g transform="translate(618, 134)">
+        <rect x="0" y="0" width="208" height="18" rx="3" fill="#BFDBFE" stroke="#2563EB" stroke-width="1.2"/>
+        <text x="104" y="13" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#1E3A8A" text-anchor="middle">1 次 Miss 吃满 8 个 int64 (100%)</text>
+        <rect x="0" y="23" width="208" height="14" rx="2" fill="#EFF6FF" stroke="#CBD5E1"/>
+        <rect x="0" y="42" width="208" height="14" rx="2" fill="#F8FAFC" stroke="#E2E8F0"/>
+      </g>
+      <text x="616" y="212" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#1D4ED8">硬件流预取器 100% 命中，延迟极低</text>
+
+      <!-- Col-major box -->
+      <rect x="604" y="240" width="236" height="136" rx="8" fill="#FFFFFF" stroke="#D97706" stroke-width="1.3"/>
+      <text x="616" y="260" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.8" font-weight="700" fill="#92400E">列主序 mat[j][i]（Stride = 8N）</text>
+      <g transform="translate(618, 270)">
+        <rect x="0" y="0" width="208" height="14" rx="2" fill="#F8FAFC" stroke="#E2E8F0"/>
+        <rect x="0" y="19" width="208" height="14" rx="2" fill="#F8FAFC" stroke="#E2E8F0"/>
+        <rect x="0" y="38" width="208" height="14" rx="2" fill="#F8FAFC" stroke="#E2E8F0"/>
+        <!-- Highlight single 8B column slice -->
+        <rect x="0" y="0" width="26" height="14" rx="2" fill="#FDE68A" stroke="#D97706"/>
+        <rect x="0" y="19" width="26" height="14" rx="2" fill="#FDE68A" stroke="#D97706"/>
+        <rect x="0" y="38" width="26" height="14" rx="2" fill="#FDE68A" stroke="#D97706"/>
+        <text x="118" y="31" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" fill="#B45309" text-anchor="middle">每 64B 仅用 8B (丢弃 87.5%)</text>
+      </g>
+      <text x="616" y="344" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#92400E">8× Cache Miss + L1 dTLB 抖动</text>
+      <text x="616" y="362" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.4" font-weight="700" fill="#B45309">实测比行主序慢 5×–15×</text>
+    </svg>
+  </figure>
+
+  <h3>Go / C++ 对齐实现与 Linux <code>perf c2c</code> 现场定位</h3>
+
+<pre><code>// Go: 用 golang.org/x/sys/cpu.CacheLinePad 自动适配 x86(64B) / arm64(128B)
+type PaddedCounter struct {
+    Value atomic.Int64
+    _     cpu.CacheLinePad // 编译期按 GOARCH 自动补齐，消除相邻槽位伪共享
+}
+
+// C++17: 显式按缓存行对齐隔离高频写字段
+struct alignas(64) PaddedCounterCpp {
+    std::atomic&lt;int64_t&gt; value{0};
+};
+
+// Linux 现场揪出伪共享真凶（需要 Intel PEBS / AMD IBS 硬件采样支持）
+// perf c2c record -F 60000 -a -- sleep 10
+// perf c2c report --stdio -g none --call-graph none
+// 重点盯报告里的 "Shared Data Cache Line Table"：
+//   同一缓存行偏移 0x0 与 0x8 同时出现大量 Remote/Local HITM（Hit Modified）即实锤伪共享！</code></pre>
+
+  <h2>二、实战盲区二：分支预测与 15 周期流水线冲刷</h2>
+
+  <p>为什么「先排序、再跑 <code>if (x &gt;= 128) sum += x</code>」能让求和循环本身提速 3 倍？答案藏在现代 CPU 的<strong>深流水线（Deep Pipeline）</strong>与<strong>推测执行（Speculative Execution）</strong>里。</p>
+
+  <h3>1. 15 周期冲刷账与 2-bit 饱和计数器</h3>
+  <p>现代高性能核心（如 Intel Golden Cove、AMD Zen 4、Apple Firestorm）的指令流水线深达 <strong>14–19 级</strong>，且每个周期同时解码发射 4–8 条微指令（µops）。当取指前端遇到一条条件跳转 <code>jge</code> 时，比较结果可能还要等 10 多个周期才会从 ALU 算出来。CPU 绝不会干等，而是由<strong>分支预测单元（BPU）</strong>立刻猜一个方向，把后面几十条指令预先送进流水线推测执行。</p>
+  <p>最基础的动态局部预测模型是 <strong>2-bit 饱和计数器（Saturating Counter）</strong>：每个分支地址槽位维护四个状态——强不跳转（<code>00</code>）、弱不跳转（<code>01</code>）、弱跳转（<code>10</code>）、强跳转（<code>11</code>）。相比 1-bit 预测器，2-bit 加入了「迟滞（Hysteresis）」：内层循环执行 100 次跳转后只在退出时偶发一次不跳转，状态仅从 <code>11</code> 退到 <code>10</code>，下一次进循环依然准确预测跳转，不会连续猜错两次（现代 CPU 内部进一步采用 <strong>TAGE</strong> 等多历史长度混合预测器，能捕捉复杂的周期性跳转模式）。</p>
+  <p>但再聪明的预测器也战胜不了<strong>信息熵为 1 bit 的真随机数据</strong>。对未排序的均匀随机数组执行 <code>if (x &gt;= 128)</code> 时，预测准确率退化到抛硬币的 <strong>50%</strong>。每一次猜错，CPU 必须清空重排序缓冲区（ROB）里所有错误路径的推测指令、重置寄存器重命名表并重新从正确地址取指——单次 <strong>Branch Misprediction Penalty 高达 15–20 个时钟周期</strong>！算一笔周期账：</p>
+
+  <div class="math-block">
+    <span class="math">Cycles</span><sub>per\_iter</sub> &approx; <span class="math">C</span><sub>base</sub> (1.5) + <span class="math">P</span><sub>mispred</sub> &times; <span class="math">Penalty</span> (16)
+  </div>
+
+  <ul>
+    <li><strong>已排序数组（<span class="math">P</span><sub>mispred</sub> &approx; 0.001%）</strong>：十万次循环只在 128 交界处猜错 1 次，单次迭代均摊仅 <code>~1.5 周期</code>；</li>
+    <li><strong>未排序随机数组（<span class="math">P</span><sub>mispred</sub> = 50%）</strong>：每 2 次迭代就炸毁一次流水线，单次迭代均摊暴涨至 <code>1.5 + 0.5 × 16 = 9.5 周期</code>——纯求和耗时直接慢 <strong>3–6 倍</strong>！</li>
+  </ul>
+
+  <h3>2. 无分支 <code>CMOV</code> / 位掩码何时生效，何时反成负优化？</h3>
+  <p>既然猜错的代价这么惨，把控制流依赖改成数据流依赖即可彻底绕开分支预测器：编译器（或手写）把 <code>if (x &gt;= 128) sum += x</code> 翻译成 x86 的条件传送指令 <strong><code>cmovge</code></strong>（ARM64 上为 <strong><code>csel</code></strong>）或算术位掩码，指令流永远是一条笔直的顺序轨道，<strong>零分支、零冲刷</strong>，不管数据有序还是完全随机，单次迭代稳定在 <code>~2.0–2.5 周期</code>。</p>
+  <p>但这里有一条极其重要、常被性能文章忽略的<strong>工程红线</strong>——<strong>不要盲目把所有 <code>if</code> 都改写成无分支！</strong></p>
+  <ul>
+    <li><strong>分支高度可预测时（错误率 &lt; 5%，如绝大多数业务里的 <code>if err != nil</code>、空指针检查、热路径快返）</strong>：预测器几乎 100% 猜中，分支指令在硬件里几乎零延迟，且控制流推测允许乱序引擎把后续指令提前并行执行；强行改成 <code>CMOV</code> 会把两路计算都做完并串起长长的<strong>数据依赖链（Data Dependency Chain）</strong>，实测反而比普通 <code>if</code> <strong>慢 20%–40%</strong>；</li>
+    <li><strong>分支高度不可预测时（错误率 15%–50%，如二分查找、快速排序 Partition、随机过滤、高频协议解码）</strong>：分支冲刷成本远超 <code>CMOV</code> 的数据依赖成本，此时采用无分支写法（或直接用 SIMD 向量化掩码比较）才能稳定收获 <strong>2×–4×</strong> 的硬核提速。</li>
+  </ul>
+
+  <figure id="svg-fig-2">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 416" width="100%" role="img" aria-label="2-bit 饱和计数器状态机、15 周期流水线冲刷 vs 无分支 CMOV 收益边界">
+      <defs>
+        <marker id="cpu2-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+        </marker>
+        <marker id="cpu2-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+        </marker>
+        <marker id="cpu2-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+      </defs>
+      <rect x="1" y="1" width="878" height="414" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="28" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="15" font-weight="700" fill="#0F172A">图 2：2-bit 饱和分支预测器、15 周期流水线冲刷代价 vs 无分支 CMOV 决策区间</text>
+      <text x="28" y="49" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#64748B">随机分支 50% 失误让每两次迭代清空一次 15 级深流水线；但对 99% 可预测分支强行无分支反而因数据依赖变慢</text>
+
+      <!-- Top Panel: 2-bit Saturating Counter -->
+      <rect x="24" y="66" width="832" height="114" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="40" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#0F172A">2-bit 饱和计数器（带滞回容忍单次循环退出异常；最高位决定预测方向）</text>
+
+      <!-- 4 State Nodes -->
+      <g transform="translate(56, 106)">
+        <rect x="0" y="0" width="144" height="54" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.4"/>
+        <text x="72" y="22" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#991B1B" text-anchor="middle">00 · Strong NT</text>
+        <text x="72" y="40" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#B91C1C" text-anchor="middle">预测：不跳转</text>
+
+        <!-- Arrows 00 <-> 01 -->
+        <line x1="146" y1="18" x2="196" y2="18" stroke="#059669" stroke-width="1.5" marker-end="url(#cpu2-green)"/>
+        <text x="171" y="13" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" font-weight="700" fill="#047857" text-anchor="middle">Taken</text>
+        <line x1="198" y1="38" x2="148" y2="38" stroke="#DC2626" stroke-width="1.5" marker-end="url(#cpu2-red)"/>
+        <text x="173" y="51" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" fill="#B91C1C" text-anchor="middle">Not Taken</text>
+
+        <rect x="202" y="0" width="144" height="54" rx="8" fill="#FFF7ED" stroke="#D97706" stroke-width="1.4"/>
+        <text x="274" y="22" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#92400E" text-anchor="middle">01 · Weak NT</text>
+        <text x="274" y="40" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#B45309" text-anchor="middle">预测：不跳转</text>
+
+        <!-- Arrows 01 <-> 10 (decision boundary behind clean pill labels) -->
+        <line x1="383" y1="-6" x2="383" y2="60" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="3 3"/>
+        <line x1="348" y1="18" x2="416" y2="18" stroke="#059669" stroke-width="1.6" marker-end="url(#cpu2-green)"/>
+        <rect x="364" y="2" width="38" height="13" rx="3" fill="#F8FAFC"/>
+        <text x="383" y="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" font-weight="700" fill="#047857" text-anchor="middle">Taken</text>
+        <line x1="418" y1="38" x2="350" y2="38" stroke="#DC2626" stroke-width="1.6" marker-end="url(#cpu2-red)"/>
+        <rect x="356" y="41" width="54" height="13" rx="3" fill="#F8FAFC"/>
+        <text x="383" y="51" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" fill="#B91C1C" text-anchor="middle">Not Taken</text>
+
+        <rect x="422" y="0" width="144" height="54" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.4"/>
+        <text x="494" y="22" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#1E40AF" text-anchor="middle">10 · Weak T</text>
+        <text x="494" y="40" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#1D4ED8" text-anchor="middle">预测：跳转</text>
+
+        <!-- Arrows 10 <-> 11 -->
+        <line x1="568" y1="18" x2="618" y2="18" stroke="#059669" stroke-width="1.5" marker-end="url(#cpu2-green)"/>
+        <text x="593" y="13" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" font-weight="700" fill="#047857" text-anchor="middle">Taken</text>
+        <line x1="620" y1="38" x2="570" y2="38" stroke="#DC2626" stroke-width="1.5" marker-end="url(#cpu2-red)"/>
+        <text x="595" y="51" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" fill="#B91C1C" text-anchor="middle">Not Taken</text>
+
+        <rect x="624" y="0" width="144" height="54" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.4"/>
+        <text x="696" y="22" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#065F46" text-anchor="middle">11 · Strong T</text>
+        <text x="696" y="40" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#047857" text-anchor="middle">预测：跳转</text>
+      </g>
+
+      <!-- Bottom Left: Pipeline Flush Visualization -->
+      <rect x="24" y="194" width="462" height="200" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="40" y="216" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#0F172A">分支猜错时的 15 周期流水线冲刷 vs CMOV 顺畅流</text>
+
+      <!-- Mispredicted Pipeline Row -->
+      <text x="40" y="242" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.8" font-weight="700" fill="#991B1B">Branch Mispred (jge 猜错):</text>
+      <g transform="translate(40, 250)">
+        <rect x="0" y="0" width="64" height="28" rx="4" fill="#DBEAFE" stroke="#2563EB"/>
+        <text x="32" y="18" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#1E40AF" text-anchor="middle">Fetch/Dec</text>
+
+        <rect x="68" y="0" width="164" height="28" rx="4" fill="#FEE2E2" stroke="#DC2626" stroke-dasharray="4 2"/>
+        <text x="150" y="18" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#DC2626" text-anchor="middle">Speculative µops (全部作废!)</text>
+
+        <rect x="236" y="0" width="108" height="28" rx="4" fill="#DC2626"/>
+        <text x="290" y="18" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#FFFFFF" text-anchor="middle">FLUSH (-16 cyc)</text>
+
+        <rect x="348" y="0" width="80" height="28" rx="4" fill="#D1FAE5" stroke="#059669"/>
+        <text x="388" y="18" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#065F46" text-anchor="middle">重取正确路径</text>
+      </g>
+
+      <!-- Branchless CMOV Row -->
+      <text x="40" y="308" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.8" font-weight="700" fill="#065F46">Branchless (cmp + cmovge / csel):</text>
+      <g transform="translate(40, 316)">
+        <rect x="0" y="0" width="100" height="28" rx="4" fill="#ECFDF5" stroke="#059669"/>
+        <text x="50" y="18" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#065F46" text-anchor="middle">Iter i: cmp+cmov</text>
+
+        <rect x="106" y="0" width="104" height="28" rx="4" fill="#ECFDF5" stroke="#059669"/>
+        <text x="158" y="18" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#065F46" text-anchor="middle">Iter i+1: cmp+cmov</text>
+
+        <rect x="216" y="0" width="104" height="28" rx="4" fill="#ECFDF5" stroke="#059669"/>
+        <text x="268" y="18" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#065F46" text-anchor="middle">Iter i+2: cmp+cmov</text>
+
+        <rect x="326" y="0" width="102" height="28" rx="4" fill="#ECFDF5" stroke="#059669"/>
+        <text x="377" y="18" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#065F46" text-anchor="middle">零冲刷稳态推进</text>
+      </g>
+
+      <text x="40" y="372" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10" fill="#475569">无分支把「控制流猜测」转为「算术数据依赖」，延迟恒定，对 50% 随机分支提速 3×–4×</text>
+
+      <!-- Bottom Right: Crossover Cost Chart -->
+      <rect x="502" y="194" width="354" height="200" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="518" y="216" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#0F172A">工程选型曲线：何时该用无分支？</text>
+
+      <!-- Axes -->
+      <line x1="546" y1="234" x2="546" y2="344" stroke="#475569" stroke-width="1.3"/>
+      <line x1="546" y1="344" x2="834" y2="344" stroke="#475569" stroke-width="1.3"/>
+      <text x="540" y="244" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" fill="#64748B" text-anchor="end">10c</text>
+      <text x="540" y="344" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" fill="#64748B" text-anchor="end">0c</text>
+
+      <!-- X ticks -->
+      <text x="556" y="358" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" fill="#047857" text-anchor="middle">0%</text>
+      <text x="614" y="358" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#0F172A" text-anchor="middle">~8%</text>
+      <text x="720" y="358" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" fill="#64748B" text-anchor="middle">25%</text>
+      <text x="822" y="358" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" fill="#DC2626" text-anchor="middle">50%</text>
+      <text x="690" y="376" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#475569" text-anchor="middle">分支误预测率 P(mispred) →</text>
+
+      <!-- Branchy line: starts lower (~1.5c), rises steeply to ~9.5c -->
+      <path d="M 552 328 L 614 312 L 826 244" fill="none" stroke="#DC2626" stroke-width="2.3"/>
+      <text x="740" y="242" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="700" fill="#DC2626">普通 if 分支</text>
+
+      <!-- Branchless line: flat ~2.4c -->
+      <line x1="552" y1="312" x2="826" y2="312" stroke="#2563EB" stroke-width="2.3"/>
+      <text x="760" y="304" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="700" fill="#1D4ED8">无分支 CMOV</text>
+
+      <!-- Crossover point -->
+      <circle cx="614" cy="312" r="4" fill="#0F172A"/>
+      <line x1="614" y1="234" x2="614" y2="344" stroke="#94A3B8" stroke-width="1" stroke-dasharray="3 3"/>
+
+      <!-- Zone labels -->
+      <rect x="552" y="242" width="56" height="32" rx="4" fill="#ECFDF5" stroke="#A7F3D0"/>
+      <text x="580" y="255" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.6" font-weight="700" fill="#065F46" text-anchor="middle">保留 if</text>
+      <text x="580" y="268" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8" fill="#047857" text-anchor="middle">更省周期</text>
+
+      <rect x="652" y="318" width="120" height="20" rx="4" fill="#EFF6FF" stroke="#BFDBFE"/>
+      <text x="712" y="332" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.8" font-weight="700" fill="#1E40AF" text-anchor="middle">CMOV / 位掩码胜出</text>
+    </svg>
+  </figure>
+
+  <h3>C++ 无分支写法与 <code>perf stat</code> 量化验证</h3>
+
+<pre><code>// 有分支版本：未排序随机数据上误预测率 ~50%，每次迭代赔 ~8 周期
+int64_t sum_branchy(const uint8_t* data, size_t n) {
+    int64_t sum = 0;
+    for (size_t i = 0; i &lt; n; ++i) {
+        if (data[i] &gt;= 128) sum += data[i];
+    }
+    return sum;
+}
+
+// 无分支版本：Clang/GCC -O2 编译为 cmp + cmovge (x86) 或 cmp + csel (ARM64)
+// 也可用算术位掩码显式消除跳转，防止编译器在未知分布下重新生成 jcc
+int64_t sum_branchless(const uint8_t* data, size_t n) {
+    int64_t sum = 0;
+    for (size_t i = 0; i &lt; n; ++i) {
+        int32_t v = data[i];
+        int32_t mask = -int32_t(v &gt;= 128); // 满足条件为 0xFFFFFFFF，否则为 0
+        sum += (v &amp; mask);
+    }
+    return sum;
+}
+
+// 线上核验分支误预测率（健康热循环通常 &lt; 1%，超过 5% 即值得针对性改造）
+// perf stat -e cycles,instructions,branches,branch-misses ./bench_filter</code></pre>
+
+  <h2>三、实战盲区三：Store Buffer、x86 TSO 与 ARM64 弱内存序</h2>
+
+  <p>前面两个盲区只影响性能，第三个盲区则直接打穿程序正确性——而且极其阴险：<strong>在开发机（x86-64）上跑十万次单测全绿，一部署到 ARM64 云主机高并发运行，偶发读到未初始化的半成品结构体，重启之后又无法复现</strong>。</p>
+
+  <h3>1. 为什么 x86 TSO 上依然能同时读出 <code>(r1 = 0, r2 = 0)</code>？</h3>
+  <p>看一段只有 4 行指令的经典 Store-Buffering 试金石（初始共享变量 <code>x = 0, y = 0</code>）：</p>
+  <ul>
+    <li><strong>Core 0</strong>：执行 <code>x = 1;</code> 紧接着 <code>r1 = y;</code></li>
+    <li><strong>Core 1</strong>：执行 <code>y = 1;</code> 紧接着 <code>r2 = x;</code></li>
+  </ul>
+  <p>如果两颗核心严格按某种全局交错顺序执行（Sequential Consistency），无论怎么交错，第一条写必然先发生，绝不可能出现 <code>r1 == 0 &amp;&amp; r2 == 0</code>。可你把这段无锁代码放到任意一台现代 Intel 或 AMD x86-64 机器上跑一秒钟，就能稳定抓到上百次 <code>(0, 0)</code>！</p>
+  <p>这不是编译器偷改了指令顺序（哪怕把汇编手写死也会出现），而是源自每颗核心私有的硬件加速队列——<strong>Store Buffer（写缓冲）</strong>。当 Core 0 执行 <code>x = 1</code> 时，如果 <code>x</code> 所在缓存行不在本核 <code>M/E</code> 状态，等 MESI RFO 回来要浪费几十个周期；为了不卡死流水线，CPU 先把 <code>(addr=&amp;x, val=1)</code> 放进本核私有的 Store Buffer，转头就继续执行下一条指令 <code>r1 = y</code>。注意：Store Buffer <strong>只对本核自己支持 Store Forwarding（写转发），对其他核心完全不可见</strong>！所以 Core 0 从本地缓存读到旧的 <code>y = 0</code>，同一时刻 Core 1 也把 <code>y = 1</code> 暂存在自己的 Store Buffer 里并读到旧的 <code>x = 0</code>。等两颗核心读完之后，两个 Store Buffer 才各自异步刷入共享缓存——于是 <strong>Store → Load（对不同地址的后读越过先写）</strong> 在 x86 硬件上真实发生了。</p>
+  <p>这就是 <strong>x86-64 TSO（Total Store Order）</strong> 的完整真相：它禁止 Load-Load、Load-Store、Store-Store 重排，<strong>唯独允许 Store-Load 重排</strong>。要想在 x86 上阻止 <code>(0, 0)</code>，必须在写与读之间插入 <code>MFENCE</code> 或带 <code>LOCK</code> 前缀的原子指令（如 <code>LOCK XCHG</code>），强迫本核把 Store Buffer 彻底排空到缓存一致性域后才放行后续读。</p>
+
+  <h3>2. 迁到 ARM64 为什么潜伏 Bug 瞬间爆发？</h3>
+  <p>很多 C/C++ 程序员在 x86 上写出了下面这种「缺屏障的发布-订阅」代码却相安无事多年：</p>
+  <ul>
+    <li><strong>生产者（Core 0）</strong>：<code>payload = 42;</code>（普通写） → <code>ready = 1;</code>（普通写或 <code>relaxed</code>）</li>
+    <li><strong>消费者（Core 1）</strong>：<code>while (ready == 0) {}</code> → <code>use(payload);</code></li>
+  </ul>
+  <p>在 x86 TSO 上，由于硬件天然保证 <strong>Store-Store 不重排</strong> 且 <strong>Load-Load 不重排</strong>，只要编译器不乱调指令顺序，消费者见到 <code>ready == 1</code> 时几乎总能见到 <code>payload == 42</code>。一旦代码交叉编译迁移到 <strong>ARM64（弱内存模型，Weakly Ordered）</strong>，硬件为了极致能效允许更自由的乱序写回与提前预读——不仅 Store-Load，<strong>Store-Store 和 Load-Load 均可能被处理器乱序</strong>！消费者明明先看到 <code>ready == 1</code>，下一条 <code>use(payload)</code> 却可能读到了提前预取进来的旧值 <code>0</code>，直接引发线上数据损坏或空指针崩溃。</p>
+
+  <h3>3. <code>Relaxed</code>、<code>Acquire/Release</code> 与 <code>SeqCst</code> 到底省了什么指令？</h3>
+  <p>C++11 / Rust 内存模型提供的三种主流内存序，本质上是给编译器和 CPU 下达「最少需要哪些硬件屏障」的精准契约：</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>内存序（Memory Order）</th>
+          <th>语义保证</th>
+          <th>x86-64 典型编译指令</th>
+          <th>ARM64 (ARMv8) 典型编译指令</th>
+          <th>适用场景与开销</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>Relaxed</code></td>
+          <td>仅保单变量原子性，不约束前后其他内存访存重排</td>
+          <td>普通 <code>MOV</code></td>
+          <td>普通 <code>LDR</code> / <code>STR</code></td>
+          <td>独立监控计数、引用计数递增；<strong>最低开销</strong></td>
+        </tr>
+        <tr>
+          <td><strong><code>Acquire</code> / <code>Release</code></strong></td>
+          <td><code>Release</code> 写之前的所有读写不得后移；<code>Acquire</code> 读之后的所有读写不得前移，配对建立 Happens-Before</td>
+          <td><strong>普通 <code>MOV</code>（零额外硬件屏障！）</strong>，仅禁止编译器重排</td>
+          <td>单向轻量指令 <strong><code>STLR</code></strong>（写释放） / <strong><code>LDAR</code></strong>（读获取），无需全屏障 <code>DMB ISH</code></td>
+          <td>无锁 SPSC/MPSC 队列、发布-订阅标志位、自旋锁；<strong>工程性价比最高</strong></td>
+        </tr>
+        <tr>
+          <td><code>SeqCst</code>（顺序一致）</td>
+          <td>除 Acquire/Release 外，所有 <code>SeqCst</code> 操作还存在全局唯一全序（禁止 Store-Load 重排）</td>
+          <td>读用 <code>MOV</code>，<strong>写必须用 <code>XCHG</code> 或 <code>MOV + MFENCE</code></strong>（排空 Store Buffer，约 20–35 周期）</td>
+          <td><code>STLR</code> + <code>LDAR</code>（RCsc 语义要求 <code>LDAR</code> 等前序 <code>STLR</code> 全局可见，引入核内停顿）</td>
+          <td>Dekker 互斥等依赖 Store-Load 强序的少数算法；<strong>Go <code>sync/atomic</code> 默认全走此强序</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <blockquote>
+    <p><strong>Go 工程师须知</strong>：自 Go 1.19 修订内存模型起，<code>sync/atomic</code> 的所有原子读写都明确提供<strong>顺序一致（Sequentially Consistent）</strong>语义——底层在 x86 上对原子写生成 <code>XCHG</code>，在 ARM64 上生成 <code>STLR</code> / <code>LDAR</code>。好处是 Go 代码用 <code>atomic.Bool</code> / <code>atomic.Pointer</code> 发布对象时，从 x86 迁到 ARM64 天然不会因为弱内存序踩坑；代价是如果在极致热循环里高频调用 <code>atomic.Store</code>，每次都会冲刷 Store Buffer，能本地累加再批量刷回就别在每次迭代里写原子变量。</p>
+  </blockquote>
+
+  <figure id="svg-fig-3">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 424" width="100%" role="img" aria-label="Store Buffer 导致 x86 TSO (0,0) 重排机制与 x86 vs ARM64 内存序指令对照">
+      <defs>
+        <marker id="cpu3-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+        </marker>
+        <marker id="cpu3-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+        </marker>
+        <marker id="cpu3-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+      </defs>
+      <rect x="1" y="1" width="878" height="422" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="28" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="15" font-weight="700" fill="#0F172A">图 3：Store Buffer 如何制造 x86 TSO (0, 0) 重排，以及 x86 vs ARM64 内存序指令映射</text>
+      <text x="28" y="49" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#64748B">Store Buffer 对外核不可见导致 Store→Load 重排；ARM64 额外允许 Store→Store 与 Load→Load 重排，需用 STLR/LDAR 建同步边</text>
+
+      <!-- Left Panel: Store Buffer Architecture -->
+      <rect x="24" y="66" width="446" height="338" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="40" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#0F172A">x86 TSO 下 Store-Buffering 产生 (r1=0, r2=0)</text>
+
+      <!-- Core 0 -->
+      <rect x="40" y="104" width="190" height="74" rx="7" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.4"/>
+      <text x="135" y="122" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#1E40AF" text-anchor="middle">Core 0</text>
+      <text x="135" y="141" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.6" fill="#0F172A" text-anchor="middle">1) x = 1  (进缓冲)</text>
+      <text x="135" y="160" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.6" font-weight="700" fill="#DC2626" text-anchor="middle">2) r1 = y → 读到 0!</text>
+
+      <!-- Core 1 -->
+      <rect x="264" y="104" width="190" height="74" rx="7" fill="#FFFFFF" stroke="#059669" stroke-width="1.4"/>
+      <text x="359" y="122" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#065F46" text-anchor="middle">Core 1</text>
+      <text x="359" y="141" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.6" fill="#0F172A" text-anchor="middle">1) y = 1  (进缓冲)</text>
+      <text x="359" y="160" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.6" font-weight="700" fill="#DC2626" text-anchor="middle">2) r2 = x → 读到 0!</text>
+
+      <!-- Store Buffers -->
+      <rect x="52" y="198" width="166" height="44" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="1.4"/>
+      <text x="135" y="216" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#92400E" text-anchor="middle">Store Buffer 0 (私有)</text>
+      <text x="135" y="233" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#B45309" text-anchor="middle">[ x = 1 ] 尚未刷出</text>
+
+      <rect x="276" y="198" width="166" height="44" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="1.4"/>
+      <text x="359" y="216" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#92400E" text-anchor="middle">Store Buffer 1 (私有)</text>
+      <text x="359" y="233" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#B45309" text-anchor="middle">[ y = 1 ] 尚未刷出</text>
+
+      <!-- Arrows Core -> SB -->
+      <line x1="115" y1="178" x2="115" y2="195" stroke="#D97706" stroke-width="1.5" marker-end="url(#cpu3-red)"/>
+      <line x1="379" y1="178" x2="379" y2="195" stroke="#D97706" stroke-width="1.5" marker-end="url(#cpu3-red)"/>
+
+      <!-- Shared Coherent Cache / RAM -->
+      <rect x="40" y="274" width="414" height="58" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.4"/>
+      <text x="247" y="295" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#1E40AF" text-anchor="middle">共享一致性缓存 / L3 &amp; 内存（此时仍为旧值）</text>
+      <text x="247" y="317" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#0F172A" text-anchor="middle">x = 0    |    y = 0</text>
+
+      <!-- Bypass Read Arrows directly from Shared Cache to Cores -->
+      <path d="M 196 274 L 196 254 L 224 254 L 224 182" fill="none" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="4 2" marker-end="url(#cpu3-blue)"/>
+      <rect x="148" y="253" width="42" height="14" rx="3" fill="#F8FAFC"/>
+      <text x="169" y="264" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.4" font-weight="700" fill="#1D4ED8" text-anchor="middle">读 y=0</text>
+
+      <path d="M 298 274 L 298 254 L 270 254 L 270 182" fill="none" stroke="#059669" stroke-width="1.5" stroke-dasharray="4 2" marker-end="url(#cpu3-green)"/>
+      <rect x="304" y="253" width="42" height="14" rx="3" fill="#F8FAFC"/>
+      <text x="325" y="264" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.4" font-weight="700" fill="#047857" text-anchor="middle">读 x=0</text>
+
+      <!-- Delayed drain arrows -->
+      <line x1="135" y1="242" x2="135" y2="271" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="3 3"/>
+      <line x1="359" y1="242" x2="359" y2="271" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="3 3"/>
+
+      <!-- Bottom Callout -->
+      <rect x="40" y="344" width="414" height="46" rx="7" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
+      <text x="247" y="363" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.2" font-weight="700" fill="#991B1B" text-anchor="middle">破局：插入 MFENCE / LOCK XCHG（SeqCst）</text>
+      <text x="247" y="380" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#7F1D1D" text-anchor="middle">强制把 Store Buffer 排空至缓存后再执行 Load，杜绝 (0, 0)</text>
+
+      <!-- Right Panel: Acquire/Release vs SeqCst on x86 & ARM64 -->
+      <rect x="486" y="66" width="370" height="338" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="502" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#0F172A">发布-订阅模式：Acquire/Release 同步边</text>
+
+      <!-- Producer -> Consumer Sync Box -->
+      <rect x="502" y="104" width="156" height="92" rx="7" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.3"/>
+      <text x="580" y="122" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#1E40AF" text-anchor="middle">Producer (写端)</text>
+      <text x="514" y="143" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.4" fill="#0F172A">1. data = 42;</text>
+      <line x1="512" y1="154" x2="648" y2="154" stroke="#2563EB" stroke-width="1.3" stroke-dasharray="3 2"/>
+      <text x="580" y="170" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="700" fill="#1D4ED8" text-anchor="middle">store(ready, 1, Rel)</text>
+      <text x="580" y="186" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.6" fill="#475569" text-anchor="middle">↑ 禁止写 data 越过此线</text>
+
+      <rect x="688" y="104" width="154" height="92" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.3"/>
+      <text x="765" y="122" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#065F46" text-anchor="middle">Consumer (读端)</text>
+      <text x="765" y="143" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="700" fill="#047857" text-anchor="middle">load(ready, Acq)==1</text>
+      <line x1="698" y1="154" x2="832" y2="154" stroke="#059669" stroke-width="1.3" stroke-dasharray="3 2"/>
+      <text x="702" y="170" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.4" fill="#0F172A">2. assert(data==42)</text>
+      <text x="765" y="186" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.6" fill="#475569" text-anchor="middle">↓ 禁止读 data 提前越线</text>
+
+      <!-- Synchronizes-with arrow -->
+      <line x1="658" y1="154" x2="684" y2="154" stroke="#059669" stroke-width="1.8" marker-end="url(#cpu3-green)"/>
+
+      <!-- Arch Comparison Cards -->
+      <rect x="502" y="210" width="340" height="54" rx="7" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
+      <text x="514" y="229" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.8" font-weight="700" fill="#991B1B">Relaxed（无屏障）</text>
+      <text x="514" y="248" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#7F1D1D">x86 侥幸不坏；ARM64 发生 Store-Store/Load-Load 重排 → 读 0!</text>
+
+      <rect x="502" y="274" width="340" height="56" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.4"/>
+      <text x="514" y="293" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.8" font-weight="700" fill="#065F46">Acquire / Release（最优甜点）</text>
+      <text x="514" y="311" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.1" fill="#047857">x86: MOV (0 额外开销) · ARM64: STLR / LDAR (轻于 DMB)</text>
+
+      <rect x="502" y="340" width="340" height="50" rx="7" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2"/>
+      <text x="514" y="359" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.8" font-weight="700" fill="#92400E">SeqCst（Go atomic 默认 / 全序最强）</text>
+      <text x="514" y="377" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.1" fill="#B45309">x86 写退化为 XCHG/MFENCE (排空缓冲 ~25 cyc)</text>
+    </svg>
+  </figure>
+
+  <h3>C++20 无锁发布-订阅标准写法（兼顾 x86 与 ARM64）</h3>
+
+<pre><code>// SPSC 无锁环形队列写入/消费核心（C++20）：用 Acquire/Release 替代无脑 SeqCst
+// 1. 避免 head 与 tail 落在同一条 64B 缓存行造成伪共享
+struct RingBuffer {
+    alignas(64) std::atomic&lt;size_t&gt; head{0}; // 仅生产者写，消费者读
+    alignas(64) std::atomic&lt;size_t&gt; tail{0}; // 仅消费者写，生产者读
+    std::array&lt;Payload, 1024&gt; slots;
+
+    bool push(const Payload&amp; item) {
+        size_t h = head.load(std::memory_order_relaxed); // 只有本线程写 head，relaxed 足够
+        size_t next = (h + 1) &amp; 1023;
+        if (next == tail.load(std::memory_order_acquire)) {
+            return false; // 队列满：Acquire 确保看到消费者释放的旧槽位
+        }
+        slots[h] = item; // 写入载荷
+        // Release：保证 slots[h] 写入对 ARM64 消费者必然先于 head 更新可见
+        // x86 编译为普通 mov；ARM64 编译为 stlr（无需全屏障 dmb ish）
+        head.store(next, std::memory_order_release);
+        return true;
+    }
+
+    bool pop(Payload&amp; out) {
+        size_t t = tail.load(std::memory_order_relaxed);
+        // Acquire：与生产者的 Release 配对，保证读出完整 slots[t]
+        // ARM64 编译为 ldar
+        if (t == head.load(std::memory_order_acquire)) {
+            return false;
+        }
+        out = slots[t];
+        tail.store((t + 1) &amp; 1023, std::memory_order_release);
+        return true;
+    }
+};</code></pre>
+
+  <h2>四、微架构性能诊断速查表与 CPUArchLab 交互实验</h2>
+
+  <p>当你面对「CPU 跑满了但业务吞吐上不去」或「跨架构迁移偶发诡异并发故障」时，用下面这张 <code>perf</code> 硬件计数器速查表，直接把猜测变成硬数据：</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>线上 / 压测症状</th>
+          <th><code>perf</code> 关键指标 / 工具</th>
+          <th>底层微架构根因</th>
+          <th>精准优化动作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>多线程压测核数翻倍、总 QPS 反降（负扩展）</strong></td>
+          <td><code>perf c2c</code> 出现高频 Local/Remote <code>HITM</code>，热点偏移相邻 8B</td>
+          <td>相邻并发写字段落入同一条 64B 缓存行，MESI RFO 乒乓</td>
+          <td>用 <code>cpu.CacheLinePad</code> / <code>alignas(64)</code>（ARM64/双行预取用 128B）隔离</td>
+        </tr>
+        <tr>
+          <td><strong>单核计算密集循环 IPC &lt; 0.6，带宽吃不满</strong></td>
+          <td><code>perf stat -e L1-dcache-load-misses,dTLB-load-misses</code> 飙高</td>
+          <td>列优先/链表随机跳读破坏 64B 缓存行利用率与硬件预取</td>
+          <td>改 AoS 为 SoA 连续数组、按行主序或分块（Tiling/Blocking）遍历</td>
+        </tr>
+        <tr>
+          <td><strong>过滤/解析热循环耗时是理论算力 3–5 倍</strong></td>
+          <td><code>perf stat -e branches,branch-misses</code> 中误预测率 &gt; 5%</td>
+          <td>高熵随机条件跳转反复触发 15–20 周期深流水线冲刷</td>
+          <td>对短循环体改写无分支 <code>CMOV</code> / 位掩码 / SIMD，或按数据分布重排</td>
+        </tr>
+        <tr>
+          <td><strong>盲目无分支改写后微基准反而变慢 20%+</strong></td>
+          <td><code>branch-misses &lt; 0.5%</code>，但 <code>cycles</code> 上升且停顿在数据依赖</td>
+          <td>高度可预测分支强改 <code>CMOV</code> 破坏了乱序引擎指令级并行（ILP）</td>
+          <td>恢复普通 <code>if</code> 分支，加 <code>[[likely]]</code> 提示代码布局即可</td>
+        </tr>
+        <tr>
+          <td><strong>x86 迁 ARM64 后无锁结构偶发脏读 / 崩溃</strong></td>
+          <td>ThreadSanitizer (<code>-fsanitize=thread</code> / <code>go test -race</code>) 报 Data Race</td>
+          <td>依赖了 x86 TSO 隐式 Store-Store / Load-Load 序，在 ARM64 弱序下失效</td>
+          <td>C++/Rust 补齐 <code>Acquire/Release</code> 配对；Go 改用 <code>sync/atomic</code> 或通道</td>
+        </tr>
+        <tr>
+          <td><strong>高频原子写循环吞吐撞墙，IPC 骤降</strong></td>
+          <td><code>perf annotate</code> 热点卡在 <code>xchg</code> / <code>lock add</code> / <code>dmb</code></td>
+          <td><code>SeqCst</code> 每次写都强制排空 Store Buffer（~25 周期）</td>
+          <td>C++ 降级为 <code>Acquire/Release</code> 或 <code>Relaxed</code>；Go 改本地局部累加后批量回写</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>微架构最难建立的是「纳秒级硬件状态机的空间直觉」——缓存行怎么在核间变红变绿、15 级流水线怎么在猜错那一拍瞬间塌空、Store Buffer 里的条目为什么能绕过共享缓存制造出 <code>(0, 0)</code>。在配套开源交互实验室 <strong>CPUArchLab</strong> 中，你可以在浏览器里零依赖操控三套微架构可视化仿真器：</p>
+
+  <ul>
+    <li><strong>Lab 1 · 64B 缓存行、MESI 伪共享与矩阵局部性</strong>：一键在「紧凑 <code>[8]int64</code>」与「64B Padding」之间切换，直观观察多核 RFO 无效化风暴如何把周期账打爆 15 倍，并同屏实测矩阵行主序 vs 列主序的缓存行命中率差距；</li>
+    <li><strong>Lab 2 · 分支预测器、流水线冲刷与无分支 <code>CMOV</code></strong>：自由切换有序、交替与随机数据分布，实时查看 2-bit 饱和计数器跳变、15 周期流水线冲刷进度条，并对比不同误预测率下普通分支与无分支 <code>CMOV</code> 的真实周期交叉点；</li>
+    <li><strong>Lab 3 · Store Buffer 与 x86 TSO vs ARM64 弱内存序</strong>：单步调度两颗核心的 Store Buffer 排空时机，亲手在 x86 TSO 下跑出 <code>(0, 0)</code>，并在 ARM64 弱内存序下对比 <code>Relaxed</code> 失效、<code>Acquire/Release (STLR/LDAR)</code> 同步建立与 <code>SeqCst</code> 屏障代价。</li>
+  </ul>
+
+  <p><strong>真正区分资深系统工程师的，从不是把所有炫技优化往代码里乱塞，而是看懂 64 字节缓存行、15 周期流水线与 Store Buffer 的物理边界——在 <code>perf</code> 证据指向硬件墙的那一刻精准落刀，在没有瓶颈的地方保持代码如水般清澈。</strong></p>
+
+  <section class="refs">
+    <h3>References</h3>
+    <ul>
+      <li><strong>Ulrich Drepper (2007)</strong>: <em>What Every Programmer Should Know About Memory</em> — CPU Cache、MESI、False Sharing 与预取经典专著</li>
+      <li><strong>Agner Fog</strong>: <em>The Microarchitecture of Intel, AMD, and VIA CPUs</em> — 流水线深度、分支惩罚周期与 <code>CMOV</code> 延迟实测手册</li>
+      <li><strong>Russ Cox (2021)</strong>: <em>Hardware Memory Models</em> &amp; <em>Programming Language Memory Models</em> — Store Buffer、x86 TSO、ARM64 与 Go 内存模型修订背景</li>
+      <li><strong>The Go Memory Model (2022 Revision)</strong>: <code>go.dev/ref/mem</code> — <code>sync/atomic</code> 顺序一致语义规范</li>
+      <li><strong>Intel 64 and IA-32 Architectures Software Developer's Manual</strong>: Vol. 3A, Chapter 9 (Multiple-Processor Management / Memory Ordering)</li>
+      <li><strong>Arm Architecture Reference Manual for A-profile Architecture</strong>: Section B2.3 (The AArch64 Application Level Memory Model — <code>LDAR</code> / <code>STLR</code> / <code>DMB</code>)</li>
+      <li><strong>Joe Mario (Red Hat)</strong>: <em>C2C - Shared Data Contention and False Sharing Detection with Linux perf</em></li>
+    </ul>
+  </section>
+
+<aside class="sl-essay-companion"><div><div class="sl-essay-companion-title">Companion Interactive Lab · 配套交互实验</div><div class="sl-essay-companion-sub">CPUArchLab — 64B MESI False Sharing, Branch Flush & Memory Ordering</div></div><div class="sl-essay-companion-actions"><a href="../labs/cpuarchlab.html">Launch CPUArchLab &rarr;</a></div></aside>
+</article>
+</body>
+</html>

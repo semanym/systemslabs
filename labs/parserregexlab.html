@@ -1,0 +1,3394 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ParserRegexLab — Regex Automata & Pratt Parsing Lab</title>
+  <style>
+/* ParserRegexLab — Daylight Paper + Ink Dark Editorial Design System (Zero CDN) */
+
+:root {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --surface-alt: #f4f3ee;
+  --surface-subtle: #eeede7;
+  --ink: #111318;
+  --ink-secondary: #3f4552;
+  --ink-muted: #666d7b;
+  --border: #dfddd4;
+  --border-strong: #c6c3b6;
+
+  --blue: #1d4ed8;
+  --blue-soft: #eff4ff;
+  --blue-border: #bfdbfe;
+  --teal: #0f766e;
+  --teal-soft: #ecfdf8;
+  --teal-border: #99f6e4;
+  --green: #15803d;
+  --green-soft: #f0fdf4;
+  --green-border: #bbf7d0;
+  --amber: #b45309;
+  --amber-soft: #fffbeb;
+  --amber-border: #fde68a;
+  --red: #dc2626;
+  --red-soft: #fef2f2;
+  --red-border: #fecaca;
+
+  --shadow-card: 0 1px 2px rgba(17, 19, 24, 0.04), 0 4px 12px rgba(17, 19, 24, 0.03);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+
+  --svg-bg: #ffffff;
+  --svg-panel: #f7f6f1;
+  --svg-panel-stroke: #dad8ce;
+  --svg-grid: #eceae2;
+  --svg-ink: #14171f;
+  --svg-muted: #666d7b;
+  --svg-node-bg: #ffffff;
+  --svg-node-stroke: #666d7b;
+}
+
+[data-theme="dark"] {
+  --bg: #0e1116;
+  --surface: #151921;
+  --surface-alt: #1b202b;
+  --surface-subtle: #232a38;
+  --ink: #f1f3f7;
+  --ink-secondary: #c5ccd8;
+  --ink-muted: #8b94a6;
+  --border: #272e3d;
+  --border-strong: #394256;
+
+  --blue: #60a5fa;
+  --blue-soft: #17253e;
+  --blue-border: #1e3a66;
+  --teal: #2dd4bf;
+  --teal-soft: #0f2c2a;
+  --teal-border: #1b5450;
+  --green: #4ade80;
+  --green-soft: #11291b;
+  --green-border: #1c5334;
+  --amber: #fbbf24;
+  --amber-soft: #2e230d;
+  --amber-border: #594317;
+  --red: #f87171;
+  --red-soft: #311619;
+  --red-border: #63272c;
+
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35), 0 6px 16px rgba(0, 0, 0, 0.25);
+
+  --svg-bg: #151921;
+  --svg-panel: #1b202b;
+  --svg-panel-stroke: #323a4c;
+  --svg-grid: #242b38;
+  --svg-ink: #eef1f6;
+  --svg-muted: #939db0;
+  --svg-node-bg: #1b202b;
+  --svg-node-stroke: #8b94a6;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.bold { font-weight: 700; }
+.muted { color: var(--ink-muted); }
+.center { text-align: center; }
+
+/* Header */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: -0.04em;
+}
+
+.brand-title { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+.brand-sub { font-size: 12px; color: var(--ink-muted); }
+
+.nav-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tab-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--ink-secondary);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.tab-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+.tab-btn.active {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.top-actions { display: flex; gap: 6px; align-items: center; }
+
+.icon-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.icon-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+/* Container */
+.container {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 18px 22px 36px;
+}
+
+.lab-section { display: none; }
+.lab-section.active { display: block; }
+
+.lab-header {
+  margin-bottom: 14px;
+}
+.lab-header h1 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.lab-header p {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 13.5px;
+  max-width: 960px;
+}
+
+/* Control Bar */
+.control-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.control-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.preset-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--ink-secondary);
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chip-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+.chip-btn.active {
+  background: var(--blue-soft);
+  border-color: var(--blue-border);
+  color: var(--blue);
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.field input[type="text"] {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  min-width: 170px;
+}
+.field input[type="text"]:focus {
+  outline: 2px solid var(--blue-border);
+  border-color: var(--blue);
+}
+.field input[type="range"] {
+  width: 124px;
+  accent-color: var(--blue);
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 5px 11px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn:hover { background: var(--surface-alt); }
+.btn-primary {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #ffffff;
+}
+.btn-primary:hover { filter: brightness(1.08); background: var(--blue); }
+
+.playback-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.error-banner {
+  background: var(--red-soft);
+  border: 1px solid var(--red-border);
+  color: var(--red);
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-family: var(--font-mono);
+  display: none;
+}
+.error-banner.visible { display: block; }
+
+/* Cards & Grids */
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.grid-2-asym {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.card-title { font-size: 14.5px; font-weight: 700; margin: 0; }
+.card-sub { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
+
+.card-danger { border-top: 3px solid var(--red); }
+.card-safe { border-top: 3px solid var(--teal); }
+
+/* Metrics */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.kpi {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.kpi-label { font-size: 11px; color: var(--ink-muted); font-weight: 600; }
+.kpi-val { font-size: 18px; font-weight: 700; margin-top: 2px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.kpi-val.red { color: var(--red); }
+.kpi-val.teal { color: var(--teal); }
+.kpi-val.blue { color: var(--blue); }
+.kpi-val.green { color: var(--green); }
+
+/* Pills */
+.pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+.pill-red { background: var(--red-soft); color: var(--red); border: 1px solid var(--red-border); }
+.pill-green { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); }
+.pill-teal { background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal-border); }
+.pill-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+.pill-blue { background: var(--blue-soft); color: var(--blue); border: 1px solid var(--blue-border); }
+.pill-neutral { background: var(--surface-subtle); color: var(--ink-secondary); border: 1px solid var(--border); }
+
+/* SVG Viewport & Input Tape */
+.svg-wrap {
+  background: var(--svg-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  overflow-x: auto;
+}
+
+.tape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 10px;
+  align-items: center;
+}
+
+.tape-cell {
+  min-width: 26px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+.tape-cell.done { background: var(--surface-subtle); color: var(--ink-muted); }
+.tape-cell.current {
+  background: var(--teal-soft);
+  border-color: var(--teal);
+  color: var(--teal);
+  box-shadow: 0 0 0 2px var(--teal-border);
+}
+.tape-cell.dead {
+  background: var(--red-soft);
+  border-color: var(--red);
+  color: var(--red);
+}
+
+/* Data Tables & Trace List */
+.table-wrap { overflow-x: auto; }
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.data-table th, .data-table td {
+  padding: 6px 9px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.data-table th {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  background: var(--surface-alt);
+  font-weight: 700;
+}
+.data-table tr.row-active td { background: var(--teal-soft); }
+.data-table td.cell-hit {
+  background: var(--blue-soft) !important;
+  color: var(--blue);
+  font-weight: 700;
+  outline: 1px solid var(--blue-border);
+}
+.subset-cell { font-size: 11.5px; color: var(--ink-secondary); }
+
+.trace-list {
+  max-height: 270px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.trace-row {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  cursor: pointer;
+}
+.trace-row:last-child { border-bottom: none; }
+.trace-row.active {
+  background: var(--teal-soft);
+  color: var(--ink);
+  font-weight: 700;
+}
+.trace-step-num { color: var(--ink-muted); min-width: 24px; }
+.trace-bind { color: var(--teal); }
+.trace-stop { color: var(--amber); }
+
+.summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+}
+
+.empty-chart {
+  padding: 36px 16px;
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.footer {
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 12px;
+  padding: 12px 16px 24px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 960px) {
+  .grid-2, .grid-2-asym { grid-template-columns: 1fr; }
+  .playback-group { margin-left: 0; }
+}
+
+  
+/* SystemsLabs Portal Breadcrumb */
+.sl-portal-bar{background:var(--surface-alt,#f4f3ee);border-bottom:1px solid var(--border,#dfddd4);font-size:11px;line-height:1.25}
+.sl-portal-bar-inner{max-width:1320px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.sl-portal-back{display:inline-flex;align-items:center;gap:6px;color:var(--ink,#111318);text-decoration:none;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;flex-shrink:0}
+.sl-portal-back:hover{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-portal-siblings a{color:var(--ink-muted,var(--ink-2,var(--muted,#676e7c)));text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-portal-siblings a:hover,.sl-portal-siblings a.sl-cur{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings a.sl-cur{font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html" class="sl-cur">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">/.*/</div>
+      <div>
+        <div class="brand-title" data-i18n="brandTitle">ParserRegexLab</div>
+        <div class="brand-sub" data-i18n="brandSub">Regex Automata & Pratt Parsing Interactive Lab</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="regex" role="tab" data-i18n="tabRegex">1. Backtracking vs Thompson NFA</button>
+      <button class="tab-btn" data-tab="dfa" role="tab" data-i18n="tabDfa">2. Subset Construction (NFA → DFA)</button>
+      <button class="tab-btn" data-tab="pratt" role="tab" data-i18n="tabPratt">3. Pratt Precedence Parser</button>
+    </nav>
+
+    <div class="top-actions">
+      <button id="btn-lang" class="icon-btn" title="Switch language">中文</button>
+      <button id="btn-theme" class="icon-btn" title="Switch theme">Dark</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- =================================================================== -->
+    <!-- LAB 1: BACKTRACKING EXPLOSION vs THOMPSON NFA                       -->
+    <!-- =================================================================== -->
+    <section id="lab-regex" class="lab-section active">
+      <div class="lab-header">
+        <h1 data-i18n="lab1Title">Backtracking Explosion vs Thompson Lockstep NFA</h1>
+        <p data-i18n="lab1Lead"></p>
+      </div>
+
+      <div class="control-bar">
+        <div class="control-row">
+          <div class="preset-group" id="regex-presets">
+            <button class="chip-btn active" data-preset="evil-plus" data-i18n="presetEvil">(a+)+b vs aⁿ!</button>
+            <button class="chip-btn" data-preset="alt-overlap" data-i18n="presetAlt">(a|aa)+b vs aⁿ!</button>
+            <button class="chip-btn" data-preset="russcox" data-i18n="presetCox">Russ Cox a?ⁿaⁿ</button>
+            <button class="chip-btn" data-preset="abb-match" data-i18n="presetAbb">(a|b)*abb Match</button>
+          </div>
+          <div class="field" id="regex-n-wrap">
+            <label for="regex-n" data-i18n="lengthN">Length n</label>
+            <input id="regex-n" type="range" min="4" max="22" value="14" />
+            <span id="regex-n-val" class="mono bold">14</span>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div class="field">
+            <label for="regex-pattern" data-i18n="pattern">Regex Pattern</label>
+            <input id="regex-pattern" type="text" value="(a+)+b" spellcheck="false" />
+          </div>
+          <div class="field">
+            <label for="regex-input" data-i18n="inputStr">Input String</label>
+            <input id="regex-input" type="text" value="aaaaaaaaaaaaaa!" spellcheck="false" />
+          </div>
+          <div class="playback-group">
+            <button id="regex-play" class="btn btn-primary" data-i18n="play">Play</button>
+            <button id="regex-step" class="btn" data-i18n="step">Step</button>
+            <button id="regex-reset" class="btn" data-i18n="reset">Reset</button>
+            <button id="regex-end" class="btn" data-i18n="jumpEnd">End</button>
+          </div>
+        </div>
+        <div id="regex-error" class="error-banner"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card card-danger">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" data-i18n="btTitle">Engine A — Recursive Backtracking</h2>
+              <div class="card-sub" data-i18n="btSub">PCRE / JS / Python re model (DFS)</div>
+            </div>
+            <span id="bt-badge" class="pill pill-red">—</span>
+          </div>
+          <div class="kpi-row">
+            <div class="kpi">
+              <div class="kpi-label" data-i18n="steps">Steps</div>
+              <div id="bt-steps" class="kpi-val red">0</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label" data-i18n="backtracks">Backtracks</div>
+              <div id="bt-backtracks" class="kpi-val">0</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label" data-i18n="maxStack">Max Stack</div>
+              <div id="bt-depth" class="kpi-val">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card card-safe">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" data-i18n="thTitle">Engine B — Thompson Lockstep NFA</h2>
+              <div class="card-sub" data-i18n="thSub">Go regexp / RE2 model (State Set)</div>
+            </div>
+            <span id="th-badge" class="pill pill-teal">—</span>
+          </div>
+          <div class="kpi-row">
+            <div class="kpi">
+              <div class="kpi-label" data-i18n="steps">Steps</div>
+              <div id="th-steps" class="kpi-val teal">0</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label" data-i18n="maxActive">Peak Active Set</div>
+              <div id="th-active" class="kpi-val">0</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label" data-i18n="speedup">Step Ratio</div>
+              <div id="th-ratio" class="kpi-val blue">1×</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2-asym">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" data-i18n="nfaGraphTitle">Live Thompson NFA State Graph</h2>
+              <div class="card-sub" data-i18n="nfaGraphSub"></div>
+            </div>
+            <span id="regex-step-pill" class="pill pill-blue">pos 0</span>
+          </div>
+          <div id="regex-tape" class="tape"></div>
+          <div class="summary-strip">
+            <span class="muted" data-i18n="activeSetLabel">Active NFA States</span>:
+            <span id="regex-active-list" class="mono bold">{}</span>
+          </div>
+          <div id="regex-nfa-svg" class="svg-wrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" data-i18n="chartTitle">Log-Scale Steps vs Input Length n</h2>
+              <div class="card-sub" data-i18n="chartSub"></div>
+            </div>
+          </div>
+          <div id="regex-chart-svg" class="svg-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LAB 2: SUBSET CONSTRUCTION (NFA -> DFA)                             -->
+    <!-- =================================================================== -->
+    <section id="lab-dfa" class="lab-section">
+      <div class="lab-header">
+        <h1 data-i18n="lab2Title">Subset Construction (Powerset NFA → DFA)</h1>
+        <p data-i18n="lab2Lead"></p>
+      </div>
+
+      <div class="control-bar">
+        <div class="control-row">
+          <div class="preset-group" id="dfa-presets">
+            <button class="chip-btn active" data-preset="dragon-abb" data-i18n="dfaPreset1">(a|b)*abb</button>
+            <button class="chip-btn" data-preset="branch-loop" data-i18n="dfaPreset2">a(b|c)*d</button>
+            <button class="chip-btn" data-preset="bin-101" data-i18n="dfaPreset3">(0|1)*101</button>
+            <button class="chip-btn" data-preset="alt-pair" data-i18n="dfaPreset4">(ab|ba)+</button>
+          </div>
+          <button id="dfa-alt-input" class="btn" data-i18n="tryReject">Try Non-Match</button>
+        </div>
+
+        <div class="control-row">
+          <div class="field">
+            <label for="dfa-pattern" data-i18n="pattern">Regex Pattern</label>
+            <input id="dfa-pattern" type="text" value="(a|b)*abb" spellcheck="false" />
+          </div>
+          <div class="field">
+            <label for="dfa-input" data-i18n="inputStr">Input String</label>
+            <input id="dfa-input" type="text" value="ababb" spellcheck="false" />
+          </div>
+          <div class="playback-group">
+            <button id="dfa-play" class="btn btn-primary" data-i18n="play">Play</button>
+            <button id="dfa-step" class="btn" data-i18n="step">Step</button>
+            <button id="dfa-reset" class="btn" data-i18n="reset">Reset</button>
+            <button id="dfa-end" class="btn" data-i18n="jumpEnd">End</button>
+          </div>
+        </div>
+        <div id="dfa-error" class="error-banner"></div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-label" data-i18n="nfaStatesCount">NFA States</div>
+          <div id="dfa-nfa-count" class="kpi-val">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label" data-i18n="dfaStatesCount">DFA States</div>
+          <div id="dfa-state-count" class="kpi-val blue">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label" data-i18n="transitionsCount">Transitions Used</div>
+          <div id="dfa-trans-count" class="kpi-val teal">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label" data-i18n="currentState">Current State</div>
+          <div id="dfa-cur-state" class="kpi-val">D0</div>
+        </div>
+      </div>
+
+      <div class="grid-2-asym">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" data-i18n="dfaGraphTitle">Compiled DFA Transition Diagram</h2>
+              <div class="card-sub" data-i18n="dfaGraphSub"></div>
+            </div>
+            <span id="dfa-verdict" class="pill pill-green">—</span>
+          </div>
+          <div id="dfa-tape" class="tape"></div>
+          <div id="dfa-graph-svg" class="svg-wrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" data-i18n="dfaTableTitle">Deterministic Transition Table</h2>
+              <div class="card-sub" data-i18n="dfaTableSub"></div>
+            </div>
+          </div>
+          <div id="dfa-table-wrap" class="table-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LAB 3: PRATT OPERATOR-PRECEDENCE PARSER                             -->
+    <!-- =================================================================== -->
+    <section id="lab-pratt" class="lab-section">
+      <div class="lab-header">
+        <h1 data-i18n="lab3Title">Pratt Top-Down Operator-Precedence Parser</h1>
+        <p data-i18n="lab3Lead"></p>
+      </div>
+
+      <div class="control-bar">
+        <div class="control-row">
+          <div class="preset-group" id="pratt-presets">
+            <button class="chip-btn active" data-preset="tower" data-i18n="prattPreset1">1 + 2 * 3 ^ 2 ^ 3</button>
+            <button class="chip-btn" data-preset="right-pow" data-i18n="prattPreset2">2 ^ 3 ^ 2</button>
+            <button class="chip-btn" data-preset="left-sub-unary" data-i18n="prattPreset3">10 - 3 - 2 * -4</button>
+            <button class="chip-btn" data-preset="algebra" data-i18n="prattPreset4">(a + b) * (c - d / e)</button>
+            <button class="chip-btn" data-preset="unary-cmp" data-i18n="prattPreset5">-2 ^ 2 + 10 == 6</button>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div class="field" style="flex:1;min-width:240px;">
+            <label for="pratt-expr" data-i18n="exprLabel">Expression</label>
+            <input id="pratt-expr" type="text" value="1 + 2 * 3 ^ 2 ^ 3" style="width:100%;max-width:420px;" spellcheck="false" />
+          </div>
+          <div class="playback-group">
+            <button id="pratt-play" class="btn btn-primary" data-i18n="play">Play</button>
+            <button id="pratt-step" class="btn" data-i18n="step">Step</button>
+            <button id="pratt-reset" class="btn" data-i18n="reset">Reset</button>
+            <button id="pratt-end" class="btn" data-i18n="jumpEnd">End</button>
+          </div>
+        </div>
+        <div id="pratt-error" class="error-banner"></div>
+      </div>
+
+      <div class="summary-strip">
+        <span class="muted" data-i18n="sexprLabel">S-Expression</span>:
+        <span id="pratt-sexpr" class="mono bold">—</span>
+        <span style="margin-left:auto;" class="muted" data-i18n="evalLabel">Evaluated Result</span>:
+        <span id="pratt-eval" class="pill pill-teal">—</span>
+      </div>
+
+      <div class="grid-2-asym">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" data-i18n="astTitle">Live Growing Abstract Syntax Tree (AST)</h2>
+              <div class="card-sub" data-i18n="astSub"></div>
+            </div>
+            <span id="pratt-step-pill" class="pill pill-blue">0 / 0</span>
+          </div>
+          <div id="pratt-tokens" class="tape"></div>
+          <div id="pratt-ast-svg" class="svg-wrap"></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" data-i18n="bpTableTitle">Binding Power Table (lbp / rbp)</h2>
+                <div class="card-sub" data-i18n="bpTableSub"></div>
+              </div>
+            </div>
+            <div id="pratt-bp-table" class="table-wrap"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" data-i18n="traceTitle">Parser Decision Trace</h2>
+              </div>
+            </div>
+            <div id="pratt-trace" class="trace-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer" data-i18n="footerNote">
+    100% Offline · Zero External Assets · Deterministic Automata & Parser Engines
+  </footer>
+
+  <script>
+(function () {
+'use strict';
+
+// ===== src/i18n.js =====
+// Bilingual Dictionary (EN / 中文) for ParserRegexLab
+
+const DICT = {
+  en: {
+    brandTitle: 'ParserRegexLab',
+    brandSub: 'Regex Automata & Pratt Parsing Interactive Lab',
+    tabRegex: '1. Backtracking vs Thompson NFA',
+    tabDfa: '2. Subset Construction (NFA → DFA)',
+    tabPratt: '3. Pratt Precedence Parser',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    play: 'Play',
+    pause: 'Pause',
+    step: 'Step',
+    reset: 'Reset',
+    jumpEnd: 'End',
+    start: 'start',
+    match: 'MATCH',
+    noMatch: 'NO MATCH',
+    capHit: 'CAP HIT (50,000)',
+    deadState: 'DEAD (∅)',
+    pattern: 'Regex Pattern',
+    inputStr: 'Input String',
+    lengthN: 'Length n',
+    customHint: 'Supports literals, concat, |, *, +, ?, (...), .',
+
+    // Lab 1
+    lab1Title: 'Backtracking Explosion vs Thompson Lockstep NFA',
+    lab1Lead: 'Both engines execute the exact same compiled Thompson NFA. Backtracking explores paths one-by-one (O(2ⁿ) on ambiguous quantifiers); Thompson tracks the active state set in lockstep (strict O(n · m)).',
+    presetEvil: '(a+)+b vs aⁿ!',
+    presetAlt: '(a|aa)+b vs aⁿ!',
+    presetCox: 'Russ Cox a?ⁿaⁿ',
+    presetAbb: '(a|b)*abb Match',
+    btTitle: 'Engine A — Recursive Backtracking',
+    btSub: 'PCRE / JS / Python re model (DFS)',
+    thTitle: 'Engine B — Thompson Lockstep NFA',
+    thSub: 'Go regexp / RE2 model (State Set)',
+    steps: 'Steps',
+    backtracks: 'Backtracks',
+    maxStack: 'Max Stack',
+    maxActive: 'Peak Active Set',
+    speedup: 'Step Ratio',
+    nfaGraphTitle: 'Live Thompson NFA State Graph',
+    nfaGraphSub: 'Active state set updates on each character (dashed = ε-transition)',
+    chartTitle: 'Log-Scale Steps vs Input Length n',
+    chartSub: 'Red = Backtracking (capped at 50K), Teal = Thompson NFA',
+    chartXAxis: 'Input Parameter n',
+    chartYAxis: 'Engine Steps (log₁₀)',
+    noCurve: 'Select a parametric preset (a+)+b, (a|aa)+b, or a?ⁿaⁿ to view the scaling curve.',
+    activeSetLabel: 'Active NFA States',
+    charPosLabel: 'Char Position',
+
+    // Lab 2
+    lab2Title: 'Subset Construction (Powerset NFA → DFA)',
+    lab2Lead: 'Deterministically merges every reachable ε-closure of NFA states into a single DFA state. Matching runs in strict O(1) table lookups per character with zero backtracking.',
+    dfaPreset1: '(a|b)*abb',
+    dfaPreset2: 'a(b|c)*d',
+    dfaPreset3: '(0|1)*101',
+    dfaPreset4: '(ab|ba)+',
+    tryReject: 'Try Non-Match',
+    nfaStatesCount: 'NFA States',
+    dfaStatesCount: 'DFA States',
+    transitionsCount: 'Transitions Used',
+    currentState: 'Current State',
+    dfaGraphTitle: 'Compiled DFA Transition Diagram',
+    dfaGraphSub: 'Each circle shows DFA ID & its exact NFA ε-closure subset',
+    dfaTableTitle: 'Deterministic Transition Table',
+    dfaTableSub: 'Highlighted cell shows the O(1) lookup fired at the current character',
+    state: 'DFA State',
+    nfaSubset: 'NFA Subset',
+    acceptCol: 'Accept',
+    accept: 'Accept',
+    dfaTraceTitle: 'Input Tape & Step Trace',
+    truncatedWarn: 'DFA state budget (32) reached; try a smaller regex.',
+
+    // Lab 3
+    lab3Title: 'Pratt Top-Down Operator-Precedence Parser',
+    lab3Lead: 'Each infix operator carries Left & Right Binding Power (lbp, rbp). Right-associative ^ sets rbp = lbp − 1 (40/39) so 2 ^ 3 ^ 2 nests rightward, while left-associative − sets rbp = lbp (20/20).',
+    exprLabel: 'Expression',
+    prattPreset1: '1 + 2 * 3 ^ 2 ^ 3',
+    prattPreset2: '2 ^ 3 ^ 2',
+    prattPreset3: '10 - 3 - 2 * -4',
+    prattPreset4: '(a + b) * (c - d / e)',
+    prattPreset5: '-2 ^ 2 + 10 == 6',
+    astTitle: 'Live Growing Abstract Syntax Tree (AST)',
+    astSub: 'Step through nud / led binding decisions to watch nodes attach in real time',
+    bpTableTitle: 'Binding Power Table (lbp / rbp)',
+    bpTableSub: 'Compare lbp(next) > minBp to decide bind vs return',
+    traceTitle: 'Parser Decision Trace',
+    sexprLabel: 'S-Expression',
+    evalLabel: 'Evaluated Result',
+    symbolic: 'Symbolic (contains identifiers)',
+    operator: 'Operator',
+    assoc: 'Associativity',
+    leftAssoc: 'Left (rbp = lbp)',
+    rightAssoc: 'Right (rbp = lbp − 1)',
+    prefix: 'Prefix (nud)',
+    stepCounter: 'Step',
+    footerNote: '100% Offline · Zero External Assets · Deterministic Automata & Parser Engines',
+  },
+  zh: {
+    brandTitle: 'ParserRegexLab',
+    brandSub: '正则自动机与 Pratt 算符优先解析实验室',
+    tabRegex: '1. 回溯爆炸 vs Thompson NFA',
+    tabDfa: '2. 子集构造法 (NFA → DFA)',
+    tabPratt: '3. Pratt 算符优先解析器',
+    themeLight: '纸白',
+    themeDark: '墨黑',
+    play: '播放',
+    pause: '暂停',
+    step: '单步',
+    reset: '重置',
+    jumpEnd: '终态',
+    start: '起点',
+    match: '匹配成功',
+    noMatch: '不匹配',
+    capHit: '触发上限 (50,000)',
+    deadState: '死状态 (∅)',
+    pattern: '正则表达式',
+    inputStr: '测试字符串',
+    lengthN: '长度 n',
+    customHint: '支持字面量、拼接、|、*、+、?、(...)、. 通配符',
+
+    // Lab 1
+    lab1Title: '回溯指数爆炸 vs Thompson 状态集线性匹配',
+    lab1Lead: '两套引擎执行同一份 Thompson NFA：回溯引擎（PCRE / JS / Python）逐条路径深搜，在歧义量词下退化为 O(2ⁿ)；Thompson 引擎（Go regexp / RE2）同步推进活跃状态集合，严格保持 O(n · m)。',
+    presetEvil: '(a+)+b 遇 aⁿ!',
+    presetAlt: '(a|aa)+b 遇 aⁿ!',
+    presetCox: 'Russ Cox 经典 a?ⁿaⁿ',
+    presetAbb: '(a|b)*abb 正常匹配',
+    btTitle: '引擎 A — 递归回溯引擎',
+    btSub: 'PCRE / JS / Python re 模型 (DFS)',
+    thTitle: '引擎 B — Thompson 锁步状态集 NFA',
+    thSub: 'Go regexp / RE2 模型 (活跃状态集)',
+    steps: '总步数',
+    backtracks: '回溯次数',
+    maxStack: '最大栈深',
+    maxActive: '峰值活跃态',
+    speedup: '步数倍数',
+    nfaGraphTitle: '实时 Thompson NFA 状态图',
+    nfaGraphSub: '按字符单步高亮当前活跃状态集合（虚线为 ε 转移）',
+    chartTitle: '对数刻度步数对比曲线 (Steps vs n)',
+    chartSub: '红色 = 回溯引擎（上限 5 万步），青色 = Thompson NFA',
+    chartXAxis: '输入规模参数 n',
+    chartYAxis: '执行步数 (log₁₀)',
+    noCurve: '选择参数化预设 (a+)+b、(a|aa)+b 或 a?ⁿaⁿ 查看指数/线性对比曲线。',
+    activeSetLabel: '当前活跃 NFA 状态集',
+    charPosLabel: '字符位置',
+
+    // Lab 2
+    lab2Title: '子集构造法（幂集 NFA → DFA）与单步追踪',
+    lab2Lead: '将每个可达的 NFA ε-闭包子集确定性地合并为一个 DFA 状态。匹配时每个字符仅需 O(1) 查表一次，零回溯完成判定。',
+    dfaPreset1: '(a|b)*abb',
+    dfaPreset2: 'a(b|c)*d',
+    dfaPreset3: '(0|1)*101',
+    dfaPreset4: '(ab|ba)+',
+    tryReject: '切不匹配串',
+    nfaStatesCount: 'NFA 状态数',
+    dfaStatesCount: 'DFA 状态数',
+    transitionsCount: '实际转移次数',
+    currentState: '当前状态',
+    dfaGraphTitle: '子集构造 DFA 状态转移图',
+    dfaGraphSub: '圆圈为 DFA 状态编号，下方徽章为对应的 NFA ε-闭包子集',
+    dfaTableTitle: 'DFA 确定性转移表',
+    dfaTableSub: '高亮单元格对应当前输入字符触发的 O(1) 状态转移',
+    state: 'DFA 状态',
+    nfaSubset: '对应 NFA 子集',
+    acceptCol: '终态',
+    accept: '接受态',
+    dfaTraceTitle: '输入带与单步轨迹',
+    truncatedWarn: '已达到 DFA 状态数上限（32），请尝试更精简的正则表达式。',
+
+    // Lab 3
+    lab3Title: 'Pratt 自顶向下算符优先解析器与实时 AST',
+    lab3Lead: '每个中缀算符拥有左/右绑定力 (lbp, rbp)：右结合 ^ 设 rbp = lbp − 1 (40/39) 使 2 ^ 3 ^ 2 向右嵌套；左结合 − 设 rbp = lbp (20/20) 使 10 − 3 − 2 向左折叠。',
+    exprLabel: '表达式',
+    prattPreset1: '1 + 2 * 3 ^ 2 ^ 3',
+    prattPreset2: '2 ^ 3 ^ 2',
+    prattPreset3: '10 - 3 - 2 * -4',
+    prattPreset4: '(a + b) * (c - d / e)',
+    prattPreset5: '-2 ^ 2 + 10 == 6',
+    astTitle: '实时生长的抽象语法树 (AST)',
+    astSub: '按步骤回放 nud / led 绑定决策，观察子树如何逐节点归约成型',
+    bpTableTitle: '算符绑定力表 (lbp / rbp)',
+    bpTableSub: '比较 lbp(下一算符) > minBp 决定继续绑定还是立即返回',
+    traceTitle: '递归调用与绑定力决策轨迹',
+    sexprLabel: 'S-表达式',
+    evalLabel: '求值结果',
+    symbolic: '符号表达式（含变量）',
+    operator: '运算符',
+    assoc: '结合性',
+    leftAssoc: '左结合 (rbp = lbp)',
+    rightAssoc: '右结合 (rbp = lbp − 1)',
+    prefix: '前缀一元 (nud)',
+    stepCounter: '步骤',
+    footerNote: '100% 离线运行 · 零外链依赖 · 确定性自动机与编译解析引擎',
+  },
+};
+
+function getT(lang) {
+  return DICT[lang] || DICT.en;
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// ===== src/sim-regex.js =====
+// Regex Parser -> AST -> Thompson NFA Compiler + Backtracking vs Thompson Engines
+
+const DEFAULT_MAX_STEPS = 50000;
+
+class RegexSyntaxError extends Error {
+  constructor(message, pos = 0) {
+    super(message);
+    this.name = 'RegexSyntaxError';
+    this.pos = pos;
+  }
+}
+
+// ---------- 1. Regex Recursive-Descent Parser ----------
+function parseRegex(pattern) {
+  let i = 0;
+  const n = pattern.length;
+
+  function parseAlt() {
+    let left = parseConcat();
+    while (i < n && pattern[i] === '|') {
+      i++;
+      const right = parseConcat();
+      left = { type: 'alt', left, right };
+    }
+    return left;
+  }
+
+  function parseConcat() {
+    const items = [];
+    while (i < n && pattern[i] !== ')' && pattern[i] !== '|') {
+      items.push(parseQuant());
+    }
+    if (items.length === 0) return { type: 'empty' };
+    return items.reduce((a, b) => ({ type: 'concat', left: a, right: b }));
+  }
+
+  function parseQuant() {
+    let atom = parseAtom();
+    while (i < n && (pattern[i] === '*' || pattern[i] === '+' || pattern[i] === '?')) {
+      const op = pattern[i++];
+      atom = { type: 'quant', op, expr: atom };
+    }
+    return atom;
+  }
+
+  function parseAtom() {
+    if (i >= n) throw new RegexSyntaxError('Unexpected end of pattern', i);
+    const ch = pattern[i];
+    if (ch === '(') {
+      const openPos = i++;
+      const inner = parseAlt();
+      if (i >= n || pattern[i] !== ')') {
+        throw new RegexSyntaxError(`Unclosed '(' at position ${openPos}`, openPos);
+      }
+      i++;
+      return inner;
+    }
+    if (ch === ')' || ch === '*' || ch === '+' || ch === '?' || ch === '|') {
+      throw new RegexSyntaxError(`Unexpected '${ch}' at position ${i}`, i);
+    }
+    if (ch === '\\') {
+      i++;
+      if (i >= n) throw new RegexSyntaxError('Trailing backslash', i - 1);
+      return { type: 'char', ch: pattern[i++] };
+    }
+    if (ch === '.') {
+      i++;
+      return { type: 'any' };
+    }
+    i++;
+    return { type: 'char', ch };
+  }
+
+  const ast = parseAlt();
+  if (i < n) throw new RegexSyntaxError(`Unexpected '${pattern[i]}' at position ${i}`, i);
+  return ast;
+}
+
+// ---------- 2. Thompson NFA Compiler ----------
+function compileRegex(pattern) {
+  const ast = parseRegex(pattern);
+  const states = [];
+  const alphabetSet = new Set();
+  let hasWildcard = false;
+
+  const newState = (kind, ch = null) => {
+    const s = { id: states.length, kind, ch, eps: [], out: null };
+    states.push(s);
+    return s;
+  };
+
+  function build(node) {
+    if (node.type === 'empty') {
+      const s = newState('eps');
+      const e = newState('eps');
+      s.eps.push(e.id);
+      return { start: s.id, end: e.id };
+    }
+    if (node.type === 'char') {
+      alphabetSet.add(node.ch);
+      const s = newState('char', node.ch);
+      const e = newState('eps');
+      s.out = e.id;
+      return { start: s.id, end: e.id };
+    }
+    if (node.type === 'any') {
+      hasWildcard = true;
+      const s = newState('any', '.');
+      const e = newState('eps');
+      s.out = e.id;
+      return { start: s.id, end: e.id };
+    }
+    if (node.type === 'concat') {
+      const a = build(node.left);
+      const b = build(node.right);
+      states[a.end].eps.push(b.start);
+      return { start: a.start, end: b.end };
+    }
+    if (node.type === 'alt') {
+      const s = newState('split');
+      const a = build(node.left);
+      const b = build(node.right);
+      const e = newState('eps');
+      s.eps.push(a.start, b.start);
+      states[a.end].eps.push(e.id);
+      states[b.end].eps.push(e.id);
+      return { start: s.id, end: e.id };
+    }
+    if (node.type === 'quant') {
+      const inner = build(node.expr);
+      if (node.op === '*') {
+        const s = newState('split');
+        const e = newState('eps');
+        s.eps.push(inner.start, e.id);
+        states[inner.end].eps.push(inner.start, e.id);
+        return { start: s.id, end: e.id };
+      }
+      if (node.op === '+') {
+        const e = newState('eps');
+        // Greedy ordering: loop back before exiting
+        states[inner.end].eps.push(inner.start, e.id);
+        return { start: inner.start, end: e.id };
+      }
+      if (node.op === '?') {
+        const s = newState('split');
+        const e = newState('eps');
+        s.eps.push(inner.start, e.id);
+        states[inner.end].eps.push(e.id);
+        return { start: s.id, end: e.id };
+      }
+    }
+    throw new RegexSyntaxError(`Unsupported AST node: ${node.type}`);
+  }
+
+  const frag = build(ast);
+  states[frag.end].kind = 'match';
+
+  // Compress trivial single-eps pass-through states only? No, keep pure Thompson
+  // states or compact pure single-eps bridge states for cleaner graph layout!
+  // Let's compact pure bridge states (kind==='eps' with eps.length===1 and id!==start)
+  // while preserving exact NFA semantics (and greedy branch order).
+  const compacted = compactEpsilonBridges(states, frag.start, frag.end);
+  const layout = layoutNfa(compacted.states, compacted.start, compacted.accept);
+
+  return {
+    pattern,
+    ast,
+    start: compacted.start,
+    accept: compacted.accept,
+    states: compacted.states,
+    edges: layout.edges,
+    positions: layout.positions,
+    width: layout.width,
+    height: layout.height,
+    alphabet: [...alphabetSet].sort(),
+    hasWildcard,
+  };
+}
+
+function compactEpsilonBridges(rawStates, startId, acceptId) {
+  // Collapse states with kind==='eps' and eps.length===1 that aren't accept or start
+  // when their target isn't themselves.
+  const redirect = new Map();
+  for (const s of rawStates) {
+    if (s.id !== startId && s.id !== acceptId && s.kind === 'eps' && s.eps.length === 1 && s.eps[0] !== s.id) {
+      redirect.set(s.id, s.eps[0]);
+    }
+  }
+  const resolve = (id) => {
+    const seen = new Set();
+    let cur = id;
+    while (redirect.has(cur) && !seen.has(cur)) {
+      seen.add(cur);
+      cur = redirect.get(cur);
+    }
+    return cur;
+  };
+
+  const kept = [];
+  const oldToNew = new Map();
+  for (const s of rawStates) {
+    if (redirect.has(s.id)) continue;
+    oldToNew.set(s.id, kept.length);
+    kept.push(s);
+  }
+
+  const states = kept.map((s, idx) => {
+    const eps = [];
+    for (const target of s.eps) {
+      const mapped = oldToNew.get(resolve(target));
+      if (mapped !== undefined && !eps.includes(mapped)) eps.push(mapped);
+    }
+    const out = s.out !== null ? oldToNew.get(resolve(s.out)) : null;
+    const kind = s.id === acceptId ? 'match' : (s.kind === 'char' || s.kind === 'any' ? s.kind : (eps.length > 1 ? 'split' : 'eps'));
+    return { id: idx, kind, ch: s.ch, eps, out };
+  });
+
+  return {
+    states,
+    start: oldToNew.get(resolve(startId)),
+    accept: oldToNew.get(resolve(acceptId)),
+  };
+}
+
+function layoutNfa(states, start, accept) {
+  const depth = new Array(states.length).fill(-1);
+  const queue = [start];
+  depth[start] = 0;
+  let head = 0;
+  while (head < queue.length) {
+    const u = queue[head++];
+    const s = states[u];
+    const nexts = s.out !== null ? [s.out, ...s.eps] : s.eps;
+    for (const v of nexts) {
+      if (depth[v] === -1) {
+        depth[v] = depth[u] + 1;
+        queue.push(v);
+      }
+    }
+  }
+  let maxDepth = 0;
+  for (let i = 0; i < states.length; i++) {
+    if (depth[i] === -1) depth[i] = maxDepth + 1;
+    if (depth[i] > maxDepth) maxDepth = depth[i];
+  }
+  // Put accept on rightmost column if not already strictly maximal
+  if (depth[accept] < maxDepth) depth[accept] = maxDepth;
+
+  const cols = new Map();
+  for (let i = 0; i < states.length; i++) {
+    const d = depth[i];
+    if (!cols.has(d)) cols.set(d, []);
+    cols.get(d).push(i);
+  }
+
+  const colGap = 104;
+  const rowGap = 76;
+  const padX = 68;
+  const padY = 58;
+  let maxRows = 1;
+  for (const list of cols.values()) maxRows = Math.max(maxRows, list.length);
+
+  const height = Math.max(196, padY * 2 + (maxRows - 1) * rowGap + 24);
+  const width = Math.max(460, padX * 2 + maxDepth * colGap + 36);
+  const midY = height / 2;
+
+  const positions = new Array(states.length);
+  for (const [d, list] of cols.entries()) {
+    const totalH = (list.length - 1) * rowGap;
+    list.forEach((id, idx) => {
+      positions[id] = {
+        x: padX + d * colGap,
+        y: midY - totalH / 2 + idx * rowGap,
+        layer: d,
+      };
+    });
+  }
+
+  const edges = [];
+  for (const s of states) {
+    if (s.out !== null) {
+      edges.push({ from: s.id, to: s.out, label: s.kind === 'any' ? '.' : s.ch, isEps: false });
+    }
+    for (const t of s.eps) {
+      edges.push({ from: s.id, to: t, label: 'ε', isEps: true });
+    }
+  }
+
+  return { positions, edges, width, height };
+}
+
+// ---------- 3. Epsilon Closure Helper ----------
+function epsilonClosure(nfa, stateIds) {
+  const visited = new Set();
+  const stack = [];
+  let steps = 0;
+  for (const id of stateIds) {
+    if (!visited.has(id)) {
+      visited.add(id);
+      stack.push(id);
+      steps++;
+    }
+  }
+  while (stack.length > 0) {
+    const cur = stack.pop();
+    for (const nxt of nfa.states[cur].eps) {
+      steps++;
+      if (!visited.has(nxt)) {
+        visited.add(nxt);
+        stack.push(nxt);
+      }
+    }
+  }
+  return { states: [...visited].sort((a, b) => a - b), steps };
+}
+
+// ---------- 4. Engine A: Backtracking NFA (PCRE / JS / Python re) ----------
+function runBacktracking(nfa, input, options = {}) {
+  const maxSteps = options.maxSteps ?? DEFAULT_MAX_STEPS;
+  const maxTrace = options.maxTrace ?? 200;
+  const n = input.length;
+
+  // Stack frames: { state, pos, epsGuard }
+  // epsGuard prevents infinite zero-width epsilon cycles at the same pos,
+  // matching real PCRE/JS engines without memoizing across positions.
+  const stack = [{ state: nfa.start, pos: 0, epsGuard: new Set([nfa.start]) }];
+  let steps = 0;
+  let backtracks = 0;
+  let maxDepth = 1;
+  let matched = false;
+  let capped = false;
+  const trace = [];
+
+  while (stack.length > 0) {
+    if (steps >= maxSteps) {
+      capped = true;
+      break;
+    }
+    const frame = stack.pop();
+    steps++;
+    const s = nfa.states[frame.state];
+
+    if (trace.length < maxTrace) {
+      trace.push({ step: steps, state: frame.state, pos: frame.pos, kind: s.kind, stackSize: stack.length });
+    }
+
+    if (s.kind === 'match' && frame.pos === n) {
+      matched = true;
+      break;
+    }
+
+    let pushed = 0;
+
+    // Push epsilon branches in reverse order so eps[0] (greedy) pops first
+    for (let k = s.eps.length - 1; k >= 0; k--) {
+      const nxt = s.eps[k];
+      if (!frame.epsGuard.has(nxt)) {
+        const nextGuard = new Set(frame.epsGuard);
+        nextGuard.add(nxt);
+        stack.push({ state: nxt, pos: frame.pos, epsGuard: nextGuard });
+        pushed++;
+      }
+    }
+
+    // Consume character transition if available
+    if (s.out !== null && frame.pos < n) {
+      const ch = input[frame.pos];
+      if (s.kind === 'any' || (s.kind === 'char' && s.ch === ch)) {
+        stack.push({ state: s.out, pos: frame.pos + 1, epsGuard: new Set([s.out]) });
+        pushed++;
+      }
+    }
+
+    if (pushed === 0) {
+      backtracks++;
+    } else if (stack.length > maxDepth) {
+      maxDepth = stack.length;
+    }
+  }
+
+  return {
+    engine: 'backtracking',
+    matched,
+    steps,
+    capped,
+    maxSteps,
+    backtracks,
+    maxDepth,
+    trace,
+  };
+}
+
+// ---------- 5. Engine B: Thompson Lockstep State-Set NFA (Go regexp / RE2) ----------
+function runThompson(nfa, input) {
+  let totalSteps = 0;
+  const init = epsilonClosure(nfa, [nfa.start]);
+  totalSteps += init.steps;
+
+  let active = init.states;
+  let maxActive = active.length;
+  const snapshots = [
+    {
+      pos: 0,
+      ch: null,
+      activeStates: [...active],
+      firedEdges: [],
+      stepsSoFar: totalSteps,
+    },
+  ];
+
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    const nextSeeds = [];
+    const firedEdges = [];
+
+    for (const id of active) {
+      const s = nfa.states[id];
+      totalSteps++;
+      if (s.out !== null && (s.kind === 'any' || (s.kind === 'char' && s.ch === ch))) {
+        nextSeeds.push(s.out);
+        firedEdges.push({ from: id, to: s.out });
+      }
+    }
+
+    const closure = epsilonClosure(nfa, nextSeeds);
+    totalSteps += closure.steps;
+    active = closure.states;
+    if (active.length > maxActive) maxActive = active.length;
+
+    snapshots.push({
+      pos: i + 1,
+      ch,
+      activeStates: [...active],
+      firedEdges,
+      stepsSoFar: totalSteps,
+    });
+  }
+
+  const matched = active.includes(nfa.accept);
+  return {
+    engine: 'thompson',
+    matched,
+    steps: totalSteps,
+    maxActive,
+    snapshots,
+  };
+}
+
+// ---------- 6. Presets & Scaling Benchmark ----------
+const REGEX_PRESETS = [
+  {
+    id: 'evil-plus',
+    minN: 4,
+    maxN: 22,
+    defaultN: 14,
+    hasN: true,
+    build: (n) => ({ pattern: '(a+)+b', input: 'a'.repeat(n) + '!' }),
+  },
+  {
+    id: 'alt-overlap',
+    minN: 4,
+    maxN: 22,
+    defaultN: 14,
+    hasN: true,
+    build: (n) => ({ pattern: '(a|aa)+b', input: 'a'.repeat(n) + '!' }),
+  },
+  {
+    id: 'russcox',
+    minN: 3,
+    maxN: 20,
+    defaultN: 12,
+    hasN: true,
+    build: (n) => ({ pattern: 'a?'.repeat(n) + 'a'.repeat(n), input: 'a'.repeat(n) }),
+  },
+  {
+    id: 'abb-match',
+    minN: 4,
+    maxN: 12,
+    defaultN: 5,
+    hasN: false,
+    build: () => ({ pattern: '(a|b)*abb', input: 'ababb' }),
+  },
+];
+
+function benchmarkScaling(presetId, maxSteps = DEFAULT_MAX_STEPS) {
+  const preset = REGEX_PRESETS.find((p) => p.id === presetId) || REGEX_PRESETS[0];
+  if (!preset.hasN) return [];
+  const points = [];
+  const step = preset.maxN - preset.minN > 14 ? 2 : 1;
+  for (let n = preset.minN; n <= preset.maxN; n += step) {
+    const { pattern, input } = preset.build(n);
+    const nfa = compileRegex(pattern);
+    const bt = runBacktracking(nfa, input, { maxSteps, maxTrace: 0 });
+    const th = runThompson(nfa, input);
+    points.push({
+      n,
+      btSteps: bt.steps,
+      btCapped: bt.capped,
+      thSteps: th.steps,
+      matched: th.matched,
+    });
+  }
+  return points;
+}
+
+// ===== src/sim-dfa.js =====
+// Subset Construction (Powerset NFA -> DFA) + Deterministic O(1) Step Runner
+
+const DFA_MAX_STATES = 32;
+
+function buildDfa(pattern, options = {}) {
+  const maxStates = options.maxStates ?? DFA_MAX_STATES;
+  const nfa = compileRegex(pattern);
+  const alphabet = [...nfa.alphabet];
+  if (nfa.hasWildcard) alphabet.push('.');
+
+  const states = [];
+  const keyToId = new Map();
+  const buildSteps = [];
+  let truncated = false;
+
+  const startClosure = epsilonClosure(nfa, [nfa.start]).states;
+  const startKey = startClosure.join(',');
+
+  const addState = (nfaStates) => {
+    const key = nfaStates.join(',');
+    if (keyToId.has(key)) return { id: keyToId.get(key), isNew: false };
+    if (states.length >= maxStates) {
+      truncated = true;
+      return { id: null, isNew: false };
+    }
+    const id = states.length;
+    const state = {
+      id,
+      label: `D${id}`,
+      nfaStates,
+      nfaSetText: `{${nfaStates.join(',')}}`,
+      accept: nfaStates.includes(nfa.accept),
+      transitions: {},
+    };
+    states.push(state);
+    keyToId.set(key, id);
+    return { id, isNew: true };
+  };
+
+  addState(startClosure);
+  const queue = [0];
+  let head = 0;
+
+  while (head < queue.length) {
+    const fromId = queue[head++];
+    const cur = states[fromId];
+
+    for (const sym of alphabet) {
+      const moved = [];
+      for (const nfaId of cur.nfaStates) {
+        const ns = nfa.states[nfaId];
+        if (ns.out === null) continue;
+        if (sym === '.') {
+          if (ns.kind === 'any') moved.push(ns.out);
+        } else {
+          if ((ns.kind === 'char' && ns.ch === sym) || ns.kind === 'any') {
+            moved.push(ns.out);
+          }
+        }
+      }
+      if (moved.length === 0) continue;
+
+      const closure = epsilonClosure(nfa, moved).states;
+      const res = addState(closure);
+      if (res.id === null) continue;
+
+      cur.transitions[sym] = res.id;
+      buildSteps.push({
+        fromId,
+        sym,
+        fromSet: cur.nfaSetText,
+        toId: res.id,
+        toSet: `{${closure.join(',')}}`,
+        isNew: res.isNew,
+      });
+
+      if (res.isNew) queue.push(res.id);
+    }
+  }
+
+  // Group multi-symbol edges between identical (from, to) pairs for clean diagramming
+  const edgeMap = new Map();
+  for (const st of states) {
+    for (const [sym, toId] of Object.entries(st.transitions)) {
+      const key = `${st.id}->${toId}`;
+      if (!edgeMap.has(key)) {
+        edgeMap.set(key, { from: st.id, to: toId, symbols: [] });
+      }
+      edgeMap.get(key).symbols.push(sym);
+    }
+  }
+  const edges = [...edgeMap.values()].map((e) => ({
+    ...e,
+    label: e.symbols.join(', '),
+  }));
+
+  const layout = layoutDfa(states, edges);
+
+  return {
+    pattern,
+    nfa,
+    alphabet,
+    hasWildcard: nfa.hasWildcard,
+    start: 0,
+    states,
+    edges,
+    buildSteps,
+    truncated,
+    positions: layout.positions,
+    width: layout.width,
+    height: layout.height,
+  };
+}
+
+function layoutDfa(states, edges) {
+  const depth = new Array(states.length).fill(-1);
+  if (states.length > 0) {
+    depth[0] = 0;
+    const queue = [0];
+    let head = 0;
+    while (head < queue.length) {
+      const u = queue[head++];
+      for (const e of edges) {
+        if (e.from === u && depth[e.to] === -1) {
+          depth[e.to] = depth[u] + 1;
+          queue.push(e.to);
+        }
+      }
+    }
+  }
+  let maxDepth = 0;
+  for (let i = 0; i < states.length; i++) {
+    if (depth[i] === -1) depth[i] = maxDepth + 1;
+    if (depth[i] > maxDepth) maxDepth = depth[i];
+  }
+
+  const cols = new Map();
+  for (let i = 0; i < states.length; i++) {
+    const d = depth[i];
+    if (!cols.has(d)) cols.set(d, []);
+    cols.get(d).push(i);
+  }
+
+  const colGap = 152;
+  const rowGap = 148;
+  const padX = 84;
+  const padY = 86;
+  let maxRows = 1;
+  for (const list of cols.values()) maxRows = Math.max(maxRows, list.length);
+
+  const width = Math.max(540, padX * 2 + maxDepth * colGap + 48);
+  const height = Math.max(280, padY * 2 + (maxRows - 1) * rowGap + 56);
+  const midY = height / 2;
+
+  const positions = new Array(states.length);
+  for (const [d, list] of cols.entries()) {
+    const totalH = (list.length - 1) * rowGap;
+    list.forEach((id, idx) => {
+      positions[id] = {
+        x: padX + d * colGap,
+        y: midY - totalH / 2 + idx * rowGap,
+        layer: d,
+        rowIdx: idx,
+        rowCount: list.length,
+      };
+    });
+  }
+
+  return { positions, width, height };
+}
+
+function runDfa(dfa, input) {
+  const concreteSet = new Set(dfa.nfa.alphabet);
+  let cur = dfa.start;
+  const steps = [];
+
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    if (cur === null) {
+      steps.push({
+        index: i,
+        ch,
+        from: null,
+        to: null,
+        matchedSym: null,
+        dead: true,
+      });
+      continue;
+    }
+
+    const state = dfa.states[cur];
+    const lookupSym = concreteSet.has(ch) ? ch : (dfa.hasWildcard ? '.' : ch);
+    const next = Object.prototype.hasOwnProperty.call(state.transitions, lookupSym)
+      ? state.transitions[lookupSym]
+      : null;
+
+    steps.push({
+      index: i,
+      ch,
+      from: cur,
+      to: next,
+      matchedSym: next !== null ? lookupSym : null,
+      dead: next === null,
+    });
+    cur = next;
+  }
+
+  const matched = cur !== null && dfa.states[cur].accept;
+  return {
+    matched,
+    transitions: steps.length,
+    finalState: cur,
+    steps,
+  };
+}
+
+const DFA_PRESETS = [
+  { id: 'dragon-abb', pattern: '(a|b)*abb', input: 'ababb', altInput: 'ababa' },
+  { id: 'branch-loop', pattern: 'a(b|c)*d', input: 'abcbcd', altInput: 'abce' },
+  { id: 'bin-101', pattern: '(0|1)*101', input: '110101', altInput: '110100' },
+  { id: 'alt-pair', pattern: '(ab|ba)+', input: 'abbaab', altInput: 'aba' },
+];
+
+// ===== src/sim-pratt.js =====
+// Vaughan Pratt Top-Down Operator Precedence Parser + Step-by-Step Trace & AST
+
+class PrattSyntaxError extends Error {
+  constructor(message, pos = 0) {
+    super(message);
+    this.name = 'PrattSyntaxError';
+    this.pos = pos;
+  }
+}
+
+const BINDING_TABLE = [
+  { ops: ['==', '!=', '<', '<=', '>', '>='], lbp: 10, rbp: 10, assoc: 'left', role: 'infix' },
+  { ops: ['+', '-'], lbp: 20, rbp: 20, assoc: 'left', role: 'infix' },
+  { ops: ['*', '/'], lbp: 30, rbp: 30, assoc: 'left', role: 'infix' },
+  { ops: ['unary -', 'unary +'], lbp: null, rbp: 35, assoc: 'prefix', role: 'prefix' },
+  { ops: ['^'], lbp: 40, rbp: 39, assoc: 'right', role: 'infix' },
+];
+
+const INFIX_BP = {
+  '==': { lbp: 10, rbp: 10, assoc: 'left' },
+  '!=': { lbp: 10, rbp: 10, assoc: 'left' },
+  '<':  { lbp: 10, rbp: 10, assoc: 'left' },
+  '<=': { lbp: 10, rbp: 10, assoc: 'left' },
+  '>':  { lbp: 10, rbp: 10, assoc: 'left' },
+  '>=': { lbp: 10, rbp: 10, assoc: 'left' },
+  '+':  { lbp: 20, rbp: 20, assoc: 'left' },
+  '-':  { lbp: 20, rbp: 20, assoc: 'left' },
+  '*':  { lbp: 30, rbp: 30, assoc: 'left' },
+  '/':  { lbp: 30, rbp: 30, assoc: 'left' },
+  '^':  { lbp: 40, rbp: 39, assoc: 'right' },
+};
+
+const PREFIX_BP = {
+  '-': 35,
+  '+': 35,
+};
+
+// ---------- 1. Tokenizer ----------
+function tokenize(input) {
+  const tokens = [];
+  let i = 0;
+  const n = input.length;
+
+  while (i < n) {
+    const ch = input[i];
+    if (/\s/.test(ch)) {
+      i++;
+      continue;
+    }
+    const start = i;
+
+    if (/[0-9]/.test(ch) || (ch === '.' && i + 1 < n && /[0-9]/.test(input[i + 1]))) {
+      let dots = 0;
+      while (i < n && (/[0-9]/.test(input[i]) || input[i] === '.')) {
+        if (input[i] === '.') {
+          dots++;
+          if (dots > 1) throw new PrattSyntaxError(`Invalid number at position ${i}`, i);
+        }
+        i++;
+      }
+      const raw = input.slice(start, i);
+      tokens.push({ index: tokens.length, type: 'number', text: raw, value: Number(raw), start, end: i });
+      continue;
+    }
+
+    if (/[a-zA-Z_]/.test(ch)) {
+      while (i < n && /[a-zA-Z0-9_]/.test(input[i])) i++;
+      const raw = input.slice(start, i);
+      tokens.push({ index: tokens.length, type: 'ident', text: raw, start, end: i });
+      continue;
+    }
+
+    const two = input.slice(i, i + 2);
+    if (two === '==' || two === '!=' || two === '<=' || two === '>=') {
+      i += 2;
+      tokens.push({ index: tokens.length, type: 'op', text: two, start, end: i });
+      continue;
+    }
+
+    if ('+-*/^<>'.includes(ch)) {
+      i++;
+      tokens.push({ index: tokens.length, type: 'op', text: ch, start, end: i });
+      continue;
+    }
+
+    if (ch === '(' || ch === ')') {
+      i++;
+      tokens.push({ index: tokens.length, type: ch === '(' ? 'lparen' : 'rparen', text: ch, start, end: i });
+      continue;
+    }
+
+    throw new PrattSyntaxError(`Unexpected character '${ch}' at position ${i}`, i);
+  }
+
+  tokens.push({ index: tokens.length, type: 'eof', text: 'EOF', start: n, end: n });
+  return tokens;
+}
+
+// ---------- 2. Pratt Parser with Trace ----------
+function parsePratt(input) {
+  const tokens = tokenize(input);
+  if (tokens.length === 1 && tokens[0].type === 'eof') {
+    throw new PrattSyntaxError('Empty expression', 0);
+  }
+
+  let cursor = 0;
+  let nextNodeId = 1;
+  const builtIds = [];
+  const events = [];
+
+  const peek = () => tokens[cursor];
+  const consume = () => tokens[cursor++];
+
+  const record = (ev) => {
+    events.push({
+      step: events.length + 1,
+      builtIds: [...builtIds],
+      ...ev,
+    });
+  };
+
+  function lbpOf(tok) {
+    if (tok.type === 'op' && INFIX_BP[tok.text]) return INFIX_BP[tok.text].lbp;
+    return 0;
+  }
+
+  function nud(tok, depth) {
+    if (tok.type === 'number') {
+      const node = { id: nextNodeId++, kind: 'number', label: tok.text, value: tok.value, bp: null, children: [] };
+      builtIds.push(node.id);
+      record({
+        kind: 'nud',
+        depth,
+        tokenIndex: tok.index,
+        tokenText: tok.text,
+        nodeId: node.id,
+        detail: `nud(${tok.text}) -> Number`,
+      });
+      return node;
+    }
+
+    if (tok.type === 'ident') {
+      const node = { id: nextNodeId++, kind: 'ident', label: tok.text, bp: null, children: [] };
+      builtIds.push(node.id);
+      record({
+        kind: 'nud',
+        depth,
+        tokenIndex: tok.index,
+        tokenText: tok.text,
+        nodeId: node.id,
+        detail: `nud(${tok.text}) -> Ident`,
+      });
+      return node;
+    }
+
+    if (tok.type === 'op' && Object.prototype.hasOwnProperty.call(PREFIX_BP, tok.text)) {
+      const rbp = PREFIX_BP[tok.text];
+      record({
+        kind: 'prefix',
+        depth,
+        tokenIndex: tok.index,
+        tokenText: tok.text,
+        rbp,
+        nodeId: null,
+        detail: `nud(unary ${tok.text}) calls parseExpr(rbp=${rbp})`,
+      });
+      const operand = parseExpr(rbp, depth + 1);
+      const node = {
+        id: nextNodeId++,
+        kind: 'unary',
+        op: tok.text,
+        label: `u${tok.text}`,
+        bp: `rbp ${rbp}`,
+        children: [operand],
+      };
+      builtIds.push(node.id);
+      record({
+        kind: 'reduce',
+        depth,
+        tokenIndex: tok.index,
+        tokenText: tok.text,
+        rbp,
+        nodeId: node.id,
+        detail: `build Unary(${tok.text})`,
+      });
+      return node;
+    }
+
+    if (tok.type === 'lparen') {
+      record({
+        kind: 'group',
+        depth,
+        tokenIndex: tok.index,
+        tokenText: '(',
+        minBp: 0,
+        nodeId: null,
+        detail: `nud('(') resets minBp=0`,
+      });
+      const inner = parseExpr(0, depth + 1);
+      const close = peek();
+      if (close.type !== 'rparen') {
+        throw new PrattSyntaxError(`Expected ')' at position ${close.start}`, close.start);
+      }
+      consume();
+      record({
+        kind: 'group-close',
+        depth,
+        tokenIndex: close.index,
+        tokenText: ')',
+        nodeId: inner.id,
+        detail: `matched ')'`,
+      });
+      return inner;
+    }
+
+    throw new PrattSyntaxError(`Unexpected token '${tok.text}' at position ${tok.start}`, tok.start);
+  }
+
+  function parseExpr(minBp, depth) {
+    record({
+      kind: 'call',
+      depth,
+      tokenIndex: peek().index,
+      tokenText: peek().text,
+      minBp,
+      nodeId: null,
+      detail: `parseExpr(minBp=${minBp})`,
+    });
+
+    const first = consume();
+    let left = nud(first, depth);
+
+    while (true) {
+      const look = peek();
+      const lbp = lbpOf(look);
+
+      if (look.type === 'op' && INFIX_BP[look.text]) {
+        const info = INFIX_BP[look.text];
+        const bind = lbp > minBp;
+        record({
+          kind: 'compare',
+          depth,
+          tokenIndex: look.index,
+          tokenText: look.text,
+          minBp,
+          lbp,
+          rbp: info.rbp,
+          assoc: info.assoc,
+          decision: bind ? 'bind' : 'stop',
+          nodeId: left.id,
+          detail: bind
+            ? `lbp(${look.text})=${lbp} > minBp=${minBp} -> BIND (rhs minBp=${info.rbp})`
+            : `lbp(${look.text})=${lbp} <= minBp=${minBp} -> STOP & return`,
+        });
+        if (!bind) break;
+
+        consume();
+        const right = parseExpr(info.rbp, depth + 1);
+        const node = {
+          id: nextNodeId++,
+          kind: 'binary',
+          op: look.text,
+          label: look.text,
+          bp: `${info.lbp}/${info.rbp}`,
+          assoc: info.assoc,
+          children: [left, right],
+        };
+        builtIds.push(node.id);
+        left = node;
+        record({
+          kind: 'reduce',
+          depth,
+          tokenIndex: look.index,
+          tokenText: look.text,
+          lbp,
+          rbp: info.rbp,
+          assoc: info.assoc,
+          nodeId: node.id,
+          detail: `build Binary(${look.text}) [${info.assoc}]`,
+        });
+      } else {
+        break;
+      }
+    }
+
+    return left;
+  }
+
+  const ast = parseExpr(0, 0);
+  const trailing = peek();
+  if (trailing.type !== 'eof') {
+    throw new PrattSyntaxError(`Unexpected trailing token '${trailing.text}' at position ${trailing.start}`, trailing.start);
+  }
+
+  record({
+    kind: 'done',
+    depth: 0,
+    tokenIndex: trailing.index,
+    tokenText: 'EOF',
+    nodeId: ast.id,
+    detail: 'AST complete',
+  });
+
+  const evalResult = tryEvalAst(ast);
+  return {
+    input,
+    tokens,
+    ast,
+    events,
+    sexpr: toSExpr(ast),
+    value: evalResult.ok ? evalResult.value : null,
+    hasIdentifiers: !evalResult.ok && evalResult.reason === 'ident',
+    evalError: !evalResult.ok && evalResult.reason !== 'ident' ? evalResult.reason : null,
+  };
+}
+
+function tryEvalAst(node, env = {}) {
+  try {
+    return { ok: true, value: evalAst(node, env) };
+  } catch (err) {
+    return { ok: false, reason: err.code || err.message };
+  }
+}
+
+function evalAst(node, env = {}) {
+  if (node.kind === 'number') return node.value;
+  if (node.kind === 'ident') {
+    if (Object.prototype.hasOwnProperty.call(env, node.label)) return env[node.label];
+    const e = new Error(`Unbound identifier ${node.label}`);
+    e.code = 'ident';
+    throw e;
+  }
+  if (node.kind === 'unary') {
+    const v = evalAst(node.children[0], env);
+    return node.op === '-' ? -v : +v;
+  }
+  if (node.kind === 'binary') {
+    const l = evalAst(node.children[0], env);
+    const r = evalAst(node.children[1], env);
+    switch (node.op) {
+      case '+': return l + r;
+      case '-': return l - r;
+      case '*': return l * r;
+      case '/':
+        if (r === 0) throw new Error('Division by zero');
+        return l / r;
+      case '^': return Math.pow(l, r);
+      case '==': return l === r;
+      case '!=': return l !== r;
+      case '<': return l < r;
+      case '<=': return l <= r;
+      case '>': return l > r;
+      case '>=': return l >= r;
+      default: throw new Error(`Unknown op ${node.op}`);
+    }
+  }
+  throw new Error(`Unknown node kind ${node.kind}`);
+}
+
+function toSExpr(node) {
+  if (node.kind === 'number' || node.kind === 'ident') return node.label;
+  if (node.kind === 'unary') return `(${node.op} ${toSExpr(node.children[0])})`;
+  return `(${node.op} ${toSExpr(node.children[0])} ${toSExpr(node.children[1])})`;
+}
+
+const PRATT_PRESETS = [
+  { id: 'tower', expr: '1 + 2 * 3 ^ 2 ^ 3' },
+  { id: 'right-pow', expr: '2 ^ 3 ^ 2' },
+  { id: 'left-sub-unary', expr: '10 - 3 - 2 * -4' },
+  { id: 'algebra', expr: '(a + b) * (c - d / e)' },
+  { id: 'unary-cmp', expr: '-2 ^ 2 + 10 == 6' },
+];
+
+// ===== src/render-regex.js =====
+// SVG Renderers for Lab 1: Thompson NFA Graph & Log-Scale Complexity Chart
+
+function renderNfaGraph(nfa, snapshot, labels) {
+  const activeSet = new Set(snapshot ? snapshot.activeStates : []);
+  const firedSet = new Set(
+    (snapshot?.firedEdges || []).map((e) => `${e.from}->${e.to}`),
+  );
+
+  // Adaptive horizontal spacing if graph is wide
+  const maxLayer = nfa.positions.reduce((m, p) => Math.max(m, p.layer), 0);
+  const scaleX = maxLayer > 10 ? 0.78 : 1;
+  const r = maxLayer > 14 ? 15 : 18;
+
+  const pts = nfa.positions.map((p) => ({
+    x: 56 + (p.x - 68) * scaleX,
+    y: p.y + 18,
+    layer: p.layer,
+  }));
+
+  const maxX = pts.reduce((m, p) => Math.max(m, p.x), 360);
+  const maxY = pts.reduce((m, p) => Math.max(m, p.y), 160);
+  const W = Math.max(540, Math.ceil(maxX + 72));
+  const H = Math.max(220, Math.ceil(maxY + 72));
+
+  // Count reciprocal/back edges to separate curves cleanly
+  const edgeSvg = [];
+  const labelSvg = [];
+  let backIdx = 0;
+
+  for (const e of nfa.edges) {
+    const p1 = pts[e.from];
+    const p2 = pts[e.to];
+    const isFired = firedSet.has(`${e.from}->${e.to}`);
+    const isActiveSrc = activeSet.has(e.from);
+
+    const stroke = isFired
+      ? 'var(--teal)'
+      : e.isEps
+        ? isActiveSrc ? 'var(--blue)' : 'var(--svg-muted)'
+        : isActiveSrc ? 'var(--blue)' : 'var(--svg-ink)';
+    const strokeW = isFired ? 2.6 : e.isEps ? 1.35 : 1.7;
+    const dash = e.isEps ? 'stroke-dasharray="4 3"' : '';
+    const marker = isFired
+      ? 'url(#nfa-arr-teal)'
+      : isActiveSrc
+        ? 'url(#nfa-arr-blue)'
+        : e.isEps
+          ? 'url(#nfa-arr-muted)'
+          : 'url(#nfa-arr-ink)';
+
+    let d;
+    let lx;
+    let ly;
+
+    if (e.from === e.to) {
+      // Self-loop above node
+      d = `M ${p1.x - 8} ${p1.y - r + 2} C ${p1.x - 24} ${p1.y - r - 38}, ${p1.x + 24} ${p1.y - r - 38}, ${p1.x + 8} ${p1.y - r + 2}`;
+      lx = p1.x;
+      ly = p1.y - r - 32;
+    } else if (p2.x < p1.x || (p2.x === p1.x && p2.y < p1.y)) {
+      // Backward loop edge: arch smoothly below (or alternating above/below)
+      const dir = backIdx % 2 === 0 ? 1 : -1;
+      backIdx++;
+      const span = Math.abs(p1.x - p2.x);
+      const lift = Math.min(72, 34 + span * 0.16) * dir;
+      const mx = (p1.x + p2.x) / 2;
+      const my = (p1.y + p2.y) / 2 + lift;
+      const sy = p1.y + (dir > 0 ? r * 0.85 : -r * 0.85);
+      const ey = p2.y + (dir > 0 ? r * 0.85 : -r * 0.85);
+      d = `M ${p1.x} ${sy} Q ${mx} ${my + lift * 0.45} ${p2.x} ${ey}`;
+      lx = mx;
+      ly = (sy + ey) / 4 + (my + lift * 0.45) / 2 + (dir > 0 ? 12 : -7);
+    } else {
+      // Forward edge: curve gently if jumping > 1 column
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const ux = dx / dist;
+      const uy = dy / dist;
+      const sx = p1.x + ux * (r + 1);
+      const sy = p1.y + uy * (r + 1);
+      const ex = p2.x - ux * (r + 5);
+      const ey = p2.y - uy * (r + 5);
+      const layerGap = p2.layer - p1.layer;
+
+      if (layerGap > 1 && Math.abs(dy) < 12) {
+        const lift = -Math.min(54, 24 + layerGap * 10);
+        const mx = (sx + ex) / 2;
+        const my = (sy + ey) / 2 + lift;
+        d = `M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}`;
+        lx = mx;
+        ly = (sy + ey) / 4 + my / 2 - 5;
+      } else {
+        d = `M ${sx} ${sy} L ${ex} ${ey}`;
+        lx = (sx + ex) / 2;
+        ly = (sy + ey) / 2 - 7;
+      }
+    }
+
+    edgeSvg.push(
+      `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${strokeW}" ${dash} marker-end="${marker}" opacity="${e.isEps && !isActiveSrc && !isFired ? '0.68' : '0.95'}"/>`,
+    );
+
+    const lblFill = isFired ? 'var(--teal)' : e.isEps ? 'var(--svg-muted)' : 'var(--svg-ink)';
+    labelSvg.push(
+      `<rect x="${lx - 9}" y="${ly - 9}" width="18" height="13" rx="3" fill="var(--svg-bg)" opacity="0.88"/>` +
+      `<text x="${lx}" y="${ly + 1}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="${e.isEps ? '500' : '700'}" fill="${lblFill}">${escHtml(e.label)}</text>`,
+    );
+  }
+
+  // Start entry arrow
+  const sp = pts[nfa.start];
+  const startArrow = `
+    <line x1="${Math.max(8, sp.x - r - 32)}" y1="${sp.y}" x2="${sp.x - r - 5}" y2="${sp.y}" stroke="var(--blue)" stroke-width="2" marker-end="url(#nfa-arr-blue)"/>
+    <text x="${Math.max(12, sp.x - r - 20)}" y="${sp.y - 8}" text-anchor="middle" font-family="var(--font-mono)" font-size="10" font-weight="600" fill="var(--blue)">${escHtml(labels.start)}</text>
+  `;
+
+  // Nodes
+  const nodeSvg = nfa.states.map((s) => {
+    const p = pts[s.id];
+    const isActive = activeSet.has(s.id);
+    const isAccept = s.id === nfa.accept;
+    const fill = isActive
+      ? (isAccept ? 'var(--green-soft)' : 'var(--teal-soft)')
+      : 'var(--svg-node-bg)';
+    const stroke = isActive
+      ? (isAccept ? 'var(--green)' : 'var(--teal)')
+      : (isAccept ? 'var(--green)' : 'var(--svg-node-stroke)');
+    const sw = isActive ? 2.6 : 1.5;
+
+    return `
+      <g class="nfa-node">
+        ${isActive ? `<circle cx="${p.x}" cy="${p.y}" r="${r + 5}" fill="none" stroke="${isAccept ? 'var(--green)' : 'var(--teal)'}" stroke-width="1.5" opacity="0.45"/>` : ''}
+        <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+        ${isAccept ? `<circle cx="${p.x}" cy="${p.y}" r="${r - 4}" fill="none" stroke="${stroke}" stroke-width="1.4"/>` : ''}
+        <text x="${p.x}" y="${p.y + 4}" text-anchor="middle" font-family="var(--font-mono)" font-size="11.5" font-weight="700" fill="${isActive ? stroke : 'var(--svg-ink)'}">${s.id}</text>
+      </g>
+    `;
+  }).join('');
+
+  const wide = W > 820;
+  return `
+    <svg viewBox="0 0 ${W} ${H}" ${wide ? `width="${W}" height="${H}"` : `style="width:100%;height:auto;max-height:290px"`} role="img" aria-label="Thompson NFA state graph">
+      <defs>
+        <marker id="nfa-arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--svg-ink)"/>
+        </marker>
+        <marker id="nfa-arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--svg-muted)"/>
+        </marker>
+        <marker id="nfa-arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--blue)"/>
+        </marker>
+        <marker id="nfa-arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--teal)"/>
+        </marker>
+      </defs>
+      ${startArrow}
+      ${edgeSvg.join('')}
+      ${labelSvg.join('')}
+      ${nodeSvg}
+    </svg>
+  `;
+}
+
+function renderScalingChart(points, currentN, maxSteps, labels) {
+  if (!points || points.length === 0) {
+    return `<div class="empty-chart">${escHtml(labels.noCurve)}</div>`;
+  }
+
+  const W = 580;
+  const H = 256;
+  const pad = { top: 36, right: 24, bottom: 42, left: 62 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const minN = points[0].n;
+  const maxN = points[points.length - 1].n;
+  const maxLog = Math.log10(maxSteps * 1.4);
+  const minLog = 1; // 10^1 = 10
+
+  const xOf = (n) => pad.left + ((n - minN) / Math.max(1, maxN - minN)) * plotW;
+  const yOf = (val) => {
+    const lv = Math.log10(Math.max(10, val));
+    const t = (lv - minLog) / (maxLog - minLog);
+    return pad.top + plotH * (1 - Math.max(0, Math.min(1, t)));
+  };
+
+  // Horizontal log grid lines
+  const yTicks = [
+    { val: 10, label: '10' },
+    { val: 100, label: '100' },
+    { val: 1000, label: '1K' },
+    { val: 10000, label: '10K' },
+    { val: maxSteps, label: '50K CAP', isCap: true },
+  ];
+
+  const gridSvg = yTicks.map((tk) => {
+    const y = yOf(tk.val);
+    return `
+      <line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}"
+        stroke="${tk.isCap ? 'var(--red)' : 'var(--svg-grid)'}"
+        stroke-width="${tk.isCap ? '1.3' : '1'}"
+        ${tk.isCap ? 'stroke-dasharray="5 4" opacity="0.7"' : ''}/>
+      <text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" font-family="var(--font-mono)"
+        font-size="10.5" font-weight="${tk.isCap ? '700' : '500'}"
+        fill="${tk.isCap ? 'var(--red)' : 'var(--svg-muted)'}">${tk.label}</text>
+    `;
+  }).join('');
+
+  // X ticks
+  const xTickSvg = points.map((p) => {
+    const x = xOf(p.n);
+    return `
+      <line x1="${x}" y1="${pad.top + plotH}" x2="${x}" y2="${pad.top + plotH + 4}" stroke="var(--svg-muted)" stroke-width="1"/>
+      <text x="${x}" y="${pad.top + plotH + 17}" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--svg-muted)">${p.n}</text>
+    `;
+  }).join('');
+
+  // Current n marker
+  let curLine = '';
+  if (currentN >= minN && currentN <= maxN) {
+    const cx = xOf(currentN);
+    curLine = `
+      <line x1="${cx}" y1="${pad.top}" x2="${cx}" y2="${pad.top + plotH}" stroke="var(--blue)" stroke-width="1.3" stroke-dasharray="3 3" opacity="0.7"/>
+      <rect x="${cx - 19}" y="${pad.top - 25}" width="38" height="16" rx="4" fill="var(--blue-soft)" stroke="var(--blue-border)"/>
+      <text x="${cx}" y="${pad.top - 14}" text-anchor="middle" font-family="var(--font-mono)" font-size="10" font-weight="700" fill="var(--blue)">n=${currentN}</text>
+    `;
+  }
+
+  const btPath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xOf(p.n).toFixed(1)} ${yOf(p.btSteps).toFixed(1)}`).join(' ');
+  const thPath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xOf(p.n).toFixed(1)} ${yOf(p.thSteps).toFixed(1)}`).join(' ');
+
+  const btDots = points.map((p) => {
+    const x = xOf(p.n);
+    const y = yOf(p.btSteps);
+    return `<circle cx="${x}" cy="${y}" r="${p.btCapped ? 4.2 : 3.4}" fill="${p.btCapped ? 'var(--red)' : 'var(--svg-bg)'}" stroke="var(--red)" stroke-width="2"><title>n=${p.n}: Backtracking ${p.btSteps.toLocaleString()}${p.btCapped ? ' (CAP)' : ''}</title></circle>`;
+  }).join('');
+
+  const thDots = points.map((p) => {
+    const x = xOf(p.n);
+    const y = yOf(p.thSteps);
+    return `<circle cx="${x}" cy="${y}" r="3.4" fill="var(--svg-bg)" stroke="var(--teal)" stroke-width="2"><title>n=${p.n}: Thompson NFA ${p.thSteps.toLocaleString()}</title></circle>`;
+  }).join('');
+
+  return `
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:260px" role="img" aria-label="Log-scale steps comparison chart">
+      ${gridSvg}
+      <line x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${pad.top + plotH}" stroke="var(--border-strong)" stroke-width="1"/>
+      <line x1="${pad.left}" y1="${pad.top + plotH}" x2="${W - pad.right}" y2="${pad.top + plotH}" stroke="var(--border-strong)" stroke-width="1"/>
+      ${xTickSvg}
+      ${curLine}
+      <path d="${btPath}" fill="none" stroke="var(--red)" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="${thPath}" fill="none" stroke="var(--teal)" stroke-width="2.4" stroke-linejoin="round"/>
+      ${btDots}
+      ${thDots}
+      <text x="${pad.left + plotW / 2}" y="${H - 6}" text-anchor="middle" font-family="var(--font-sans)" font-size="11" fill="var(--svg-muted)">${escHtml(labels.xAxis)}</text>
+      <text x="14" y="${pad.top + plotH / 2}" text-anchor="middle" transform="rotate(-90 14 ${pad.top + plotH / 2})" font-family="var(--font-sans)" font-size="11" fill="var(--svg-muted)">${escHtml(labels.yAxis)}</text>
+    </svg>
+  `;
+}
+
+// ===== src/render-dfa.js =====
+// SVG Diagram & Transition Table Renderers for Lab 2: Subset Construction (NFA -> DFA)
+
+function renderDfaGraph(dfa, activeStateId, activeStep, labels) {
+  const r = 22;
+  const pts = dfa.positions.map((p) => ({
+    x: p.x,
+    y: p.y + 8,
+    layer: p.layer,
+    rowIdx: p.rowIdx ?? 0,
+    rowCount: p.rowCount ?? 1,
+  }));
+  const W = dfa.width;
+  const H = dfa.height + 54;
+
+  // Identify nodes that have a downward self-loop (bottom node in a multi-node column)
+  const bottomSelfLoopNodes = new Set();
+  for (const e of dfa.edges) {
+    if (e.from === e.to) {
+      const p = pts[e.from];
+      if (p.rowCount > 1 && p.rowIdx > 0) bottomSelfLoopNodes.add(e.from);
+    }
+  }
+
+  // Track reverse-edge pairs so bidirectional transitions curve apart cleanly
+  const edgePairSet = new Set(dfa.edges.map((e) => `${e.from}->${e.to}`));
+  const edgeSvg = [];
+  const labelSvg = [];
+
+  for (const e of dfa.edges) {
+    const p1 = pts[e.from];
+    const p2 = pts[e.to];
+    const isActive =
+      activeStep &&
+      !activeStep.dead &&
+      activeStep.from === e.from &&
+      activeStep.to === e.to &&
+      e.symbols.includes(activeStep.matchedSym);
+
+    const stroke = isActive ? 'var(--teal)' : 'var(--svg-ink)';
+    const sw = isActive ? 2.8 : 1.55;
+    const marker = isActive ? 'url(#dfa-arr-teal)' : 'url(#dfa-arr-ink)';
+
+    let d;
+    let lx;
+    let ly;
+
+    if (e.from === e.to) {
+      if (bottomSelfLoopNodes.has(e.from)) {
+        // Bottom-row node self-loop arches cleanly downward below the circle
+        d = `M ${p1.x - 10} ${p1.y + r - 2} C ${p1.x - 28} ${p1.y + r + 44}, ${p1.x + 28} ${p1.y + r + 44}, ${p1.x + 10} ${p1.y + r - 2}`;
+        lx = p1.x;
+        ly = p1.y + r + 35;
+      } else {
+        d = `M ${p1.x - 10} ${p1.y - r + 2} C ${p1.x - 28} ${p1.y - r - 44}, ${p1.x + 28} ${p1.y - r - 44}, ${p1.x + 10} ${p1.y - r + 2}`;
+        lx = p1.x;
+        ly = p1.y - r - 38;
+      }
+    } else {
+      const hasReverse = edgePairSet.has(`${e.to}->${e.from}`);
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const ux = dx / dist;
+      const uy = dy / dist;
+      const nx = -uy;
+      const ny = ux;
+      const layerDiff = p2.layer - p1.layer;
+
+      if (layerDiff === 0 && !hasReverse) {
+        // Same-column vertical edge: curve outward left so it clears the upper node's subset badge
+        const bendX = p1.x - 42;
+        const bendY = (p1.y + p2.y) / 2;
+        const ang1 = Math.atan2(bendY - p1.y, bendX - p1.x);
+        const ang2 = Math.atan2(bendY - p2.y, bendX - p2.x);
+        const sx = p1.x + Math.cos(ang1) * (r + 1);
+        const sy = p1.y + Math.sin(ang1) * (r + 1);
+        const ex = p2.x + Math.cos(ang2) * (r + 6);
+        const ey = p2.y + Math.sin(ang2) * (r + 6);
+        d = `M ${sx} ${sy} Q ${bendX} ${bendY} ${ex} ${ey}`;
+        lx = 0.25 * sx + 0.5 * bendX + 0.25 * ex;
+        ly = 0.25 * sy + 0.5 * bendY + 0.25 * ey;
+      } else if (layerDiff < -1 || (layerDiff < 0 && Math.abs(dy) < 12 && !hasReverse)) {
+        // Long backward return arc: route over top for upper targets, underneath for lower targets
+        const dir = p2.y < p1.y - 6 ? -1 : 1;
+        const lift = Math.min(115, 62 + Math.abs(dx) * 0.17) * dir;
+        const sx = p1.x;
+        const sy = p1.y + (dir > 0 ? r + 2 : -r - 2);
+        const ex = p2.x + (dir > 0 ? 8 : 8);
+        const ey = p2.y + (dir > 0 ? r + 4 : -r - 6);
+        const cx = (sx + ex) / 2;
+        const cy = (dir > 0 ? Math.max(sy, ey) : Math.min(sy, ey)) + lift;
+        d = `M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`;
+        lx = cx;
+        ly = 0.25 * sy + 0.5 * cy + 0.25 * ey;
+      } else if (hasReverse) {
+        // Offset bidirectional pair symmetrically
+        const curve = 30;
+        const mx = (p1.x + p2.x) / 2 + nx * curve;
+        const my = (p1.y + p2.y) / 2 + ny * curve;
+        const ang1 = Math.atan2(my - p1.y, mx - p1.x);
+        const ang2 = Math.atan2(my - p2.y, mx - p2.x);
+        const sx = p1.x + Math.cos(ang1) * (r + 1);
+        const sy = p1.y + Math.sin(ang1) * (r + 1);
+        const ex = p2.x + Math.cos(ang2) * (r + 6);
+        const ey = p2.y + Math.sin(ang2) * (r + 6);
+        d = `M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}`;
+        lx = 0.25 * sx + 0.5 * mx + 0.25 * ex;
+        ly = 0.25 * sy + 0.5 * my + 0.25 * ey;
+      } else if (layerDiff > 1 && Math.abs(dy) < 12) {
+        const lift = -Math.min(64, 32 + layerDiff * 12);
+        const sx = p1.x + ux * (r + 1);
+        const sy = p1.y + uy * (r + 1);
+        const ex = p2.x - ux * (r + 6);
+        const ey = p2.y - uy * (r + 6);
+        const mx = (sx + ex) / 2;
+        const my = (sy + ey) / 2 + lift;
+        d = `M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}`;
+        lx = mx;
+        ly = (sy + ey) / 4 + my / 2 - 5;
+      } else {
+        const sx = p1.x + ux * (r + 1);
+        const sy = p1.y + uy * (r + 1);
+        const ex = p2.x - ux * (r + 6);
+        const ey = p2.y - uy * (r + 6);
+        d = `M ${sx} ${sy} L ${ex} ${ey}`;
+        lx = (sx + ex) / 2 + nx * 12;
+        ly = (sy + ey) / 2 + ny * 12;
+      }
+    }
+
+    edgeSvg.push(
+      `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" marker-end="${marker}" opacity="${isActive ? '1' : '0.82'}"/>`,
+    );
+
+    const pillW = Math.max(20, e.label.length * 7.5 + 10);
+    labelSvg.push(
+      `<rect x="${lx - pillW / 2}" y="${ly - 9}" width="${pillW}" height="15" rx="4" fill="${isActive ? 'var(--teal-soft)' : 'var(--svg-bg)'}" stroke="${isActive ? 'var(--teal-border)' : 'var(--border)'}" stroke-width="1"/>` +
+      `<text x="${lx}" y="${ly + 2}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="${isActive ? 'var(--teal)' : 'var(--svg-ink)'}">${escHtml(e.label)}</text>`,
+    );
+  }
+
+  // Start entry arrow
+  const sp = pts[0];
+  const startArrow = sp ? `
+    <line x1="${Math.max(8, sp.x - r - 38)}" y1="${sp.y}" x2="${sp.x - r - 6}" y2="${sp.y}" stroke="var(--blue)" stroke-width="2" marker-end="url(#dfa-arr-blue)"/>
+    <text x="${Math.max(14, sp.x - r - 23)}" y="${sp.y - 9}" text-anchor="middle" font-family="var(--font-mono)" font-size="10" font-weight="600" fill="var(--blue)">${escHtml(labels.start)}</text>
+  ` : '';
+
+  // DFA State Nodes + NFA Subset Badge below
+  const nodeSvg = dfa.states.map((st) => {
+    const p = pts[st.id];
+    const isCurrent = activeStateId === st.id;
+    const fill = isCurrent
+      ? (st.accept ? 'var(--green-soft)' : 'var(--teal-soft)')
+      : 'var(--svg-node-bg)';
+    const stroke = isCurrent
+      ? (st.accept ? 'var(--green)' : 'var(--teal)')
+      : (st.accept ? 'var(--green)' : 'var(--svg-node-stroke)');
+    const sw = isCurrent ? 2.8 : 1.6;
+    const setShort = st.nfaSetText.length > 15 ? `${st.nfaSetText.slice(0, 13)}…}` : st.nfaSetText;
+    const badgeW = Math.max(36, setShort.length * 6.3 + 10);
+    const badgeY = bottomSelfLoopNodes.has(st.id) ? p.y - r - 20 : p.y + r + 5;
+
+    return `
+      <g>
+        <title>${escHtml(st.label)} = ${escHtml(st.nfaSetText)}</title>
+        ${isCurrent ? `<circle cx="${p.x}" cy="${p.y}" r="${r + 5}" fill="none" stroke="${stroke}" stroke-width="1.6" opacity="0.45"/>` : ''}
+        <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+        ${st.accept ? `<circle cx="${p.x}" cy="${p.y}" r="${r - 4.5}" fill="none" stroke="${stroke}" stroke-width="1.4"/>` : ''}
+        <text x="${p.x}" y="${p.y + 4.5}" text-anchor="middle" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="${isCurrent ? stroke : 'var(--svg-ink)'}">${escHtml(st.label)}</text>
+        <rect x="${p.x - badgeW / 2}" y="${badgeY}" width="${badgeW}" height="15" rx="4" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" stroke-width="0.9"/>
+        <text x="${p.x}" y="${badgeY + 10.5}" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--svg-muted)">${escHtml(setShort)}</text>
+      </g>
+    `;
+  }).join('');
+
+  const wide = W > 820;
+  return `
+    <svg viewBox="0 0 ${W} ${H}" ${wide ? `width="${W}" height="${H}"` : `style="width:100%;height:auto;max-height:320px"`} role="img" aria-label="Subset construction DFA diagram">
+      <defs>
+        <marker id="dfa-arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--svg-ink)"/>
+        </marker>
+        <marker id="dfa-arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--blue)"/>
+        </marker>
+        <marker id="dfa-arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--teal)"/>
+        </marker>
+      </defs>
+      ${startArrow}
+      ${edgeSvg.join('')}
+      ${labelSvg.join('')}
+      ${nodeSvg}
+    </svg>
+  `;
+}
+
+function renderDfaTable(dfa, activeStateId, activeStep, labels) {
+  const symCols = dfa.alphabet;
+  const headerCells = symCols.map((s) => `<th class="mono center">'${escHtml(s)}'</th>`).join('');
+
+  const rows = dfa.states.map((st) => {
+    const isRowActive = activeStateId === st.id;
+    const isFrom = activeStep && activeStep.from === st.id;
+    const cells = symCols.map((sym) => {
+      const target = Object.prototype.hasOwnProperty.call(st.transitions, sym)
+        ? `D${st.transitions[sym]}`
+        : '∅';
+      const isCellHit = isFrom && activeStep.matchedSym === sym;
+      return `<td class="mono center ${isCellHit ? 'cell-hit' : target === '∅' ? 'muted' : ''}">${escHtml(target)}</td>`;
+    }).join('');
+
+    return `
+      <tr class="${isRowActive ? 'row-active' : ''}">
+        <td class="mono bold">${st.id === dfa.start ? '→ ' : ''}${escHtml(st.label)}</td>
+        <td class="mono subset-cell">${escHtml(st.nfaSetText)}</td>
+        ${cells}
+        <td class="center">${st.accept ? `<span class="pill pill-green">${escHtml(labels.accept)}</span>` : '<span class="muted">—</span>'}</td>
+      </tr>
+    `;
+  }).join('');
+
+  return `
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>${escHtml(labels.state)}</th>
+          <th>${escHtml(labels.nfaSubset)}</th>
+          ${headerCells}
+          <th class="center">${escHtml(labels.acceptCol)}</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+// ===== src/render-pratt.js =====
+// SVG AST & Binding Power Renderers for Lab 3: Pratt Operator-Precedence Parser
+
+function layoutTree(root) {
+  const nodes = [];
+  const edges = [];
+  let leafIndex = 0;
+  let maxDepth = 0;
+  const slotW = 86;
+  const levelH = 76;
+  const padX = 56;
+  const padY = 44;
+
+  function place(node, depth) {
+    if (depth > maxDepth) maxDepth = depth;
+    const y = padY + depth * levelH;
+    let x;
+    if (!node.children || node.children.length === 0) {
+      x = padX + leafIndex * slotW;
+      leafIndex++;
+    } else if (node.children.length === 1) {
+      const childPos = place(node.children[0], depth + 1);
+      x = childPos.x;
+      edges.push({ from: node.id, to: node.children[0].id, side: 'unary' });
+    } else {
+      const leftPos = place(node.children[0], depth + 1);
+      const rightPos = place(node.children[1], depth + 1);
+      x = (leftPos.x + rightPos.x) / 2;
+      edges.push({ from: node.id, to: node.children[0].id, side: 'L' });
+      edges.push({ from: node.id, to: node.children[1].id, side: 'R' });
+    }
+    const entry = { node, x, y, depth };
+    nodes.push(entry);
+    return entry;
+  }
+
+  place(root, 0);
+  const posMap = new Map(nodes.map((n) => [n.node.id, n]));
+  const maxX = nodes.reduce((m, n) => Math.max(m, n.x), 300);
+  const width = Math.max(460, Math.ceil(maxX + padX));
+  const height = Math.max(220, Math.ceil(padY * 2 + maxDepth * levelH + 22));
+
+  // Center horizontally if smaller than min width
+  const actualSpan = maxX - padX;
+  const offsetX = Math.max(0, (width - actualSpan) / 2 - padX);
+  for (const n of nodes) n.x += offsetX;
+
+  return { nodes, edges, posMap, width, height };
+}
+
+function renderAstSvg(ast, builtIds, activeNodeId) {
+  if (!ast) return '';
+  const visible = new Set(builtIds || []);
+  const { nodes, edges, posMap, width, height } = layoutTree(ast);
+  const r = 21;
+
+  const edgeSvg = edges.map((e) => {
+    const p1 = posMap.get(e.from);
+    const p2 = posMap.get(e.to);
+    const bothVisible = visible.has(e.from) && visible.has(e.to);
+    const isActiveEdge = activeNodeId === e.from && bothVisible;
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const sx = p1.x + (dx / dist) * (r + 1);
+    const sy = p1.y + (dy / dist) * (r + 1);
+    const ex = p2.x - (dx / dist) * (r + 2);
+    const ey = p2.y - (dy / dist) * (r + 2);
+    const stroke = isActiveEdge ? 'var(--teal)' : bothVisible ? 'var(--svg-ink)' : 'var(--border-strong)';
+
+    return `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${stroke}" stroke-width="${isActiveEdge ? 2.5 : 1.6}" ${bothVisible ? '' : 'stroke-dasharray="4 4" opacity="0.28"'}/>`;
+  }).join('');
+
+  const nodeSvg = nodes.map(({ node, x, y }) => {
+    const isBuilt = visible.has(node.id);
+    const isActive = activeNodeId === node.id;
+    const isOp = node.kind === 'binary' || node.kind === 'unary';
+    const isRightAssoc = node.assoc === 'right';
+
+    let fill = 'var(--svg-node-bg)';
+    let stroke = 'var(--svg-node-stroke)';
+    let textFill = 'var(--svg-ink)';
+
+    if (isBuilt) {
+      if (isActive) {
+        fill = 'var(--teal-soft)';
+        stroke = 'var(--teal)';
+        textFill = 'var(--teal)';
+      } else if (isRightAssoc) {
+        fill = 'var(--amber-soft)';
+        stroke = 'var(--amber)';
+        textFill = 'var(--amber)';
+      } else if (isOp) {
+        fill = 'var(--blue-soft)';
+        stroke = 'var(--blue)';
+        textFill = 'var(--blue)';
+      } else {
+        fill = 'var(--svg-node-bg)';
+        stroke = 'var(--svg-ink)';
+        textFill = 'var(--svg-ink)';
+      }
+    }
+
+    const opacity = isBuilt ? '1' : '0.22';
+    const bpBadge = isOp && node.bp && isBuilt
+      ? `<rect x="${x + r - 6}" y="${y - r - 5}" width="${Math.max(32, node.bp.length * 5.8 + 8)}" height="14" rx="4" fill="${isRightAssoc ? 'var(--amber-soft)' : 'var(--svg-panel)'}" stroke="${isRightAssoc ? 'var(--amber-border)' : 'var(--svg-panel-stroke)'}" stroke-width="0.9"/>` +
+        `<text x="${x + r - 6 + Math.max(32, node.bp.length * 5.8 + 8) / 2}" y="${y - r + 5}" text-anchor="middle" font-family="var(--font-mono)" font-size="8.8" font-weight="700" fill="${isRightAssoc ? 'var(--amber)' : 'var(--svg-muted)'}">${escHtml(node.bp)}</text>`
+      : '';
+
+    const shape = isOp
+      ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${isActive ? 2.8 : 1.7}"/>`
+      : `<rect x="${x - 24}" y="${y - 17}" width="48" height="34" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${isActive ? 2.6 : 1.5}"/>`;
+
+    return `
+      <g opacity="${opacity}">
+        ${isActive && isBuilt ? `<circle cx="${x}" cy="${y}" r="${r + 5}" fill="none" stroke="var(--teal)" stroke-width="1.5" opacity="0.45"/>` : ''}
+        ${shape}
+        <text x="${x}" y="${y + 4.5}" text-anchor="middle" font-family="var(--font-mono)" font-size="13" font-weight="700" fill="${textFill}">${escHtml(node.label)}</text>
+        ${bpBadge}
+      </g>
+    `;
+  }).join('');
+
+  return `
+    <svg viewBox="0 0 ${width} ${height}" style="width:100%;height:auto;max-height:360px" role="img" aria-label="Pratt parser AST">
+      ${edgeSvg}
+      ${nodeSvg}
+    </svg>
+  `;
+}
+
+function renderBindingTable(table, activeOp, labels) {
+  const rows = table.map((row) => {
+    const hit = activeOp && row.ops.some((o) => o === activeOp || o === `unary ${activeOp}`);
+    const assocBadge = row.assoc === 'right'
+      ? `<span class="pill pill-amber">${escHtml(labels.rightAssoc)}</span>`
+      : row.assoc === 'prefix'
+        ? `<span class="pill pill-blue">${escHtml(labels.prefix)}</span>`
+        : `<span class="pill pill-neutral">${escHtml(labels.leftAssoc)}</span>`;
+    return `
+      <tr class="${hit ? 'row-active' : ''}">
+        <td class="mono bold">${escHtml(row.ops.join('  '))}</td>
+        <td class="mono center">${row.lbp === null ? '—' : row.lbp}</td>
+        <td class="mono center">${row.rbp}</td>
+        <td>${assocBadge}</td>
+      </tr>
+    `;
+  }).join('');
+
+  return `
+    <table class="data-table compact-table">
+      <thead>
+        <tr>
+          <th>${escHtml(labels.operator)}</th>
+          <th class="center">lbp</th>
+          <th class="center">rbp</th>
+          <th>${escHtml(labels.assoc)}</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+// ===== src/app.js =====
+// ParserRegexLab — Interactive Controller for All 3 Automata & Parser Labs
+
+
+
+
+
+
+
+const $ = (id) => document.getElementById(id);
+
+const state = {
+  lang: 'en',
+  theme: 'light',
+  tab: 'regex',
+
+  regex: {
+    presetId: 'evil-plus',
+    n: 14,
+    pattern: '(a+)+b',
+    input: 'a'.repeat(14) + '!',
+    nfa: null,
+    bt: null,
+    th: null,
+    curve: [],
+    stepIdx: 0,
+    timer: null,
+  },
+
+  dfa: {
+    presetId: 'dragon-abb',
+    pattern: '(a|b)*abb',
+    input: 'ababb',
+    dfa: null,
+    run: null,
+    stepIdx: 0, // 0 = initial state before char 0; k = after char k-1
+    timer: null,
+  },
+
+  pratt: {
+    presetId: 'tower',
+    expr: '1 + 2 * 3 ^ 2 ^ 3',
+    result: null,
+    stepIdx: 0, // index into result.events
+    timer: null,
+  },
+};
+
+function stopTimers() {
+  for (const k of ['regex', 'dfa', 'pratt']) {
+    if (state[k].timer) {
+      clearInterval(state[k].timer);
+      state[k].timer = null;
+    }
+  }
+  updatePlayButtons();
+}
+
+function updatePlayButtons() {
+  const t = getT(state.lang);
+  $('regex-play').textContent = state.regex.timer ? t.pause : t.play;
+  $('dfa-play').textContent = state.dfa.timer ? t.pause : t.play;
+  $('pratt-play').textContent = state.pratt.timer ? t.pause : t.play;
+}
+
+function applyI18n() {
+  const t = getT(state.lang);
+  document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    if (t[key] !== undefined) el.textContent = t[key];
+  });
+  $('btn-lang').textContent = state.lang === 'en' ? '中文' : 'EN';
+  $('btn-theme').textContent = state.theme === 'light' ? t.themeDark : t.themeLight;
+  updatePlayButtons();
+}
+
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', state.theme);
+  const t = getT(state.lang);
+  $('btn-theme').textContent = state.theme === 'light' ? t.themeDark : t.themeLight;
+}
+
+function switchTab(tab) {
+  stopTimers();
+  state.tab = tab;
+  document.querySelectorAll('.tab-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.tab === tab);
+  });
+  document.querySelectorAll('.lab-section').forEach((s) => {
+    s.classList.toggle('active', s.id === `lab-${tab}`);
+  });
+}
+
+// =========================================================================
+// LAB 1: REGEX BACKTRACKING VS THOMPSON NFA
+// =========================================================================
+function recomputeRegex(jumpToEnd = false) {
+  const r = state.regex;
+  const errEl = $('regex-error');
+  try {
+    r.nfa = compileRegex(r.pattern);
+    r.bt = runBacktracking(r.nfa, r.input, { maxSteps: DEFAULT_MAX_STEPS });
+    r.th = runThompson(r.nfa, r.input);
+    const preset = REGEX_PRESETS.find((p) => p.id === r.presetId);
+    r.curve = preset && preset.hasN ? benchmarkScaling(r.presetId, DEFAULT_MAX_STEPS) : [];
+    r.stepIdx = jumpToEnd ? r.th.snapshots.length - 1 : Math.min(r.stepIdx, r.th.snapshots.length - 1);
+    errEl.classList.remove('visible');
+    renderRegex();
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.add('visible');
+  }
+}
+
+function renderRegex() {
+  const t = getT(state.lang);
+  const r = state.regex;
+  if (!r.nfa || !r.bt || !r.th) return;
+
+  // Engine A (Backtracking)
+  $('bt-steps').textContent = r.bt.steps.toLocaleString() + (r.bt.capped ? '+' : '');
+  $('bt-backtracks').textContent = r.bt.backtracks.toLocaleString();
+  $('bt-depth').textContent = r.bt.maxDepth.toLocaleString();
+  const btBadge = $('bt-badge');
+  if (r.bt.capped) {
+    btBadge.textContent = t.capHit;
+    btBadge.className = 'pill pill-red';
+  } else {
+    btBadge.textContent = r.bt.matched ? t.match : t.noMatch;
+    btBadge.className = r.bt.matched ? 'pill pill-green' : 'pill pill-amber';
+  }
+
+  // Engine B (Thompson)
+  $('th-steps').textContent = r.th.steps.toLocaleString();
+  $('th-active').textContent = `${r.th.maxActive} / ${r.nfa.states.length}`;
+  const ratio = r.th.steps > 0 ? (r.bt.steps / r.th.steps) : 1;
+  $('th-ratio').textContent = `${ratio >= 10 ? Math.round(ratio).toLocaleString() : ratio.toFixed(1)}×${r.bt.capped ? '+' : ''}`;
+  const thBadge = $('th-badge');
+  thBadge.textContent = r.th.matched ? t.match : t.noMatch;
+  thBadge.className = r.th.matched ? 'pill pill-green' : 'pill pill-teal';
+
+  // Active snapshot
+  const snap = r.th.snapshots[r.stepIdx] || r.th.snapshots[0];
+  $('regex-step-pill').textContent = `${t.charPosLabel} ${snap.pos} / ${r.input.length}`;
+  $('regex-active-list').textContent = snap.activeStates.length > 0
+    ? `{ ${snap.activeStates.join(', ')} }`
+    : '∅';
+
+  // Tape
+  const tapeHtml = [...r.input].map((ch, idx) => {
+    const cls = idx < snap.pos - 1 ? 'done' : idx === snap.pos - 1 ? 'current' : '';
+    return `<span class="tape-cell ${cls}" data-rpos="${idx + 1}">${escHtml(ch)}</span>`;
+  }).join('');
+  $('regex-tape').innerHTML = `<span class="tape-cell ${snap.pos === 0 ? 'current' : 'done'}" data-rpos="0">ε</span>${tapeHtml}`;
+  $('regex-tape').querySelectorAll('[data-rpos]').forEach((cell) => {
+    cell.addEventListener('click', () => {
+      stopTimers();
+      r.stepIdx = Number(cell.dataset.rpos);
+      renderRegex();
+    });
+  });
+
+  // SVGs
+  $('regex-nfa-svg').innerHTML = renderNfaGraph(r.nfa, snap, { start: t.start });
+  $('regex-chart-svg').innerHTML = renderScalingChart(r.curve, r.n, DEFAULT_MAX_STEPS, {
+    xAxis: t.chartXAxis,
+    yAxis: t.chartYAxis,
+    noCurve: t.noCurve,
+  });
+}
+
+function selectRegexPreset(presetId) {
+  stopTimers();
+  const preset = REGEX_PRESETS.find((p) => p.id === presetId);
+  if (!preset) return;
+  const r = state.regex;
+  r.presetId = presetId;
+  r.n = preset.defaultN;
+  const built = preset.build(r.n);
+  r.pattern = built.pattern;
+  r.input = built.input;
+  r.stepIdx = Math.min(3, r.input.length);
+
+  $('regex-pattern').value = r.pattern;
+  $('regex-input').value = r.input;
+  $('regex-n').min = String(preset.minN);
+  $('regex-n').max = String(preset.maxN);
+  $('regex-n').value = String(r.n);
+  $('regex-n-val').textContent = String(r.n);
+  $('regex-n-wrap').style.display = preset.hasN ? 'flex' : 'none';
+
+  document.querySelectorAll('#regex-presets .chip-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.preset === presetId);
+  });
+  recomputeRegex(false);
+}
+
+// =========================================================================
+// LAB 2: SUBSET CONSTRUCTION (NFA -> DFA)
+// =========================================================================
+function recomputeDfa(jumpToEnd = false) {
+  const d = state.dfa;
+  const errEl = $('dfa-error');
+  try {
+    d.dfa = buildDfa(d.pattern);
+    d.run = runDfa(d.dfa, d.input);
+    d.stepIdx = jumpToEnd ? d.run.steps.length : Math.min(d.stepIdx, d.run.steps.length);
+    if (d.dfa.truncated) {
+      errEl.textContent = getT(state.lang).truncatedWarn;
+      errEl.classList.add('visible');
+    } else {
+      errEl.classList.remove('visible');
+    }
+    renderDfa();
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.add('visible');
+  }
+}
+
+function renderDfa() {
+  const t = getT(state.lang);
+  const d = state.dfa;
+  if (!d.dfa || !d.run) return;
+
+  const activeStep = d.stepIdx > 0 ? d.run.steps[d.stepIdx - 1] : null;
+  const activeStateId = activeStep ? activeStep.to : d.dfa.start;
+
+  $('dfa-nfa-count').textContent = String(d.dfa.nfa.states.length);
+  $('dfa-state-count').textContent = String(d.dfa.states.length);
+  $('dfa-trans-count').textContent = `${d.stepIdx} / ${d.run.transitions}`;
+  $('dfa-cur-state').textContent = activeStateId === null ? t.deadState : `D${activeStateId}`;
+
+  const verdict = $('dfa-verdict');
+  if (d.stepIdx < d.run.steps.length) {
+    verdict.textContent = `${t.stepCounter} ${d.stepIdx}/${d.run.steps.length}`;
+    verdict.className = 'pill pill-blue';
+  } else {
+    verdict.textContent = d.run.matched ? t.match : t.noMatch;
+    verdict.className = d.run.matched ? 'pill pill-green' : 'pill pill-red';
+  }
+
+  // Input Tape
+  const cells = d.run.steps.map((st, idx) => {
+    const pos = idx + 1;
+    let cls = '';
+    if (pos < d.stepIdx) cls = st.dead ? 'dead' : 'done';
+    else if (pos === d.stepIdx) cls = st.dead ? 'dead' : 'current';
+    return `<span class="tape-cell ${cls}" data-dpos="${pos}">${escHtml(st.ch)}</span>`;
+  }).join('');
+  $('dfa-tape').innerHTML = `<span class="tape-cell ${d.stepIdx === 0 ? 'current' : 'done'}" data-dpos="0">D0</span>${cells}`;
+  $('dfa-tape').querySelectorAll('[data-dpos]').forEach((cell) => {
+    cell.addEventListener('click', () => {
+      stopTimers();
+      d.stepIdx = Number(cell.dataset.dpos);
+      renderDfa();
+    });
+  });
+
+  $('dfa-graph-svg').innerHTML = renderDfaGraph(d.dfa, activeStateId, activeStep, { start: t.start });
+  $('dfa-table-wrap').innerHTML = renderDfaTable(d.dfa, activeStateId, activeStep, {
+    state: t.state,
+    nfaSubset: t.nfaSubset,
+    acceptCol: t.acceptCol,
+    accept: t.accept,
+  });
+}
+
+function selectDfaPreset(presetId, useAlt = false) {
+  stopTimers();
+  const preset = DFA_PRESETS.find((p) => p.id === presetId);
+  if (!preset) return;
+  const d = state.dfa;
+  d.presetId = presetId;
+  d.pattern = preset.pattern;
+  d.input = useAlt ? preset.altInput : preset.input;
+  d.stepIdx = d.input.length;
+
+  $('dfa-pattern').value = d.pattern;
+  $('dfa-input').value = d.input;
+  document.querySelectorAll('#dfa-presets .chip-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.preset === presetId);
+  });
+  recomputeDfa(true);
+}
+
+// =========================================================================
+// LAB 3: PRATT OPERATOR-PRECEDENCE PARSER
+// =========================================================================
+function recomputePratt(jumpToEnd = true) {
+  const p = state.pratt;
+  const errEl = $('pratt-error');
+  try {
+    p.result = parsePratt(p.expr);
+    p.stepIdx = jumpToEnd ? p.result.events.length - 1 : Math.min(p.stepIdx, p.result.events.length - 1);
+    errEl.classList.remove('visible');
+    renderPratt();
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.add('visible');
+  }
+}
+
+function renderPratt() {
+  const t = getT(state.lang);
+  const p = state.pratt;
+  if (!p.result) return;
+
+  const ev = p.result.events[p.stepIdx] || p.result.events[p.result.events.length - 1];
+  $('pratt-sexpr').textContent = p.result.sexpr;
+  if (p.result.hasIdentifiers) {
+    $('pratt-eval').textContent = t.symbolic;
+    $('pratt-eval').className = 'pill pill-blue';
+  } else if (p.result.evalError) {
+    $('pratt-eval').textContent = p.result.evalError;
+    $('pratt-eval').className = 'pill pill-red';
+  } else {
+    $('pratt-eval').textContent = String(p.result.value);
+    $('pratt-eval').className = 'pill pill-teal';
+  }
+
+  $('pratt-step-pill').textContent = `${t.stepCounter} ${p.stepIdx + 1} / ${p.result.events.length}`;
+
+  // Token Tape
+  const tokenHtml = p.result.tokens.map((tok) => {
+    const cls = tok.index === ev.tokenIndex ? 'current' : tok.index < ev.tokenIndex ? 'done' : '';
+    return `<span class="tape-cell ${cls}">${escHtml(tok.text)}</span>`;
+  }).join('');
+  $('pratt-tokens').innerHTML = tokenHtml;
+
+  // AST SVG
+  $('pratt-ast-svg').innerHTML = renderAstSvg(p.result.ast, ev.builtIds, ev.nodeId);
+
+  // Binding Table
+  const activeOp = (ev.kind === 'compare' || ev.kind === 'reduce' || ev.kind === 'prefix') ? ev.tokenText : null;
+  $('pratt-bp-table').innerHTML = renderBindingTable(BINDING_TABLE, activeOp, {
+    operator: t.operator,
+    assoc: t.assoc,
+    leftAssoc: t.leftAssoc,
+    rightAssoc: t.rightAssoc,
+    prefix: t.prefix,
+  });
+
+  // Trace List
+  const traceHtml = p.result.events.map((item, idx) => {
+    const indent = '· '.repeat(Math.min(item.depth, 6));
+    const cls = idx === p.stepIdx ? 'active' : '';
+    const colorCls = item.decision === 'bind' ? 'trace-bind' : item.decision === 'stop' ? 'trace-stop' : '';
+    return `
+      <div class="trace-row ${cls}" data-pstep="${idx}">
+        <span class="trace-step-num">#${item.step}</span>
+        <span class="${colorCls}">${escHtml(indent + item.detail)}</span>
+      </div>
+    `;
+  }).join('');
+  const traceEl = $('pratt-trace');
+  traceEl.innerHTML = traceHtml;
+  traceEl.querySelectorAll('[data-pstep]').forEach((row) => {
+    row.addEventListener('click', () => {
+      stopTimers();
+      p.stepIdx = Number(row.dataset.pstep);
+      renderPratt();
+    });
+  });
+  const activeRow = traceEl.querySelector('.trace-row.active');
+  if (activeRow) activeRow.scrollIntoView({ block: 'nearest' });
+}
+
+function selectPrattPreset(presetId) {
+  stopTimers();
+  const preset = PRATT_PRESETS.find((x) => x.id === presetId);
+  if (!preset) return;
+  state.pratt.presetId = presetId;
+  state.pratt.expr = preset.expr;
+  $('pratt-expr').value = preset.expr;
+  document.querySelectorAll('#pratt-presets .chip-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.preset === presetId);
+  });
+  recomputePratt(true);
+}
+
+// =========================================================================
+// PLAYBACK & EVENT WIRING
+// =========================================================================
+function togglePlay(lab) {
+  if (state[lab].timer) {
+    stopTimers();
+    return;
+  }
+  stopTimers();
+  const stepOnce = () => {
+    if (lab === 'regex' && state.regex.th) {
+      if (state.regex.stepIdx >= state.regex.th.snapshots.length - 1) state.regex.stepIdx = 0;
+      else state.regex.stepIdx++;
+      renderRegex();
+    } else if (lab === 'dfa' && state.dfa.run) {
+      if (state.dfa.stepIdx >= state.dfa.run.steps.length) state.dfa.stepIdx = 0;
+      else state.dfa.stepIdx++;
+      renderDfa();
+    } else if (lab === 'pratt' && state.pratt.result) {
+      if (state.pratt.stepIdx >= state.pratt.result.events.length - 1) state.pratt.stepIdx = 0;
+      else state.pratt.stepIdx++;
+      renderPratt();
+    }
+  };
+  stepOnce();
+  state[lab].timer = setInterval(stepOnce, 520);
+  updatePlayButtons();
+}
+
+function init() {
+  // Query params for deep linking / deterministic captures (?lab=dfa&lang=zh&theme=dark)
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('lang') === 'zh' || params.get('lang') === 'en') state.lang = params.get('lang');
+  if (params.get('theme') === 'dark' || params.get('theme') === 'light') state.theme = params.get('theme');
+  if (['regex', 'dfa', 'pratt'].includes(params.get('lab'))) state.tab = params.get('lab');
+
+  // Top nav
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+  $('btn-lang').addEventListener('click', () => {
+    state.lang = state.lang === 'en' ? 'zh' : 'en';
+    applyI18n();
+    renderRegex();
+    renderDfa();
+    renderPratt();
+  });
+  $('btn-theme').addEventListener('click', () => {
+    state.theme = state.theme === 'light' ? 'dark' : 'light';
+    applyTheme();
+  });
+
+  // Lab 1 controls
+  document.querySelectorAll('#regex-presets .chip-btn').forEach((btn) => {
+    btn.addEventListener('click', () => selectRegexPreset(btn.dataset.preset));
+  });
+  $('regex-n').addEventListener('input', (e) => {
+    const val = Number(e.target.value);
+    state.regex.n = val;
+    $('regex-n-val').textContent = String(val);
+    const preset = REGEX_PRESETS.find((p) => p.id === state.regex.presetId);
+    if (preset && preset.hasN) {
+      const built = preset.build(val);
+      state.regex.pattern = built.pattern;
+      state.regex.input = built.input;
+      $('regex-pattern').value = built.pattern;
+      $('regex-input').value = built.input;
+      recomputeRegex(false);
+    }
+  });
+  $('regex-pattern').addEventListener('input', (e) => {
+    state.regex.pattern = e.target.value;
+    state.regex.presetId = 'custom';
+    $('regex-n-wrap').style.display = 'none';
+    document.querySelectorAll('#regex-presets .chip-btn').forEach((b) => b.classList.remove('active'));
+    recomputeRegex(false);
+  });
+  $('regex-input').addEventListener('input', (e) => {
+    state.regex.input = e.target.value;
+    recomputeRegex(false);
+  });
+  $('regex-play').addEventListener('click', () => togglePlay('regex'));
+  $('regex-step').addEventListener('click', () => {
+    stopTimers();
+    if (!state.regex.th) return;
+    state.regex.stepIdx = (state.regex.stepIdx + 1) % state.regex.th.snapshots.length;
+    renderRegex();
+  });
+  $('regex-reset').addEventListener('click', () => { stopTimers(); state.regex.stepIdx = 0; renderRegex(); });
+  $('regex-end').addEventListener('click', () => {
+    stopTimers();
+    if (!state.regex.th) return;
+    state.regex.stepIdx = state.regex.th.snapshots.length - 1;
+    renderRegex();
+  });
+
+  // Lab 2 controls
+  document.querySelectorAll('#dfa-presets .chip-btn').forEach((btn) => {
+    btn.addEventListener('click', () => selectDfaPreset(btn.dataset.preset, false));
+  });
+  $('dfa-alt-input').addEventListener('click', () => {
+    const preset = DFA_PRESETS.find((p) => p.id === state.dfa.presetId);
+    if (preset) selectDfaPreset(preset.id, state.dfa.input === preset.input);
+  });
+  $('dfa-pattern').addEventListener('input', (e) => {
+    state.dfa.pattern = e.target.value;
+    state.dfa.presetId = 'custom';
+    document.querySelectorAll('#dfa-presets .chip-btn').forEach((b) => b.classList.remove('active'));
+    recomputeDfa(true);
+  });
+  $('dfa-input').addEventListener('input', (e) => {
+    state.dfa.input = e.target.value;
+    recomputeDfa(true);
+  });
+  $('dfa-play').addEventListener('click', () => togglePlay('dfa'));
+  $('dfa-step').addEventListener('click', () => {
+    stopTimers();
+    if (!state.dfa.run) return;
+    state.dfa.stepIdx = (state.dfa.stepIdx + 1) % (state.dfa.run.steps.length + 1);
+    renderDfa();
+  });
+  $('dfa-reset').addEventListener('click', () => { stopTimers(); state.dfa.stepIdx = 0; renderDfa(); });
+  $('dfa-end').addEventListener('click', () => {
+    stopTimers();
+    if (!state.dfa.run) return;
+    state.dfa.stepIdx = state.dfa.run.steps.length;
+    renderDfa();
+  });
+
+  // Lab 3 controls
+  document.querySelectorAll('#pratt-presets .chip-btn').forEach((btn) => {
+    btn.addEventListener('click', () => selectPrattPreset(btn.dataset.preset));
+  });
+  $('pratt-expr').addEventListener('input', (e) => {
+    state.pratt.expr = e.target.value;
+    state.pratt.presetId = 'custom';
+    document.querySelectorAll('#pratt-presets .chip-btn').forEach((b) => b.classList.remove('active'));
+    recomputePratt(true);
+  });
+  $('pratt-play').addEventListener('click', () => togglePlay('pratt'));
+  $('pratt-step').addEventListener('click', () => {
+    stopTimers();
+    if (!state.pratt.result) return;
+    state.pratt.stepIdx = (state.pratt.stepIdx + 1) % state.pratt.result.events.length;
+    renderPratt();
+  });
+  $('pratt-reset').addEventListener('click', () => { stopTimers(); state.pratt.stepIdx = 0; renderPratt(); });
+  $('pratt-end').addEventListener('click', () => {
+    stopTimers();
+    if (!state.pratt.result) return;
+    state.pratt.stepIdx = state.pratt.result.events.length - 1;
+    renderPratt();
+  });
+
+  applyTheme();
+  applyI18n();
+  switchTab(state.tab);
+  selectRegexPreset('evil-plus');
+  selectDfaPreset('dragon-abb', false);
+  selectPrattPreset('tower');
+}
+
+document.addEventListener('DOMContentLoaded', init);
+})();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,2242 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GPUComputeLab — GPU SIMT &amp; CUDA Mental Model Lab</title>
+  <style>
+/* GPUComputeLab — Editorial Daylight Paper + Ink Dark Mode (100% Zero-CDN) */
+
+:root {
+  --bg: #f6f3ec;
+  --surface: #fdfbf7;
+  --surface-alt: #f0ebe0;
+  --border: #dfd8ca;
+  --border-strong: #c8bfb0;
+  --ink: #1a1916;
+  --ink-2: #524d45;
+  --ink-3: #7c7569;
+  --green: #1d6f42;
+  --green-soft: #e4f3ea;
+  --green-mid: #a7dfc0;
+  --red: #c0392b;
+  --red-soft: #fbeae8;
+  --red-mid: #f2b8b2;
+  --blue: #1d4ed8;
+  --blue-soft: #e8f0fe;
+  --blue-mid: #b4cdfc;
+  --amber: #b45309;
+  --amber-soft: #fef3c7;
+  --amber-mid: #f7d58b;
+  --plum: #7e22ce;
+  --plum-soft: #f3e8ff;
+  --plum-mid: #d8b4fe;
+  --teal: #0f766e;
+  --teal-soft: #e6f6f4;
+  --slate: #475569;
+  --grid-line: #e7e1d5;
+  --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "PingFang SC", "Songti SC", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+}
+
+[data-theme="dark"] {
+  --bg: #111317;
+  --surface: #181c23;
+  --surface-alt: #20252f;
+  --border: #2c3340;
+  --border-strong: #3e4758;
+  --ink: #ece9e2;
+  --ink-2: #aba69d;
+  --ink-3: #7e7a72;
+  --green: #34d399;
+  --green-soft: rgba(52, 211, 153, 0.14);
+  --green-mid: rgba(52, 211, 153, 0.36);
+  --red: #f87171;
+  --red-soft: rgba(248, 113, 113, 0.16);
+  --red-mid: rgba(248, 113, 113, 0.38);
+  --blue: #60a5fa;
+  --blue-soft: rgba(96, 165, 250, 0.15);
+  --blue-mid: rgba(96, 165, 250, 0.38);
+  --amber: #fbbf24;
+  --amber-soft: rgba(251, 191, 36, 0.15);
+  --amber-mid: rgba(251, 191, 36, 0.38);
+  --plum: #c084fc;
+  --plum-soft: rgba(192, 132, 252, 0.16);
+  --plum-mid: rgba(192, 132, 252, 0.38);
+  --teal: #2dd4bf;
+  --teal-soft: rgba(45, 212, 191, 0.15);
+  --slate: #94a3b8;
+  --grid-line: #252b36;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-sans); line-height: 1.45; -webkit-font-smoothing: antialiased;
+}
+.shell { max-width: 1140px; margin: 0 auto; padding: 18px 20px 26px; }
+
+/* Masthead */
+.masthead {
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;
+  padding-bottom: 14px; border-bottom: 2px solid var(--ink);
+}
+.brand-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.brand-title { margin: 0; font-family: var(--font-serif); font-size: 27px; font-weight: 700; letter-spacing: -0.02em; }
+.brand-pill {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; padding: 2px 9px;
+  border: 1px solid var(--border-strong); border-radius: 999px; color: var(--ink-2); background: var(--surface);
+}
+.brand-sub { margin: 4px 0 0; font-size: 13px; color: var(--ink-2); max-width: 780px; }
+.masthead-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+/* Tabs */
+.tab-bar {
+  display: flex; gap: 8px; margin: 14px 0 18px;
+  border-bottom: 1px solid var(--border); padding-bottom: 10px; flex-wrap: wrap;
+}
+.tab-btn {
+  font-family: var(--font-sans); font-size: 13.5px; font-weight: 600; padding: 8px 15px;
+  border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--ink-2);
+  cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.tab-btn:hover { border-color: var(--ink-2); color: var(--ink); }
+.tab-btn.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+/* Buttons */
+.btn {
+  font-family: var(--font-sans); font-size: 12.5px; font-weight: 600; padding: 7px 12px;
+  border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface);
+  color: var(--ink); cursor: pointer; white-space: nowrap; transition: filter 0.12s ease;
+}
+.btn:hover { filter: brightness(0.95); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-ghost { background: transparent; border-color: var(--border-strong); }
+.btn-primary { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.btn-danger { background: var(--red); color: #fff; border-color: var(--red); }
+.btn-good { background: var(--green); color: #fff; border-color: var(--green); }
+.btn-accent { background: var(--blue); color: #fff; border-color: var(--blue); }
+.btn-pill { font-size: 12px; padding: 6px 11px; border-radius: 999px; }
+.btn-pill.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.btn-pill.active-danger { background: var(--red); color: #fff; border-color: var(--red); }
+.btn-pill.active-good { background: var(--green); color: #fff; border-color: var(--green); }
+
+/* Lab Intro */
+.lab-intro { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+.lab-intro h2 { margin: 0; font-family: var(--font-serif); font-size: 20px; font-weight: 700; }
+.lab-lead { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-2); max-width: 740px; }
+.preset-row { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+
+/* KPI Strip */
+.kpi-grid { display: grid; gap: 10px; margin-bottom: 14px; }
+.kpi-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kpi-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.kpi-label {
+  font-size: 11px; color: var(--ink-2); font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.kpi-val {
+  font-family: var(--font-mono); font-size: 18px; font-weight: 700; margin-top: 3px;
+  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.kpi-sub {
+  font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.kpi-danger { border-color: var(--red); background: var(--red-soft); }
+.kpi-danger .kpi-val { color: var(--red); }
+.kpi-good { border-color: var(--green); background: var(--green-soft); }
+.kpi-good .kpi-val { color: var(--green); }
+.kpi-warn { border-color: var(--amber); background: var(--amber-soft); }
+.kpi-warn .kpi-val { color: var(--amber); }
+.kpi-accent { border-color: var(--blue); background: var(--blue-soft); }
+.kpi-accent .kpi-val { color: var(--blue); }
+.kpi-plum { border-color: var(--plum); background: var(--plum-soft); }
+.kpi-plum .kpi-val { color: var(--plum); }
+
+/* Controls */
+.control-strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px;
+}
+.ctrl-item { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-2); min-width: 170px; flex: 1 1 180px; }
+.ctrl-item strong { color: var(--ink); font-family: var(--font-mono); }
+.ctrl-item input[type="range"] { width: 100%; accent-color: var(--blue); cursor: pointer; margin: 0; }
+.ctrl-btns { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+/* Panels & SVGs */
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 13px 15px; margin-bottom: 14px; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.panel-head h3 { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--ink); }
+.mono-meta { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); }
+.lab-svg { width: 100%; height: auto; display: block; }
+.two-col-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: stretch; }
+.two-col-grid > .panel { margin-bottom: 0; display: flex; flex-direction: column; }
+
+/* Legends */
+.legend-inline { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); }
+.leg-item { display: inline-flex; align-items: center; gap: 5px; }
+.leg-swatch { width: 11px; height: 11px; border-radius: 3px; display: inline-block; border: 1px solid rgba(0, 0, 0, 0.12); }
+
+/* Code & Callout */
+.code-block {
+  font-family: var(--font-mono); font-size: 12px; line-height: 1.55; background: var(--surface-alt);
+  border: 1px solid var(--border); border-radius: 7px; padding: 10px 12px; margin: 0 0 10px;
+  overflow-x: auto; color: var(--ink); white-space: pre;
+}
+.callout {
+  border-left: 3px solid var(--blue); background: var(--surface-alt); border-radius: 0 7px 7px 0;
+  padding: 10px 12px; font-size: 12.8px; color: var(--ink-2); line-height: 1.55;
+}
+.callout.callout-danger { border-left-color: var(--red); background: var(--red-soft); color: var(--ink); }
+.callout.callout-good { border-left-color: var(--green); background: var(--green-soft); color: var(--ink); }
+.callout.callout-warn { border-left-color: var(--amber); background: var(--amber-soft); color: var(--ink); }
+.callout strong { color: var(--ink); }
+
+/* Bitmask Strip */
+.bitmask-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 7px; padding: 10px 12px; margin-bottom: 10px; }
+.bitmask-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-family: var(--font-mono); font-size: 12px; }
+.bitmask-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.bit-nibble { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 3px; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; }
+.bit-cell { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; text-align: center; padding: 2px 0; border-radius: 2px; }
+.bit-1 { background: var(--green); color: #fff; }
+.bit-0 { background: var(--red-soft); color: var(--red); }
+
+/* Footer */
+.lab-footer {
+  margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--border);
+  font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); text-align: center;
+}
+
+@media (max-width: 900px) {
+  .kpi-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpi-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .two-col-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .kpi-5, .kpi-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bitmask-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+  
+/* SystemsLabs Portal Breadcrumb */
+.sl-portal-bar{background:var(--surface-alt,#f4f3ee);border-bottom:1px solid var(--border,#dfddd4);font-size:11px;line-height:1.25}
+.sl-portal-bar-inner{max-width:1320px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.sl-portal-back{display:inline-flex;align-items:center;gap:6px;color:var(--ink,#111318);text-decoration:none;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;flex-shrink:0}
+.sl-portal-back:hover{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-portal-siblings a{color:var(--ink-muted,var(--ink-2,var(--muted,#676e7c)));text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-portal-siblings a:hover,.sl-portal-siblings a.sl-cur{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings a.sl-cur{font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html" class="sl-cur">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+  <div class="shell">
+    <header class="masthead">
+      <div class="brand-block">
+        <div class="brand-row">
+          <h1 class="brand-title">GPUComputeLab</h1>
+          <span class="brand-pill" id="brand-pill">SIMT · HBM · SRAM</span>
+        </div>
+        <p class="brand-sub" id="brand-sub">Interactive visual laboratory for 32-thread warp divergence, 128B global memory coalescing, and 32-bank shared memory conflicts.</p>
+      </div>
+      <div class="masthead-actions">
+        <button id="btn-lang" class="btn btn-ghost" type="button">中文</button>
+        <button id="btn-theme" class="btn btn-ghost" type="button">Dark</button>
+      </div>
+    </header>
+
+    <nav class="tab-bar" role="tablist" aria-label="GPU Architecture Labs">
+      <button class="tab-btn active" data-tab="warp" role="tab" aria-selected="true" id="tab-warp">1. Warp Divergence</button>
+      <button class="tab-btn" data-tab="coalesce" role="tab" aria-selected="false" id="tab-coalesce">2. 128B Coalescing</button>
+      <button class="tab-btn" data-tab="banks" role="tab" aria-selected="false" id="tab-banks">3. Shared Bank Conflicts</button>
+    </nav>
+
+    <main id="lab-root" aria-live="polite"></main>
+
+    <footer class="lab-footer" id="lab-footer">
+      GPUComputeLab · 100% Offline Zero-CDN Deterministic Simulator · SIMT Warp (32) · L1 Line (128B) · Shared SRAM (32 Banks)
+    </footer>
+  </div>
+  <script>
+(() => {
+'use strict';
+
+// --- i18n.js ---
+// Bilingual dictionary (EN / 中文) & shared HTML escaper for GPUComputeLab
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+const I18N = {
+  en: {
+    brandSub: 'Interactive visual laboratory for 32-thread SIMT warp divergence, 128B global memory coalescing, and 32-bank shared memory conflicts.',
+    langToggle: '中文',
+    themeDark: 'Dark',
+    themeLight: 'Paper',
+    footer: 'GPUComputeLab · 100% Offline Zero-CDN Deterministic Simulator · SIMT Warp (32) · L1 Line (128B) · Shared SRAM (32 Banks)',
+    tabs: {
+      warp: '1. SIMT Warp Divergence',
+      coalesce: '2. 128B Memory Coalescing',
+      banks: '3. 32-Bank Shared Memory',
+    },
+    warp: {
+      title: '32-Thread SIMT Warp & Branch Divergence',
+      lead: 'A GPU SM issues one instruction per cycle across 32 threads in lockstep. When threads inside the same warp disagree on a branch, hardware serializes each path with an execution predicate mask.',
+      kpiEff: 'Lane Utilization',
+      kpiCycles: 'Branch Cycles',
+      kpiActive: 'Active Lanes / Cyc',
+      kpiMask: 'Current Exec Mask',
+      kpiPasses: 'Serialized Passes',
+      play: 'Play',
+      pause: 'Pause',
+      step: 'Step +1',
+      reset: 'Reset',
+      cycleLabel: 'Cycle',
+      matrixTitle: '32-Lane SIMT Execution Matrix (T0..T31 × Cycles)',
+      matrixMeta: 'Green/Blue = Executing · Red = Masked Idle',
+      maskPanelTitle: 'Active Execution Predicate Mask & CUDA Kernel',
+      insightTitle: 'SIMT Hardware Mental Model',
+      reconverge: 'SYNC / RECONVERGE',
+      activeLane: 'Active Lane',
+      maskedLane: 'Masked Idle (Wasted ALU)',
+      currentCycle: 'Current Cycle',
+      warp0: 'Warp 0 (T0..T31)',
+      warp1: 'Warp 1 (T32..T63)',
+      bitsLabel: '32-Bit Predicate Mask (MSB T31 → LSB T0)',
+      patterns: {
+        uniform: {
+          label: 'No Branch (Uniform)',
+          desc: 'All 32 lanes follow the same instruction stream. Predicate mask stays 0xFFFFFFFF — zero wasted ALU cycles.',
+        },
+        evenodd: {
+          label: 'if (tid % 2 == 0) Diverge',
+          desc: 'Even lanes execute pathA() while odd lanes sit masked RED IDLE (0x55555555), then hardware flips the mask (0xAAAAAAAA) to run pathB(). 2× cycles, 50% efficiency.',
+        },
+        fourway: {
+          label: 'switch (tid % 4) 4-Way',
+          desc: 'Four distinct paths inside one warp force 4 serialized passes. Only 8 of 32 ALUs do useful work each cycle — 25% efficiency, 4× latency.',
+        },
+        warp_aligned: {
+          label: 'if (warpId % 2 == 0) Aligned',
+          desc: 'Branch decision is uniform across every lane inside each warp: Warp 0 runs pathA() at 100%, Warp 1 runs pathB() at 100%. Zero divergence!',
+        },
+        branchless: {
+          label: 'Branchless Select (SEL)',
+          desc: 'Replaces control-flow jump with predicated arithmetic / ternary select. Every lane stays active (0xFFFFFFFF) with 100% throughput.',
+        },
+      },
+      passNames: {
+        uniform: 'Uniform Path',
+        pathA: 'Pass 1: pathA()',
+        pathB: 'Pass 2: pathB()',
+        case0: 'Pass 1: case 0',
+        case1: 'Pass 2: case 1',
+        case2: 'Pass 3: case 2',
+        case3: 'Pass 4: case 3',
+        warp0A: 'Warp 0: pathA()',
+        warp1B: 'Warp 1: pathB()',
+        sel: 'Predicated SEL',
+      },
+    },
+    coalesce: {
+      title: 'Global Memory Coalescing & 128-Byte Cache Lines',
+      lead: 'A 32-thread warp loading float32 (4B) requests 128B total. Hardware fetches aligned 128B L1 cache lines (four 32B sectors). Strided or misaligned accesses multiply memory transactions.',
+      kpiTxns: '128B Transactions',
+      kpiEff: 'Effective HBM BW',
+      kpiBytes: 'Requested / Fetched',
+      kpiSectors: '32B L2 Sectors',
+      kpiSlowdown: 'Memory Slowdown',
+      strideLabel: 'Access Stride s',
+      offsetLabel: 'Base Offset shift',
+      presets: {
+        coalesced: 'Coalesced Stride-1',
+        misaligned: 'Misaligned +17',
+        aos_stride4: 'AoS Struct Stride-4',
+        column_major: 'Column-Major Stride-32!',
+      },
+      wiringTitle: 'Warp Thread → 128B Cache Line Wiring Diagram',
+      wiringMeta: 'addr = (offset + tid × stride) × 4B',
+      curveTitle: 'Effective Bandwidth Efficiency vs Stride (1..32)',
+      codeTitle: 'CUDA Global Load Pattern & Hardware Diagnosis',
+      threadsAxis: 'Warp Threads (T0..T31)',
+      linesAxis: 'Touched 128B Cache Lines (32 floats / line)',
+      usedSlot: 'Requested Float (4B)',
+      wastedSlot: 'Over-fetched Unused',
+      callouts: {
+        perfect: 'Optimal Coalescing: All 32 threads land cleanly inside 1 aligned 128B cache line. 100% of fetched HBM bytes are consumed — zero bus waste.',
+        misaligned: 'Boundary Crossing: Even with Stride = 1, a non-32-aligned offset splits the warp across 2 cache lines — cutting effective L1 line utilization to 50%.',
+        strided: 'Strided Scatter: Skipping elements forces the memory controller to fetch extra 128B lines where most bytes are discarded. Prefer SoA (Structure of Arrays) over AoS.',
+        disaster: 'Column-Major Stride-32 Disaster: Every single thread lands in a different 128B line! Hardware issues 32 transactions to read 32 floats — only 3.125% effective bandwidth (32× slower).',
+      },
+    },
+    banks: {
+      title: 'Shared Memory 32-Bank Conflicts & [32][33] Padding',
+      lead: 'On-chip Shared Memory is striped across 32 independent 4-byte banks: bank = word_addr % 32. Distinct words in the same bank serialize; identical addresses broadcast in 1 cycle.',
+      kpiDegree: 'Conflict Degree',
+      kpiCycles: 'SRAM Access Cycles',
+      kpiSpeedup: 'vs Naive Col',
+      kpiBanksUsed: 'Active Banks',
+      kpiBroadcast: 'Hardware Broadcast',
+      strideLabel: 'Custom Stride s',
+      modes: {
+        row: 'Row: tile[0][tid]',
+        broadcast: 'Broadcast: tile[0][0]',
+        col_naive: 'Naive Col [32][32]',
+        col_padded: 'Padded Col [32][33]',
+        custom: 'Custom Stride',
+      },
+      chartTitle: '32-Bank SRAM Contention Map (B0..B31)',
+      chartMeta: 'bar height = distinct addresses serialized on bank',
+      tileTitle: 'Shared Memory Tile Bank Layout (Top-Left 8×16 View)',
+      codeTitle: 'CUDA Matrix Transpose Trick & Number Theory',
+      yesBroadcast: 'YES (32→1)',
+      noBroadcast: 'None',
+      conflictFree: 'Conflict-Free',
+      waySuffix: '-Way',
+      padCol: '+1 PAD',
+      callouts: {
+        row: 'Conflict-Free Row Access: Threads T0..T31 hit Banks B0..B31 one-to-one. All 32 floats serve in parallel in 1 single SRAM cycle.',
+        broadcast: 'Hardware Broadcast: All 32 threads read the exact same word address (tile[0][0] in Bank 0). Hardware broadcasts that single word in 1 cycle with ZERO bank conflict!',
+        col_naive: '32-Way Bank Conflict Disaster: With tile[32][32], row stride is 32, so tile[tid][0] has addr = tid × 32 → (tid × 32) % 32 = 0. All 32 distinct words pile onto Bank 0, serializing into 32 cycles!',
+        col_padded: 'The [32][33] Padding Miracle: Adding 1 dummy column makes row stride 33. Since gcd(33, 32) = 1, (tid × 33) % 32 = tid. Every thread lands on its own bank — 1 cycle, instant 32× speedup!',
+        custom: 'Exact Number-Theory Rule: For word_addr = tid × s, the conflict degree equals gcd(s, 32). Odd strides are always conflict-free (gcd = 1); powers of 2 cause s-way conflicts.',
+      },
+    },
+  },
+  zh: {
+    brandSub: '面向 GPU 32 线程 SIMT Warp 分支发散、128B 全局内存合并访问与 32-Bank 共享内存冲突的交互式视觉实验室。',
+    langToggle: 'EN',
+    themeDark: '深色',
+    themeLight: '纸白',
+    footer: 'GPUComputeLab · 100% 离线零 CDN 确定性模拟器 · SIMT Warp (32) · L1 缓存行 (128B) · 共享内存 SRAM (32 Banks)',
+    tabs: {
+      warp: '1. SIMT Warp 分支发散',
+      coalesce: '2. 128B 内存合并访问',
+      banks: '3. 32-Bank 共享内存冲突',
+    },
+    warp: {
+      title: '32 线程 SIMT Warp 与分支发散',
+      lead: 'GPU 的 SM 每个周期对同一个 Warp 内的 32 条线程同步发射同一条指令。一旦同 Warp 内线程走向不同分支，硬件必须通过执行谓词掩码（Execution Mask）串行重放每条路径。',
+      kpiEff: 'Lane 利用率',
+      kpiCycles: '分支执行周期',
+      kpiActive: '均活跃线程/周期',
+      kpiMask: '当前执行掩码',
+      kpiPasses: '串行重放轮数',
+      play: '播放',
+      pause: '暂停',
+      step: '单步 +1',
+      reset: '重置',
+      cycleLabel: '周期',
+      matrixTitle: '32-Lane SIMT 执行矩阵（T0..T31 × 周期）',
+      matrixMeta: '绿/蓝 = 活跃执行 · 红 = 掩码空转浪费',
+      maskPanelTitle: '当前执行谓词掩码与 CUDA 核函数',
+      insightTitle: 'SIMT 硬件执行模型',
+      reconverge: '重汇聚 SYNC',
+      activeLane: '活跃执行 Lane',
+      maskedLane: '掩码空转（ALU 浪费）',
+      currentCycle: '当前周期',
+      warp0: 'Warp 0 (T0..T31)',
+      warp1: 'Warp 1 (T32..T63)',
+      bitsLabel: '32 位执行掩码（高位 T31 → 低位 T0）',
+      patterns: {
+        uniform: {
+          label: '无分支 (Uniform)',
+          desc: '32 条线程走完全相同的指令流，执行掩码恒为 0xFFFFFFFF，零算力浪费（100% 利用率）。',
+        },
+        evenodd: {
+          label: 'if (tid % 2 == 0) 奇偶发散',
+          desc: '第一轮仅偶数线程执行 pathA()、奇数线程红灯空转（0x55555555）；第二轮翻转掩码（0xAAAAAAAA）执行 pathB()。耗时翻倍（2×），效率腰斩至 50%！',
+        },
+        fourway: {
+          label: 'switch (tid % 4) 四路发散',
+          desc: '同一 Warp 内裂成 4 条路径，硬件被迫串行跑 4 轮，每周期仅 8/32 个 ALU 做有效功——效率跌至 25%，耗时 4×！',
+        },
+        warp_aligned: {
+          label: 'if (warpId % 2 == 0) Warp 对齐',
+          desc: '分支条件在每个 Warp 内部完全一致：Warp 0 全员跑 pathA()，Warp 1 全员跑 pathB()，零内部发散，100% 满载！',
+        },
+        branchless: {
+          label: '无分支谓词选择 (SEL)',
+          desc: '用三目/谓词选择指令替代控制流跳转，消除发散栈开销，全 32 线程持续满载（0xFFFFFFFF，100% 效率）。',
+        },
+      },
+      passNames: {
+        uniform: '一致路径',
+        pathA: '第 1 轮: pathA()',
+        pathB: '第 2 轮: pathB()',
+        case0: '第 1 轮: case 0',
+        case1: '第 2 轮: case 1',
+        case2: '第 3 轮: case 2',
+        case3: '第 4 轮: case 3',
+        warp0A: 'Warp 0: pathA()',
+        warp1B: 'Warp 1: pathB()',
+        sel: '谓词选择 SEL',
+      },
+    },
+    coalesce: {
+      title: '全局内存合并访问与 128B 缓存行事务',
+      lead: '32 线程 Warp 读取 float32（4B）总共只需 128B 有效数据。硬件按对齐的 128B L1 缓存行（含 4 个 32B Sector）搬运，跨步或错位访问会让事务数成倍暴涨。',
+      kpiTxns: '128B 缓存行事务',
+      kpiEff: '有效 HBM 带宽率',
+      kpiBytes: '需求 / 实际搬运',
+      kpiSectors: '32B L2 扇区数',
+      kpiSlowdown: '访存性能倍率',
+      strideLabel: '访问步长 Stride s',
+      offsetLabel: '起始偏移 Offset',
+      presets: {
+        coalesced: '完美合并 Stride-1',
+        misaligned: '错位偏移 +17',
+        aos_stride4: 'AoS 结构体 Stride-4',
+        column_major: '列主序灾难 Stride-32!',
+      },
+      wiringTitle: 'Warp 线程 → 128B 缓存行连线拓扑图',
+      wiringMeta: '地址 = (offset + tid × stride) × 4B',
+      curveTitle: '有效带宽利用率 vs 步长 Stride (1..32)',
+      codeTitle: 'CUDA 全局访存模式与硬件诊断',
+      threadsAxis: 'Warp 线程 (T0..T31)',
+      linesAxis: '命中的 128B 缓存行（每行 32 个 float）',
+      usedSlot: '线程所需 Float (4B)',
+      wastedSlot: '顺带搬运的浪费字节',
+      callouts: {
+        perfect: '完美合并访问：32 条线程恰好落在同一条对齐的 128B 缓存行内，仅触发 1 次事务，有效带宽利用率 100%！',
+        misaligned: '跨缓存行边界：即便步长为 1，非 32 对齐的起始偏移也会把一次请求劈成 2 条缓存行，128B 行利用率直接砍半至 50%。',
+        strided: '跨步离散访问：跳过元素迫使控制器拉取多条 128B 缓存行并丢弃大部分字节。CUDA 编程应优先采用 SoA（数组结构体）而非 AoS。',
+        disaster: '列主序 Stride-32 灾难：32 条线程全部落进 32 条不同缓存行！读 128B 有效数据却搬运了 4096B，有效带宽仅剩 3.125%（慢 32 倍）！',
+      },
+    },
+    banks: {
+      title: '共享内存 32-Bank 冲突与 [32][33] 填充绝技',
+      lead: '片上共享内存（SRAM）按 4 字节字交错切分为 32 个独立 Bank：bank = word_addr % 32。同 Bank 的不同地址必须串行；完全相同的地址触发硬件广播，仅需 1 周期。',
+      kpiDegree: '冲突路数',
+      kpiCycles: 'SRAM 访问周期',
+      kpiSpeedup: '相对朴素列读加速',
+      kpiBanksUsed: '活跃 Bank 数',
+      kpiBroadcast: '硬件广播',
+      strideLabel: '自定义步长 Stride s',
+      modes: {
+        row: '行读: tile[0][tid]',
+        broadcast: '广播: tile[0][0]',
+        col_naive: '朴素列读 [32][32]',
+        col_padded: '填充列读 [32][33]',
+        custom: '自定义步长',
+      },
+      chartTitle: '32-Bank SRAM 争用柱状图（B0..B31）',
+      chartMeta: '柱高 = 同一 Bank 上被迫串行的不同地址数',
+      tileTitle: '共享内存 Tile 的 Bank 分布矩阵（左上 8×16 视角）',
+      codeTitle: 'CUDA 矩阵转置 +1 Padding 绝技与数论证明',
+      yesBroadcast: '是 (32→1 广播)',
+      noBroadcast: '无',
+      conflictFree: '无冲突',
+      waySuffix: ' 路冲突',
+      padCol: '+1 填充',
+      callouts: {
+        row: '无冲突行访问：T0..T31 一一对应命中 Bank 0..31，32 个 Bank 并行服务，仅 1 周期完成！',
+        broadcast: '硬件广播机制：32 条线程读取完全相同的地址 tile[0][0]（都在 Bank 0）。硬件单周期广播给全部线程，零 Bank 冲突！',
+        col_naive: '32 路 Bank 冲突灾难：tile[32][32] 的行步长是 32，tile[tid][0] 的地址为 tid×32，模 32 全等于 0！32 个不同地址全堵在 Bank 0，被迫串行 32 周期！',
+        col_padded: '[32][33] 填充神技：只多加 1 列哨兵元素，行步长变为 33。因 gcd(33, 32) = 1，(tid × 33) % 32 = tid，32 条线程完美散开到 32 个 Bank——1 周期完成，瞬间提速 32 倍！',
+        custom: '精确数论公式：对于 word_addr = tid × s，Bank 冲突路数严格等于 gcd(s, 32)。任何奇数步长均无冲突（gcd=1），2 的幂步长导致 s 路冲突。',
+      },
+    },
+  },
+};
+
+// --- sim-warp.js ---
+// Lab 1 Engine: 32-Thread SIMT Warp & Branch Divergence Simulator
+
+const WARP_SIZE = 32;
+const CYCLES_PER_PASS = 2;
+
+const WARP_PATTERNS = [
+  'uniform',
+  'evenodd',
+  'fourway',
+  'warp_aligned',
+  'branchless',
+];
+
+const WARP_CODE_SNIPPETS = {
+  uniform: `// Uniform execution — zero divergence
+int tid = threadIdx.x;
+float x = in[tid];
+out[tid] = x * 2.0f + 1.0f; // 0xFFFFFFFF`,
+  evenodd: `// Intra-warp divergence: even vs odd lanes
+int tid = threadIdx.x;
+if (tid % 2 == 0) {
+  out[tid] = pathA(in[tid]); // Pass 1: 0x55555555
+} else {
+  out[tid] = pathB(in[tid]); // Pass 2: 0xAAAAAAAA
+}`,
+  fourway: `// 4-way intra-warp divergence: 4 serialized passes
+int tid = threadIdx.x;
+switch (tid & 3) {
+  case 0: out[tid] = f0(in[tid]); break; // 0x11111111
+  case 1: out[tid] = f1(in[tid]); break; // 0x22222222
+  case 2: out[tid] = f2(in[tid]); break; // 0x44444444
+  case 3: out[tid] = f3(in[tid]); break; // 0x88888888
+}`,
+  warp_aligned: `// Warp-aligned branch: branch on warpId, NOT laneId
+int warpId = threadIdx.x >> 5; // tid / 32
+if (warpId % 2 == 0) {
+  out[tid] = pathA(in[tid]); // Warp 0: 0xFFFFFFFF
+} else {
+  out[tid] = pathB(in[tid]); // Warp 1: 0xFFFFFFFF
+}`,
+  branchless: `// Branchless predication (PTX selp / fma)
+int tid = threadIdx.x;
+float a = in[tid] * 2.0f;
+float b = in[tid] + 5.0f;
+out[tid] = ((tid & 1) == 0) ? a : b; // 0xFFFFFFFF`,
+};
+
+function buildMask(predicateFn) {
+  let mask = 0;
+  for (let lane = 0; lane < WARP_SIZE; lane++) {
+    if (predicateFn(lane)) {
+      mask = (mask | (1 << lane)) >>> 0;
+    }
+  }
+  return mask >>> 0;
+}
+
+function popcount32(mask) {
+  let v = mask >>> 0;
+  let count = 0;
+  while (v !== 0) {
+    v &= v - 1;
+    count++;
+  }
+  return count;
+}
+
+function formatMaskHex(mask) {
+  return '0x' + (mask >>> 0).toString(16).toUpperCase().padStart(8, '0');
+}
+
+function formatMaskBinary(mask) {
+  return (mask >>> 0).toString(2).padStart(32, '0');
+}
+
+function makePassCycles(passKey, pathTone, mask, ops, warpIndex = 0) {
+  const activeCount = popcount32(mask);
+  const maskedCount = WARP_SIZE - activeCount;
+  const lanes = [];
+  for (let lane = 0; lane < WARP_SIZE; lane++) {
+    lanes.push(((mask >>> lane) & 1) === 1);
+  }
+  return ops.map((opLabel, idx) => ({
+    passKey,
+    pathTone,
+    opLabel,
+    opIdx: idx,
+    warpIndex,
+    mask: mask >>> 0,
+    maskHex: formatMaskHex(mask),
+    maskBinary: formatMaskBinary(mask),
+    activeCount,
+    maskedCount,
+    lanes,
+  }));
+}
+
+function simulateWarp(patternId = 'evenodd', options = {}) {
+  const cyclesPerPass = Math.max(1, Math.min(4, Number(options.cyclesPerPass) || CYCLES_PER_PASS));
+  const pattern = WARP_PATTERNS.includes(patternId) ? patternId : 'evenodd';
+  const makeOps = (base) => {
+    const table = ['FMA', 'MUL', 'ADD', 'ST'];
+    return Array.from({ length: cyclesPerPass }, (_, i) => `${base}.${table[i % table.length]}`);
+  };
+
+  let warps = [];
+  let divergentPasses = 1;
+
+  if (pattern === 'uniform') {
+    const fullMask = buildMask(() => true);
+    warps = [{
+      warpId: 0,
+      laneOffset: 0,
+      cycles: makePassCycles('uniform', 'green', fullMask, makeOps('UNI'), 0),
+    }];
+    divergentPasses = 1;
+  } else if (pattern === 'evenodd') {
+    const evenMask = buildMask((lane) => lane % 2 === 0);
+    const oddMask = buildMask((lane) => lane % 2 === 1);
+    warps = [{
+      warpId: 0,
+      laneOffset: 0,
+      cycles: [
+        ...makePassCycles('pathA', 'blue', evenMask, makeOps('A'), 0),
+        ...makePassCycles('pathB', 'amber', oddMask, makeOps('B'), 0),
+      ],
+    }];
+    divergentPasses = 2;
+  } else if (pattern === 'fourway') {
+    const tones = ['blue', 'amber', 'plum', 'teal'];
+    const cycles = [];
+    for (let k = 0; k < 4; k++) {
+      const m = buildMask((lane) => lane % 4 === k);
+      cycles.push(...makePassCycles(`case${k}`, tones[k], m, makeOps(`C${k}`), 0));
+    }
+    warps = [{ warpId: 0, laneOffset: 0, cycles }];
+    divergentPasses = 4;
+  } else if (pattern === 'warp_aligned') {
+    const fullMask = buildMask(() => true);
+    warps = [
+      {
+        warpId: 0,
+        laneOffset: 0,
+        cycles: makePassCycles('warp0A', 'blue', fullMask, makeOps('W0.A'), 0),
+      },
+      {
+        warpId: 1,
+        laneOffset: 32,
+        cycles: makePassCycles('warp1B', 'green', fullMask, makeOps('W1.B'), 1),
+      },
+    ];
+    divergentPasses = 1;
+  } else {
+    // branchless
+    const fullMask = buildMask(() => true);
+    warps = [{
+      warpId: 0,
+      laneOffset: 0,
+      cycles: makePassCycles('sel', 'green', fullMask, makeOps('SELP'), 0),
+    }];
+    divergentPasses = 1;
+  }
+
+  const totalCycles = warps[0].cycles.length;
+  const warpCount = warps.length;
+  let totalActiveLaneCycles = 0;
+  let totalLaneSlots = 0;
+  for (const w of warps) {
+    for (const c of w.cycles) {
+      totalActiveLaneCycles += c.activeCount;
+      totalLaneSlots += WARP_SIZE;
+    }
+  }
+
+  const efficiency = totalActiveLaneCycles / totalLaneSlots;
+  const efficiencyPct = efficiency * 100;
+  const activeLanesAvg = totalActiveLaneCycles / (totalCycles * warpCount);
+  const baselineCycles = cyclesPerPass;
+  const cycleMultiplier = totalCycles / baselineCycles;
+
+  return {
+    pattern,
+    warpSize: WARP_SIZE,
+    warpCount,
+    cyclesPerPass,
+    divergentPasses,
+    totalCycles,
+    baselineCycles,
+    cycleMultiplier,
+    totalActiveLaneCycles,
+    totalLaneSlots,
+    activeLanesAvg,
+    efficiency,
+    efficiencyPct,
+    codeSnippet: WARP_CODE_SNIPPETS[pattern],
+    warps,
+  };
+}
+
+// --- sim-coalesce.js ---
+// Lab 2 Engine: Global Memory Coalescing & 128-Byte Cache Line Transaction Simulator
+
+const COALESCE_WARP_SIZE = 32;
+const ELEM_BYTES = 4; // float32
+const CACHE_LINE_BYTES = 128;
+const FLOATS_PER_LINE = CACHE_LINE_BYTES / ELEM_BYTES; // 32 floats
+const SECTOR_BYTES = 32;
+const FLOATS_PER_SECTOR = SECTOR_BYTES / ELEM_BYTES; // 8 floats
+const REQUESTED_BYTES = COALESCE_WARP_SIZE * ELEM_BYTES; // 128B
+
+const COALESCE_PRESETS = {
+  coalesced: { stride: 1, offset: 0 },
+  misaligned: { stride: 1, offset: 17 },
+  aos_stride4: { stride: 4, offset: 0 },
+  column_major: { stride: 32, offset: 0 },
+};
+
+function clampInt(val, min, max) {
+  const n = Math.round(Number(val));
+  if (!Number.isFinite(n)) return min;
+  return Math.max(min, Math.min(max, n));
+}
+
+function simulateCoalesce(strideInput = 1, offsetInput = 0) {
+  const stride = clampInt(strideInput, 1, 32);
+  const offset = clampInt(offsetInput, 0, 31);
+
+  const threads = [];
+  const lineMap = new Map();
+  const sectorSet = new Set();
+
+  for (let tid = 0; tid < COALESCE_WARP_SIZE; tid++) {
+    const elemIdx = offset + tid * stride;
+    const byteAddr = elemIdx * ELEM_BYTES;
+    const cacheLineId = Math.floor(byteAddr / CACHE_LINE_BYTES);
+    const offsetInLine = elemIdx % FLOATS_PER_LINE;
+    const sectorId = Math.floor(byteAddr / SECTOR_BYTES);
+    const offsetInSector = elemIdx % FLOATS_PER_SECTOR;
+
+    threads.push({
+      tid,
+      elemIdx,
+      byteAddr,
+      cacheLineId,
+      offsetInLine,
+      sectorId,
+      offsetInSector,
+    });
+
+    sectorSet.add(sectorId);
+
+    if (!lineMap.has(cacheLineId)) {
+      lineMap.set(cacheLineId, {
+        lineId: cacheLineId,
+        startElem: cacheLineId * FLOATS_PER_LINE,
+        endElem: (cacheLineId + 1) * FLOATS_PER_LINE - 1,
+        startByte: cacheLineId * CACHE_LINE_BYTES,
+        endByte: (cacheLineId + 1) * CACHE_LINE_BYTES - 1,
+        hitSlots: new Map(), // offsetInLine -> tid[]
+        sectorsTouched: new Set(),
+      });
+    }
+    const line = lineMap.get(cacheLineId);
+    if (!line.hitSlots.has(offsetInLine)) {
+      line.hitSlots.set(offsetInLine, []);
+    }
+    line.hitSlots.get(offsetInLine).push(tid);
+    line.sectorsTouched.add(Math.floor(offsetInLine / FLOATS_PER_SECTOR));
+  }
+
+  const cacheLines = Array.from(lineMap.values())
+    .sort((a, b) => a.lineId - b.lineId)
+    .map((line) => {
+      const hitOffsets = Array.from(line.hitSlots.keys()).sort((a, b) => a - b);
+      const hitCount = hitOffsets.length;
+      return {
+        lineId: line.lineId,
+        startElem: line.startElem,
+        endElem: line.endElem,
+        startByte: line.startByte,
+        endByte: line.endByte,
+        hitOffsets,
+        hitSlots: line.hitSlots,
+        hitCount,
+        wastedCount: FLOATS_PER_LINE - hitCount,
+        sectorsTouched: Array.from(line.sectorsTouched).sort((a, b) => a - b),
+        utilization: hitCount / FLOATS_PER_LINE,
+      };
+    });
+
+  const transactions128B = cacheLines.length;
+  const sectors32B = sectorSet.size;
+  const fetchedBytes128B = transactions128B * CACHE_LINE_BYTES;
+  const fetchedBytes32B = sectors32B * SECTOR_BYTES;
+  const efficiency = REQUESTED_BYTES / fetchedBytes128B;
+  const efficiencyPct = efficiency * 100;
+  const sectorEfficiency = REQUESTED_BYTES / fetchedBytes32B;
+  const sectorEfficiencyPct = sectorEfficiency * 100;
+  const slowdown = transactions128B;
+
+  let diagnosisKey = 'strided';
+  if (transactions128B === 1) {
+    diagnosisKey = 'perfect';
+  } else if (stride === 1 && offset > 0) {
+    diagnosisKey = 'misaligned';
+  } else if (transactions128B >= 32) {
+    diagnosisKey = 'disaster';
+  }
+
+  const codeSnippet = buildCoalesceCode(stride, offset, transactions128B);
+
+  return {
+    stride,
+    offset,
+    warpSize: COALESCE_WARP_SIZE,
+    elemBytes: ELEM_BYTES,
+    cacheLineBytes: CACHE_LINE_BYTES,
+    sectorBytes: SECTOR_BYTES,
+    requestedBytes: REQUESTED_BYTES,
+    fetchedBytes128B,
+    fetchedBytes32B,
+    transactions128B,
+    sectors32B,
+    efficiency,
+    efficiencyPct,
+    sectorEfficiency,
+    sectorEfficiencyPct,
+    slowdown,
+    diagnosisKey,
+    codeSnippet,
+    threads,
+    cacheLines,
+  };
+}
+
+function buildCoalesceCode(stride, offset, txns) {
+  if (stride === 1 && offset === 0) {
+    return `// Coalesced float32 read (SoA / Row-Major)
+int tid = threadIdx.x; // 0..31
+float v = data[tid];   // 1 × 128B line -> 100% HBM BW`;
+  }
+  if (stride === 1) {
+    return `// Misaligned offset (+${offset} floats = +${offset * 4}B)
+int tid = threadIdx.x;
+float v = data[${offset} + tid]; // Spans ${txns} × 128B lines`;
+  }
+  if (stride === 4 && offset === 0) {
+    return `// AoS struct { float x, y, z, w; } — stride 4 floats
+int tid = threadIdx.x;
+float x = particles[tid].x; // addr = (tid * 4) * 4B -> ${txns} lines`;
+  }
+  if (stride === 32 && offset === 0) {
+    return `// Column-major read on 32-col matrix — worst case!
+int tid = threadIdx.x;
+float v = matrix[tid * 32 + 0]; // 32 distinct 128B lines (3.125% BW)`;
+  }
+  return `// Strided global memory load (stride=${stride}, offset=${offset})
+int tid = threadIdx.x;
+float v = data[${offset} + tid * ${stride}]; // ${txns} × 128B transactions`;
+}
+
+function computeStrideCurve(offsetInput = 0) {
+  const offset = clampInt(offsetInput, 0, 31);
+  const points = [];
+  for (let s = 1; s <= 32; s++) {
+    const res = simulateCoalesce(s, offset);
+    points.push({
+      stride: s,
+      transactions128B: res.transactions128B,
+      sectors32B: res.sectors32B,
+      efficiency: res.efficiency,
+      efficiencyPct: res.efficiencyPct,
+    });
+  }
+  return points;
+}
+
+// --- sim-banks.js ---
+// Lab 3 Engine: Shared Memory 32-Bank Conflicts & [32][33] Padding Simulator
+
+const BANKS_WARP_SIZE = 32;
+const NUM_BANKS = 32;
+const TILE_DIM = 32;
+
+const BANK_MODES = [
+  'row',
+  'broadcast',
+  'col_naive',
+  'col_padded',
+  'custom',
+];
+
+function gcd(a, b) {
+  let x = Math.abs(Math.trunc(a));
+  let y = Math.abs(Math.trunc(b));
+  while (y !== 0) {
+    const t = x % y;
+    x = y;
+    y = t;
+  }
+  return x || 1;
+}
+
+function simulateBanks(modeInput = 'col_naive', customStrideInput = 1) {
+  const mode = BANK_MODES.includes(modeInput) ? modeInput : 'col_naive';
+  const customStride = Math.max(1, Math.min(32, Math.round(Number(customStrideInput) || 1)));
+
+  let rowStride = TILE_DIM;
+  let effectiveStride = 1;
+  const threads = [];
+
+  for (let tid = 0; tid < BANKS_WARP_SIZE; tid++) {
+    let row = 0;
+    let col = 0;
+    let wordAddr = 0;
+
+    if (mode === 'row') {
+      rowStride = 32;
+      effectiveStride = 1;
+      row = 0;
+      col = tid;
+      wordAddr = row * rowStride + col;
+    } else if (mode === 'broadcast') {
+      rowStride = 32;
+      effectiveStride = 0;
+      row = 0;
+      col = 0;
+      wordAddr = 0;
+    } else if (mode === 'col_naive') {
+      rowStride = 32;
+      effectiveStride = 32;
+      row = tid;
+      col = 0;
+      wordAddr = row * rowStride + col;
+    } else if (mode === 'col_padded') {
+      rowStride = 33;
+      effectiveStride = 33;
+      row = tid;
+      col = 0;
+      wordAddr = row * rowStride + col;
+    } else {
+      // custom stride
+      rowStride = 32;
+      effectiveStride = customStride;
+      wordAddr = tid * customStride;
+      row = Math.floor(wordAddr / TILE_DIM);
+      col = wordAddr % TILE_DIM;
+    }
+
+    const bank = ((wordAddr % NUM_BANKS) + NUM_BANKS) % NUM_BANKS;
+    threads.push({
+      tid,
+      row,
+      col,
+      wordAddr,
+      byteAddr: wordAddr * 4,
+      bank,
+    });
+  }
+
+  const banks = Array.from({ length: NUM_BANKS }, (_, bankId) => ({
+    bankId,
+    threads: [],
+    distinctAddrSet: new Set(),
+    distinctAddrs: [],
+    wayCount: 0,
+    isBroadcast: false,
+  }));
+
+  for (const t of threads) {
+    const b = banks[t.bank];
+    b.threads.push(t.tid);
+    b.distinctAddrSet.add(t.wordAddr);
+  }
+
+  let conflictDegree = 1;
+  let activeBanksCount = 0;
+  let hasBroadcast = false;
+  let broadcastBank = null;
+
+  for (const b of banks) {
+    b.distinctAddrs = Array.from(b.distinctAddrSet).sort((a, c) => a - c);
+    b.wayCount = b.distinctAddrs.length;
+    b.isBroadcast = b.threads.length > 1 && b.wayCount === 1;
+    if (b.threads.length > 0) activeBanksCount++;
+    if (b.wayCount > conflictDegree) conflictDegree = b.wayCount;
+    if (b.isBroadcast) {
+      hasBroadcast = true;
+      broadcastBank = b.bankId;
+    }
+    delete b.distinctAddrSet;
+  }
+
+  const cycles = conflictDegree;
+  const speedupVsNaive = NUM_BANKS / cycles;
+  const theoreticalGcd = mode === 'broadcast' ? 1 : gcd(effectiveStride, NUM_BANKS);
+  const codeSnippet = buildBankCode(mode, customStride, conflictDegree);
+
+  return {
+    mode,
+    customStride,
+    rowStride,
+    effectiveStride,
+    numBanks: NUM_BANKS,
+    warpSize: BANKS_WARP_SIZE,
+    conflictDegree,
+    cycles,
+    speedupVsNaive,
+    activeBanksCount,
+    hasBroadcast,
+    broadcastBank,
+    theoreticalGcd,
+    codeSnippet,
+    threads,
+    banks,
+  };
+}
+
+function buildBankCode(mode, stride, degree) {
+  if (mode === 'row') {
+    return `__shared__ float tile[32][32];
+int tid = threadIdx.x;
+float v = tile[0][tid]; // bank = tid % 32 -> 1-way (1 cycle)`;
+  }
+  if (mode === 'broadcast') {
+    return `__shared__ float tile[32][32];
+int tid = threadIdx.x;
+float v = tile[0][0];   // All 32 threads read SAME word
+                        // Hardware broadcast -> 1 cycle, 0 conflicts!`;
+  }
+  if (mode === 'col_naive') {
+    return `__shared__ float tile[32][32]; // Naive 32-col tile
+int tid = threadIdx.x;
+float v = tile[tid][0]; // addr = tid * 32 -> (tid*32) % 32 == 0
+                        // ALL 32 threads hit Bank 0 -> 32-way conflict!`;
+  }
+  if (mode === 'col_padded') {
+    return `__shared__ float tile[32][33]; // +1 padding column!
+int tid = threadIdx.x;
+float v = tile[tid][0]; // addr = tid * 33 -> gcd(33, 32) = 1
+                        // bank = (tid * 33) % 32 == tid -> 1 cycle (32x)!`;
+  }
+  return `__shared__ float buf[1024];
+int tid = threadIdx.x;
+float v = buf[tid * ${stride}]; // bank = (tid * ${stride}) % 32
+// Conflict degree = gcd(${stride}, 32) = ${degree}-way (${degree} cycles)`;
+}
+
+function computeStrideBankTable() {
+  const rows = [];
+  for (let s = 1; s <= 32; s++) {
+    const sim = simulateBanks('custom', s);
+    rows.push({
+      stride: s,
+      gcd: gcd(s, NUM_BANKS),
+      conflictDegree: sim.conflictDegree,
+      cycles: sim.cycles,
+      activeBanksCount: sim.activeBanksCount,
+    });
+  }
+  return rows;
+}
+
+// --- render-warp.js ---
+// Lab 1 Renderer: 32-Thread SIMT Warp & Branch Divergence SVG + Controls
+
+
+const TONE_FILLS = {
+  green: { fill: 'var(--green)', soft: 'var(--green-soft)', stroke: 'var(--green)' },
+  blue: { fill: 'var(--blue)', soft: 'var(--blue-soft)', stroke: 'var(--blue)' },
+  amber: { fill: 'var(--amber)', soft: 'var(--amber-soft)', stroke: 'var(--amber)' },
+  plum: { fill: 'var(--plum)', soft: 'var(--plum-soft)', stroke: 'var(--plum)' },
+  teal: { fill: 'var(--teal)', soft: 'var(--teal-soft)', stroke: 'var(--teal)' },
+};
+
+function renderWarpMatrixSvg(sim, activeCycleIdx, dict) {
+  const W = 1060;
+  const leftX = 168;
+  const cellPitch = 22.5;
+  const cellW = 19.5;
+  const cellH = 24;
+  const rowGap = 7;
+  const rowPitch = cellH + rowGap;
+  const rightMetaX = leftX + WARP_SIZE * cellPitch + 14;
+
+  const isMultiWarp = sim.warpCount > 1;
+  let cursorY = 16;
+  const blocks = [];
+
+  for (const warp of sim.warps) {
+    const headerH = isMultiWarp ? 24 : 4;
+    const laneHeaderY = cursorY + headerH + 14;
+    const gridTopY = laneHeaderY + 10;
+    const gridH = warp.cycles.length * rowPitch;
+    const reconvergeY = gridTopY + gridH + 16;
+    blocks.push({ warp, headerY: cursorY + 14, laneHeaderY, gridTopY, reconvergeY });
+    cursorY = reconvergeY + 26;
+  }
+
+  const totalH = cursorY + 4;
+  const svgParts = [
+    `<svg class="lab-svg" viewBox="0 0 ${W} ${totalH}" role="img" aria-label="${escHtml(dict.matrixTitle)}">`,
+    `<defs>
+      <pattern id="masked-hatch" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+        <rect width="6" height="6" fill="var(--red-soft)"/>
+        <line x1="0" y1="0" x2="0" y2="6" stroke="var(--red-mid)" stroke-width="2"/>
+      </pattern>
+    </defs>`,
+  ];
+
+  for (const blk of blocks) {
+    const { warp, headerY, laneHeaderY, gridTopY, reconvergeY } = blk;
+
+    if (isMultiWarp) {
+      const warpTitle = warp.warpId === 0 ? dict.warp0 : dict.warp1;
+      svgParts.push(
+        `<text x="12" y="${headerY}" font-family="var(--font-sans)" font-size="12" font-weight="700" fill="var(--ink)">${escHtml(warpTitle)}</text>`
+      );
+    }
+
+    // Lane header labels (0..31 or 32..63)
+    for (let lane = 0; lane < WARP_SIZE; lane++) {
+      const cx = leftX + lane * cellPitch + cellW / 2;
+      const label = warp.laneOffset + lane;
+      svgParts.push(
+        `<text x="${cx.toFixed(1)}" y="${laneHeaderY}" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--ink-3)">${label}</text>`
+      );
+      if (lane > 0 && lane % 8 === 0) {
+        const divX = leftX + lane * cellPitch - 1.5;
+        svgParts.push(
+          `<line x1="${divX.toFixed(1)}" y1="${gridTopY - 4}" x2="${divX.toFixed(1)}" y2="${gridTopY + warp.cycles.length * rowPitch - 3}" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="2,3"/>`
+        );
+      }
+    }
+
+    svgParts.push(
+      `<text x="12" y="${laneHeaderY}" font-family="var(--font-mono)" font-size="10" font-weight="700" fill="var(--ink-2)">CYCLE / PATH</text>`,
+      `<text x="${rightMetaX}" y="${laneHeaderY}" font-family="var(--font-mono)" font-size="10" font-weight="700" fill="var(--ink-2)">EXEC MASK</text>`
+    );
+
+    warp.cycles.forEach((cyc, cIdx) => {
+      const y = gridTopY + cIdx * rowPitch;
+      const isActive = cIdx === activeCycleIdx;
+      const tone = TONE_FILLS[cyc.pathTone] || TONE_FILLS.blue;
+      const passLabel = dict.passNames[cyc.passKey] || cyc.passKey;
+
+      if (isActive) {
+        svgParts.push(
+          `<rect x="4" y="${y - 3}" width="${W - 8}" height="${cellH + 6}" rx="6" fill="var(--surface-alt)" stroke="var(--ink)" stroke-width="1.5"/>`
+        );
+      }
+
+      // Row left label
+      const prefix = isActive ? '▶ ' : '';
+      svgParts.push(
+        `<text x="12" y="${y + 11}" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="${isActive ? 'var(--ink)' : 'var(--ink-2)'}">${prefix}C${cIdx + 1} · ${escHtml(cyc.opLabel)}</text>`,
+        `<text x="12" y="${y + 22}" font-family="var(--font-sans)" font-size="9.5" fill="var(--ink-3)">${escHtml(passLabel)}</text>`
+      );
+
+      // 32 lane cells
+      for (let lane = 0; lane < WARP_SIZE; lane++) {
+        const x = leftX + lane * cellPitch;
+        const on = cyc.lanes[lane];
+        if (on) {
+          svgParts.push(
+            `<rect x="${x.toFixed(1)}" y="${y}" width="${cellW}" height="${cellH}" rx="3.5" fill="${tone.fill}" opacity="${isActive ? '1' : '0.82'}"/>`
+          );
+        } else {
+          svgParts.push(
+            `<rect x="${x.toFixed(1)}" y="${y}" width="${cellW}" height="${cellH}" rx="3.5" fill="url(#masked-hatch)" stroke="var(--red-mid)" stroke-width="0.9"/>`,
+            `<line x1="${(x + 5).toFixed(1)}" y1="${y + 7}" x2="${(x + cellW - 5).toFixed(1)}" y2="${y + cellH - 7}" stroke="var(--red)" stroke-width="1.2" opacity="0.7"/>`,
+            `<line x1="${(x + cellW - 5).toFixed(1)}" y1="${y + 7}" x2="${(x + 5).toFixed(1)}" y2="${y + cellH - 7}" stroke="var(--red)" stroke-width="1.2" opacity="0.7"/>`
+          );
+        }
+      }
+
+      // Right mask hex & active ratio
+      svgParts.push(
+        `<text x="${rightMetaX}" y="${y + 11}" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="${cyc.activeCount === 32 ? 'var(--green)' : 'var(--red)'}">${cyc.maskHex}</text>`,
+        `<text x="${rightMetaX}" y="${y + 22}" font-family="var(--font-mono)" font-size="9.5" fill="var(--ink-3)">${cyc.activeCount}/32 active</text>`
+      );
+    });
+
+    // Reconverge barrier line (split around badge so dark-mode translucent pill stays crisp)
+    const pillW = 228;
+    const pillX = leftX + (WARP_SIZE * cellPitch - pillW) / 2;
+    svgParts.push(
+      `<line x1="${leftX}" y1="${reconvergeY}" x2="${(pillX - 6).toFixed(1)}" y2="${reconvergeY}" stroke="var(--green)" stroke-width="1.5" stroke-dasharray="5,4"/>`,
+      `<line x1="${(pillX + pillW + 6).toFixed(1)}" y1="${reconvergeY}" x2="${(leftX + WARP_SIZE * cellPitch - 3).toFixed(1)}" y2="${reconvergeY}" stroke="var(--green)" stroke-width="1.5" stroke-dasharray="5,4"/>`,
+      `<rect x="${pillX.toFixed(1)}" y="${reconvergeY - 10}" width="${pillW}" height="20" rx="10" fill="var(--surface)"/>`,
+      `<rect x="${pillX.toFixed(1)}" y="${reconvergeY - 10}" width="${pillW}" height="20" rx="10" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1"/>`,
+      `<text x="${(pillX + pillW / 2).toFixed(1)}" y="${reconvergeY + 3.5}" text-anchor="middle" font-family="var(--font-mono)" font-size="10" font-weight="700" fill="var(--green)">${escHtml(dict.reconverge)} · 0xFFFFFFFF</text>`
+    );
+  }
+
+  svgParts.push('</svg>');
+  return svgParts.join('');
+}
+
+function renderBitmaskStrip(cycleObj, dict) {
+  const bits = cycleObj.maskBinary; // length 32, index 0 = bit 31
+  const nibbles = [];
+  for (let n = 0; n < 8; n++) {
+    const chunk = bits.slice(n * 4, n * 4 + 4);
+    const cells = chunk
+      .split('')
+      .map((b) => `<span class="bit-cell ${b === '1' ? 'bit-1' : 'bit-0'}">${b}</span>`)
+      .join('');
+    nibbles.push(`<div class="bit-nibble">${cells}</div>`);
+  }
+  return `
+    <div class="bitmask-box">
+      <div class="bitmask-head">
+        <span>${escHtml(dict.bitsLabel)}</span>
+        <strong>${cycleObj.maskHex} (${cycleObj.activeCount}/32)</strong>
+      </div>
+      <div class="bitmask-grid">${nibbles.join('')}</div>
+    </div>
+  `;
+}
+
+function renderWarpLab(sim, state, dict) {
+  const safeCycle = Math.max(0, Math.min(sim.totalCycles - 1, state.warpCycle));
+  const curCycleObj = sim.warps[0].cycles[safeCycle];
+  const patInfo = dict.patterns[sim.pattern];
+  const effTone = sim.efficiencyPct === 100 ? 'kpi-good' : sim.efficiencyPct >= 50 ? 'kpi-warn' : 'kpi-danger';
+  const passTone = sim.divergentPasses === 1 ? 'kpi-good' : sim.divergentPasses === 2 ? 'kpi-warn' : 'kpi-danger';
+  const calloutTone = sim.efficiencyPct === 100 ? 'callout-good' : sim.efficiencyPct >= 50 ? 'callout-warn' : 'callout-danger';
+
+  const patternButtons = WARP_PATTERNS.map((id) => {
+    const isActive = id === sim.pattern;
+    const isBad = id === 'evenodd' || id === 'fourway';
+    const cls = isActive ? (isBad ? 'btn btn-pill active-danger' : 'btn btn-pill active-good') : 'btn btn-pill';
+    return `<button class="${cls}" data-warp-pattern="${id}" type="button">${escHtml(dict.patterns[id].label)}</button>`;
+  }).join('');
+
+  return `
+    <section class="lab-intro">
+      <div>
+        <h2>${escHtml(dict.title)}</h2>
+        <p class="lab-lead">${escHtml(dict.lead)}</p>
+      </div>
+    </section>
+
+    <div class="kpi-grid kpi-5">
+      <div class="kpi-card ${effTone}">
+        <div class="kpi-label">${escHtml(dict.kpiEff)}</div>
+        <div class="kpi-val">${sim.efficiencyPct.toFixed(0)}%</div>
+        <div class="kpi-sub">${sim.totalActiveLaneCycles} / ${sim.totalLaneSlots} ALU-cyc</div>
+      </div>
+      <div class="kpi-card ${passTone}">
+        <div class="kpi-label">${escHtml(dict.kpiCycles)}</div>
+        <div class="kpi-val">${sim.totalCycles} cyc (${sim.cycleMultiplier}×)</div>
+        <div class="kpi-sub">baseline ${sim.baselineCycles} cyc</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">${escHtml(dict.kpiActive)}</div>
+        <div class="kpi-val">${sim.activeLanesAvg.toFixed(0)} / 32</div>
+        <div class="kpi-sub">${sim.warpCount} warp${sim.warpCount > 1 ? 's' : ''} modeled</div>
+      </div>
+      <div class="kpi-card kpi-accent">
+        <div class="kpi-label">${escHtml(dict.kpiMask)}</div>
+        <div class="kpi-val">${curCycleObj.maskHex}</div>
+        <div class="kpi-sub">${escHtml(dict.cycleLabel)} ${safeCycle + 1}/${sim.totalCycles}</div>
+      </div>
+      <div class="kpi-card ${passTone}">
+        <div class="kpi-label">${escHtml(dict.kpiPasses)}</div>
+        <div class="kpi-val">${sim.divergentPasses}×</div>
+        <div class="kpi-sub">${sim.divergentPasses === 1 ? '0 divergence' : 'serialized'}</div>
+      </div>
+    </div>
+
+    <div class="control-strip">
+      <div class="preset-row">${patternButtons}</div>
+      <div class="ctrl-btns">
+        <button class="btn btn-primary" id="btn-warp-play" type="button">${state.warpPlaying ? escHtml(dict.pause) : escHtml(dict.play)}</button>
+        <button class="btn" id="btn-warp-step" type="button">${escHtml(dict.step)}</button>
+        <button class="btn btn-ghost" id="btn-warp-reset" type="button">${escHtml(dict.reset)}</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>${escHtml(dict.matrixTitle)}</h3>
+        <div class="legend-inline">
+          <span class="leg-item"><span class="leg-swatch" style="background:var(--blue)"></span>${escHtml(dict.activeLane)}</span>
+          <span class="leg-item"><span class="leg-swatch" style="background:var(--red-soft);border-color:var(--red)"></span>${escHtml(dict.maskedLane)}</span>
+          <span class="mono-meta">${escHtml(dict.cycleLabel)} ${safeCycle + 1}/${sim.totalCycles}</span>
+        </div>
+      </div>
+      ${renderWarpMatrixSvg(sim, safeCycle, dict)}
+    </div>
+
+    <div class="two-col-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>${escHtml(dict.maskPanelTitle)}</h3>
+          <span class="mono-meta">${curCycleObj.opLabel}</span>
+        </div>
+        ${renderBitmaskStrip(curCycleObj, dict)}
+        <pre class="code-block">${escHtml(sim.codeSnippet)}</pre>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>${escHtml(dict.insightTitle)}</h3>
+          <span class="mono-meta">${sim.efficiencyPct.toFixed(0)}% · ${sim.cycleMultiplier}×</span>
+        </div>
+        <div class="callout ${calloutTone}" style="flex:1;">
+          <strong>${escHtml(patInfo.label)}</strong><br/>
+          ${escHtml(patInfo.desc)}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// --- render-coalesce.js ---
+// Lab 2 Renderer: Global Memory Coalescing & 128B Cache Line Wiring + Efficiency Curve
+
+
+const LINE_PALETTE = [
+  'var(--blue)',
+  'var(--amber)',
+  'var(--plum)',
+  'var(--teal)',
+];
+
+function getLineColor(idx, totalLines) {
+  if (totalLines === 1) return 'var(--green)';
+  if (totalLines >= 16) return 'var(--red)';
+  if (totalLines > 4) return idx % 2 === 0 ? 'var(--amber)' : 'var(--red)';
+  return LINE_PALETTE[idx % LINE_PALETTE.length];
+}
+
+function renderWiringSvg(sim, dict) {
+  const W = 1060;
+  const H = 336;
+  const padX = 28;
+  const innerW = W - padX * 2; // 1004px
+
+  const threadPitch = innerW / COALESCE_WARP_SIZE;
+  const threadW = Math.min(25, threadPitch - 4);
+  const threadY = 34;
+  const threadH = 26;
+
+  const lineTopY = 204;
+  const lineH = 82;
+  const txns = sim.transactions128B;
+  const lineIndexById = new Map(sim.cacheLines.map((l, idx) => [l.lineId, idx]));
+
+  const parts = [
+    `<svg class="lab-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escHtml(dict.wiringTitle)}">`,
+    `<text x="${padX}" y="20" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--ink-2)">${escHtml(dict.threadsAxis)}</text>`,
+    `<text x="${W - padX}" y="20" text-anchor="end" font-family="var(--font-mono)" font-size="10.5" fill="var(--ink-3)">${escHtml(dict.wiringMeta)} · ${txns} × 128B</text>`,
+  ];
+
+  // Compute cache line box geometries
+  const lineGeoms = [];
+  if (txns <= 4) {
+    const gap = txns === 1 ? 0 : 18;
+    const boxW = (innerW - gap * (txns - 1)) / txns;
+    sim.cacheLines.forEach((line, idx) => {
+      const x = padX + idx * (boxW + gap);
+      lineGeoms.push({ line, idx, x, w: boxW, detailed: true });
+    });
+  } else {
+    const gap = txns <= 16 ? 6 : 3;
+    const boxW = (innerW - gap * (txns - 1)) / txns;
+    sim.cacheLines.forEach((line, idx) => {
+      const x = padX + idx * (boxW + gap);
+      lineGeoms.push({ line, idx, x, w: boxW, detailed: false });
+    });
+  }
+
+  // Draw Bézier wires first (behind nodes)
+  for (const t of sim.threads) {
+    const lIdx = lineIndexById.get(t.cacheLineId);
+    const geom = lineGeoms[lIdx];
+    const tx = padX + t.tid * threadPitch + threadPitch / 2;
+    const ty = threadY + threadH;
+
+    let lx = geom.x + geom.w / 2;
+    if (geom.detailed) {
+      const slotW = geom.w / FLOATS_PER_LINE;
+      lx = geom.x + t.offsetInLine * slotW + slotW / 2;
+    }
+    const ly = lineTopY;
+    const midY = (ty + ly) / 2;
+    const color = getLineColor(lIdx, txns);
+    const strokeOpacity = txns > 8 ? 0.52 : 0.72;
+    const strokeW = txns > 16 ? 1.15 : 1.55;
+
+    parts.push(
+      `<path d="M ${tx.toFixed(1)} ${ty} C ${tx.toFixed(1)} ${midY.toFixed(1)}, ${lx.toFixed(1)} ${midY.toFixed(1)}, ${lx.toFixed(1)} ${ly}" fill="none" stroke="${color}" stroke-width="${strokeW}" opacity="${strokeOpacity}"/>`
+    );
+  }
+
+  // Draw 32 thread pills
+  for (const t of sim.threads) {
+    const lIdx = lineIndexById.get(t.cacheLineId);
+    const color = getLineColor(lIdx, txns);
+    const x = padX + t.tid * threadPitch + (threadPitch - threadW) / 2;
+    parts.push(
+      `<rect x="${x.toFixed(1)}" y="${threadY}" width="${threadW.toFixed(1)}" height="${threadH}" rx="4" fill="var(--surface)" stroke="${color}" stroke-width="1.4"/>`,
+      `<text x="${(x + threadW / 2).toFixed(1)}" y="${threadY + 16.5}" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" font-weight="700" fill="var(--ink)">${t.tid}</text>`
+    );
+  }
+
+  // Draw Cache Line boxes
+  for (const geom of lineGeoms) {
+    const { line, idx, x, w, detailed } = geom;
+    const color = getLineColor(idx, txns);
+
+    if (detailed) {
+      const slotW = w / FLOATS_PER_LINE;
+      parts.push(
+        `<rect x="${x.toFixed(1)}" y="${lineTopY}" width="${w.toFixed(1)}" height="${lineH}" rx="6" fill="var(--surface-alt)" stroke="${color}" stroke-width="1.6"/>`
+      );
+      // 32 float slots inside the 128B line
+      for (let s = 0; s < FLOATS_PER_LINE; s++) {
+        const sx = x + s * slotW;
+        const isHit = line.hitSlots.has(s);
+        parts.push(
+          `<rect x="${(sx + 0.7).toFixed(1)}" y="${lineTopY + 6}" width="${Math.max(2, slotW - 1.4).toFixed(1)}" height="42" rx="2" fill="${isHit ? color : 'var(--border)'}" opacity="${isHit ? '0.92' : '0.45'}"/>`
+        );
+        if (txns === 1) {
+          parts.push(
+            `<text x="${(sx + slotW / 2).toFixed(1)}" y="${lineTopY + 31}" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="#fff">${s}</text>`
+          );
+        }
+        // 32B sector divider every 8 floats
+        if (s > 0 && s % 8 === 0) {
+          parts.push(
+            `<line x1="${sx.toFixed(1)}" y1="${lineTopY + 2}" x2="${sx.toFixed(1)}" y2="${lineTopY + 52}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2,2" opacity="0.45"/>`
+          );
+        }
+      }
+      // Sector labels when wide enough
+      if (txns <= 2) {
+        for (let sec = 0; sec < 4; sec++) {
+          const secX = x + (sec + 0.5) * (w / 4);
+          parts.push(
+            `<text x="${secX.toFixed(1)}" y="${lineTopY + 65}" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--ink-3)">32B S${sec}</text>`
+          );
+        }
+      }
+      const lineTitle = `Line #${line.lineId} [${line.startElem}..${line.endElem}] · ${line.hitCount}/32 floats`;
+      parts.push(
+        `<text x="${(x + w / 2).toFixed(1)}" y="${lineTopY + lineH + 17}" text-anchor="middle" font-family="var(--font-mono)" font-size="${txns <= 2 ? 11 : 9.5}" font-weight="700" fill="${color}">${escHtml(lineTitle)}</text>`
+      );
+    } else {
+      // Compact vertical cache line cards for 5..32 transactions
+      parts.push(
+        `<rect x="${x.toFixed(1)}" y="${lineTopY}" width="${w.toFixed(1)}" height="${lineH}" rx="4" fill="var(--surface-alt)" stroke="${color}" stroke-width="1.3"/>`
+      );
+      // Show proportional fill of used vs wasted bytes inside the 128B line
+      const innerH = lineH - 12;
+      const usedH = Math.max(5, (line.hitCount / FLOATS_PER_LINE) * innerH);
+      parts.push(
+        `<rect x="${(x + 2.5).toFixed(1)}" y="${lineTopY + 6}" width="${Math.max(3, w - 5).toFixed(1)}" height="${innerH}" rx="2" fill="var(--border)" opacity="0.45"/>`,
+        `<rect x="${(x + 2.5).toFixed(1)}" y="${lineTopY + 6}" width="${Math.max(3, w - 5).toFixed(1)}" height="${usedH.toFixed(1)}" rx="2" fill="${color}"/>`
+      );
+      // Label frequency so text never overlaps
+      const showLabel = txns <= 16 || idx % 2 === 0;
+      if (showLabel) {
+        parts.push(
+          `<text x="${(x + w / 2).toFixed(1)}" y="${lineTopY + lineH + 16}" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="var(--ink-2)">L${line.lineId}</text>`
+        );
+      }
+      if (txns <= 16) {
+        parts.push(
+          `<text x="${(x + w / 2).toFixed(1)}" y="${lineTopY + lineH + 29}" text-anchor="middle" font-family="var(--font-mono)" font-size="8.5" fill="var(--ink-3)">${line.hitCount}/32</text>`
+        );
+      }
+    }
+  }
+
+  // Summary note for compact mode
+  if (txns > 16) {
+    parts.push(
+      `<text x="${W / 2}" y="${lineTopY + lineH + 34}" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--red)">${txns} × 128B lines fetched (${sim.fetchedBytes128B}B) for 128B requested — ${(100 - sim.efficiencyPct).toFixed(1)}% wasted HBM traffic</text>`
+    );
+  }
+
+  parts.push('</svg>');
+  return parts.join('');
+}
+
+function renderStrideCurveSvg(curve, currentStride, currentEffPct) {
+  const W = 560;
+  const H = 224;
+  const x0 = 52;
+  const x1 = 536;
+  const y0 = 22;
+  const y1 = 178;
+  const plotW = x1 - x0;
+  const plotH = y1 - y0;
+
+  const xOf = (s) => x0 + ((s - 1) / 31) * plotW;
+  const yOf = (pct) => y1 - (pct / 100) * plotH;
+
+  const polyPts = curve.map((p) => `${xOf(p.stride).toFixed(1)},${yOf(p.efficiencyPct).toFixed(1)}`).join(' ');
+  const areaPts = `${xOf(1).toFixed(1)},${y1} ${polyPts} ${xOf(32).toFixed(1)},${y1}`;
+
+  const curX = xOf(currentStride);
+  const curY = yOf(currentEffPct);
+  const curColor = currentEffPct >= 99 ? 'var(--green)' : currentEffPct >= 25 ? 'var(--amber)' : 'var(--red)';
+
+  // Clamp badge box so it never clips left or right edges
+  const badgeW = 132;
+  const badgeX = Math.max(x0 + 4, Math.min(x1 - badgeW - 4, curX - badgeW / 2));
+  const badgeY = curY < y0 + 36 ? curY + 12 : curY - 30;
+
+  const gridLines = [0, 25, 50, 75, 100].map((v) => {
+    const y = yOf(v);
+    return `
+      <line x1="${x0}" y1="${y.toFixed(1)}" x2="${x1}" y2="${y.toFixed(1)}" stroke="var(--grid-line)" stroke-width="1"/>
+      <text x="${x0 - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" fill="var(--ink-3)">${v}%</text>
+    `;
+  }).join('');
+
+  const xTicks = [1, 4, 8, 12, 16, 20, 24, 28, 32].map((s) => {
+    const x = xOf(s);
+    return `
+      <line x1="${x.toFixed(1)}" y1="${y1}" x2="${x.toFixed(1)}" y2="${y1 + 4}" stroke="var(--border-strong)" stroke-width="1"/>
+      <text x="${x.toFixed(1)}" y="${y1 + 17}" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--ink-3)">${s}</text>
+    `;
+  }).join('');
+
+  return `
+    <svg class="lab-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Bandwidth Efficiency Curve vs Stride">
+      ${gridLines}
+      <line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y1}" stroke="var(--border-strong)" stroke-width="1.2"/>
+      <line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}" stroke="var(--border-strong)" stroke-width="1.2"/>
+      ${xTicks}
+      <text x="${(x0 + x1) / 2}" y="${H - 6}" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--ink-2)">Stride s (float32 elements)</text>
+      <polygon points="${areaPts}" fill="var(--blue-soft)" opacity="0.85"/>
+      <polyline points="${polyPts}" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linejoin="round"/>
+      <line x1="${curX.toFixed(1)}" y1="${y0}" x2="${curX.toFixed(1)}" y2="${y1}" stroke="${curColor}" stroke-width="1.4" stroke-dasharray="4,3"/>
+      <circle cx="${curX.toFixed(1)}" cy="${curY.toFixed(1)}" r="5" fill="${curColor}" stroke="var(--surface)" stroke-width="2"/>
+      <rect x="${badgeX.toFixed(1)}" y="${badgeY.toFixed(1)}" width="${badgeW}" height="21" rx="5" fill="var(--ink)"/>
+      <text x="${(badgeX + badgeW / 2).toFixed(1)}" y="${(badgeY + 14).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="10" font-weight="700" fill="var(--surface)">s=${currentStride} · ${currentEffPct.toFixed(1)}% BW</text>
+    </svg>
+  `;
+}
+
+function renderCoalesceLab(sim, curve, dict) {
+  const effTone = sim.transactions128B === 1 ? 'kpi-good' : sim.transactions128B <= 4 ? 'kpi-warn' : 'kpi-danger';
+  const calloutTone = sim.transactions128B === 1 ? 'callout-good' : sim.transactions128B <= 4 ? 'callout-warn' : 'callout-danger';
+
+  const presetBtns = Object.entries(COALESCE_PRESETS).map(([key, cfg]) => {
+    const isActive = sim.stride === cfg.stride && sim.offset === cfg.offset;
+    const isDisaster = key === 'column_major';
+    const cls = isActive
+      ? (isDisaster ? 'btn btn-pill active-danger' : key === 'coalesced' ? 'btn btn-pill active-good' : 'btn btn-pill active')
+      : 'btn btn-pill';
+    return `<button class="${cls}" data-coalesce-preset="${key}" type="button">${escHtml(dict.presets[key])}</button>`;
+  }).join('');
+
+  return `
+    <section class="lab-intro">
+      <div>
+        <h2>${escHtml(dict.title)}</h2>
+        <p class="lab-lead">${escHtml(dict.lead)}</p>
+      </div>
+    </section>
+
+    <div class="kpi-grid kpi-5">
+      <div class="kpi-card ${effTone}">
+        <div class="kpi-label">${escHtml(dict.kpiTxns)}</div>
+        <div class="kpi-val">${sim.transactions128B} × 128B</div>
+        <div class="kpi-sub">ideal = 1 txn</div>
+      </div>
+      <div class="kpi-card ${effTone}">
+        <div class="kpi-label">${escHtml(dict.kpiEff)}</div>
+        <div class="kpi-val">${sim.efficiencyPct.toFixed(sim.efficiencyPct < 10 ? 2 : 1)}%</div>
+        <div class="kpi-sub">128B / ${sim.fetchedBytes128B}B</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">${escHtml(dict.kpiBytes)}</div>
+        <div class="kpi-val">${sim.requestedBytes}B / ${sim.fetchedBytes128B}B</div>
+        <div class="kpi-sub">${sim.fetchedBytes128B - sim.requestedBytes}B wasted</div>
+      </div>
+      <div class="kpi-card kpi-accent">
+        <div class="kpi-label">${escHtml(dict.kpiSectors)}</div>
+        <div class="kpi-val">${sim.sectors32B} × 32B</div>
+        <div class="kpi-sub">L2 eff ${sim.sectorEfficiencyPct.toFixed(1)}%</div>
+      </div>
+      <div class="kpi-card ${effTone}">
+        <div class="kpi-label">${escHtml(dict.kpiSlowdown)}</div>
+        <div class="kpi-val">${sim.slowdown}×</div>
+        <div class="kpi-sub">${sim.slowdown === 1 ? 'Peak HBM' : `${sim.slowdown}× slower`}</div>
+      </div>
+    </div>
+
+    <div class="control-strip">
+      <label class="ctrl-item">
+        <span>${escHtml(dict.strideLabel)}: <strong>${sim.stride}</strong></span>
+        <input id="slider-coalesce-stride" type="range" min="1" max="32" step="1" value="${sim.stride}" />
+      </label>
+      <label class="ctrl-item">
+        <span>${escHtml(dict.offsetLabel)}: <strong>+${sim.offset} floats (+${sim.offset * 4}B)</strong></span>
+        <input id="slider-coalesce-offset" type="range" min="0" max="31" step="1" value="${sim.offset}" />
+      </label>
+      <div class="preset-row">${presetBtns}</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>${escHtml(dict.wiringTitle)}</h3>
+        <div class="legend-inline">
+          <span class="leg-item"><span class="leg-swatch" style="background:var(--green)"></span>${escHtml(dict.usedSlot)}</span>
+          <span class="leg-item"><span class="leg-swatch" style="background:var(--border)"></span>${escHtml(dict.wastedSlot)}</span>
+        </div>
+      </div>
+      ${renderWiringSvg(sim, dict)}
+    </div>
+
+    <div class="two-col-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>${escHtml(dict.curveTitle)}</h3>
+          <span class="mono-meta">offset = +${sim.offset}</span>
+        </div>
+        ${renderStrideCurveSvg(curve, sim.stride, sim.efficiencyPct)}
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>${escHtml(dict.codeTitle)}</h3>
+          <span class="mono-meta">${sim.transactions128B} txns · ${sim.efficiencyPct.toFixed(1)}%</span>
+        </div>
+        <pre class="code-block">${escHtml(sim.codeSnippet)}</pre>
+        <div class="callout ${calloutTone}" style="flex:1;">
+          ${escHtml(dict.callouts[sim.diagnosisKey])}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// --- render-banks.js ---
+// Lab 3 Renderer: Shared Memory 32-Bank Contention Map & [32][33] Tile Matrix
+
+
+function bankBarColor(bank) {
+  if (bank.isBroadcast) return 'var(--plum)';
+  if (bank.wayCount === 0) return 'var(--border)';
+  if (bank.wayCount === 1) return 'var(--green)';
+  if (bank.wayCount <= 4) return 'var(--amber)';
+  return 'var(--red)';
+}
+
+function renderBankContentionSvg(sim, dict) {
+  const W = 1060;
+  const H = 342;
+  const leftX = 56;
+  const rightX = 1036;
+  const innerW = rightX - leftX; // 980px
+  const pitch = innerW / NUM_BANKS; // 30.625px
+  const chipW = 24;
+  const threadY = 26;
+  const threadH = 22;
+
+  const chartTopY = 136;
+  const chartBaseY = 298;
+  const maxBarH = chartBaseY - chartTopY; // 162px
+
+  // Geometric y mapping: 0 -> base, 1 -> base - 16, 1..32 linear to maxBarH
+  const barHeightOf = (ways) => {
+    if (ways <= 0) return 0;
+    if (ways === 1) return 18;
+    return 18 + ((ways - 1) / 31) * (maxBarH - 18);
+  };
+
+  const parts = [
+    `<svg class="lab-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escHtml(dict.chartTitle)}">`,
+    `<text x="${leftX}" y="16" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--ink-2)">WARP THREADS (T0..T31) → bank = word_addr % 32</text>`,
+    `<text x="${rightX}" y="16" text-anchor="end" font-family="var(--font-mono)" font-size="10.5" fill="var(--ink-3)">${escHtml(dict.chartMeta)}</text>`,
+  ];
+
+  // Y-axis reference lines (1, 8, 16, 24, 32)
+  for (const tick of [1, 8, 16, 24, 32]) {
+    const y = chartBaseY - barHeightOf(tick);
+    parts.push(
+      `<line x1="${leftX}" y1="${y.toFixed(1)}" x2="${rightX}" y2="${y.toFixed(1)}" stroke="var(--grid-line)" stroke-width="1"/>`,
+      `<text x="${leftX - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" fill="var(--ink-3)">${tick}</text>`
+    );
+  }
+  parts.push(
+    `<text x="14" y="${(chartTopY + chartBaseY) / 2}" transform="rotate(-90 14 ${(chartTopY + chartBaseY) / 2})" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--ink-2)">Cycles / Ways</text>`,
+    `<line x1="${leftX}" y1="${chartBaseY}" x2="${rightX}" y2="${chartBaseY}" stroke="var(--border-strong)" stroke-width="1.4"/>`
+  );
+
+  // Thread-to-bank wires
+  for (const t of sim.threads) {
+    const bObj = sim.banks[t.bank];
+    const color = bankBarColor(bObj);
+    const tx = leftX + t.tid * pitch + pitch / 2;
+    const ty = threadY + threadH;
+    const bx = leftX + t.bank * pitch + pitch / 2;
+    const by = chartBaseY - barHeightOf(bObj.wayCount);
+    const wireEndY = Math.min(by - 4, chartTopY - 10);
+    const midY = (ty + wireEndY) / 2;
+    const opacity = bObj.wayCount >= 16 || bObj.isBroadcast ? 0.35 : 0.65;
+
+    parts.push(
+      `<path d="M ${tx.toFixed(1)} ${ty} C ${tx.toFixed(1)} ${midY.toFixed(1)}, ${bx.toFixed(1)} ${midY.toFixed(1)}, ${bx.toFixed(1)} ${wireEndY.toFixed(1)}" fill="none" stroke="${color}" stroke-width="1.35" opacity="${opacity}"/>`
+    );
+  }
+
+  // Thread chips T0..T31
+  for (const t of sim.threads) {
+    const bObj = sim.banks[t.bank];
+    const color = bankBarColor(bObj);
+    const x = leftX + t.tid * pitch + (pitch - chipW) / 2;
+    parts.push(
+      `<rect x="${x.toFixed(1)}" y="${threadY}" width="${chipW}" height="${threadH}" rx="4" fill="var(--surface)" stroke="${color}" stroke-width="1.35"/>`,
+      `<text x="${(x + chipW / 2).toFixed(1)}" y="${threadY + 14.5}" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="var(--ink)">${t.tid}</text>`
+    );
+  }
+
+  // 32 Bank contention bars
+  for (const b of sim.banks) {
+    const x = leftX + b.bankId * pitch + 3.5;
+    const bw = pitch - 7;
+    const bh = barHeightOf(b.wayCount);
+    const y = chartBaseY - bh;
+    const color = bankBarColor(b);
+
+    if (b.wayCount > 0) {
+      parts.push(
+        `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3.5" fill="${color}"/>`
+      );
+      if (b.wayCount >= 4) {
+        parts.push(
+          `<text x="${(x + bw / 2).toFixed(1)}" y="${(y + 13).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="8.5" font-weight="700" fill="#fff">${b.wayCount}×</text>`
+        );
+      } else if (b.wayCount > 1 || b.isBroadcast) {
+        const tag = b.isBroadcast ? '1*' : `${b.wayCount}×`;
+        parts.push(
+          `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="${color}">${tag}</text>`
+        );
+      }
+    } else {
+      parts.push(
+        `<rect x="${x.toFixed(1)}" y="${chartBaseY - 3}" width="${bw.toFixed(1)}" height="3" rx="1.5" fill="var(--border)"/>`
+      );
+    }
+
+    // Bank index label B0..B31
+    parts.push(
+      `<text x="${(x + bw / 2).toFixed(1)}" y="${chartBaseY + 15}" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="${b.wayCount > 1 ? 'var(--red)' : 'var(--ink-2)'}" font-weight="${b.wayCount > 1 ? '700' : '400'}">B${b.bankId}</text>`
+    );
+  }
+
+  // Special inline callout banner inside chart (opaque surface backing for dark mode)
+  const banners = {
+    col_naive: { x: leftX + 44, y: chartTopY + 14, w: 468, soft: 'var(--red-soft)', fg: 'var(--red)', msg: '← Bank 0: 32 distinct words → 32-Way Serialized (32 cycles!)' },
+    broadcast: { x: leftX + 44, y: chartBaseY - 52, w: 480, soft: 'var(--plum-soft)', fg: 'var(--plum)', msg: '← Bank 0: 32 threads read SAME word [0] → 1-Cycle Broadcast!' },
+    col_padded: { x: leftX + 215, y: chartTopY + 24, w: 550, soft: 'var(--green-soft)', fg: 'var(--green)', msg: 'tile[32][33]: (tid × 33) % 32 = tid → 32 Parallel Banks (1 Cycle, 32×!)' },
+  };
+  const bSpec = banners[sim.mode];
+  if (bSpec) {
+    parts.push(
+      `<rect x="${bSpec.x}" y="${bSpec.y}" width="${bSpec.w}" height="32" rx="7" fill="var(--surface)"/>`,
+      `<rect x="${bSpec.x}" y="${bSpec.y}" width="${bSpec.w}" height="32" rx="7" fill="${bSpec.soft}" stroke="${bSpec.fg}" stroke-width="1.3"/>`,
+      `<text x="${bSpec.x + bSpec.w / 2}" y="${bSpec.y + 20}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="${bSpec.fg}">${bSpec.msg}</text>`
+    );
+  }
+
+  parts.push(
+    `<text x="${(leftX + rightX) / 2}" y="${H - 8}" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--ink-3)">32 Shared Memory SRAM Banks (4-byte word interleaved)</text>`,
+    '</svg>'
+  );
+  return parts.join('');
+}
+
+function renderTileMatrixSvg(sim, dict) {
+  const W = 560;
+  const H = 266;
+  const rows = 8;
+  const cols = 16;
+  const isPadded = sim.mode === 'col_padded';
+  const rowStride = sim.rowStride;
+  const x0 = 32;
+  const y0 = 30;
+  const cellW = isPadded ? 26.5 : 30.5;
+  const cellH = 24;
+  const gap = 2;
+  const padX = x0 + cols * (cellW + gap) + 10;
+  const padW = 46;
+
+  const accessedSet = new Set();
+  for (const t of sim.threads) {
+    if (t.row < rows && t.col < cols) {
+      accessedSet.add(`${t.row},${t.col}`);
+    }
+  }
+
+  const parts = [
+    `<svg class="lab-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escHtml(dict.tileTitle)}">`,
+  ];
+
+  // Column headers
+  for (let c = 0; c < cols; c++) {
+    const cx = x0 + c * (cellW + gap) + cellW / 2;
+    parts.push(
+      `<text x="${cx.toFixed(1)}" y="19" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="var(--ink-3)">c${c}</text>`
+    );
+  }
+  if (isPadded) {
+    parts.push(
+      `<text x="${(padX + padW / 2).toFixed(1)}" y="19" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="var(--amber)">${escHtml(dict.padCol)}</text>`
+    );
+  }
+
+  // Grid cells
+  for (let r = 0; r < rows; r++) {
+    const ry = y0 + r * (cellH + gap);
+    parts.push(
+      `<text x="${x0 - 8}" y="${ry + 15}" text-anchor="end" font-family="var(--font-mono)" font-size="9" fill="var(--ink-3)">r${r}</text>`
+    );
+
+    for (let c = 0; c < cols; c++) {
+      const cx = x0 + c * (cellW + gap);
+      const bank = (r * rowStride + c) % NUM_BANKS;
+      const isHit = accessedSet.has(`${r},${c}`);
+
+      let fill = 'var(--surface-alt)';
+      let stroke = 'var(--border)';
+      let textFill = 'var(--ink-3)';
+      if (isHit) {
+        if (sim.mode === 'col_naive') {
+          fill = 'var(--red)';
+          stroke = 'var(--red)';
+          textFill = '#fff';
+        } else if (sim.mode === 'broadcast') {
+          fill = 'var(--plum)';
+          stroke = 'var(--plum)';
+          textFill = '#fff';
+        } else if (sim.conflictDegree === 1) {
+          fill = 'var(--green)';
+          stroke = 'var(--green)';
+          textFill = '#fff';
+        } else {
+          fill = 'var(--amber)';
+          stroke = 'var(--amber)';
+          textFill = '#fff';
+        }
+      } else if (bank === 0) {
+        fill = 'var(--red-soft)';
+        textFill = 'var(--red)';
+      }
+
+      parts.push(
+        `<rect x="${cx.toFixed(1)}" y="${ry}" width="${cellW}" height="${cellH}" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="${isHit ? '1.5' : '0.8'}"/>`,
+        `<text x="${(cx + cellW / 2).toFixed(1)}" y="${ry + 15.5}" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" font-weight="${isHit ? '700' : '500'}" fill="${textFill}">${bank}</text>`
+      );
+    }
+
+    if (isPadded) {
+      const padBank = (r * rowStride + 32) % NUM_BANKS;
+      parts.push(
+        `<rect x="${padX.toFixed(1)}" y="${ry}" width="${padW}" height="${cellH}" rx="3" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1" stroke-dasharray="3,2"/>`,
+        `<text x="${(padX + padW / 2).toFixed(1)}" y="${ry + 15.5}" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="var(--amber)">B${padBank}</text>`
+      );
+    }
+  }
+
+  const caption = isPadded
+    ? 'Row stride = 33 → col 0 banks shift: 0, 1, 2, 3, 4, 5, 6, 7 ... (ALL DISTINCT!)'
+    : `Row stride = ${rowStride} → cell label = bank_id = (row × ${rowStride} + col) % 32`;
+
+  parts.push(
+    `<text x="${W / 2}" y="${H - 9}" text-anchor="middle" font-family="var(--font-mono)" font-size="9.8" font-weight="600" fill="${isPadded ? 'var(--green)' : 'var(--ink-2)'}">${escHtml(caption)}</text>`,
+    '</svg>'
+  );
+  return parts.join('');
+}
+
+function renderBanksLab(sim, dict) {
+  const degTone = sim.hasBroadcast ? 'kpi-plum' : sim.conflictDegree === 1 ? 'kpi-good' : sim.conflictDegree <= 4 ? 'kpi-warn' : 'kpi-danger';
+  const calloutTone = sim.conflictDegree === 1 ? 'callout-good' : sim.conflictDegree <= 4 ? 'callout-warn' : 'callout-danger';
+
+  const modeBtns = BANK_MODES.map((m) => {
+    const isActive = m === sim.mode;
+    let cls = 'btn btn-pill';
+    if (isActive) {
+      if (m === 'col_naive') cls = 'btn btn-pill active-danger';
+      else if (m === 'col_padded' || m === 'row') cls = 'btn btn-pill active-good';
+      else cls = 'btn btn-pill active';
+    }
+    return `<button class="${cls}" data-bank-mode="${m}" type="button">${escHtml(dict.modes[m])}</button>`;
+  }).join('');
+
+  const degText = sim.conflictDegree === 1
+    ? `1-Way (${dict.conflictFree})`
+    : `${sim.conflictDegree}${dict.waySuffix}`;
+  const customGcd = gcd(sim.customStride, NUM_BANKS);
+
+  return `
+    <section class="lab-intro">
+      <div>
+        <h2>${escHtml(dict.title)}</h2>
+        <p class="lab-lead">${escHtml(dict.lead)}</p>
+      </div>
+    </section>
+
+    <div class="kpi-grid kpi-5">
+      <div class="kpi-card ${degTone}">
+        <div class="kpi-label">${escHtml(dict.kpiDegree)}</div>
+        <div class="kpi-val">${sim.conflictDegree}-Way</div>
+        <div class="kpi-sub">${sim.conflictDegree === 1 ? escHtml(dict.conflictFree) : `gcd(${sim.effectiveStride}, 32) = ${sim.theoreticalGcd}`}</div>
+      </div>
+      <div class="kpi-card ${degTone}">
+        <div class="kpi-label">${escHtml(dict.kpiCycles)}</div>
+        <div class="kpi-val">${sim.cycles} cyc</div>
+        <div class="kpi-sub">${escHtml(degText)}</div>
+      </div>
+      <div class="kpi-card ${sim.speedupVsNaive === 32 ? 'kpi-good' : 'kpi-warn'}">
+        <div class="kpi-label">${escHtml(dict.kpiSpeedup)}</div>
+        <div class="kpi-val">${sim.speedupVsNaive.toFixed(sim.speedupVsNaive % 1 === 0 ? 0 : 1)}×</div>
+        <div class="kpi-sub">32 cyc / ${sim.cycles} cyc</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">${escHtml(dict.kpiBanksUsed)}</div>
+        <div class="kpi-val">${sim.activeBanksCount} / 32</div>
+        <div class="kpi-sub">row stride = ${sim.rowStride}</div>
+      </div>
+      <div class="kpi-card ${sim.hasBroadcast ? 'kpi-plum' : ''}">
+        <div class="kpi-label">${escHtml(dict.kpiBroadcast)}</div>
+        <div class="kpi-val">${sim.hasBroadcast ? escHtml(dict.yesBroadcast) : escHtml(dict.noBroadcast)}</div>
+        <div class="kpi-sub">${sim.hasBroadcast ? `Bank ${sim.broadcastBank}` : 'distinct addrs'}</div>
+      </div>
+    </div>
+
+    <div class="control-strip">
+      <div class="preset-row">${modeBtns}</div>
+      <label class="ctrl-item" style="max-width:255px;">
+        <span>${escHtml(dict.strideLabel)}: <strong>s = ${sim.customStride}</strong> · gcd = <strong>${customGcd}</strong></span>
+        <input id="slider-bank-stride" type="range" min="1" max="32" step="1" value="${sim.customStride}" />
+      </label>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>${escHtml(dict.chartTitle)}</h3>
+        <div class="legend-inline">
+          <span class="leg-item"><span class="leg-swatch" style="background:var(--green)"></span>1-Way</span>
+          <span class="leg-item"><span class="leg-swatch" style="background:var(--plum)"></span>Broadcast (1 cyc)</span>
+          <span class="leg-item"><span class="leg-swatch" style="background:var(--amber)"></span>2–4 Way</span>
+          <span class="leg-item"><span class="leg-swatch" style="background:var(--red)"></span>8–32 Way</span>
+        </div>
+      </div>
+      ${renderBankContentionSvg(sim, dict)}
+    </div>
+
+    <div class="two-col-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>${escHtml(dict.tileTitle)}</h3>
+          <span class="mono-meta">tile[32][${sim.rowStride}]</span>
+        </div>
+        ${renderTileMatrixSvg(sim, dict)}
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>${escHtml(dict.codeTitle)}</h3>
+          <span class="mono-meta">gcd(${sim.effectiveStride}, 32) = ${sim.theoreticalGcd}</span>
+        </div>
+        <pre class="code-block">${escHtml(sim.codeSnippet)}</pre>
+        <div class="callout ${calloutTone}" style="flex:1;">
+          ${escHtml(dict.callouts[sim.mode])}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// --- app.js ---
+// GPUComputeLab Main Controller: State, Navigation, Playback, Bilingual & Theme
+
+
+
+
+
+
+
+const params = new URLSearchParams(window.location.search);
+
+const state = {
+  lang: params.get('lang') === 'zh' ? 'zh' : 'en',
+  theme: params.get('theme') === 'dark' ? 'dark' : 'light',
+  tab: ['warp', 'coalesce', 'banks'].includes(params.get('tab')) ? params.get('tab') : 'warp',
+  warpPattern: WARP_PATTERNS.includes(params.get('pattern')) ? params.get('pattern') : 'evenodd',
+  warpCycle: Math.max(0, Number(params.get('cycle')) || 0),
+  warpPlaying: false,
+  coalesceStride: Number(params.get('stride')) || 1,
+  coalesceOffset: Number(params.get('offset')) || 0,
+  bankMode: BANK_MODES.includes(params.get('mode')) ? params.get('mode') : 'col_naive',
+  bankCustomStride: Number(params.get('bstride')) || 2,
+};
+
+let playTimer = null;
+
+function stopPlayback() {
+  if (playTimer !== null) {
+    window.clearInterval(playTimer);
+    playTimer = null;
+  }
+  state.warpPlaying = false;
+}
+
+function togglePlayback() {
+  if (state.warpPlaying) {
+    stopPlayback();
+    render();
+    return;
+  }
+  state.warpPlaying = true;
+  render();
+  playTimer = window.setInterval(() => {
+    const sim = simulateWarp(state.warpPattern);
+    state.warpCycle = (state.warpCycle + 1) % sim.totalCycles;
+    render();
+  }, 850);
+}
+
+function syncChrome() {
+  const t = I18N[state.lang];
+  document.documentElement.setAttribute('data-theme', state.theme);
+  document.documentElement.setAttribute('lang', state.lang === 'zh' ? 'zh-CN' : 'en');
+
+  const elSub = document.getElementById('brand-sub');
+  const elLang = document.getElementById('btn-lang');
+  const elTheme = document.getElementById('btn-theme');
+  const elFooter = document.getElementById('lab-footer');
+
+  if (elSub) elSub.textContent = t.brandSub;
+  if (elLang) elLang.textContent = t.langToggle;
+  if (elTheme) elTheme.textContent = state.theme === 'dark' ? t.themeLight : t.themeDark;
+  if (elFooter) elFooter.textContent = t.footer;
+
+  const tabs = document.querySelectorAll('.tab-btn');
+  tabs.forEach((btn) => {
+    const key = btn.getAttribute('data-tab');
+    btn.textContent = t.tabs[key] || key;
+    const active = key === state.tab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+}
+
+function bindLabEvents(root) {
+  if (state.tab === 'warp') {
+    root.querySelectorAll('[data-warp-pattern]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stopPlayback();
+        state.warpPattern = btn.getAttribute('data-warp-pattern');
+        state.warpCycle = 0;
+        render();
+      });
+    });
+
+    const btnPlay = root.querySelector('#btn-warp-play');
+    if (btnPlay) btnPlay.addEventListener('click', togglePlayback);
+
+    const btnStep = root.querySelector('#btn-warp-step');
+    if (btnStep) {
+      btnStep.addEventListener('click', () => {
+        stopPlayback();
+        const sim = simulateWarp(state.warpPattern);
+        state.warpCycle = (state.warpCycle + 1) % sim.totalCycles;
+        render();
+      });
+    }
+
+    const btnReset = root.querySelector('#btn-warp-reset');
+    if (btnReset) {
+      btnReset.addEventListener('click', () => {
+        stopPlayback();
+        state.warpCycle = 0;
+        render();
+      });
+    }
+  } else if (state.tab === 'coalesce') {
+    const sSlider = root.querySelector('#slider-coalesce-stride');
+    if (sSlider) {
+      sSlider.addEventListener('input', (e) => {
+        state.coalesceStride = Number(e.target.value);
+        render();
+      });
+    }
+    const oSlider = root.querySelector('#slider-coalesce-offset');
+    if (oSlider) {
+      oSlider.addEventListener('input', (e) => {
+        state.coalesceOffset = Number(e.target.value);
+        render();
+      });
+    }
+    root.querySelectorAll('[data-coalesce-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-coalesce-preset');
+        const cfg = COALESCE_PRESETS[key];
+        if (cfg) {
+          state.coalesceStride = cfg.stride;
+          state.coalesceOffset = cfg.offset;
+          render();
+        }
+      });
+    });
+  } else if (state.tab === 'banks') {
+    root.querySelectorAll('[data-bank-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.bankMode = btn.getAttribute('data-bank-mode');
+        render();
+      });
+    });
+    const bSlider = root.querySelector('#slider-bank-stride');
+    if (bSlider) {
+      bSlider.addEventListener('input', (e) => {
+        state.bankMode = 'custom';
+        state.bankCustomStride = Number(e.target.value);
+        render();
+      });
+    }
+  }
+}
+
+function render() {
+  syncChrome();
+  const root = document.getElementById('lab-root');
+  if (!root) return;
+  const dict = I18N[state.lang];
+
+  if (state.tab === 'warp') {
+    const sim = simulateWarp(state.warpPattern);
+    if (state.warpCycle >= sim.totalCycles) state.warpCycle = 0;
+    root.innerHTML = renderWarpLab(sim, state, dict.warp);
+  } else if (state.tab === 'coalesce') {
+    const sim = simulateCoalesce(state.coalesceStride, state.coalesceOffset);
+    const curve = computeStrideCurve(sim.offset);
+    root.innerHTML = renderCoalesceLab(sim, curve, dict.coalesce);
+  } else {
+    const sim = simulateBanks(state.bankMode, state.bankCustomStride);
+    root.innerHTML = renderBanksLab(sim, dict.banks);
+  }
+
+  bindLabEvents(root);
+}
+
+function init() {
+  const btnLang = document.getElementById('btn-lang');
+  if (btnLang) {
+    btnLang.addEventListener('click', () => {
+      state.lang = state.lang === 'en' ? 'zh' : 'en';
+      render();
+    });
+  }
+
+  const btnTheme = document.getElementById('btn-theme');
+  if (btnTheme) {
+    btnTheme.addEventListener('click', () => {
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      render();
+    });
+  }
+
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.getAttribute('data-tab');
+      if (next && next !== state.tab) {
+        stopPlayback();
+        state.tab = next;
+        render();
+      }
+    });
+  });
+
+  render();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+})();
+  </script>
+</body>
+</html>

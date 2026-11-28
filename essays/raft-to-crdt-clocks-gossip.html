@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>从 Raft 强一致到 CRDT 最终一致：分布式系统的时空秩序、向量时钟与离线零冲突协同</title>
+<style>
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --ink-muted: #475569;
+    --ink-soft: #64748b;
+    --border: #e2e8f0;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --code-bg: #f8fafc;
+    --code-border: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 40px 20px 80px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.8;
+    -webkit-font-smoothing: antialiased;
+  }
+  article {
+    max-width: 880px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 52px 56px 64px;
+    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.04);
+  }
+  @media (max-width: 720px) {
+    article { padding: 28px 22px 40px; }
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-bottom: 18px;
+  }
+  .tag {
+    background: var(--accent-soft);
+    color: #1d4ed8;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  h1 {
+    font-size: 30px;
+    line-height: 1.32;
+    letter-spacing: -0.02em;
+    margin: 0 0 24px;
+    color: var(--ink);
+  }
+  h2 {
+    font-size: 22px;
+    line-height: 1.4;
+    margin: 44px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    color: var(--ink);
+  }
+  h3 {
+    font-size: 17.5px;
+    margin: 28px 0 10px;
+    color: var(--ink);
+  }
+  p { margin: 0 0 16px; color: #1e293b; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(37, 99, 235, 0.25); }
+  a:hover { border-bottom-color: var(--accent); }
+  ul, ol { margin: 0 0 18px; padding-left: 24px; color: #1e293b; }
+  li { margin-bottom: 8px; }
+  strong { color: var(--ink); font-weight: 700; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.88em;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  pre {
+    margin: 18px 0 22px;
+    padding: 18px 20px;
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 10px;
+    overflow-x: auto;
+    line-height: 1.6;
+  }
+  pre code {
+    background: transparent;
+    padding: 0;
+    font-size: 13.2px;
+    color: #0f172a;
+  }
+  .math-block {
+    margin: 20px 0;
+    padding: 16px 20px;
+    background: #f8fafc;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    font-family: "Times New Roman", "STIX Two Math", Georgia, serif;
+    font-size: 18px;
+    text-align: center;
+    color: var(--ink);
+    overflow-x: auto;
+  }
+  .math {
+    font-family: "Times New Roman", "STIX Two Math", Georgia, serif;
+    font-style: italic;
+    font-size: 1.05em;
+  }
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    vertical-align: middle;
+    text-align: center;
+    margin: 0 4px;
+    font-size: 0.92em;
+  }
+  .frac .num { border-bottom: 1.2px solid var(--ink); padding: 0 4px 2px; }
+  .frac .den { padding: 2px 4px 0; }
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin: 18px 0 24px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #f8fafc;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  tr:nth-child(even) td { background: #fcfcfd; }
+  td.num, th.num { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  figure {
+    margin: 28px 0 32px;
+    padding: 0;
+  }
+  figure svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  blockquote {
+    margin: 18px 0;
+    padding: 12px 18px;
+    background: #f8fafc;
+    border-left: 3px solid #94a3b8;
+    color: var(--ink-muted);
+    border-radius: 0 8px 8px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  .refs {
+    margin-top: 36px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+  .refs li { margin-bottom: 6px; }
+
+/* SystemsLabs Portal Breadcrumb */
+.sl-essay-bar{max-width:880px;margin:0 auto 18px;display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;font-size:12px}
+.sl-essay-back{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface,#fff);border:1px solid var(--border,#e2e8f0);color:var(--ink,#0f172a);text-decoration:none;font-weight:600;white-space:nowrap;transition:border-color .15s,color .15s;flex-shrink:0}
+.sl-essay-back:hover{border-color:var(--accent,#2563eb);color:var(--accent,#2563eb)}
+.sl-essay-links{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-essay-links a{color:var(--ink-muted,#475569);text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-essay-links a:hover{color:var(--accent,#2563eb)}
+.sl-essay-companion{margin-top:40px;padding:18px 22px;border-radius:12px;background:var(--accent-soft,#eff6ff);border:1px solid #bfdbfe;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.sl-essay-companion-title{font-size:13px;font-weight:600;color:#1d4ed8;text-transform:uppercase;letter-spacing:0.04em}
+.sl-essay-companion-sub{font-size:14px;color:var(--ink,#0f172a);margin-top:2px}
+.sl-essay-companion-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sl-essay-companion a{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;background:#1d4ed8;color:#ffffff;text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
+.sl-essay-companion a:hover{background:#1e40af}
+
+</style>
+</head>
+<body>
+<nav class="sl-essay-bar" aria-label="SystemsLabs Portal"><a class="sl-essay-back" href="../index.html">&larr; Back to SystemsLabs</a><div class="sl-essay-links"><a href="../labs/goruntimelab.html">GoRuntimeLab</a><a href="../labs/distsyslab.html">DistSysLab</a><a href="../labs/llmenginelab.html">LLMEngineLab</a><a href="../labs/kernelnetlab.html">KernelNetLab</a><a href="../labs/dbinternalslab.html">DBInternalsLab</a><a href="../labs/cpuarchlab.html">CPUArchLab</a><a href="../labs/perfqueuelab.html">PerfQueueLab</a><a href="../labs/osschedvmlab.html">OSSchedVMLab</a><a href="../labs/storageencodinglab.html">StorageEncodingLab</a><a href="../labs/crdtclocklab.html">CRDTClockLab</a><a href="../labs/parserregexlab.html">ParserRegexLab</a><a href="../labs/mlmathlab.html">MLMathLab</a><a href="../labs/gpucomputelab.html">GPUComputeLab</a><a href="../labs/warbook.html">SRE Warbook</a><a href="../labs/decisionlab.html">DecisionLab</a></div></nav>
+<article>
+  <div class="meta">
+    <span class="tag">Distributed Systems</span>
+    <span class="tag">Raft &amp; PACELC</span>
+    <span class="tag">Vector Clocks &amp; DVV</span>
+    <span class="tag">CRDT Semilattice</span>
+    <span class="tag">Epidemic Gossip</span>
+    <span>Systems Engineering Field Guide</span>
+  </div>
+
+  <h1>从 Raft 强一致到 CRDT 最终一致：分布式系统的时空秩序、向量时钟与离线零冲突协同</h1>
+
+  <p>分布式系统设计里有三类反复出现的架构撞墙：第一，把单机房跑得飞快的 Raft 共识集群原封不动部署到美东、法兰克福、新加坡三洲五副本，本以为换来全球强一致，结果每次写入延迟都被光速钉死在 180 ms 以上，一旦切主或跨海光缆抖动，少数派机房直接进入写停顿；第二，移动端离线笔记与多端购物车用服务器 NTP 时间戳做 Last-Write-Wins（LWW）合并，上线后隔三岔五静默吞掉用户刚改完的内容，查日志却没有一处报错；第三，500 节点的微服务集群用全互联心跳广播拓扑与限流配置，节点数翻倍后状态同步流量暴涨四倍，把控制面网卡先打满了。</p>
+
+  <p>这三个事故表面看分属共识、数据同步与集群发现，底层却指向同一根物理与数学主线：<strong>光速有限、时钟会漂移、网络会分区丢包——分布式系统根本不存在全局统一的「现在」</strong>。强一致协议用多数派往返（RTT）换取单一全局时间线，代价是延迟与可用性；而当业务要求本地 0 ms 写入、离线编辑与千节点自愈扩散时，我们必须放弃对全局全序的执念，转而用<strong>逻辑因果序（向量时钟 / DVV）</strong>刻画先后、用<strong>半格代数（OR-Set / RGA CRDT）</strong>保证零冲突收敛，并用<strong>流行病协议（Push-Pull Gossip）</strong>把状态播散代价压到每节点常数带宽。</p>
+
+  <p>本文打通强一致与最终一致之间的完整工程光谱，不堆砌形式化证明，直接拆解 Raft §8 NOOP 屏障、向量时钟膨胀的 DVV 解法、半格三公理如何化解增删竞态与并发文本插入，以及 Push-Pull Gossip 的双指数收敛动力学。阅读过程中，你可以配合开源交互实验室 <strong>DistSysLab</strong>（Raft 选主、日志复制与网络分区仿真）和 <strong>CRDTClockLab</strong>（<code>01 · Vector Clocks</code>、<code>02 · OR-Set &amp; RGA CRDT</code>、<code>03 · Epidemic Gossip</code>）亲手触发脑裂、制造并发冲突并观察零冲突收敛的全过程。</p>
+
+  <h2>一、强一致的代价与边界：Raft 为什么必须在跨洲与离线场景让位？</h2>
+
+  <p>谈到分布式取舍，多数人会条件反射背出 CAP 定理——「分区发生时一致性与可用性二选一」。但生产环境中网络分区其实并不常见，真正每天折磨架构师的是 2012 年 Daniel Abadi 提出的 <strong>PACELC 定理</strong>：<em>如果发生分区（P），在可用性（A）与一致性（C）间抉择；否则（E，即使网络完全健康），依然必须在延迟（L）与一致性（C）之间二选一</em>。</p>
+
+  <h3>1. 跨洲 RTT 下界与线性一致读的隐形税</h3>
+  <p>以 5 节点跨洲部署的 Raft 集群为例（美东 2 节点、欧洲 2 节点、亚太 1 节点），每一条写入指令都必须经历固定物理路径：客户端发给 Leader → Leader 写本地 WAL 并并行发 <code>AppendEntries</code> → 至少等待 2 个 Follower 落盘回 ACK 凑齐多数派（Quorum = 3）→ Leader 推进 <code>commitIndex</code> 并回包。即使美东本地两个节点同城 1 ms 内确认，第三票也必须跨过大西洋到法兰克福（单程 ~45 ms，RTT ~90 ms）；如果 Leader 恰好切到新加坡，跨洲多数派 RTT 直接锁死在 <strong>180–240 ms</strong>，任何单机 CPU 或 NVMe 优化都突破不了光纤里的光速。</p>
+  <p>更隐蔽的是<strong>线性一致读（Linearizable Read）</strong>。很多工程师误以为读请求直接问 Leader 本地状态机就行，实则大错特错：如果旧 Leader 已被网络隔离在少数派一侧，它自己并不知道新 Leader 已经在新任期提交了更新，直接读本地内存会返回<strong>过期脏数据（Stale Read）</strong>。生产级 Raft（如 etcd、TiKV、CockroachDB）必须二选一：</p>
+  <ul>
+    <li><strong>ReadIndex 协议</strong>：Leader 记下当前 <code>commitIndex</code>，向多数派发一轮轻量心跳确认「自己此刻仍是合法 Leader」，等状态机追平到 <code>commitIndex</code> 后才返回结果——每次强一致读依然要付一次多数派 RTT；</li>
+    <li><strong>Leader Lease 租约读</strong>：靠时钟租约免去心跳 RTT，但把线性一致性押注在「所有节点物理时钟漂移率有严格上界」这一脆弱假设上，一旦遇到 VM 暂停或 NTP 阶跃跳变就会瞬间打破线性一致。</li>
+  </ul>
+
+  <h3>2. Raft §5.4.2 与 §8 的 NOOP 屏障：为什么切主后会有短暂写/读停顿？</h3>
+  <p>Raft 论文 §5.4.2 有一条极易漏掉的安全约束：<strong>新当选的 Leader 绝不允许直接通过「计算多数派副本数」来提交前任 Term 遗留的日志条目</strong>（即著名的 Figure 8 活锁/覆盖场景：前任旧 Term 条目即使已复制到多数派，仍可能被更高 Term 的后续 Leader 覆盖）。</p>
+  <p>为了既守住安全性又不让旧日志永远卡住，Raft 论文 §8 规定：新 Leader 上任的第一件事，是向日志追加一条属于<strong>当前新 Term 的空白 <code>NOOP</code> 日志</strong>并等待它在多数派提交。由于 Log Matching 性质，一旦这条当前 Term 的 <code>NOOP</code> 提交成功，它之前所有前任 Term 的日志条目就被间接安全提交。但在 <code>NOOP</code> 完成多数派复制之前的这段窗口期里，新 Leader 既不知道精确的已提交前沿，也无法响应 <code>ReadIndex</code>，整个集群对线性一致读呈现硬停顿。</p>
+
+  <blockquote>
+    <p><strong>强一致与弱一致的工程分界线</strong>：账户余额扣减、分布式锁、集群成员选主、库存防超卖——任何「一旦分叉就无法靠事后合并挽回」的全局不变量，必须用 Raft / Paxos / Spanner 扛住；而协同白板、文档编辑、多端购物车、离线待办、边缘节点健康视图，用户绝不接受「进地铁断网就无法打字」或「敲一个字母等 200 ms 跨洲 RTT」。这类系统必须把写入留在本地内存（0 ms），异步交换状态并在重连后确定性收敛。</p>
+  </blockquote>
+
+  <figure id="svg-fig-1">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 396" width="100%" role="img" aria-label="跨洲 Raft 多数派写停顿与 §8 NOOP 屏障 vs 本地优先 CRDT 零延迟写入光谱">
+      <defs>
+        <marker id="e6f1-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+        </marker>
+        <marker id="e6f1-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+        </marker>
+        <marker id="e6f1-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+        <marker id="e6f1-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+        </marker>
+      </defs>
+      <rect x="1" y="1" width="878" height="394" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="28" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="15" font-weight="700" fill="#0F172A">图 1：跨洲 Raft 多数派延迟壁垒（PACELC &amp; §8 NOOP 屏障）vs 本地优先 CRDT 异步收敛</text>
+      <text x="28" y="49" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#64748B">强一致把每次写入绑定到跨洲多数派 RTT 且少数派分区不可写；本地优先模式用 0 ms 本地写 + 异步合并换取离线可用</text>
+
+      <!-- Left Panel: Raft Geo-Distributed -->
+      <rect x="24" y="66" width="446" height="248" rx="10" fill="#FEF2F2" fill-opacity="0.4" stroke="#FCA5A5" stroke-width="1.3"/>
+      <text x="40" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#991B1B">Raft 强一致：跨洲 Quorum 写与 §8 NOOP 屏障</text>
+
+      <!-- Leader Box -->
+      <rect x="42" y="106" width="128" height="62" rx="7" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+      <text x="106" y="125" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#1E40AF" text-anchor="middle">Leader (US-East)</text>
+      <text x="106" y="142" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" fill="#1E293B" text-anchor="middle">Term 7 · NOOP 先行</text>
+      <text x="106" y="158" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#D97706" text-anchor="middle">ReadIndex 等多数派</text>
+
+      <!-- Follower EU -->
+      <rect x="304" y="100" width="148" height="52" rx="7" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.3"/>
+      <text x="378" y="120" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#0F172A" text-anchor="middle">Follower (EU-West)</text>
+      <text x="378" y="138" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#059669" text-anchor="middle">ACK 凑齐 Quorum ✓</text>
+
+      <!-- Follower AP Partitioned -->
+      <rect x="304" y="170" width="148" height="54" rx="7" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.4" stroke-dasharray="4 2"/>
+      <text x="378" y="190" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#991B1B" text-anchor="middle">Minority (AP-East)</text>
+      <text x="378" y="208" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.2" font-weight="700" fill="#DC2626" text-anchor="middle">网络分区：写请求彻底拒绝</text>
+
+      <!-- Arrows US -> EU -->
+      <line x1="170" y1="120" x2="298" y2="120" stroke="#2563EB" stroke-width="1.5" marker-end="url(#e6f1-blue)"/>
+      <line x1="298" y1="136" x2="174" y2="136" stroke="#059669" stroke-width="1.5" marker-end="url(#e6f1-green)"/>
+      <rect x="184" y="102" width="102" height="15" rx="3" fill="#FFFFFF"/>
+      <text x="235" y="113" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" font-weight="700" fill="#1D4ED8" text-anchor="middle">RTT ≈ 90–180 ms</text>
+
+      <!-- Broken Link to AP -->
+      <line x1="170" y1="156" x2="298" y2="194" stroke="#DC2626" stroke-width="1.4" stroke-dasharray="4 3"/>
+      <rect x="210" y="167" width="46" height="15" rx="3" fill="#FEE2E2"/>
+      <text x="233" y="178" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.4" font-weight="700" fill="#DC2626" text-anchor="middle">断开 ✕</text>
+
+      <!-- Raft §8 Barrier Box -->
+      <rect x="42" y="240" width="410" height="60" rx="7" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.3"/>
+      <text x="54" y="260" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.4" font-weight="700" fill="#92400E">§8 NOOP 屏障（切主隐形停顿）：</text>
+      <text x="54" y="278" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#78350F">新 Leader 不可直接提交旧 Term 日志，必须先复制本 Term NOOP 至多数派，</text>
+      <text x="54" y="292" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#78350F">期间 ReadIndex 与线性写入全部排队阻塞（PACELC: PC/EC）</text>
+
+      <!-- Right Panel: Local-First CRDT -->
+      <rect x="486" y="66" width="370" height="248" rx="10" fill="#ECFDF5" fill-opacity="0.45" stroke="#6EE7B7" stroke-width="1.3"/>
+      <text x="502" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#065F46">本地优先 + CRDT：0 ms 离线写与强最终一致</text>
+
+      <!-- Replica A -->
+      <rect x="502" y="106" width="150" height="72" rx="7" fill="#FFFFFF" stroke="#059669" stroke-width="1.4"/>
+      <text x="577" y="125" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#065F46" text-anchor="middle">Replica A (离线手机)</text>
+      <text x="577" y="143" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" fill="#0F172A" text-anchor="middle">op1: 本地写 (0 ms)</text>
+      <text x="577" y="160" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#059669" text-anchor="middle">无需等网络 / 无锁</text>
+
+      <!-- Replica B -->
+      <rect x="690" y="106" width="150" height="72" rx="7" fill="#FFFFFF" stroke="#059669" stroke-width="1.4"/>
+      <text x="765" y="125" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#065F46" text-anchor="middle">Replica B (边缘节点)</text>
+      <text x="765" y="143" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" fill="#0F172A" text-anchor="middle">op2: 并发写 (0 ms)</text>
+      <text x="765" y="160" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#059669" text-anchor="middle">分区期照常可写</text>
+
+      <!-- Async Delta Merge Arrow -->
+      <path d="M 577 178 L 577 206 L 765 206 L 765 182" fill="none" stroke="#059669" stroke-width="1.6" stroke-dasharray="4 2" marker-end="url(#e6f1-green)"/>
+      <path d="M 765 206 L 577 206 L 577 182" fill="none" stroke="#059669" stroke-width="1.6" stroke-dasharray="4 2" marker-end="url(#e6f1-green)"/>
+      <rect x="611" y="196" width="120" height="18" rx="4" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1"/>
+      <text x="671" y="209" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.2" font-weight="700" fill="#047857" text-anchor="middle">重连异步 Delta 合并</text>
+
+      <!-- Converged Box -->
+      <rect x="502" y="232" width="338" height="68" rx="7" fill="#FFFFFF" stroke="#059669" stroke-width="1.3"/>
+      <text x="671" y="252" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.4" font-weight="700" fill="#065F46" text-anchor="middle">半格合并：State_A ⊔ State_B = State_B ⊔ State_A</text>
+      <text x="671" y="271" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#334155" text-anchor="middle">不依赖协调者、不怕乱序/重复投递，副本自动数学收敛</text>
+      <text x="671" y="287" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#047857" text-anchor="middle">PACELC: PA/EL · 适用协同编辑 / 购物车 / 边缘状态</text>
+
+      <!-- Bottom Spectrum Bar -->
+      <rect x="24" y="328" width="832" height="52" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+      <text x="40" y="348" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="700" fill="#0F172A">一致性-延迟光谱：</text>
+      <rect x="148" y="336" width="154" height="22" rx="4" fill="#FEE2E2" stroke="#FCA5A5"/>
+      <text x="225" y="351" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.6" font-weight="700" fill="#991B1B" text-anchor="middle">线性一致 (Raft/Paxos)</text>
+      <line x1="306" y1="347" x2="328" y2="347" stroke="#64748B" stroke-width="1.4" marker-end="url(#e6f1-blue)"/>
+      <rect x="334" y="336" width="160" height="22" rx="4" fill="#FEF3C7" stroke="#FCD34D"/>
+      <text x="414" y="351" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.6" font-weight="700" fill="#92400E" text-anchor="middle">因果一致 (VClock / DVV)</text>
+      <line x1="498" y1="347" x2="520" y2="347" stroke="#64748B" stroke-width="1.4" marker-end="url(#e6f1-blue)"/>
+      <rect x="526" y="336" width="152" height="22" rx="4" fill="#DBEAFE" stroke="#93C5FD"/>
+      <text x="602" y="351" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.6" font-weight="700" fill="#1E40AF" text-anchor="middle">强最终一致 (CRDT)</text>
+      <line x1="682" y1="347" x2="704" y2="347" stroke="#64748B" stroke-width="1.4" marker-end="url(#e6f1-blue)"/>
+      <rect x="710" y="336" width="132" height="22" rx="4" fill="#ECFDF5" stroke="#6EE7B7"/>
+      <text x="776" y="351" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.6" font-weight="700" fill="#065F46" text-anchor="middle">流行病播散 (Gossip)</text>
+      <text x="440" y="372" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#64748B" text-anchor="middle">← 写延迟高（1+ 跨洲 RTT）、强不变量保护   |   写延迟低（0 ms 本地）、分区高可用、依赖无冲突数据结构 →</text>
+    </svg>
+  </figure>
+
+  <h3>Raft <code>ReadIndex</code> + §8 NOOP 屏障的核心守卫逻辑</h3>
+
+<pre><code>// 线性一致读（ReadIndex）与新 Leader §8 NOOP 屏障的最小安全守卫
+func (rf *Raft) HandleLinearizableRead(ctx context.Context) (uint64, error) {
+    rf.mu.Lock()
+    if rf.state != Leader {
+        rf.mu.Unlock()
+        return 0, ErrNotLeader
+    }
+    // 1. §8 守卫：本任期尚未提交过任何日志（含 NOOP）前，绝不可服务线性读
+    if rf.commitIndex &lt; rf.currentTermFirstIndex {
+        rf.mu.Unlock()
+        return 0, ErrWaitingNoopCommit // 切主瞬间的短暂读停顿来源
+    }
+    readIndex := rf.commitIndex
+    term := rf.currentTerm
+    rf.mu.Unlock()
+
+    // 2. 向多数派发轻量心跳，防止自己已是孤立旧 Leader（仍需 1 次多数派 RTT）
+    if !rf.confirmQuorumLeadership(ctx, term) {
+        return 0, ErrLeadershipLost
+    }
+    // 3. 等待本地状态机 applyIndex 追平至 readIndex 后读取状态
+    if err := rf.waitApplied(ctx, readIndex); err != nil {
+        return 0, err
+    }
+    return readIndex, nil
+}</code></pre>
+
+  <h2>二、物理时钟不可靠，如何定义因果秩序？从 Lamport 到向量时钟与 DVV</h2>
+
+  <p>一旦放弃全局协调者、允许多个副本独立接收写入，第一个迎面撞上的问题就是：<strong>副本 A 改了键 <code>k="v1"</code>，副本 B 改了键 <code>k="v2"</code>，重连汇合时到底谁该覆盖谁？</strong></p>
+
+  <h3>1. 为什么用墙上时钟（NTP）做 LWW 会静默丢数据？</h3>
+  <p>最省事的直觉是给每次写入打上本地 <code>time.Now().UnixNano()</code>，合并时「谁时间戳大听谁的」（LWW）。这套方案在单机压测里天衣无缝，一上分布式生产环境必然暗中丢数：</p>
+  <ul>
+    <li><strong>晶振漂移与 NTP 同步误差</strong>：普通数据中心服务器间 NTP 误差在 5–50 ms，移动端设备甚至可能快慢几分钟；</li>
+    <li><strong>因果倒置</strong>：用户先在手机 A（时钟快了 3 秒）把标题改为 <code>"Draft"</code>，同步到电脑 B（时钟正常）后又改成了 <code>"Final"</code>；因为电脑的物理时间戳比手机小 2 秒，LWW 合并后会把新改的 <code>"Final"</code> 静默覆盖回旧的 <code>"Draft"</code>——没有任何报错，但人类明确知道后者发生在前者之后；</li>
+    <li><strong>闰秒与时钟回拨</strong>：NTP step 校时甚至能让同一台机器上后发生的写入拥有更小的时间戳。</li>
+  </ul>
+
+  <h3>2. Lamport 时钟的盲区，以及向量时钟如何精确判别 <code>a → b</code> 与 <code>a ∥ b</code></h3>
+  <p>1978 年 Leslie Lamport 提出彻底摆脱物理时钟的<strong>Happens-Before 因果偏序（<code>→</code>）</strong>与逻辑标量时钟：每个节点维护单调递增整数 <code>L</code>，本地事件 <code>L++</code>，发消息携带 <code>L</code>，收消息更新为 <code>max(L_local, L_msg) + 1</code>。</p>
+  <p>Lamport 时钟满足单向蕴含关系，但<strong>逆命题不成立</strong>：</p>
+
+  <div class="math-block">
+    <span class="math">a</span> &rarr; <span class="math">b</span> &nbsp;&rArr;&nbsp; <span class="math">L</span>(<span class="math">a</span>) &lt; <span class="math">L</span>(<span class="math">b</span>)
+    &emsp;&emsp;但&emsp;&emsp;
+    <span class="math">L</span>(<span class="math">a</span>) &lt; <span class="math">L</span>(<span class="math">b</span>) &nbsp;&#8655;&nbsp; <span class="math">a</span> &rarr; <span class="math">b</span>
+  </div>
+
+  <p>也就是说，看到事件 <code>a</code> 的 Lamport 戳为 2、事件 <code>b</code> 为 5，你<strong>无法分辨</strong>「<code>b</code> 确实读过 <code>a</code> 才改写（安全覆盖）」还是「<code>a</code> 与 <code>b</code> 在断网状态下各自独立修改（真并发冲突，必须保留双分支或走合并逻辑）」。</p>
+
+  <p>1988 年 Fidge 与 Mattern 独立提出的<strong>向量时钟（Vector Clock）</strong>把标量扩展为长度为节点数 <span class="math">N</span> 的整数向量 <code>[vA, vB, vC]</code>：节点 <span class="math">i</span> 发生本地写入时将自己的分量 <code>V[i]++</code>；收到远程向量 <code>W</code> 时逐分量取最大值 <code>V[k] = max(V[k], W[k])</code>。两个向量时钟的比较给出因果关系的<strong>充要条件</strong>：</p>
+
+  <div class="math-block">
+    <span class="math">V</span>(<span class="math">a</span>) &lt; <span class="math">V</span>(<span class="math">b</span>) &nbsp;&hArr;&nbsp; (&forall;<span class="math">i</span>,&nbsp; <span class="math">V</span><sub>a</sub>[<span class="math">i</span>] &le; <span class="math">V</span><sub>b</sub>[<span class="math">i</span>]) &and; (&exist;<span class="math">j</span>,&nbsp; <span class="math">V</span><sub>a</sub>[<span class="math">j</span>] &lt; <span class="math">V</span><sub>b</sub>[<span class="math">j</span>])
+    &nbsp;&hArr;&nbsp; <span class="math">a</span> &rarr; <span class="math">b</span>
+  </div>
+
+  <p>只要存在维度 <span class="math">i</span> 使得 <code>Va[i] &gt; Vb[i]</code> 且存在维度 <span class="math">j</span> 使得 <code>Va[j] &lt; Vb[j]</code>（例如 <code>[2, 0, 0]</code> 与 <code>[1, 1, 0]</code>），向量时钟就能 100% 精确地抓出<strong>真并发冲突（<code>a ∥ b</code>）</strong>——不依赖物理时钟、绝不误覆盖。</p>
+
+  <h3>3. 高并发实战坑：向量时钟膨胀与 Dotted Version Vectors（DVV）</h3>
+  <p>向量时钟在教科书的 3 节点图里优雅无比，一落到真实多主 KV 存储（如早期 Dynamo、Riak 1.x）立刻暴露两个致命工程缺陷：</p>
+  <ol>
+    <li><strong>客户端 ID 维数爆炸</strong>：如果按客户端 ID 记向量，百万级短生命周期手机/微服务轮番写同一个热点 Key，元数据向量很快膨胀到几十 KB，比 Value 本身还大，被迫做「按时间戳截断修剪（Pruning）」，而一修剪就会反过来破坏因果判定，制造幽灵冲突；</li>
+    <li><strong>服务端编号引发的伪冲突（False Conflict）</strong>：如果改成只按少量服务端副本 ID（例如 3 个存储节点 A/B/C）记向量，向量长度立刻缩死到 3 维；但当两个并发客户端同时向同一个协调副本 A 写入同一个 Key 时，A 无法区分「客户端 2 是否读过客户端 1 刚写入的值」，若盲目叠加 A 的计数器会导致把两个真并发写入合写成因果先后，或者退化成无休止的 Sibling 爆炸。</li>
+  </ol>
+  <p>Riak 2.0 落地的工业级解法是 <strong>Dotted Version Vectors（DVV，带点版本向量）</strong>：核心洞察只有一句话——<strong>把「写入时已经看过的因果历史（Causal Context）」与「本次新写入本身的唯一编号（Dot）」拆开存放</strong>。客户端先读出对象并拿到整体上下文 <code>Context = {A:2, B:1}</code>；提交修改时携带这个 <code>Context</code> 交给服务端副本 A；A 给本次写入分配一个全新且单调的 <strong>Dot <code>(A, 3)</code></strong>。这样，即使两个客户端带着相同的旧 <code>Context = {A:2, B:1}</code> 并发撞到同一个副本 A，A 分别赋予它们 <code>Dot(A,3)</code> 和 <code>Dot(A,4)</code>，同时清晰知道两者都不包含对方的 Dot——既把向量维度死死锁在副本数（3–5 维），又 100% 精准区分客户端并发与因果覆盖！</p>
+
+  <figure id="svg-fig-2">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 412" width="100%" role="img" aria-label="向量时钟时空演进精确区分因果与真并发冲突，以及 DVV 解决向量膨胀结构">
+      <defs>
+        <marker id="e6f2-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+        </marker>
+        <marker id="e6f2-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+        </marker>
+        <marker id="e6f2-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+      </defs>
+      <rect x="1" y="1" width="878" height="410" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="28" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="15" font-weight="700" fill="#0F172A">图 2：向量时钟 [vA, vB, vC] 精确捕获真并发（a ∥ b）与 DVV 防膨胀架构</text>
+      <text x="28" y="49" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#64748B">左：向量偏序严格区分因果覆盖与并发冲突；右：DVV 将副本 Causal Context 与单次写入 Dot 分离，消除客户端维度爆炸</text>
+
+      <!-- Left Panel: Space-Time Vector Clock -->
+      <rect x="24" y="66" width="496" height="328" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="40" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#0F172A">3 副本时空图：因果链 vs 真并发冲突</text>
+
+      <!-- Timeline tracks -->
+      <text x="40" y="132" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#1E40AF">Node A</text>
+      <line x1="96" y1="128" x2="496" y2="128" stroke="#94A3B8" stroke-width="1.8"/>
+
+      <text x="40" y="206" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#065F46">Node B</text>
+      <line x1="96" y1="202" x2="496" y2="202" stroke="#94A3B8" stroke-width="1.8"/>
+
+      <text x="40" y="280" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#6D28D9">Node C</text>
+      <line x1="96" y1="276" x2="496" y2="276" stroke="#94A3B8" stroke-width="1.8"/>
+
+      <!-- Event a1 on A -->
+      <circle cx="144" cy="128" r="7" fill="#2563EB"/>
+      <text x="144" y="112" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#1E40AF" text-anchor="middle">a1 [1,0,0]</text>
+
+      <!-- Message a1 -> b1 -->
+      <line x1="150" y1="133" x2="218" y2="195" stroke="#2563EB" stroke-width="1.6" marker-end="url(#e6f2-blue)"/>
+
+      <!-- Event b1 on B -->
+      <circle cx="224" cy="202" r="7" fill="#059669"/>
+      <text x="202" y="225" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#065F46" text-anchor="middle">b1 [1,1,0]</text>
+
+      <!-- Concurrent Event a2 on A -->
+      <circle cx="290" cy="128" r="7" fill="#DC2626"/>
+      <text x="290" y="112" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#DC2626" text-anchor="middle">a2 [2,0,0]</text>
+
+      <!-- Conflict dashed highlight between a2 and b1 -->
+      <line x1="230" y1="196" x2="284" y2="134" stroke="#DC2626" stroke-width="1.4" stroke-dasharray="4 3"/>
+      <rect x="234" y="154" width="76" height="18" rx="4" fill="#FEE2E2" stroke="#FCA5A5"/>
+      <text x="272" y="166" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#991B1B" text-anchor="middle">a2 ∥ b1 冲突!</text>
+
+      <!-- Event c1 on C receives b1 -->
+      <line x1="231" y1="207" x2="338" y2="270" stroke="#059669" stroke-width="1.5" marker-end="url(#e6f2-green)"/>
+      <circle cx="346" cy="276" r="7" fill="#7C3AED"/>
+      <text x="346" y="298" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#6D28D9" text-anchor="middle">c1 [1,1,1]</text>
+
+      <!-- Merge on C receiving a2 -->
+      <line x1="296" y1="134" x2="438" y2="268" stroke="#DC2626" stroke-width="1.5" marker-end="url(#e6f2-red)"/>
+      <circle cx="446" cy="276" r="7" fill="#0F172A"/>
+      <text x="446" y="298" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#0F172A" text-anchor="middle">c2 [2,1,2]</text>
+      <rect x="444" y="246" width="60" height="17" rx="4" fill="#ECFDF5" stroke="#6EE7B7"/>
+      <text x="474" y="258" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.6" font-weight="700" fill="#047857" text-anchor="middle">合并解冲突</text>
+
+      <!-- Comparison Legend Box -->
+      <rect x="40" y="316" width="464" height="64" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+      <text x="54" y="335" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.4" font-weight="700" fill="#065F46">因果先后：a1 [1,0,0] &lt; b1 [1,1,0] &lt; c1 [1,1,1]  ⇒  可直接覆盖</text>
+      <text x="54" y="353" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.4" font-weight="700" fill="#DC2626">真并发冲突：a2 [2,0,0] vs b1 [1,1,0]（互不支配） ⇒ 必须保留双分支</text>
+      <text x="54" y="370" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.2" fill="#475569">注：若仅用 Lamport 标量，L(a2)=2 与 L(b1)=2 无法与后续 L(c1)=3 区分因果边界</text>
+
+      <!-- Right Panel: DVV vs Client Explosion -->
+      <rect x="536" y="66" width="320" height="328" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="552" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#0F172A">实战解法：Dotted Version Vectors</text>
+
+      <!-- Naive Failure -->
+      <rect x="552" y="102" width="288" height="72" rx="7" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
+      <text x="564" y="121" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.2" font-weight="700" fill="#991B1B">反例：按客户端 ID 记向量（维度爆炸）</text>
+      <text x="564" y="140" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" fill="#7F1D1D">{c1:4, c2:1, c3:9, ..., c89412:1}</text>
+      <text x="564" y="159" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.2" fill="#7F1D1D">元数据膨胀至几十 KB，强行修剪会引发幽灵冲突</text>
+
+      <!-- DVV Structure -->
+      <rect x="552" y="188" width="288" height="192" rx="7" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.4"/>
+      <text x="564" y="208" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.4" font-weight="700" fill="#1E40AF">DVV：只按副本节点计数（固定 3–5 维）</text>
+
+      <!-- Shared Context -->
+      <rect x="566" y="220" width="260" height="38" rx="5" fill="#FFFFFF" stroke="#93C5FD"/>
+      <text x="696" y="236" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" font-weight="700" fill="#1E40AF" text-anchor="middle">Causal Context (共同已读历史)</text>
+      <text x="696" y="251" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" fill="#0F172A" text-anchor="middle">{ A: 2,  B: 1,  C: 0 }</text>
+
+      <!-- Two concurrent sibling Dots -->
+      <rect x="566" y="272" width="124" height="54" rx="5" fill="#ECFDF5" stroke="#059669"/>
+      <text x="628" y="290" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" font-weight="700" fill="#065F46" text-anchor="middle">Sibling 1</text>
+      <text x="628" y="305" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" fill="#0F172A" text-anchor="middle">Dot: (A, 3)</text>
+      <text x="628" y="319" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" fill="#047857" text-anchor="middle">val = "milk"</text>
+
+      <rect x="702" y="272" width="124" height="54" rx="5" fill="#FFFBEB" stroke="#D97706"/>
+      <text x="764" y="290" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" font-weight="700" fill="#92400E" text-anchor="middle">Sibling 2</text>
+      <text x="764" y="305" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" fill="#0F172A" text-anchor="middle">Dot: (A, 4)</text>
+      <text x="764" y="319" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" fill="#B45309" text-anchor="middle">val = "eggs"</text>
+
+      <text x="696" y="348" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.2" fill="#1E293B" text-anchor="middle">两并发写同落副本 A，因各自携带旧 Context</text>
+      <text x="696" y="365" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.2" font-weight="700" fill="#1D4ED8" text-anchor="middle">均精准保留为 Sibling，且向量永不随客户端数膨胀</text>
+    </svg>
+  </figure>
+
+  <h3>向量时钟偏序判别与 DVV 点结构（Go）</h3>
+
+<pre><code>type Order int
+
+const (
+    Equal Order = iota
+    Before      // a -&gt; b：b 因果覆盖 a
+    After       // b -&gt; a：a 因果覆盖 b
+    Concurrent  // a || b：真并发冲突，需保留分支或 CRDT 合并
+)
+
+type VectorClock map[string]uint64
+
+func (a VectorClock) Compare(b VectorClock) Order {
+    aLess, bLess := false, false
+    keys := make(map[string]struct{}, len(a)+len(b))
+    for k := range a { keys[k] = struct{}{} }
+    for k := range b { keys[k] = struct{}{} }
+    for k := range keys {
+        va, vb := a[k], b[k]
+        if va &lt; vb { aLess = true }
+        if va &gt; vb { bLess = true }
+        if aLess &amp;&amp; bLess { return Concurrent } // 双向互不支配
+    }
+    if aLess { return Before }
+    if bLess { return After }
+    return Equal
+}
+
+// DVV：将共享因果上下文（副本维）与单次写入 Dot 拆开，防客户端维数爆炸
+type Dot struct {
+    ReplicaID string
+    Counter   uint64
+}
+type DVVEntry struct {
+    Dot   Dot
+    Value []byte
+}</code></pre>
+
+  <h2>三、零冲突收敛的代数密码：半格、OR-Set 与 RGA 离线协同</h2>
+
+  <p>向量时钟和 DVV 能精准「发现」并发冲突，但发现之后怎么办？把两个 Sibling 抛给用户弹窗手动选（类似 Git merge conflict）只适用于少数场景；对于协同文档、实时白板和购物车，我们希望所有副本在<strong>无需任何人工介入、无需中心服务器定全序</strong>的前提下自动合并成完全一致的结果。这就是 2011 年 Marc Shapiro 等人系统化的 <strong>CRDT（Conflict-free Replicated Data Type，无冲突复制数据类型）</strong>。</p>
+
+  <h3>1. Join-Semilattice（并半格）：让网络乱序与重复彻底失效</h3>
+  <p>传统协同编辑长期采用 <strong>OT（Operational Transformation，操作转换）</strong>，例如 Google Docs 架构：所有客户端把插入/删除操作发给中心服务器排定全局顺序，再通过复杂的变换函数修正位置偏移。OT 极度依赖中心定序器，一旦进入 P2P 或长时间离线场景，满足 <code>TP2</code> 收敛公理的变换矩阵几乎难以写对。</p>
+  <p>State-based CRDT 换了一条彻底不同的路：不再试图把所有副本的操作排成同一条时间线，而是把数据结构设计成一个<strong>有界并半格（Join-Semilattice）</strong>，定义一个合并算子 <code>⊔</code>（merge）满足三条初等代数公理：</p>
+
+  <div class="math-block">
+    <span class="math">x</span> &sqcup; <span class="math">y</span> = <span class="math">y</span> &sqcup; <span class="math">x</span> &nbsp;(交换律)
+    &emsp;&middot;&emsp;
+    (<span class="math">x</span> &sqcup; <span class="math">y</span>) &sqcup; <span class="math">z</span> = <span class="math">x</span> &sqcup; (<span class="math">y</span> &sqcup; <span class="math">z</span>) &nbsp;(结合律)
+    &emsp;&middot;&emsp;
+    <span class="math">x</span> &sqcup; <span class="math">x</span> = <span class="math">x</span> &nbsp;(幂等律)
+  </div>
+
+  <p>这三条公理对分布式工程意味着什么？<strong>交换律</strong>让你彻底不在乎消息到达的先后顺序；<strong>结合律</strong>让你把多份离线变更按任意拓扑分层聚合；<strong>幂等律</strong>让网络超时重传的重复数据包完全无害。只要底层的异步同步通道最终能把变更送到，所有副本就必然达成<strong>强最终一致（Strong Eventual Consistency, SEC）</strong>——哪怕网络延迟数小时、乱序且丢包重传。</p>
+
+  <h3>2. OR-Set 如何破解集合的增删竞态？</h3>
+  <p>最简单的计数器（PN-Counter）或只增集合（G-Set）天然满足半格，但业务集合必须支持<strong>既能加、又能删、删完还能再加回来</strong>（比如购物车加入商品、删除、又反悔加回来）。</p>
+  <ul>
+    <li><strong>2P-Set（两阶段集合）</strong>维护一个 Add 集合和一个 Remove 集合，一旦元素进入 Remove 就永世不得复活——显然不满足购物车语义；</li>
+    <li><strong>LWW-Element-Set</strong> 给增删打物理时间戳，立刻掉回前面讲过的时钟漂移丢数据陷阱；</li>
+    <li><strong>OR-Set（Observed-Remove Set，观测删除集合）</strong>给每次 <code>add(e)</code> 生成一个全局唯一标签 <code>tag = (replicaID, seq)</code>，将 <code>(e, tag)</code> 加入集合；而 <code>remove(e)</code> <strong>只把当前本副本已经观测到的关于 <code>e</code> 的所有 tag 移入墓碑集</strong>。当副本 A 并发 <code>add("Apple")</code> 产出新标签 <code>(A, 5)</code>、副本 B 在未观测到 <code>(A, 5)</code> 时执行 <code>remove("Apple")</code>，B 只能删掉旧标签 <code>(A, 2)</code>，合并后 <code>(A, 5)</code> 毫发无损——天然给出清晰可预期的 <strong>Add-Wins（增胜）</strong> 语义，同时允许删完以后用新标签再次加入！</li>
+  </ul>
+
+  <h3>3. RGA（Replicated Growable Array）与墓碑 GC 的工程代价</h3>
+  <p>协同文本编辑比集合更棘手：数组下标在并发插入下会整体漂移（副本 A 和 B 同时在索引 3 后插入 <code>'X'</code> 和 <code>'Y'</code>，用整数下标直接重放会错位并破坏文档内容）。</p>
+  <p><strong>RGA（以及现代工业实现 Yjs 的 YATA、Automerge 的 RGA 变体）</strong>抛弃可变数组下标，把文档建模为一棵按因果父节点挂接的有序链表：每个字符诞生时获颁全局唯一不可变 ID <code>(LamportClock, ReplicaID)</code>，插入指令不写「插在第 3 位」，而是写「<strong>紧跟在字符 ID <code>anchor</code> 之后插入</strong>」。若两个离线用户并发在同一个 <code>anchor</code> 后分别插入字符，所有副本统一按<strong>字符 ID 降序（Lamport 大的靠前，相同则比较 ReplicaID）</strong>确定性排布——无需服务器仲裁，两端屏幕瞬间收敛到逐字节一致的文本！</p>
+
+  <blockquote>
+    <p><strong>CRDT 的真正成本账——墓碑膨胀与 Delta 传输</strong>：天下没有免费的零冲突。RGA 中用户按 Backspace 删掉一个字符时，不能把该节点从链表物理抹除，只能打上 <code>deleted = true</code> <strong>墓碑（Tombstone）</strong>——否则离线副本晚半小时送达的一条「在被删字符后插入」指令会找不到锚点而孤立！一篇反复修改数万次的文档，墓碑可能占到有效正文内存的 5–10 倍。生产级 CRDT 引擎靠三招驯服成本：（1）<strong>Delta-State CRDT</strong> 只传本次新增的增量半格，而非全量状态；（2）<strong>块级压缩（Run-Length Encoding）</strong>把同一作者连续键入的几十个字符合并成单个区间结构体（Yjs 内存可压到纯文本的 1.5× 以内）；（3）<strong>因果稳定前沿（Causal Stability）GC</strong>：通过向量时钟确认所有活跃副本都已观测到某个版本之前的全部操作后，安全回收稳定区间的孤立墓碑。</p>
+  </blockquote>
+
+  <h3>OR-Set（增胜集合）核心实现（Go）</h3>
+
+<pre><code>type Tag struct {
+    Replica string
+    Seq     uint64
+}
+
+type ORSet struct {
+    ReplicaID string
+    Seq       uint64
+    Elements  map[string]map[Tag]struct{} // 存活集合：elem -&gt; active tags
+    Tombstone map[Tag]struct{}            // 已观测并删除的 tag 墓碑
+}
+
+func (s *ORSet) Add(elem string) Tag {
+    s.Seq++
+    t := Tag{Replica: s.ReplicaID, Seq: s.Seq}
+    if s.Elements[elem] == nil {
+        s.Elements[elem] = make(map[Tag]struct{})
+    }
+    s.Elements[elem][t] = struct{}{}
+    return t
+}
+
+// Observed-Remove：只删除「此刻本副本已观测到」的标签，并发新 Add 标签不受影响
+func (s *ORSet) Remove(elem string) {
+    for t := range s.Elements[elem] {
+        s.Tombstone[t] = struct{}{}
+    }
+    delete(s.Elements, elem)
+}
+
+// 满足交换律、结合律、幂等律的半格 Merge
+func (s *ORSet) Merge(other *ORSet) {
+    for t := range other.Tombstone {
+        s.Tombstone[t] = struct{}{}
+    }
+    for elem, tags := range other.Elements {
+        for t := range tags {
+            if _, dead := s.Tombstone[t]; !dead {
+                if s.Elements[elem] == nil {
+                    s.Elements[elem] = make(map[Tag]struct{})
+                }
+                s.Elements[elem][t] = struct{}{}
+            }
+        }
+    }
+    for elem, tags := range s.Elements {
+        for t := range tags {
+            if _, dead := s.Tombstone[t]; dead { delete(tags, t) }
+        }
+        if len(tags) == 0 { delete(s.Elements, elem) }
+    }
+}</code></pre>
+
+  <h2>四、大规模集群的状态广播：Gossip 为什么完胜全量广播？</h2>
+
+  <p>有了因果时钟和半格 CRDT，最后一块拼图是<strong>通信层</strong>：当集群有 1000 个节点时，如何把成员存活状态、分片路由表或 CRDT 增量快速、低成本、抗丢包地同步到每一个角落？</p>
+
+  <h3>1. 全量广播的 <span class="math">O</span>(<span class="math">N</span><sup>2</sup>) 悬崖与中心推送的单点惊群</h3>
+  <p>最朴素的心跳发现让每个节点每秒向其余 <span class="math">N</span>&minus;1 个节点发一次 Ping，总消息数按 <span class="math">O</span>(<span class="math">N</span><sup>2</sup>) 爆炸：100 节点每秒 1 万条还能勉强扛住，到 2000 节点就是每秒 400 万条控制面心跳，还没干业务先把内核软中断打满。如果改成由单一中心控制面广播下发，中心机房瞬时出向带宽与重传队列又成了单点故障源。</p>
+
+  <h3>2. Push、Pull 与 Push-Pull 的收敛动力学</h3>
+  <p>1987 年 Xerox PARC 的 Alan Demers 等人把传染病传播模型引入分布式数据库反熵同步，形成 <strong>Epidemic Gossip（流行病流言协议）</strong>：每一轮（例如每 200 ms），每个节点只随机挑选固定常数个邻居（Fanout <span class="math">k</span>，通常 <span class="math">k</span> = 3）交换状态摘要——<strong>每节点网络开销恒定为 <span class="math">O</span>(1)，彻底与集群规模 <span class="math">N</span> 解耦</strong>。</p>
+  <p>但同样是随机选邻居，<strong>推（Push）、拉（Pull）与推拉结合（Push-Pull）</strong>的收敛曲线存在天壤之别：</p>
+  <ul>
+    <li><strong>纯 Push（感染者主动推送）</strong>：前半程极其迅猛，已感染节点数每轮近似翻倍，很快触达 50%；但进入后半程（95% 节点都已拿到新状态），随机挑邻居大概率撞上「早就知道的熟人」，剩下最后几个未感染节点靠概率碰撞扫尾，尾部长达 <span class="math">O</span>(ln <span class="math">N</span>) 轮，且在 20% 丢包下极易留下信息孤岛；</li>
+    <li><strong>纯 Pull（未感染者主动拉取）</strong>：冷启动极慢——当全集群只有 1 个节点持有新数据时，未感染节点大海捞针撞上源节点的概率只有 1/<span class="math">N</span>；但一旦感染比例过半，每个未感染节点每轮撞上已感染者的概率极高，未感染比例 <span class="math">u</span><sub>t</sub> 满足<strong>二次方坍缩</strong>：</li>
+  </ul>
+
+  <div class="math-block">
+    <span class="math">u</span><sub>t+1</sub> &approx; <span class="math">u</span><sub>t</sub><sup><span class="math">k</span>+1</sup>
+    &emsp;&rArr;&emsp;
+    Push-Pull 尾段收敛轮数 = <span class="math">O</span>(log log <span class="math">N</span>)
+  </div>
+
+  <ul>
+    <li><strong>Push-Pull（双向摘要互换）</strong>：一次 UDP/TCP 往返同时完成推与拉——前半程吃满 Push 的指数起跑红利，一旦过半立即切入 Pull 的<strong>双指数级扫尾</strong>（未感染率从 10<sup>&minus;1</sup> → 10<sup>&minus;2</sup> → 10<sup>&minus;4</sup> → 10<sup>&minus;8</sup> 瞬间归零）。在 1000 节点、Fanout=3 的集群中，Push-Pull 通常只需 <strong>7–9 轮</strong>即可实现 99.9%+ 覆盖，就算人为注入 30% 随机丢包也只需多花 2–3 轮自愈，毫无单点瓶颈。</li>
+  </ul>
+
+  <p>工业界将这一套数学推到了极致：HashiCorp Serf / Consul 与 Cassandra 的成员管理均基于 <strong>SWIM 协议</strong>（Scalable Weakly-consistent Infection-style Process Group Membership），把节点探活（直接 Ping + 间接 Ping-Req 防误杀）与变更播散（Piggyback 搭便车在心跳包里做 Push-Pull Gossip）融为一体，再用「怀疑态（Suspect）」缓冲窗口防止单次 GC 抖动把健康节点误踢出集群。</p>
+
+  <figure id="svg-fig-3">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 396" width="100%" role="img" aria-label="OR-Set 与 RGA 半格零冲突合并机制，以及 Push vs Pull vs Push-Pull Gossip 收敛曲线">
+      <defs>
+        <marker id="e6f3-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+        </marker>
+        <marker id="e6f3-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+      </defs>
+      <rect x="1" y="1" width="878" height="394" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="28" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="15" font-weight="700" fill="#0F172A">图 3：CRDT 半格无冲突合并（OR-Set / RGA）与 Gossip 三模式收敛曲线对比</text>
+      <text x="28" y="49" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#64748B">左：Tag 隔离破解增删竞态、ID 降序确定性解决 RGA 并发文本插入；右：Push-Pull 结合指数起跑与 O(log log N) 双指数扫尾</text>
+
+      <!-- Left Panel: OR-Set & RGA -->
+      <rect x="24" y="66" width="420" height="312" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="40" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#0F172A">OR-Set 增删竞态 &amp; RGA 并发文本插入</text>
+
+      <!-- OR-Set Box -->
+      <rect x="38" y="102" width="392" height="114" rx="7" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.3"/>
+      <text x="50" y="121" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.4" font-weight="700" fill="#1E40AF">OR-Set：初始 {("A", tag#1)}</text>
+
+      <rect x="50" y="131" width="174" height="36" rx="5" fill="#ECFDF5" stroke="#6EE7B7"/>
+      <text x="137" y="146" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#065F46" text-anchor="middle">副本1: add("A")</text>
+      <text x="137" y="160" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#047857" text-anchor="middle">新生成 tag#2 存活</text>
+
+      <rect x="242" y="131" width="174" height="36" rx="5" fill="#FEF2F2" stroke="#FCA5A5"/>
+      <text x="329" y="146" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#991B1B" text-anchor="middle">副本2: remove("A")</text>
+      <text x="329" y="160" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#B91C1C" text-anchor="middle">仅墓碑化已见 tag#1</text>
+
+      <rect x="50" y="176" width="366" height="28" rx="5" fill="#EFF6FF" stroke="#93C5FD"/>
+      <text x="233" y="194" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" font-weight="700" fill="#1D4ED8" text-anchor="middle">合并结果：{("A", tag#2)} 存活（Add-Wins 零冲突）</text>
+
+      <!-- RGA Box -->
+      <rect x="38" y="228" width="392" height="136" rx="7" fill="#FFFFFF" stroke="#059669" stroke-width="1.3"/>
+      <text x="50" y="247" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.4" font-weight="700" fill="#065F46">RGA 协同文本：两用户离线同时在锚点 'H' 后插入</text>
+
+      <!-- RGA Linked List Nodes -->
+      <rect x="52" y="264" width="68" height="42" rx="6" fill="#F1F5F9" stroke="#64748B" stroke-width="1.3"/>
+      <text x="86" y="281" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#0F172A" text-anchor="middle">'H'</text>
+      <text x="86" y="297" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.3" fill="#475569" text-anchor="middle">ID (1, A)</text>
+
+      <line x1="120" y1="285" x2="146" y2="285" stroke="#059669" stroke-width="1.5" marker-end="url(#e6f3-green)"/>
+
+      <rect x="150" y="264" width="84" height="42" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="1.4"/>
+      <text x="192" y="281" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#92400E" text-anchor="middle">'i' (B插)</text>
+      <text x="192" y="297" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.3" fill="#B45309" text-anchor="middle">ID (2, B) 较大</text>
+
+      <line x1="234" y1="285" x2="260" y2="285" stroke="#059669" stroke-width="1.5" marker-end="url(#e6f3-green)"/>
+
+      <rect x="264" y="264" width="84" height="42" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
+      <text x="306" y="281" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#1E40AF" text-anchor="middle">'o' (A插)</text>
+      <text x="306" y="297" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.3" fill="#1D4ED8" text-anchor="middle">ID (2, A) 靠后</text>
+
+      <line x1="348" y1="285" x2="372" y2="285" stroke="#94A3B8" stroke-width="1.4" marker-end="url(#e6f3-blue)"/>
+
+      <rect x="376" y="264" width="42" height="42" rx="6" fill="#FEF2F2" stroke="#FCA5A5" stroke-dasharray="3 2"/>
+      <text x="397" y="281" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#991B1B" text-anchor="middle" text-decoration="line-through">'!'</text>
+      <text x="397" y="297" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8" fill="#DC2626" text-anchor="middle">墓碑</text>
+
+      <text x="234" y="328" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.2" fill="#334155" text-anchor="middle">规则：同锚点并发插入按 ID (Clock, Replica) 降序排布 → 两端均收敛为 "Hio"</text>
+      <text x="234" y="346" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9" fill="#64748B" text-anchor="middle">被删字符保留墓碑作锚点，待因果稳定前沿推进后再安全 GC</text>
+
+      <!-- Right Panel: Gossip Convergence Chart -->
+      <rect x="460" y="66" width="396" height="312" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="476" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#0F172A">Epidemic Gossip 感染率曲线（N = 1000, k = 3）</text>
+
+      <!-- Plot Axes: origin (512, 296), width 318 (x: 512..830), height 176 (y: 120..296) -->
+      <!-- Horizontal gridlines -->
+      <line x1="512" y1="120" x2="830" y2="120" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3"/>
+      <line x1="512" y1="164" x2="830" y2="164" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3"/>
+      <line x1="512" y1="208" x2="830" y2="208" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3"/>
+      <line x1="512" y1="252" x2="830" y2="252" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3"/>
+      <!-- Axes -->
+      <line x1="512" y1="112" x2="512" y2="296" stroke="#334155" stroke-width="1.5"/>
+      <line x1="512" y1="296" x2="836" y2="296" stroke="#334155" stroke-width="1.5"/>
+
+      <!-- Y-axis ticks -->
+      <text x="504" y="124" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#475569" text-anchor="end">100%</text>
+      <text x="504" y="168" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#475569" text-anchor="end">75%</text>
+      <text x="504" y="212" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#475569" text-anchor="end">50%</text>
+      <text x="504" y="256" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#475569" text-anchor="end">25%</text>
+      <text x="504" y="299" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#475569" text-anchor="end">0%</text>
+
+      <!-- X-axis ticks (Rounds 0..16, step = 19.5px per round) -->
+      <text x="512" y="311" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#475569" text-anchor="middle">0</text>
+      <text x="590" y="311" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#475569" text-anchor="middle">4</text>
+      <text x="668" y="311" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#475569" text-anchor="middle">8</text>
+      <text x="746" y="311" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#475569" text-anchor="middle">12</text>
+      <text x="824" y="311" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#475569" text-anchor="middle">16 轮</text>
+
+      <!-- Curve 1: Push-Pull (Green, fastest, converges ~round 7-8) -->
+      <path d="M 512 296 C 542 294, 570 282, 594 240 C 614 200, 628 134, 656 121 L 824 120" fill="none" stroke="#059669" stroke-width="2.6"/>
+      <!-- Curve 2: Push only (Blue, fast start, slow tail) -->
+      <path d="M 512 296 C 548 293, 586 276, 616 226 C 646 176, 678 144, 728 128 C 764 123, 796 121, 824 120.5" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-dasharray="6 3"/>
+      <!-- Curve 3: Pull only (Amber, slow start, sharp finish) -->
+      <path d="M 512 296 C 566 296, 620 294, 668 282 C 702 272, 724 238, 748 164 C 758 134, 770 121, 824 120" fill="none" stroke="#D97706" stroke-width="2.2" stroke-dasharray="2 3"/>
+
+      <!-- Annotation dot at Push-Pull convergence -->
+      <circle cx="656" cy="121" r="4.2" fill="#059669"/>
+      <line x1="636" y1="138" x2="652" y2="124" stroke="#059669" stroke-width="1.2" stroke-dasharray="2 2"/>
+      <rect x="522" y="130" width="114" height="30" rx="5" fill="#ECFDF5" stroke="#6EE7B7"/>
+      <text x="579" y="143" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.8" font-weight="700" fill="#065F46" text-anchor="middle">Push-Pull ≈ 7–8 轮</text>
+      <text x="579" y="155" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.2" fill="#047857" text-anchor="middle">O(log log N) 扫尾</text>
+
+      <!-- Legend inside right panel bottom -->
+      <rect x="476" y="324" width="364" height="42" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+      <line x1="488" y1="339" x2="510" y2="339" stroke="#059669" stroke-width="2.5"/>
+      <text x="516" y="343" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.2" font-weight="700" fill="#065F46">Push-Pull (最优)</text>
+
+      <line x1="608" y1="339" x2="630" y2="339" stroke="#2563EB" stroke-width="2.2" stroke-dasharray="5 2"/>
+      <text x="636" y="343" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.2" fill="#1E40AF">Push (尾慢)</text>
+
+      <line x1="712" y1="339" x2="734" y2="339" stroke="#D97706" stroke-width="2.2" stroke-dasharray="2 2"/>
+      <text x="740" y="343" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.2" fill="#92400E">Pull (冷启慢)</text>
+
+      <text x="658" y="359" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.8" fill="#64748B" text-anchor="middle">每节点每轮仅发 k=3 条摘要（O(1) 带宽），天然容忍 20%–30% 随机丢包</text>
+    </svg>
+  </figure>
+
+  <h2>五、分布式一致性架构选型速查表与交互实验</h2>
+
+  <p>没有哪一种一致性模型能通吃所有场景。把业务不变量、网络拓扑与延迟预算放进下面这张表里，架构边界一目了然：</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>架构机制</th>
+          <th>写入延迟与离线可用性</th>
+          <th>冲突处理模型</th>
+          <th>核心工程代价</th>
+          <th>典型生产系统</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Raft / Paxos（线性一致）</strong></td>
+          <td>1+ 跨机房多数派 RTT；少数派分区不可写</td>
+          <td>Leader 全局定序，从源头杜绝分叉</td>
+          <td>跨洲高延迟、§8 NOOP 切主读停顿、吞吐受单 Leader 限制</td>
+          <td>etcd、TiKV、CockroachDB、ZooKeeper</td>
+        </tr>
+        <tr>
+          <td><strong>Vector Clock + DVV（因果一致）</strong></td>
+          <td>同机房本地副本可写；跨区异步复制</td>
+          <td>精确识别 <code>a ∥ b</code> 并保留 Sibling，由读路径或业务合并</td>
+          <td>业务需处理多版本冲突；客户端维度会引发元数据膨胀（须用 DVV）</td>
+          <td>Riak 2.0、Dynamo 风格多主 KV</td>
+        </tr>
+        <tr>
+          <td><strong>CRDT（OR-Set / RGA 半格）</strong></td>
+          <td>0 ms 本地内存写入；完全支持离线编辑</td>
+          <td>半格合并自动零冲突收敛（Add-Wins / ID 降序）</td>
+          <td>墓碑内存膨胀、需 Delta 增量协议与因果稳定 GC</td>
+          <td>Figma、Yjs、Automerge、Redis CRDB</td>
+        </tr>
+        <tr>
+          <td><strong>Push-Pull Gossip / SWIM</strong></td>
+          <td>每节点 O(1) 常数带宽，<code>O(log log N)</code> 轮收敛</td>
+          <td>版本号 / 状态摘要反熵覆盖，弱一致最终扩散</td>
+          <td>非瞬时一致（存在秒级传播窗口），需 Suspect 机制防误判存活</td>
+          <td>Consul / Serf、Cassandra、Dynamo Ring</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>理解分布式时空秩序最有效的方式，是亲手把网络剪断、让不同副本各自往前跑几步，再把网线接回去看状态怎么碰撞与收敛。本文直接配套两套零依赖浏览器交互实验室：</p>
+
+  <ul>
+    <li><strong>DistSysLab（Raft 共识模块）</strong>：手动制造网络分区、强杀 Leader、触发旧任期日志覆盖，亲眼观察多数派投票门槛与 §8 NOOP 屏障如何守住强一致安全性；</li>
+    <li><strong>CRDTClockLab（<code>01 · Vector Clocks</code> / <code>02 · OR-Set &amp; RGA CRDT</code> / <code>03 · Epidemic Gossip</code>）</strong>：
+      <ul>
+        <li>在 <strong>Vector Clocks</strong> 面板构造断网并发写入，实时对比 Lamport 标量的盲区与向量时钟 <code>[vA, vB, vC]</code> 精确高亮 <code>a ∥ b</code> 冲突；</li>
+        <li>在 <strong>OR-Set &amp; RGA CRDT</strong> 面板模拟并发增删竞态与同一锚点并发键入字符，观察 Tag 集合与 RGA ID 降序规则如何在乱序与重复投递下数学收敛；</li>
+        <li>在 <strong>Epidemic Gossip</strong> 面板切换 Push / Pull / Push-Pull 并拉高丢包率至 30%，实测双指数收敛曲线如何把千节点广播压在个位数轮次内完成。</li>
+      </ul>
+    </li>
+  </ul>
+
+  <p><strong>分布式系统成熟的标志，不是在所有地方迷信强一致，也不是在所有地方滥用最终一致——而是看清光速、时钟漂移与半格代数的硬边界，把强一致留给不可逆的资金与元数据不变量，把因果序、CRDT 与 Gossip 留给需要全球低延迟与离线韧性的广阔世界。</strong></p>
+
+  <section class="refs">
+    <h3>References</h3>
+    <ul>
+      <li><strong>Leslie Lamport (1978)</strong>: <em>Time, Clocks, and the Ordering of Events in a Distributed System</em> (CACM) — Happens-Before 偏序与逻辑时钟奠基论文</li>
+      <li><strong>Colin Fidge (1988) &amp; Friedemann Mattern (1989)</strong>: <em>Timestamps in Message-Passing Systems</em> / <em>Virtual Time and Global States</em> — 向量时钟充要判据</li>
+      <li><strong>Daniel Abadi (2012)</strong>: <em>Consistency Tradeoffs in Modern Distributed Database System Design</em> (IEEE Computer) — PACELC 定理</li>
+      <li><strong>Diego Ongaro &amp; John Ousterhout (2014)</strong>: <em>In Search of an Understandable Consensus Algorithm (Extended Version)</em> — Raft §5.4.2 安全性与 §8 NOOP/ReadIndex</li>
+      <li><strong>Paulo Sérgio Almeida et al. (2014 / 2018)</strong>: <em>Dotted Version Vectors</em> &amp; <em>Delta State Replicated Data Types</em> — 消除向量膨胀与增量状态 CRDT</li>
+      <li><strong>Marc Shapiro, Nuno Preguiça, Carlos Baquero, Marek Zawirski (2011)</strong>: <em>Conflict-Free Replicated Data Types</em> — Join-Semilattice、OR-Set 与 RGA 规范</li>
+      <li><strong>Alan Demers et al. (1987)</strong>: <em>Epidemic Algorithms for Replicated Database Maintenance</em> (PODC) — Push / Pull / Push-Pull 流行病传播理论</li>
+      <li><strong>Abhinandan Das, Indranil Gupta, Ashish Motivala (2002)</strong>: <em>SWIM: Scalable Weakly-consistent Infection-style Process Group Membership Protocol</em></li>
+    </ul>
+  </section>
+
+<aside class="sl-essay-companion"><div><div class="sl-essay-companion-title">Companion Interactive Labs · 配套交互实验</div><div class="sl-essay-companion-sub">DistSysLab (Raft Consensus) & CRDTClockLab (Vector Clocks, OR-Set/RGA & Epidemic Gossip)</div></div><div class="sl-essay-companion-actions"><a href="../labs/distsyslab.html">Launch DistSysLab &rarr;</a><a href="../labs/crdtclocklab.html">Launch CRDTClockLab &rarr;</a></div></aside>
+</article>
+</body>
+</html>

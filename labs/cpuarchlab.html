@@ -1,0 +1,2833 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPUArchLab — Modern CPU Microarchitecture &amp; Concurrency Hardware Lab</title>
+  <style>
+/* =========================================================================
+ * CPUArchLab — Editorial Daylight Paper + Ink Dark Design System
+ * Harmonized with SystemsLabs visual language (100% offline, zero CDN)
+ * ========================================================================= */
+
+:root {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --surface-alt: #f4f3ee;
+  --surface-subtle: #eeede7;
+  --ink: #111318;
+  --ink-secondary: #3f4552;
+  --ink-muted: #676e7c;
+  --border: #dfddd4;
+  --border-strong: #c8c5b9;
+
+  --blue: #1d4ed8;
+  --blue-solid: #1d4ed8;
+  --blue-soft: #eff4ff;
+  --blue-border: #bfdbfe;
+
+  --teal: #0f766e;
+  --teal-soft: #ecfdf8;
+  --teal-border: #99f6e4;
+
+  --green: #15803d;
+  --green-soft: #f0fdf4;
+  --green-border: #bbf7d0;
+
+  --amber: #b45309;
+  --amber-soft: #fffbeb;
+  --amber-border: #fde68a;
+
+  --red: #dc2626;
+  --red-solid: #dc2626;
+  --red-soft: #fef2f2;
+  --red-border: #fecaca;
+
+  --purple: #6d28d9;
+  --purple-soft: #f5f3ff;
+  --purple-border: #ddd6fe;
+
+  --shadow-card: 0 1px 2px rgba(17, 19, 24, 0.04), 0 4px 12px rgba(17, 19, 24, 0.03);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+
+  --svg-bg: #ffffff;
+  --svg-panel: #f8f7f3;
+  --svg-panel-stroke: #dad8ce;
+  --svg-grid: #eceae2;
+  --svg-ink: #111318;
+  --svg-muted: #676e7c;
+  --svg-track: #e9e7de;
+}
+
+[data-theme="dark"] {
+  --bg: #111318;
+  --surface: #181b22;
+  --surface-alt: #1f232c;
+  --surface-subtle: #262b36;
+  --ink: #f3f2ed;
+  --ink-secondary: #c5c9d4;
+  --ink-muted: #8b93a6;
+  --border: #2a303d;
+  --border-strong: #3d4556;
+
+  --blue: #60a5fa;
+  --blue-solid: #2563eb;
+  --blue-soft: rgba(59, 130, 246, 0.14);
+  --blue-border: rgba(96, 165, 250, 0.35);
+
+  --teal: #2dd4bf;
+  --teal-soft: rgba(20, 184, 166, 0.14);
+  --teal-border: rgba(45, 212, 191, 0.35);
+
+  --green: #4ade80;
+  --green-soft: rgba(34, 197, 94, 0.14);
+  --green-border: rgba(74, 222, 128, 0.35);
+
+  --amber: #fbbf24;
+  --amber-soft: rgba(245, 158, 11, 0.15);
+  --amber-border: rgba(251, 191, 36, 0.35);
+
+  --red: #f87171;
+  --red-solid: #dc2626;
+  --red-soft: rgba(239, 68, 68, 0.16);
+  --red-border: rgba(248, 113, 113, 0.42);
+
+  --purple: #a78bfa;
+  --purple-soft: rgba(139, 92, 246, 0.16);
+  --purple-border: rgba(167, 139, 250, 0.38);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+
+  --svg-bg: #181b22;
+  --svg-panel: #1f232c;
+  --svg-panel-stroke: #313847;
+  --svg-grid: #272c38;
+  --svg-ink: #f3f2ed;
+  --svg-muted: #8b93a6;
+  --svg-track: #2a303d;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Topbar */
+.topbar { position: sticky; top: 0; z-index: 40; background: var(--surface); border-bottom: 1px solid var(--border); }
+.topbar-inner {
+  max-width: 1240px; margin: 0 auto; padding: 0 24px; min-height: 58px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-mark {
+  width: 32px; height: 32px; border-radius: 7px; background: var(--ink); color: var(--bg);
+  font-family: var(--font-mono); font-weight: 700; font-size: 12px;
+  display: flex; align-items: center; justify-content: center; letter-spacing: -0.04em;
+}
+.brand-name { font-weight: 700; font-size: 15px; letter-spacing: -0.02em; line-height: 1.2; }
+.brand-sub { font-size: 11px; color: var(--ink-muted); line-height: 1.2; }
+
+.lab-tabs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.lab-tab {
+  appearance: none; border: 1px solid transparent; background: transparent; color: var(--ink-muted);
+  padding: 7px 12px; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; transition: background 120ms, color 120ms, border-color 120ms;
+}
+.lab-tab:hover { background: var(--surface-alt); color: var(--ink); }
+.lab-tab.active { background: var(--surface-alt); border-color: var(--border-strong); color: var(--ink); font-weight: 600; }
+.tab-num { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
+.lab-tab.active .tab-num { color: var(--blue); font-weight: 700; }
+
+.topbar-utils { display: flex; align-items: center; gap: 8px; }
+.segmented {
+  display: inline-flex; background: var(--surface-alt); border: 1px solid var(--border);
+  border-radius: 7px; padding: 2px; gap: 2px; flex-wrap: wrap;
+}
+.seg-btn {
+  appearance: none; border: none; background: transparent; color: var(--ink-muted);
+  padding: 4px 10px; border-radius: 5px; font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.seg-btn.active { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+.util-btn {
+  appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+  padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 500; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.util-btn:hover { background: var(--surface-alt); }
+.theme-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+
+/* Layout */
+.container { max-width: 1240px; margin: 0 auto; padding: 20px 24px 44px; }
+.lab-panel { display: none; }
+.lab-panel.active { display: block; }
+.lab-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+.eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--ink-muted); margin-bottom: 4px; }
+.lab-title { margin: 0 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.25; }
+.lab-lead { margin: 0; max-width: 92ch; color: var(--ink-secondary); font-size: 13.5px; line-height: 1.55; }
+.kbd-hint {
+  font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted);
+  background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 4px 9px; white-space: nowrap;
+}
+
+/* KPI Grid */
+.kpi-grid { display: grid; gap: 10px; margin-bottom: 12px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; box-shadow: var(--shadow-card); }
+.kpi-label { font-size: 11px; font-weight: 500; color: var(--ink-muted); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 16.5px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+.accent-blue { color: var(--blue); }
+.accent-teal { color: var(--teal); }
+.accent-green { color: var(--green); }
+.accent-amber { color: var(--amber); }
+.accent-red { color: var(--red); }
+.accent-purple { color: var(--purple); }
+
+/* Toolbars & Buttons */
+.toolbar {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
+  padding: 10px 14px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 9px; box-shadow: var(--shadow-card);
+}
+.toolbar-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.toolbar-divider { padding-top: 8px; border-top: 1px solid var(--border); }
+.btn {
+  appearance: none; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+  padding: 6px 11px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: var(--surface-alt); }
+.btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.btn-primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn-primary:hover:not(:disabled) { opacity: 0.9; background: var(--ink); }
+.btn-blue { background: var(--blue-soft); border-color: var(--blue-border); color: var(--blue); }
+.btn-teal { background: var(--teal-soft); border-color: var(--teal-border); color: var(--teal); }
+.btn-amber { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
+.btn-red { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
+.btn-danger { background: var(--red-solid); color: #ffffff; border-color: var(--red-solid); }
+.btn-green { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
+
+/* Cards & Grids */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; box-shadow: var(--shadow-card); margin-bottom: 12px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.card-title { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
+.legend-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--ink-muted); }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+.grid-2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; margin-bottom: 12px; }
+.grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.svg-wrap { width: 100%; overflow-x: auto; }
+.svg-wrap svg { display: block; width: 100%; height: auto; }
+
+/* Alert Banners & Callouts */
+.alert-banner {
+  border-radius: 9px; padding: 11px 14px; margin-bottom: 12px;
+  border: 1px solid var(--border); background: var(--surface-alt);
+}
+.alert-banner.is-danger { background: var(--red-soft); border-color: var(--red-border); border-left: 4px solid var(--red-solid); }
+.alert-banner.is-safe { background: var(--green-soft); border-color: var(--green-border); border-left: 4px solid var(--green); }
+.alert-banner.is-info { background: var(--blue-soft); border-color: var(--blue-border); border-left: 4px solid var(--blue); }
+.alert-title { font-weight: 700; font-size: 13.5px; margin-bottom: 3px; }
+.alert-banner.is-danger .alert-title { color: var(--red); }
+.alert-banner.is-safe .alert-title { color: var(--green); }
+.alert-body { font-size: 12.5px; color: var(--ink-secondary); line-height: 1.5; }
+
+.status-strip {
+  font-family: var(--font-mono); font-size: 12px; color: var(--ink-secondary);
+  background: var(--surface-alt); border: 1px solid var(--border); border-radius: 7px;
+  padding: 7px 11px; margin-top: 8px;
+}
+
+/* Lab 3 Outcome Matrix & Trace List */
+.outcome-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.outcome-pill {
+  padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface-alt); text-align: center;
+}
+.outcome-pill.is-legal { border-color: var(--green-border); background: var(--green-soft); }
+.outcome-pill.is-illegal { border-color: var(--red-border); background: var(--red-soft); }
+.outcome-pill.is-blocked { border-style: dashed; opacity: 0.72; }
+.outcome-code { font-family: var(--font-mono); font-size: 13px; font-weight: 700; }
+.outcome-tag { font-size: 10.5px; font-weight: 600; margin-top: 2px; color: var(--ink-muted); }
+.outcome-pill.is-legal .outcome-tag { color: var(--green); }
+.outcome-pill.is-illegal .outcome-tag { color: var(--red); }
+
+.trace-list { display: flex; flex-direction: column; gap: 5px; max-height: 340px; overflow-y: auto; }
+.trace-row {
+  display: grid; grid-template-columns: 28px 60px 1fr; align-items: center; gap: 8px;
+  padding: 6px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-alt); font-size: 12px;
+}
+.trace-row.is-alert { background: var(--red-soft); border-color: var(--red-border); color: var(--red); font-weight: 600; }
+.trace-row.is-safe { background: var(--green-soft); border-color: var(--green-border); color: var(--green); font-weight: 600; }
+.badge { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px; border: 1px solid var(--border); text-align: center; }
+.badge-c0 { background: var(--blue-soft); color: var(--blue); border-color: var(--blue-border); }
+.badge-c1 { background: var(--teal-soft); color: var(--teal); border-color: var(--teal-border); }
+.badge-bus { background: var(--purple-soft); color: var(--purple); border-color: var(--purple-border); }
+
+/* Footer */
+.site-footer {
+  max-width: 1240px; margin: 0 auto; padding: 14px 24px 28px;
+  border-top: 1px solid var(--border); display: flex; justify-content: space-between;
+  font-size: 11.5px; color: var(--ink-muted); flex-wrap: wrap; gap: 8px;
+}
+
+@media (max-width: 960px) {
+  .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid-2, .grid-2-eq { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .outcome-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+  
+/* SystemsLabs Portal Breadcrumb */
+.sl-portal-bar{background:var(--surface-alt,#f4f3ee);border-bottom:1px solid var(--border,#dfddd4);font-size:11px;line-height:1.25}
+.sl-portal-bar-inner{max-width:1320px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.sl-portal-back{display:inline-flex;align-items:center;gap:6px;color:var(--ink,#111318);text-decoration:none;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;flex-shrink:0}
+.sl-portal-back:hover{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-portal-siblings a{color:var(--ink-muted,var(--ink-2,var(--muted,#676e7c)));text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-portal-siblings a:hover,.sl-portal-siblings a.sl-cur{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings a.sl-cur{font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html" class="sl-cur">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">CPU</div>
+        <div>
+          <div class="brand-name">CPUArchLab</div>
+          <div class="brand-sub" data-i18n="brandSubtitle">Modern CPU Microarchitecture &amp; Concurrency Hardware Mechanics</div>
+        </div>
+      </div>
+
+      <nav class="lab-tabs" role="tablist" aria-label="CPU Microarchitecture Labs">
+        <button class="lab-tab active" role="tab" aria-selected="true" data-tab="cache" id="tab-cache" type="button">
+          <span class="tab-num">01</span>
+          <span data-i18n="tabs.cache">Cache Lines &amp; MESI</span>
+        </button>
+        <button class="lab-tab" role="tab" aria-selected="false" data-tab="branch" id="tab-branch" type="button">
+          <span class="tab-num">02</span>
+          <span data-i18n="tabs.branch">Pipeline &amp; Branch Pred</span>
+        </button>
+        <button class="lab-tab" role="tab" aria-selected="false" data-tab="memorder" id="tab-memorder" type="button">
+          <span class="tab-num">03</span>
+          <span data-i18n="tabs.memorder">Store Buffers &amp; Ordering</span>
+        </button>
+      </nav>
+
+      <div class="topbar-utils">
+        <div class="segmented" role="group" aria-label="Language">
+          <button class="seg-btn active" id="lang-en" data-lang="en" type="button">EN</button>
+          <button class="seg-btn" id="lang-zh" data-lang="zh" type="button">中文</button>
+        </div>
+        <button class="util-btn" id="theme-toggle" type="button">
+          <span class="theme-dot" aria-hidden="true"></span>
+          <span id="theme-label" data-i18n="common.themeDark">Ink Dark</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- =================================================================== -->
+    <!-- LAB 01: 64B CACHE LINES, MESI COHERENCE & FALSE SHARING             -->
+    <!-- =================================================================== -->
+    <section class="lab-panel active" id="panel-cache" data-panel="cache">
+      <div class="lab-header">
+        <div>
+          <div class="eyebrow" data-i18n="cache.eyebrow">LAB 01 · CACHE COHERENCE &amp; SPATIAL LOCALITY</div>
+          <h1 class="lab-title" data-i18n="cache.title">64-Byte Cache Lines, MESI Coherence &amp; False Sharing</h1>
+          <p class="lab-lead" data-i18n="cache.lead"></p>
+        </div>
+        <div class="kbd-hint" data-i18n="common.kbdHint">1-3: Switch Labs · Space: Step · R: Reset</div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="cache.kpiThroughput">Effective Throughput</div>
+          <div class="kpi-value accent-red" id="ca-kpi-tp">11.1%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="cache.kpiCyclesOp">Avg Cycles / Op</div>
+          <div class="kpi-value accent-red" id="ca-kpi-cyc">45.0c</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="cache.kpiInv">MESI Invalidations</div>
+          <div class="kpi-value accent-amber" id="ca-kpi-inv">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="cache.kpiRfo">RFO Bus Stalls</div>
+          <div class="kpi-value accent-purple" id="ca-kpi-rfo">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="cache.kpiL1Hits">Private L1 Hits</div>
+          <div class="kpi-value accent-green" id="ca-kpi-hits">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="cache.kpiSpeedup">Speedup vs RFO</div>
+          <div class="kpi-value accent-blue" id="ca-kpi-speedup">1.0×</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="segmented" role="group" aria-label="Struct Memory Layout">
+            <button class="seg-btn active" id="ca-mode-fs" type="button" data-i18n="cache.modeFs">False Sharing (struct { a, b int64 })</button>
+            <button class="seg-btn" id="ca-mode-pad" type="button" data-i18n="cache.modePad">Add 56-Byte Padding (_ [56]byte)</button>
+          </div>
+          <button class="btn btn-primary" id="ca-play" type="button" data-i18n="common.play">Auto Play</button>
+          <button class="btn btn-blue" id="ca-step" type="button" data-i18n="common.step">Step</button>
+          <button class="btn btn-teal" id="ca-burst" type="button" data-i18n="common.runBurst">Run +20</button>
+          <button class="btn" id="ca-reset" type="button" data-i18n="common.reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title" data-i18n="cache.archTitle">Dual-Core Private L1 Caches, Coherence Bus &amp; 64-Byte Line Inspector</div>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch" style="background:var(--teal)"></span><span data-i18n="cache.legendM">M (Modified)</span></span>
+            <span class="legend-item"><span class="swatch" style="background:var(--red)"></span><span data-i18n="cache.legendI">I (Invalid)</span></span>
+            <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span><span data-i18n="cache.legendRfo">RFO Ping-Pong (-45c)</span></span>
+            <span class="legend-item"><span class="swatch" style="background:var(--green)"></span><span data-i18n="cache.legendHit">L1 Hit (5c)</span></span>
+          </div>
+        </div>
+        <div class="svg-wrap" id="ca-arch-host"></div>
+        <div class="status-strip" id="ca-status"></div>
+      </div>
+
+      <div class="grid-2-eq">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title" data-i18n="cache.sparkTitle">Live Throughput &amp; Cycle-Cost Breakdown</div>
+          </div>
+          <div class="svg-wrap" id="ca-spark-host"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title" data-i18n="cache.matrixTitle">Spatial Locality: 8×8 Matrix Traversal (1 Row = 64B Cache Line)</div>
+            <div class="toolbar-row" style="gap:6px">
+              <div class="segmented" role="group" aria-label="Matrix Order">
+                <button class="seg-btn active" id="mx-row" type="button" data-i18n="cache.rowMajor">Row-Major (M[r][c])</button>
+                <button class="seg-btn" id="mx-col" type="button" data-i18n="cache.colMajor">Column-Major (M[c][r])</button>
+              </div>
+              <button class="btn" id="mx-step" type="button" data-i18n="cache.stepMatrix">Step Cell</button>
+              <button class="btn btn-teal" id="mx-run" type="button" data-i18n="cache.runMatrix">Traverse 64 Cells</button>
+            </div>
+          </div>
+          <div class="svg-wrap" id="ca-matrix-host"></div>
+        </div>
+      </div>
+
+      <div class="alert-banner is-info">
+        <div class="alert-title" data-i18n="cache.calloutTitle"></div>
+        <div class="alert-body" data-i18n="cache.calloutBody"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LAB 02: 5-STAGE PIPELINE & BRANCH PREDICTOR PENALTY                 -->
+    <!-- =================================================================== -->
+    <section class="lab-panel" id="panel-branch" data-panel="branch">
+      <div class="lab-header">
+        <div>
+          <div class="eyebrow" data-i18n="branch.eyebrow">LAB 02 · PIPELINE EXECUTION &amp; SPECULATIVE BRANCHING</div>
+          <h1 class="lab-title" data-i18n="branch.title">5-Stage Pipeline &amp; Branch Predictor Penalty (Sorted vs Unsorted)</h1>
+          <p class="lab-lead" data-i18n="branch.lead"></p>
+        </div>
+        <div class="kbd-hint" data-i18n="common.kbdHint">1-3: Switch Labs · Space: Step · R: Reset</div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="branch.kpiCpi">Effective CPI</div>
+          <div class="kpi-value accent-red" id="br-kpi-cpi">3.50</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="branch.kpiAcc">Predictor Accuracy</div>
+          <div class="kpi-value accent-red" id="br-kpi-acc">50.0%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="branch.kpiMispred">Mispredictions</div>
+          <div class="kpi-value accent-amber" id="br-kpi-miss">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="branch.kpiFlush">Flush Penalty Cycles</div>
+          <div class="kpi-value accent-purple" id="br-kpi-flush">0c</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="branch.kpiTotalCyc">Total Cycles</div>
+          <div class="kpi-value" id="br-kpi-cyc">0c</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="branch.kpiBht">2-Bit BHT State</div>
+          <div class="kpi-value accent-blue" id="br-kpi-bht">WN</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="segmented" role="group" aria-label="Branch Mode">
+            <button class="seg-btn" id="br-mode-sorted" type="button" data-i18n="branch.modeSorted">Sorted Array (~98% Hit)</button>
+            <button class="seg-btn active" id="br-mode-unsorted" type="button" data-i18n="branch.modeUnsorted">Unsorted Random (~50% Miss)</button>
+            <button class="seg-btn" id="br-mode-branchless" type="button" data-i18n="branch.modeBranchless">Branchless CMOV / Bitmask (0 Miss)</button>
+          </div>
+          <button class="btn btn-primary" id="br-play" type="button" data-i18n="common.play">Auto Play</button>
+          <button class="btn btn-blue" id="br-step" type="button" data-i18n="common.step">Step</button>
+          <button class="btn btn-teal" id="br-run-all" type="button" data-i18n="common.runAll">Run All</button>
+          <button class="btn" id="br-reset" type="button" data-i18n="common.reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title" data-i18n="branch.ganttTitle">5-Stage Pipeline (IF → ID → EX → MEM → WB) &amp; Live Gantt Timeline</div>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch" style="background:var(--blue)"></span><span data-i18n="branch.legendStage">Pipeline Stage</span></span>
+            <span class="legend-item"><span class="swatch" style="background:var(--red)"></span><span data-i18n="branch.legendFlush">15c Flush Bubble</span></span>
+            <span class="legend-item"><span class="swatch" style="background:var(--teal)"></span><span data-i18n="branch.legendCmov">Branchless CMOV</span></span>
+          </div>
+        </div>
+        <div class="svg-wrap" id="br-gantt-host"></div>
+        <div class="status-strip" id="br-status"></div>
+      </div>
+
+      <div class="grid-2-eq">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title" data-i18n="branch.bhtTitle">2-Bit Saturating Counter FSM (SN / WN / WT / ST) &amp; Array Stream</div>
+          </div>
+          <div class="svg-wrap" id="br-bht-host"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title" data-i18n="branch.chartTitle">Scrolling CPI &amp; Misprediction Rate (%)</div>
+          </div>
+          <div class="svg-wrap" id="br-chart-host"></div>
+        </div>
+      </div>
+
+      <div class="alert-banner is-info">
+        <div class="alert-title" data-i18n="branch.calloutTitle"></div>
+        <div class="alert-body" data-i18n="branch.calloutBody"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LAB 03: PER-CORE STORE BUFFERS & LOCK-FREE MEMORY ORDERING          -->
+    <!-- =================================================================== -->
+    <section class="lab-panel" id="panel-memorder" data-panel="memorder">
+      <div class="lab-header">
+        <div>
+          <div class="eyebrow" data-i18n="memorder.eyebrow">LAB 03 · STORE BUFFERS &amp; LOCK-FREE MEMORY MODELS</div>
+          <h1 class="lab-title" data-i18n="memorder.title">Per-Core Store Buffers &amp; Lock-Free Memory Ordering</h1>
+          <p class="lab-lead" data-i18n="memorder.lead"></p>
+        </div>
+        <div class="kbd-hint" data-i18n="common.kbdHint">1-3: Switch Labs · Space: Step · R: Reset</div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="memorder.kpiAudit">Ordering Verdict</div>
+          <div class="kpi-value accent-red" id="mo-kpi-audit">REORDERED!</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="memorder.kpiRegs">Observed Registers</div>
+          <div class="kpi-value" id="mo-kpi-regs">r1=0, r2=0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="memorder.kpiMem">Shared Memory</div>
+          <div class="kpi-value accent-teal" id="mo-kpi-mem">x=1, y=1</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="memorder.kpiSb">Store Buffers (SB0 / SB1)</div>
+          <div class="kpi-value accent-amber" id="mo-kpi-sb">0 / 0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="memorder.kpiBarrier">Active Barrier</div>
+          <div class="kpi-value accent-purple" id="mo-kpi-barrier">NONE</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="memorder.kpiProgress">Execution Step</div>
+          <div class="kpi-value" id="mo-kpi-step">0 / 6</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="segmented" role="group" aria-label="Concurrency Scenario">
+            <button class="seg-btn active" id="mo-sc-dekker" type="button" data-i18n="memorder.scDekker">Dekker (x=1; r1=y || y=1; r2=x)</button>
+            <button class="seg-btn" id="mo-sc-mp" type="button" data-i18n="memorder.scMp">Message Passing (data=42; flag=1)</button>
+          </div>
+          <div class="segmented" role="group" aria-label="Memory Barrier Mode">
+            <button class="seg-btn active" id="mo-mode-relaxed" type="button">Relaxed / x86-TSO (No Fence)</button>
+            <button class="seg-btn" id="mo-mode-fenced" type="button">Insert MFENCE / atomic.SeqCst</button>
+          </div>
+        </div>
+        <div class="toolbar-row toolbar-divider">
+          <button class="btn btn-danger" id="mo-run" type="button" data-i18n="memorder.runTrace">Run Full Interleaving</button>
+          <button class="btn btn-primary" id="mo-step" type="button" data-i18n="common.step">Step</button>
+          <button class="btn" id="mo-reset" type="button" data-i18n="common.reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="alert-banner is-info" id="mo-alert">
+        <div class="alert-title" id="mo-alert-title"></div>
+        <div class="alert-body" id="mo-alert-body"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title" data-i18n="memorder.archTitle">Core Store Buffers, Bypass Loads &amp; Shared Coherent Memory</div>
+        </div>
+        <div class="svg-wrap" id="mo-arch-host"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title" data-i18n="memorder.outcomeTitle">Exhaustive Outcome Space &amp; Execution Trace</div>
+        </div>
+        <div id="mo-trace-host"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>CPUArchLab · SystemsLabs Collection · 100% Offline Single-File Laboratory</span>
+    <span class="mono">64B MESI · 5-Stage BHT · Store Buffer &amp; Memory Ordering</span>
+  </footer>
+
+  <script>
+(function() {
+  'use strict';
+  const __defs = Object.create(null);
+  const __cache = Object.create(null);
+  function __require(id) {
+    if (__cache[id]) return __cache[id];
+    const fn = __defs[id];
+    if (!fn) throw new Error('Missing bundled module: ' + id);
+    const exp = {};
+    __cache[id] = exp;
+    fn(exp, __require);
+    return exp;
+  }
+
+  __defs['./i18n.js'] = function(__exports, __require) {
+// ============================================================================
+// Bilingual Dictionary (EN / 中文) for CPUArchLab
+// ============================================================================
+const I18N = {
+  en: {
+    brandSubtitle: 'Modern CPU Microarchitecture & Concurrency Hardware Mechanics',
+    tabs: {
+      cache: 'Cache Lines & MESI',
+      branch: 'Pipeline & Branch Pred',
+      memorder: 'Store Buffers & Ordering',
+    },
+    common: {
+      themeDark: 'Ink Dark',
+      themeLight: 'Daylight Paper',
+      kbdHint: '1-3: Switch Labs · Space: Step · R: Reset',
+      step: 'Step',
+      runBurst: 'Run +20',
+      runAll: 'Run All',
+      play: 'Auto Play',
+      pause: 'Pause',
+      reset: 'Reset',
+      cycles: 'cycles',
+    },
+    cache: {
+      eyebrow: 'LAB 01 · CACHE COHERENCE & SPATIAL LOCALITY',
+      title: '64-Byte Cache Lines, MESI Coherence & False Sharing',
+      lead: 'Two cores writing to completely independent struct fields (a and b) still stall for ~45 cycles per write if both fields land inside the same 64-byte cache line. Watch MESI M↔I ping-pong crush throughput, then insert 56-byte padding to unlock an instant ~8× speedup.',
+      kpiThroughput: 'Effective Throughput',
+      kpiCyclesOp: 'Avg Cycles / Op',
+      kpiInv: 'MESI Invalidations',
+      kpiRfo: 'RFO Bus Stalls',
+      kpiL1Hits: 'Private L1 Hits',
+      kpiSpeedup: 'Speedup vs RFO',
+      modeFs: 'False Sharing (struct { a, b int64 })',
+      modePad: 'Add 56-Byte Padding (_ [56]byte)',
+      archTitle: 'Dual-Core Private L1 Caches, Coherence Bus & 64-Byte Line Inspector',
+      legendM: 'M (Modified)',
+      legendI: 'I (Invalid)',
+      legendRfo: 'RFO Ping-Pong (-45c)',
+      legendHit: 'L1 Hit (5c)',
+      sparkTitle: 'Live Throughput & Cycle-Cost Breakdown',
+      matrixTitle: 'Spatial Locality: 8×8 Matrix Traversal (1 Row = 64B Cache Line)',
+      rowMajor: 'Row-Major (M[r][c])',
+      colMajor: 'Column-Major (M[c][r])',
+      runMatrix: 'Traverse 64 Cells',
+      stepMatrix: 'Step Cell',
+      svgCore0: 'CORE 0 · Private L1D',
+      svgCore1: 'CORE 1 · Private L1D',
+      svgSharedL3: 'SHARED L3 CACHE & COHERENCE DIRECTORY',
+      svgLayoutTitle: '64-BYTE CACHE LINE LAYOUT INSPECTOR (Offsets 0..63)',
+      svgCollisionZone: 'FALSE SHARING COLLISION ZONE · SAME 64B LINE',
+      svgIsolatedZone: 'ISOLATED 64B LINES · ZERO COHERENCE TRAFFIC',
+      svgRfoAlert: 'RFO BUS STALL · M ↔ I PING-PONG (-45c)',
+      svgHitCalm: 'PRIVATE L1 HIT · 0 BUS TRAFFIC (5c)',
+      svgColdFill: 'L3 COLD FILL (16c)',
+      svgReady: 'READY · STEP OR AUTO PLAY',
+      svgLruTitle: '4-Line L1 LRU',
+      svgHitRate: 'L1 Hit Rate',
+      svgLineFills: 'Line Fills',
+      calloutTitle: 'Hardware Rule: Coherence Operates at 64-Byte Granularity, Not Per Variable',
+      calloutBody: 'In MESI, a core must hold exclusive ownership (M/E) of the entire 64-byte line before modifying even 1 byte. Packing hot counters a and b adjacently forces continuous Read-For-Ownership (RFO) invalidations across cores. Padding with _ [56]byte (or alignas(64)) places each hot variable on its own line.',
+      statusInit: 'Ready: Core 0 writes struct.a, Core 1 writes struct.b. Click Auto Play or Step to observe MESI transitions.',
+      statusRfo: 'RFO INVALIDATE! Core {c} writes {f} (Line {l}) → invalidated Core {o} (M→I) · stalled {cy} cycles!',
+      statusHit: 'L1 HIT! Core {c} writes {f} (Line {l}) locally in Modified state · {cy} cycles, 0 bus traffic.',
+      statusCold: 'COLD FILL: Core {c} fetched Line {l} from L3 into Modified state ({cy} cycles).',
+      statusSwitchPad: 'Added _ [56]byte padding! a → Line 0 (0..7), b → Line 1 (0..7). Step/Play to see the ~8× throughput jump!',
+      statusSwitchFs: 'Removed padding! a (0..7) and b (8..15) share Line 0 again — MESI ping-pong resumes.',
+    },
+    branch: {
+      eyebrow: 'LAB 02 · PIPELINE EXECUTION & SPECULATIVE BRANCHING',
+      title: '5-Stage Pipeline & Branch Predictor Penalty (Sorted vs Unsorted)',
+      lead: 'Run the exact same conditional loop — if (arr[i] >= 128) sum += arr[i] — across a Sorted array, an Unsorted random array, and Branchless CMOV/Bitmask code. Watch the 2-bit saturating predictor suffer ~50% mispredictions and 15-cycle red pipeline flush bubbles on unsorted data.',
+      kpiCpi: 'Effective CPI',
+      kpiAcc: 'Predictor Accuracy',
+      kpiMispred: 'Mispredictions',
+      kpiFlush: 'Flush Penalty Cycles',
+      kpiTotalCyc: 'Total Cycles',
+      kpiBht: '2-Bit BHT State',
+      modeSorted: 'Sorted Array (~98% Hit)',
+      modeUnsorted: 'Unsorted Random (~50% Miss)',
+      modeBranchless: 'Branchless CMOV / Bitmask (0 Miss)',
+      ganttTitle: '5-Stage Pipeline (IF → ID → EX → MEM → WB) & Live Gantt Timeline',
+      legendStage: 'Pipeline Stage',
+      legendFlush: '15c Flush Bubble',
+      legendCmov: 'Branchless CMOV',
+      bhtTitle: '2-Bit Saturating Counter FSM (SN / WN / WT / ST) & Array Stream',
+      chartTitle: 'Scrolling CPI & Misprediction Rate (%)',
+      svgPipeNow: 'LIVE 5-STAGE PIPELINE',
+      svgFlushBadge: 'MISPREDICT FLUSH (-15c)',
+      svgBranchlessBadge: 'NO BRANCH · ZERO FLUSH',
+      svgSmoothBadge: 'PREDICTED OK · FULL THROUGHPUT',
+      svgPredNt: 'Predict: NOT TAKEN',
+      svgPredT: 'Predict: TAKEN',
+      svgArrayWindow: 'Recent arr[i] (threshold ≥ 128)',
+      calloutTitle: 'Why Sorting Makes the Same Loop 3× Faster — and Why CMOV Beats Both',
+      calloutBody: 'A 2-bit saturating counter needs two consecutive misses to flip prediction, achieving ~98.4% accuracy on sorted data (2 misses at the 128 boundary). Random 50/50 data causes ~50% mispredictions, flushing ~15 stages of speculative work each time. Branchless CMOV/bitmask converts control dependency into data dependency: 0 branches, 0 flushes, flat CPI.',
+      statusInit: 'Select Sorted, Unsorted, or Branchless mode and click Run All or Step to inspect pipeline flush bubbles.',
+      statusMispred: 'Iter #{i}: arr[{i}]={v} ({act}), BHT predicted {pred} → RED PIPELINE FLUSH (-15 cycles)! BHT {b0}→{b1}.',
+      statusOk: 'Iter #{i}: arr[{i}]={v} ({act}), BHT predicted {pred} → HIT! Pipeline advances cleanly. BHT {b0}→{b1}.',
+      statusCmov: 'Iter #{i}: arr[{i}]={v} → CMOV/Bitmask (mask={mask}), sum={sum}. Zero branch instructions, 0 flush penalty!',
+    },
+    memorder: {
+      eyebrow: 'LAB 03 · STORE BUFFERS & LOCK-FREE MEMORY MODELS',
+      title: 'Per-Core Store Buffers & Lock-Free Memory Ordering',
+      lead: 'Modern CPUs hide L1 write latency with per-core Store Buffers. Without memory barriers, loads bypass buffered writes to other addresses, making r1 == 0 && r2 == 0 happen in Dekker’s algorithm and stale data == 0 appear in Message Passing. Insert MFENCE / SeqCst or Acquire-Release to restore safety.',
+      kpiAudit: 'Ordering Verdict',
+      kpiRegs: 'Observed Registers',
+      kpiMem: 'Shared Memory',
+      kpiSb: 'Store Buffers (SB0 / SB1)',
+      kpiBarrier: 'Active Barrier',
+      kpiProgress: 'Execution Step',
+      scDekker: 'Dekker (x=1; r1=y || y=1; r2=x)',
+      scMp: 'Message Passing (data=42; flag=1)',
+      modeRelaxedDekker: 'Relaxed / x86-TSO (No Fence)',
+      modeFencedDekker: 'Insert MFENCE / atomic.SeqCst',
+      modeRelaxedMp: 'Relaxed (No Release/Acquire)',
+      modeFencedMp: 'StoreRelease + LoadAcquire',
+      runTrace: 'Run Full Interleaving',
+      archTitle: 'Core Store Buffers, Bypass Loads & Shared Coherent Memory',
+      outcomeTitle: 'Exhaustive Outcome Space & Execution Trace',
+      svgCore0: 'CORE 0',
+      svgCore1: 'CORE 1',
+      svgSb0: 'Core 0 Store Buffer (FIFO)',
+      svgSb1: 'Core 1 Store Buffer (FIFO)',
+      svgEmpty: '(empty)',
+      svgSharedMem: 'SHARED COHERENT MEMORY (L3 / DRAM)',
+      svgHbEdge: 'HAPPENS-BEFORE (StoreRelease → LoadAcquire)',
+      svgBypassWarn: 'STALE BYPASS LOAD!',
+      svgFenceDrain: 'BARRIER DRAINING STORE BUFFER',
+      alertDangerDekkerTitle: 'RED REORDERING ALERT: r1 == 0 && r2 == 0 (Impossible under Sequential Consistency!)',
+      alertDangerDekkerBody: 'Core 0 buffered x=1 in SB0 and Core 1 buffered y=1 in SB1. Both cores executed their loads from Shared Memory BEFORE the store buffers drained, observing stale (0, 0). Neither store was visible to the other core yet!',
+      alertSafeDekkerTitle: 'SEQUENTIALLY CONSISTENT: MFENCE / atomic.SeqCst Eliminated (r1=0, r2=0)',
+      alertSafeDekkerBody: 'MFENCE forced Core 0 and Core 1 to completely drain their Store Buffers to Shared Memory before issuing the subsequent loads. Exhaustive state-space search confirms outcomes are strictly {(0,1), (1,0), (1,1)} — (0,0) is 100% impossible.',
+      alertDangerMpTitle: 'RED DATA-RACE ALERT: r_flag == 1 && r_data == 0 (Stale Payload Read!)',
+      alertDangerMpBody: 'Under Relaxed ordering, flag=1 became globally visible before data=42 drained from SB0. Core 1 saw flag==1 and read uninitialized data==0!',
+      alertSafeMpTitle: 'HAPPENS-BEFORE VERIFIED: StoreRelease → LoadAcquire Guarantees data === 42',
+      alertSafeMpBody: 'flag.StoreRelease(1) drained all prior writes (data=42) before publishing flag=1. When Core 1’s flag.LoadAcquire() observed 1, the happens-before edge guaranteed r_data === 42.',
+      alertInfoTitle: 'Step through the hardware store buffers or click "Run Full Interleaving"',
+      alertInfoBody: 'Watch how writes enter private per-core Store Buffers before reaching Shared Coherent Memory — and how barriers force deterministic draining.',
+      verdictPending: 'PENDING',
+      verdictReordered: 'REORDERED!',
+      verdictSafe: 'SAFE',
+      outcomeHead: 'Possible Final Outcomes (Exhaustive State Space)',
+      traceHead: 'Step-by-Step Hardware Execution Trace',
+    },
+  },
+  zh: {
+    brandSubtitle: '现代 CPU 微架构与并发硬件机制交互实验室',
+    tabs: {
+      cache: '缓存行与 MESI',
+      branch: '流水线与分支预测',
+      memorder: '写缓冲与内存序',
+    },
+    common: {
+      themeDark: '墨黑深色',
+      themeLight: '日光纸白',
+      kbdHint: '1-3 切换实验 · 空格单步 · R 重置',
+      step: '单步执行',
+      runBurst: '连跑 +20 步',
+      runAll: '运行全部',
+      play: '自动播放',
+      pause: '暂停',
+      reset: '重置',
+      cycles: '周期',
+    },
+    cache: {
+      eyebrow: '实验 01 · 缓存一致性与空间局部性',
+      title: '64 字节缓存行、MESI 协议与伪共享（False Sharing）',
+      lead: '两个核心分别写结构体里完全独立的字段 a 和 b，只要它们落在同一个 64 字节缓存行内，每次写入都会触发约 45 周期的 RFO 总线停顿。观察 MESI M↔I 乒乓如何把吞吐打到 ~12%，再点击插入 56 字节填充见证瞬间 ~8× 提速。',
+      kpiThroughput: '有效吞吐率',
+      kpiCyclesOp: '平均周期 / 操作',
+      kpiInv: 'MESI 失效次数',
+      kpiRfo: 'RFO 总线停顿',
+      kpiL1Hits: '私有 L1 命中',
+      kpiSpeedup: '相对 RFO 加速比',
+      modeFs: '伪共享 (struct { a, b int64 })',
+      modePad: '插入 56 字节填充 (_ [56]byte)',
+      archTitle: '双核私有 L1 缓存、一致性总线与 64 字节缓存行偏移视图',
+      legendM: 'M (已修改)',
+      legendI: 'I (已失效)',
+      legendRfo: 'RFO 乒乓 (-45c)',
+      legendHit: 'L1 命中 (5c)',
+      sparkTitle: '实时吞吐曲线与单次操作周期对比',
+      matrixTitle: '空间局部性：8×8 矩阵遍历（每行 = 1 条 64B 缓存行）',
+      rowMajor: '按行遍历 (M[r][c])',
+      colMajor: '按列遍历 (M[c][r])',
+      runMatrix: '遍历全部 64 格',
+      stepMatrix: '单步访问',
+      svgCore0: '核心 0 · 私有 L1D',
+      svgCore1: '核心 1 · 私有 L1D',
+      svgSharedL3: '共享 L3 缓存与一致性目录',
+      svgLayoutTitle: '64 字节缓存行布局检测器（字节偏移 0..63）',
+      svgCollisionZone: '伪共享冲突区 · 共享同一条 64B 缓存行',
+      svgIsolatedZone: '独立 64B 缓存行 · 零总线一致性流量',
+      svgRfoAlert: 'RFO 总线停顿 · M ↔ I 乒乓 (-45c)',
+      svgHitCalm: '私有 L1 命中 · 零总线流量 (5c)',
+      svgColdFill: 'L3 冷填充 (16c)',
+      svgReady: '就绪 · 点击单步或自动播放',
+      svgLruTitle: '4 行 L1 LRU',
+      svgHitRate: 'L1 命中率',
+      svgLineFills: '缓存行加载',
+      calloutTitle: '硬件铁律：缓存一致性以 64 字节缓存行为粒度，而非单个变量',
+      calloutBody: '在 MESI 协议下，核心即便只改 1 个字节也必须先独占整条 64B 缓存行（M/E 态）。高频写的 a 和 b 紧挨在一起时，双核不断互相发 RFO 使对方缓存行失效。加入 _ [56]byte 填充（或 alignas(64)）把两字段拆到独立缓存行后，双核常驻 M 态，彻底消除总线乒乓。',
+      statusInit: '就绪：Core 0 写 struct.a，Core 1 写 struct.b。点击自动播放或单步观察 MESI 状态跃迁。',
+      statusRfo: 'RFO 失效！Core {c} 写入 {f}（Line {l}）→ 令 Core {o} 失效（M→I）· 停顿 {cy} 周期！',
+      statusHit: 'L1 命中！Core {c} 在 M 态本地写入 {f}（Line {l}）· 仅耗 {cy} 周期，零总线通信。',
+      statusCold: '冷加载：Core {c} 从 L3 拉取 Line {l} 进入 M 态（{cy} 周期）。',
+      statusSwitchPad: '已插入 _ [56]byte 填充！a 占 Line 0 (0..7)，b 移至 Line 1 (0..7)。继续运行观察 ~8× 吞吐跃升！',
+      statusSwitchFs: '已移除填充！a (0..7) 与 b (8..15) 重新挤进 Line 0 —— MESI 乒乓重启。',
+    },
+    branch: {
+      eyebrow: '实验 02 · 指令流水线与推测执行惩罚',
+      title: '五级流水线与分支预测惩罚（有序数组 vs 无序数组）',
+      lead: '对完全相同的循环 if (arr[i] >= 128) sum += arr[i]，对比有序数组、无序随机数组与无分支 CMOV/位掩码实现。观察 2-bit 饱和计数器在无序数据上约 50% 预测失败率如何引发大量 15 周期红色流水线冲刷气泡。',
+      kpiCpi: '有效 CPI',
+      kpiAcc: '分支预测准确率',
+      kpiMispred: '预测失败次数',
+      kpiFlush: '冲刷惩罚周期',
+      kpiTotalCyc: '总耗时周期',
+      kpiBht: '2-bit BHT 状态',
+      modeSorted: '有序数组 (~98% 命中)',
+      modeUnsorted: '无序随机数组 (~50% 失败)',
+      modeBranchless: '无分支 CMOV / 位掩码 (0 失败)',
+      ganttTitle: '五级流水线（IF → ID → EX → MEM → WB）与实时甘特图',
+      legendStage: '流水线阶段',
+      legendFlush: '15c 冲刷气泡',
+      legendCmov: '无分支 CMOV',
+      bhtTitle: '2-Bit 饱和计数器状态机（SN / WN / WT / ST）与数据流',
+      chartTitle: '滚动 CPI 与分支预测失败率（%）曲线',
+      svgPipeNow: '当前五级流水线快照',
+      svgFlushBadge: '预测失败冲刷 (-15c)',
+      svgBranchlessBadge: '无分支指令 · 零冲刷',
+      svgSmoothBadge: '预测命中 · 满速推进',
+      svgPredNt: '预测：不跳转 (NT)',
+      svgPredT: '预测：跳转 (T)',
+      svgArrayWindow: '最近处理的 arr[i]（阈值 ≥ 128）',
+      calloutTitle: '为何先排序能让同一循环快 3 倍，以及为何 CMOV 对任意顺序恒定零冲刷',
+      calloutBody: '2-bit 饱和计数器需要连续 2 次误判才翻转预测方向，在有序数组上仅在 128 分界点错 2 次（准确率 ~98.4%）。无序 50/50 随机数据导致 ~50% 失败率，每次都要丢弃约 15 级推测执行结果。无分支 CMOV/位掩码把控制依赖变成数据依赖：0 条条件分支，0 次冲刷，CPI 恒定平坦。',
+      statusInit: '选择有序、无序或无分支模式，点击运行全部或单步观察红色流水线冲刷气泡。',
+      statusMispred: '迭代 #{i}：arr[{i}]={v}（实际 {act}），BHT 预测 {pred} → 红色流水线冲刷（-15 周期）！BHT {b0}→{b1}。',
+      statusOk: '迭代 #{i}：arr[{i}]={v}（实际 {act}），BHT 预测 {pred} → 命中！流水线顺畅推进。BHT {b0}→{b1}。',
+      statusCmov: '迭代 #{i}：arr[{i}]={v} → CMOV/位掩码（mask={mask}），sum={sum}。无分支指令，零冲刷惩罚！',
+    },
+    memorder: {
+      eyebrow: '实验 03 · 写缓冲区与无锁并发内存序',
+      title: '每核写缓冲区（Store Buffer）与无锁内存序重排',
+      lead: '现代 CPU 用每核私有写缓冲区隐藏 L1 写延迟。缺少内存屏障时，后续读操作会越过未刷盘的写缓冲直接读共享内存，导致 Dekker 算法出现 r1==0 && r2==0，以及消息传递读到过期 data==0。插入 MFENCE/SeqCst 或 Acquire-Release 即可彻底消除。',
+      kpiAudit: '内存序审计结论',
+      kpiRegs: '观测寄存器值',
+      kpiMem: '共享内存状态',
+      kpiSb: '写缓冲深度 (SB0 / SB1)',
+      kpiBarrier: '当前屏障策略',
+      kpiProgress: '执行进度',
+      scDekker: 'Dekker 重排 (x=1; r1=y || y=1; r2=x)',
+      scMp: '消息传递 (data=42; flag=1)',
+      modeRelaxedDekker: 'Relaxed / x86-TSO（无屏障）',
+      modeFencedDekker: '插入 MFENCE / atomic.SeqCst',
+      modeRelaxedMp: 'Relaxed（无 Release/Acquire）',
+      modeFencedMp: 'StoreRelease + LoadAcquire',
+      runTrace: '运行完整交错序列',
+      archTitle: '双核 Store Buffer、越序读与共享一致内存拓扑',
+      outcomeTitle: '穷举结果空间与硬件执行轨迹',
+      svgCore0: '核心 0',
+      svgCore1: '核心 1',
+      svgSb0: '核心 0 写缓冲区 (FIFO)',
+      svgSb1: '核心 1 写缓冲区 (FIFO)',
+      svgEmpty: '（空）',
+      svgSharedMem: '共享一致内存（L3 / DRAM）',
+      svgHbEdge: 'HAPPENS-BEFORE 同步 (Release → Acquire)',
+      svgBypassWarn: '越序读到旧值！',
+      svgFenceDrain: '内存屏障强制排空写缓冲',
+      alertDangerDekkerTitle: '红色重排告警：r1 == 0 && r2 == 0（顺序一致性下绝对不可能！）',
+      alertDangerDekkerBody: 'Core 0 把 x=1 暂存在 SB0，Core 1 把 y=1 暂存在 SB1。双核在写缓冲尚未刷入共享内存之前就执行了读指令，双双读到旧值 (0, 0)！',
+      alertSafeDekkerTitle: '顺序一致性成立：MFENCE / atomic.SeqCst 彻底杜绝 (r1=0, r2=0)',
+      alertSafeDekkerBody: 'MFENCE 强制双核在执行读指令前排空各自 Store Buffer 至共享内存。穷举状态空间证明所有合法结果仅为 {(0,1), (1,0), (1,1)}，(0,0) 100% 不可能发生。',
+      alertDangerMpTitle: '红色数据竞争告警：r_flag == 1 && r_data == 0（读到未同步载荷！）',
+      alertDangerMpBody: '在 Relaxed 内存序下，flag=1 越过 SB0 里尚未刷盘的 data=42 先到达共享内存。Core 1 看到 flag==1 后竟读到了过期值 data==0！',
+      alertSafeMpTitle: 'HAPPENS-BEFORE 已验证：StoreRelease → LoadAcquire 保证 data === 42',
+      alertSafeMpBody: 'flag.StoreRelease(1) 先把所有前置写入（data=42）刷出写缓冲再发布 flag=1；Core 1 的 flag.LoadAcquire() 读到 1 即建立 happens-before 边，必然读到 r_data === 42。',
+      alertInfoTitle: '点击「单步执行」或「运行完整交错序列」观察 Store Buffer 行为',
+      alertInfoBody: '观察写入如何先滞留在各核私有 Store Buffer 中，以及屏障如何强制排空并建立跨核可见性保证。',
+      verdictPending: '待执行',
+      verdictReordered: '发生重排！',
+      verdictSafe: '安全一致',
+      outcomeHead: '所有可能终态（穷举交错状态空间）',
+      traceHead: '硬件逐拍执行日志',
+    },
+  },
+};
+function createTranslator(getLang) {
+  return function t(key, vars = null) {
+    const lang = getLang();
+    const dict = I18N[lang] || I18N.en;
+    const parts = key.split('.');
+    let cur = dict;
+    for (const p of parts) {
+      if (cur && Object.prototype.hasOwnProperty.call(cur, p)) {
+        cur = cur[p];
+      } else {
+        cur = null;
+        break;
+      }
+    }
+    if (typeof cur !== 'string') return key;
+    if (!vars) return cur;
+    return cur.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : `{${k}}`));
+  };
+}
+
+__exports.I18N = I18N;
+__exports.createTranslator = createTranslator;
+
+  };
+
+  __defs['./sim-cache.js'] = function(__exports, __require) {
+// ============================================================================
+// Lab 1 Engine: 64-Byte Cache Lines, MESI Coherence & False Sharing
+// + Row-Major vs Column-Major Matrix Spatial Locality Simulator
+// ============================================================================
+const CACHE_LINE_BYTES = 64;
+const FIELD_BYTES = 8; // int64
+const PADDING_BYTES = 56; // _ [56]byte pushes field b to Line 1
+
+// Realistic per-iteration cycle costs (4c loop/ALU + memory latency)
+const ALU_LOOP_CYCLES = 4;
+const L1_HIT_MEM_CYCLES = 1;
+const L3_COLD_FILL_MEM_CYCLES = 12;
+const RFO_STALL_MEM_CYCLES = 41; // 4 + 41 = 45c coherence stall
+const IDEAL_OP_CYCLES = ALU_LOOP_CYCLES + L1_HIT_MEM_CYCLES; // 5c
+const COLD_FILL_OP_CYCLES = ALU_LOOP_CYCLES + L3_COLD_FILL_MEM_CYCLES; // 16c
+const RFO_OP_CYCLES = ALU_LOOP_CYCLES + RFO_STALL_MEM_CYCLES; // 45c
+const MAX_HISTORY = 44;
+const MATRIX_DIM = 8;
+const MATRIX_L1_LINES = 4; // 4-line LRU L1 cache vs 8 matrix rows (8B/cell => 1 row = 64B line)
+const MATRIX_HIT_CYCLES = 1;
+const MATRIX_MISS_CYCLES = 42;
+function createCacheSim(mode = 'false_sharing') {
+  const sim = {
+    mode: mode === 'padded' ? 'padded' : 'false_sharing',
+    stepCount: 0,
+    nextCore: 0,
+    totalOps: 0,
+    totalCycles: 0,
+    totalInvalidations: 0,
+    totalRfoStalls: 0,
+    totalL1Hits: 0,
+    totalColdFills: 0,
+    // Mode-window counters so toggling padding mid-run shows live recent throughput clearly
+    recentWindow: [],
+    history: [],
+    lastTransfer: null,
+    cores: [
+      { id: 0, field: 'a', lineId: 0, mesi: 'I', writes: 0, l1Hits: 0, rfoStalls: 0, cycles: 0, lastEvent: 'INIT' },
+      { id: 1, field: 'b', lineId: mode === 'padded' ? 1 : 0, mesi: 'I', writes: 0, l1Hits: 0, rfoStalls: 0, cycles: 0, lastEvent: 'INIT' },
+    ],
+    l3Lines: [
+      { id: 0, owner: null, dirty: false, invalidations: 0, tag: '0x1000' },
+      { id: 1, owner: null, dirty: false, invalidations: 0, tag: '0x1040' },
+    ],
+  };
+  return sim;
+}
+function setCacheMode(sim, newMode, keepHistory = true) {
+  const normalized = newMode === 'padded' ? 'padded' : 'false_sharing';
+  if (sim.mode === normalized) return sim;
+  sim.mode = normalized;
+  sim.cores[0].lineId = 0;
+  sim.cores[1].lineId = normalized === 'padded' ? 1 : 0;
+  // Core 1 switches to its new address/line -> cold state for its line
+  sim.cores[1].mesi = 'I';
+  sim.cores[1].lastEvent = 'REMAP';
+  if (normalized === 'false_sharing') {
+    // Both cores now alias Line 0; Core 0 retains M if it already owned Line 0
+    if (sim.cores[0].mesi === 'M') {
+      sim.l3Lines[0].owner = 0;
+    }
+    sim.l3Lines[1].owner = null;
+  } else {
+    sim.l3Lines[1].owner = null;
+  }
+  if (!keepHistory) {
+    return createCacheSim(normalized);
+  }
+  sim.recentWindow = [];
+  sim.lastTransfer = {
+    type: 'MODE_SWITCH',
+    mode: normalized,
+    fromCore: null,
+    toCore: null,
+    lineId: sim.cores[1].lineId,
+    cycles: 0,
+  };
+  return sim;
+}
+function stepCacheSim(sim) {
+  const cid = sim.nextCore;
+  const oid = 1 - cid;
+  const core = sim.cores[cid];
+  const other = sim.cores[oid];
+  const lineId = core.lineId;
+  const line = sim.l3Lines[lineId];
+
+  let eventType;
+  let opCycles;
+  let invalidatedCore = null;
+
+  if (core.mesi === 'M' && line.owner === cid) {
+    eventType = 'L1_HIT';
+    opCycles = IDEAL_OP_CYCLES;
+    core.l1Hits += 1;
+    sim.totalL1Hits += 1;
+  } else if (other.lineId === lineId && other.mesi === 'M') {
+    // False sharing coherence collision: Read-For-Ownership invalidates other core's line!
+    eventType = 'RFO_INVALIDATE';
+    opCycles = RFO_OP_CYCLES;
+    other.mesi = 'I';
+    other.lastEvent = 'INVALIDATED';
+    core.mesi = 'M';
+    line.owner = cid;
+    line.dirty = true;
+    line.invalidations += 1;
+    core.rfoStalls += 1;
+    sim.totalInvalidations += 1;
+    sim.totalRfoStalls += 1;
+    invalidatedCore = oid;
+  } else {
+    // Cold fill from L3 directly into Modified (write allocate)
+    eventType = 'COLD_FILL';
+    opCycles = COLD_FILL_OP_CYCLES;
+    core.mesi = 'M';
+    line.owner = cid;
+    line.dirty = true;
+    sim.totalColdFills += 1;
+  }
+
+  core.writes += 1;
+  core.cycles += opCycles;
+  core.lastEvent = eventType;
+
+  sim.stepCount += 1;
+  sim.totalOps += 1;
+  sim.totalCycles += opCycles;
+  sim.nextCore = oid;
+
+  sim.recentWindow.push(opCycles);
+  if (sim.recentWindow.length > 12) sim.recentWindow.shift();
+  const avgRecentCycles = sim.recentWindow.reduce((a, b) => a + b, 0) / sim.recentWindow.length;
+  const recentThroughputPct = Math.min(100, (IDEAL_OP_CYCLES / avgRecentCycles) * 100);
+
+  sim.lastTransfer = {
+    type: eventType,
+    activeCore: cid,
+    invalidatedCore,
+    field: core.field,
+    lineId,
+    cycles: opCycles,
+    step: sim.stepCount,
+  };
+
+  sim.history.push({
+    step: sim.stepCount,
+    mode: sim.mode,
+    eventType,
+    opCycles,
+    throughputPct: Number(recentThroughputPct.toFixed(1)),
+  });
+  if (sim.history.length > MAX_HISTORY) sim.history.shift();
+
+  return sim.lastTransfer;
+}
+function runCacheBatch(sim, steps = 40) {
+  let last = null;
+  for (let i = 0; i < steps; i++) {
+    last = stepCacheSim(sim);
+  }
+  return last;
+}
+function getCacheStats(sim) {
+  const avgCyclesPerOp = sim.totalOps > 0 ? sim.totalCycles / sim.totalOps : 0;
+  const recentAvg = sim.recentWindow.length > 0
+    ? sim.recentWindow.reduce((a, b) => a + b, 0) / sim.recentWindow.length
+    : 0;
+  const effectiveAvg = recentAvg > 0 ? recentAvg : avgCyclesPerOp;
+  const throughputPct = effectiveAvg > 0 ? Math.min(100, (IDEAL_OP_CYCLES / effectiveAvg) * 100) : 0;
+  const l1HitRate = sim.totalOps > 0 ? (sim.totalL1Hits / sim.totalOps) * 100 : 0;
+  const speedupVsRfo = effectiveAvg > 0 ? RFO_OP_CYCLES / effectiveAvg : 1;
+
+  return {
+    mode: sim.mode,
+    totalOps: sim.totalOps,
+    totalCycles: sim.totalCycles,
+    avgCyclesPerOp,
+    recentCyclesPerOp: effectiveAvg,
+    throughputPct,
+    l1HitRate,
+    totalInvalidations: sim.totalInvalidations,
+    totalRfoStalls: sim.totalRfoStalls,
+    totalL1Hits: sim.totalL1Hits,
+    speedupVsRfo,
+  };
+}
+
+// ----------------------------------------------------------------------------
+// Sub-panel: 8x8 Matrix Traversal (Row-Major vs Column-Major Spatial Locality)
+// Each row has 8 x int64 (8 bytes) = exact 64-byte Cache Line (CL0 .. CL7)
+// L1 cache holds 4 lines (LRU replacement)
+// ----------------------------------------------------------------------------
+function createMatrixSim(order = 'row') {
+  return {
+    order: order === 'col' ? 'col' : 'row',
+    dim: MATRIX_DIM,
+    cursor: 0, // 0 .. 64
+    hits: 0,
+    misses: 0,
+    cycles: 0,
+    lruLines: [], // most-recently-used at end, max length MATRIX_L1_LINES
+    cells: Array.from({ length: MATRIX_DIM * MATRIX_DIM }, () => 'unvisited'), // 'unvisited' | 'hit' | 'miss'
+    lastAccess: null,
+  };
+}
+function stepMatrixSim(msim) {
+  const total = msim.dim * msim.dim;
+  if (msim.cursor >= total) return null;
+
+  const idx = msim.cursor;
+  const row = msim.order === 'row' ? Math.floor(idx / msim.dim) : idx % msim.dim;
+  const col = msim.order === 'row' ? idx % msim.dim : Math.floor(idx / msim.dim);
+  const lineId = row; // 1 row of 8 x int64 = 64B cache line
+
+  const pos = msim.lruLines.indexOf(lineId);
+  let hit = false;
+  let evictedLine = null;
+
+  if (pos !== -1) {
+    hit = true;
+    msim.lruLines.splice(pos, 1);
+    msim.lruLines.push(lineId);
+    msim.hits += 1;
+    msim.cycles += MATRIX_HIT_CYCLES;
+  } else {
+    hit = false;
+    if (msim.lruLines.length >= MATRIX_L1_LINES) {
+      evictedLine = msim.lruLines.shift();
+    }
+    msim.lruLines.push(lineId);
+    msim.misses += 1;
+    msim.cycles += MATRIX_MISS_CYCLES;
+  }
+
+  msim.cells[row * msim.dim + col] = hit ? 'hit' : 'miss';
+  msim.cursor += 1;
+  msim.lastAccess = { row, col, lineId, hit, evictedLine, step: msim.cursor };
+  return msim.lastAccess;
+}
+function runMatrixAll(msim) {
+  const total = msim.dim * msim.dim;
+  while (msim.cursor < total) {
+    stepMatrixSim(msim);
+  }
+  return getMatrixStats(msim);
+}
+function getMatrixStats(msim) {
+  const accesses = msim.hits + msim.misses;
+  const hitRate = accesses > 0 ? (msim.hits / accesses) * 100 : 0;
+  return {
+    order: msim.order,
+    accesses,
+    hits: msim.hits,
+    misses: msim.misses,
+    hitRate,
+    cycles: msim.cycles,
+    done: msim.cursor >= msim.dim * msim.dim,
+  };
+}
+
+__exports.CACHE_LINE_BYTES = CACHE_LINE_BYTES;
+__exports.FIELD_BYTES = FIELD_BYTES;
+__exports.PADDING_BYTES = PADDING_BYTES;
+__exports.ALU_LOOP_CYCLES = ALU_LOOP_CYCLES;
+__exports.L1_HIT_MEM_CYCLES = L1_HIT_MEM_CYCLES;
+__exports.L3_COLD_FILL_MEM_CYCLES = L3_COLD_FILL_MEM_CYCLES;
+__exports.RFO_STALL_MEM_CYCLES = RFO_STALL_MEM_CYCLES;
+__exports.IDEAL_OP_CYCLES = IDEAL_OP_CYCLES;
+__exports.COLD_FILL_OP_CYCLES = COLD_FILL_OP_CYCLES;
+__exports.RFO_OP_CYCLES = RFO_OP_CYCLES;
+__exports.MAX_HISTORY = MAX_HISTORY;
+__exports.MATRIX_DIM = MATRIX_DIM;
+__exports.MATRIX_L1_LINES = MATRIX_L1_LINES;
+__exports.MATRIX_HIT_CYCLES = MATRIX_HIT_CYCLES;
+__exports.MATRIX_MISS_CYCLES = MATRIX_MISS_CYCLES;
+__exports.createCacheSim = createCacheSim;
+__exports.setCacheMode = setCacheMode;
+__exports.stepCacheSim = stepCacheSim;
+__exports.runCacheBatch = runCacheBatch;
+__exports.getCacheStats = getCacheStats;
+__exports.createMatrixSim = createMatrixSim;
+__exports.stepMatrixSim = stepMatrixSim;
+__exports.runMatrixAll = runMatrixAll;
+__exports.getMatrixStats = getMatrixStats;
+
+  };
+
+  __defs['./sim-branch.js'] = function(__exports, __require) {
+// ============================================================================
+// Lab 2 Engine: 5-Stage Pipeline & 2-Bit Saturating Branch Predictor
+// Sorted vs Unsorted Random Array vs Branchless CMOV/Bitmask
+// ============================================================================
+const ARRAY_SIZE = 128;
+const THRESHOLD = 128;
+const PIPELINE_STAGES = ['IF', 'ID', 'EX', 'MEM', 'WB'];
+const PIPELINE_FILL_CYCLES = 4;
+const INSTRS_PER_ITER = 3; // LOAD, CMP/BR (or CMP/CMOV), ADD
+const MISPREDICT_PENALTY_CYCLES = 15; // Modern deep out-of-order pipeline flush penalty
+const MAX_GANTT_ROWS = 8;
+const MAX_CHART_POINTS = 64;
+const BHT_LABELS = ['SN', 'WN', 'WT', 'ST']; // 00, 01, 10, 11
+
+// Deterministic Mulberry32 PRNG
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function generateDataset(size = ARRAY_SIZE, seed = 0x51a7c0de) {
+  const rng = mulberry32(seed);
+  const unsorted = [];
+  for (let i = 0; i < size; i++) {
+    unsorted.push(Math.floor(rng() * 256));
+  }
+  const sorted = [...unsorted].sort((a, b) => a - b);
+  return { unsorted, sorted };
+}
+function createBranchSim(mode = 'unsorted', seed = 0x51a7c0de) {
+  const normalized = mode === 'sorted' || mode === 'branchless' ? mode : 'unsorted';
+  const { unsorted, sorted } = generateDataset(ARRAY_SIZE, seed);
+  const data = normalized === 'sorted' ? sorted : unsorted;
+
+  return {
+    mode: normalized,
+    seed,
+    data,
+    index: 0,
+    sum: 0,
+    totalCycles: 0,
+    totalInstrs: 0,
+    branches: 0,
+    correctPredictions: 0,
+    mispredictions: 0,
+    flushCycles: 0,
+    // 2-bit saturating counter initialized to Weakly Not Taken (1)
+    bhtCounter: 1,
+    prevBhtCounter: 1,
+    // Secondary BHT table entries for realistic hardware context (PC-indexed)
+    bhtTable: [
+      { pc: '0x401020', label: 'loop_cond', counter: 3, hits: 0 },
+      { pc: '0x40102c', label: 'if (a[i]>=128)', counter: 1, hits: 0, primary: true },
+      { pc: '0x401038', label: 'bounds_chk', counter: 0, hits: 0 },
+      { pc: '0x401044', label: 'tail_guard', counter: 2, hits: 0 },
+    ],
+    // Current 5-stage pipeline slots
+    pipeline: [
+      { stage: 'IF', label: 'IDLE', status: 'idle' },
+      { stage: 'ID', label: 'IDLE', status: 'idle' },
+      { stage: 'EX', label: 'IDLE', status: 'idle' },
+      { stage: 'MEM', label: 'IDLE', status: 'idle' },
+      { stage: 'WB', label: 'IDLE', status: 'idle' },
+    ],
+    ganttRows: [],
+    recentElements: [],
+    chartHistory: [],
+    lastStep: null,
+  };
+}
+function stepBranchSim(sim) {
+  if (sim.index >= sim.data.length) return null;
+
+  const i = sim.index;
+  const val = sim.data[i];
+  const taken = val >= THRESHOLD;
+  const isBranchless = sim.mode === 'branchless';
+
+  if (sim.index === 0) {
+    sim.totalCycles += PIPELINE_FILL_CYCLES;
+  }
+
+  let predictedTaken = null;
+  let mispredicted = false;
+  let iterPenalty = 0;
+
+  sim.prevBhtCounter = sim.bhtCounter;
+
+  if (isBranchless) {
+    // CMOVGE / bitmask: mask = -(val >= 128); sum += val & mask
+    const mask = taken ? -1 : 0;
+    sim.sum += (val & mask);
+  } else {
+    sim.branches += 1;
+    predictedTaken = sim.bhtCounter >= 2;
+    mispredicted = predictedTaken !== taken;
+
+    if (taken) {
+      sim.sum += val;
+      sim.bhtCounter = Math.min(3, sim.bhtCounter + 1);
+    } else {
+      sim.bhtCounter = Math.max(0, sim.bhtCounter - 1);
+    }
+    sim.bhtTable[1].counter = sim.bhtCounter;
+    sim.bhtTable[1].hits += 1;
+
+    if (mispredicted) {
+      sim.mispredictions += 1;
+      iterPenalty = MISPREDICT_PENALTY_CYCLES;
+      sim.flushCycles += iterPenalty;
+    } else {
+      sim.correctPredictions += 1;
+    }
+  }
+
+  const startCycle = sim.totalCycles;
+  sim.totalInstrs += INSTRS_PER_ITER;
+  sim.totalCycles += INSTRS_PER_ITER + iterPenalty;
+  sim.index += 1;
+
+  // Update 5-stage pipeline snapshot
+  const opTag = isBranchless ? `CMOV a[${i}]=${val}` : `BR a[${i}]=${val}`;
+  sim.pipeline = [
+    { stage: 'IF', label: i + 1 < sim.data.length ? `LD a[${i + 1}]` : 'RET', status: mispredicted ? 'flush' : 'active' },
+    { stage: 'ID', label: isBranchless ? `CMP ${val},128` : `PRED ${predictedTaken ? 'T' : 'NT'}`, status: mispredicted ? 'flush' : 'active' },
+    { stage: 'EX', label: opTag, status: mispredicted ? 'mispredict' : (isBranchless ? 'cmov' : 'ok') },
+    { stage: 'MEM', label: taken ? `SUM+=${val}` : 'NOP', status: 'active' },
+    { stage: 'WB', label: `SUM=${sim.sum}`, status: 'commit' },
+  ];
+
+  const row = {
+    iter: i,
+    val,
+    taken,
+    isBranchless,
+    predictedTaken,
+    mispredicted,
+    penalty: iterPenalty,
+    startCycle,
+    bhtBefore: sim.prevBhtCounter,
+    bhtAfter: sim.bhtCounter,
+  };
+  sim.ganttRows.push(row);
+  if (sim.ganttRows.length > MAX_GANTT_ROWS) sim.ganttRows.shift();
+
+  sim.recentElements.push({ iter: i, val, taken, mispredicted, isBranchless });
+  if (sim.recentElements.length > 32) sim.recentElements.shift();
+
+  const cpi = sim.totalCycles / sim.totalInstrs;
+  const mispredRate = sim.branches > 0 ? (sim.mispredictions / sim.branches) * 100 : 0;
+
+  if (sim.index % 2 === 0 || sim.index <= 16 || sim.index === sim.data.length) {
+    sim.chartHistory.push({
+      iter: sim.index,
+      cpi: Number(cpi.toFixed(2)),
+      mispredRate: Number(mispredRate.toFixed(1)),
+      mispredicted,
+    });
+    if (sim.chartHistory.length > MAX_CHART_POINTS) sim.chartHistory.shift();
+  }
+
+  sim.lastStep = row;
+  return row;
+}
+function runBranchBatch(sim, steps = 16) {
+  let last = null;
+  for (let k = 0; k < steps; k++) {
+    const r = stepBranchSim(sim);
+    if (!r) break;
+    last = r;
+  }
+  return last;
+}
+function runBranchAll(sim) {
+  while (sim.index < sim.data.length) {
+    stepBranchSim(sim);
+  }
+  return getBranchStats(sim);
+}
+function getBranchStats(sim) {
+  const cpi = sim.totalInstrs > 0 ? sim.totalCycles / sim.totalInstrs : 1.0;
+  const accuracy = sim.branches > 0 ? (sim.correctPredictions / sim.branches) * 100 : 100;
+  const mispredRate = sim.branches > 0 ? (sim.mispredictions / sim.branches) * 100 : 0;
+  return {
+    mode: sim.mode,
+    progress: sim.index,
+    total: sim.data.length,
+    done: sim.index >= sim.data.length,
+    sum: sim.sum,
+    totalCycles: sim.totalCycles,
+    totalInstrs: sim.totalInstrs,
+    cpi,
+    branches: sim.branches,
+    correctPredictions: sim.correctPredictions,
+    mispredictions: sim.mispredictions,
+    accuracy,
+    mispredRate,
+    flushCycles: sim.flushCycles,
+    bhtState: BHT_LABELS[sim.bhtCounter],
+  };
+}
+
+__exports.ARRAY_SIZE = ARRAY_SIZE;
+__exports.THRESHOLD = THRESHOLD;
+__exports.PIPELINE_STAGES = PIPELINE_STAGES;
+__exports.PIPELINE_FILL_CYCLES = PIPELINE_FILL_CYCLES;
+__exports.INSTRS_PER_ITER = INSTRS_PER_ITER;
+__exports.MISPREDICT_PENALTY_CYCLES = MISPREDICT_PENALTY_CYCLES;
+__exports.MAX_GANTT_ROWS = MAX_GANTT_ROWS;
+__exports.MAX_CHART_POINTS = MAX_CHART_POINTS;
+__exports.BHT_LABELS = BHT_LABELS;
+__exports.generateDataset = generateDataset;
+__exports.createBranchSim = createBranchSim;
+__exports.stepBranchSim = stepBranchSim;
+__exports.runBranchBatch = runBranchBatch;
+__exports.runBranchAll = runBranchAll;
+__exports.getBranchStats = getBranchStats;
+
+  };
+
+  __defs['./sim-memorder.js'] = function(__exports, __require) {
+// ============================================================================
+// Lab 3 Engine: Per-Core Store Buffers & Lock-Free Memory Ordering
+// Scenario A: Dekker / Store-Buffer Reordering (Relaxed/TSO vs MFENCE/SeqCst)
+// Scenario B: Message Passing (Relaxed vs StoreRelease / LoadAcquire)
+// ============================================================================
+const SCENARIO_DEKKER = 'dekker';
+const SCENARIO_MP = 'mp';
+const MODE_RELAXED = 'relaxed';
+const MODE_FENCED = 'fenced'; // MFENCE/SeqCst for Dekker, Release/Acquire for MP
+
+function buildDekkerScript(fenced) {
+  if (!fenced) {
+    return [
+      { id: 1, core: 0, kind: 'STORE_BUF', varName: 'x', value: 1, pc0: 0, pc1: -1, code: 'Core 0: STORE x = 1 → SB0' },
+      { id: 2, core: 1, kind: 'STORE_BUF', varName: 'y', value: 1, pc0: 0, pc1: 0, code: 'Core 1: STORE y = 1 → SB1' },
+      { id: 3, core: 0, kind: 'LOAD_BYPASS', reg: 'r1', varName: 'y', pc0: 1, pc1: 0, code: 'Core 0: LOAD r1 = y (bypasses SB0, reads Shared y=0!)' },
+      { id: 4, core: 1, kind: 'LOAD_BYPASS', reg: 'r2', varName: 'x', pc0: 1, pc1: 1, code: 'Core 1: LOAD r2 = x (bypasses SB1, reads Shared x=0!)' },
+      { id: 5, core: -1, kind: 'DRAIN_ALL', pc0: 2, pc1: 2, code: 'Bus: SB0(x=1) & SB1(y=1) finally drain to Shared Memory' },
+      { id: 6, core: -1, kind: 'AUDIT', pc0: 2, pc1: 2, code: 'Audit: r1 == 0 && r2 == 0 — STORE-BUFFER REORDERING!' },
+    ];
+  }
+  return [
+    { id: 1, core: 0, kind: 'STORE_BUF', varName: 'x', value: 1, pc0: 0, pc1: -1, code: 'Core 0: STORE x = 1 → SB0' },
+    { id: 2, core: 1, kind: 'STORE_BUF', varName: 'y', value: 1, pc0: 0, pc1: 0, code: 'Core 1: STORE y = 1 → SB1' },
+    { id: 3, core: 0, kind: 'MFENCE_DRAIN', pc0: 1, pc1: 0, code: 'Core 0: MFENCE / SeqCst drains SB0 (x=1 → Shared Mem)' },
+    { id: 4, core: 1, kind: 'MFENCE_DRAIN', pc0: 1, pc1: 1, code: 'Core 1: MFENCE / SeqCst drains SB1 (y=1 → Shared Mem)' },
+    { id: 5, core: 0, kind: 'LOAD_MEM', reg: 'r1', varName: 'y', pc0: 2, pc1: 1, code: 'Core 0: LOAD r1 = y (reads Shared y=1)' },
+    { id: 6, core: 1, kind: 'LOAD_MEM', reg: 'r2', varName: 'x', pc0: 2, pc1: 2, code: 'Core 1: LOAD r2 = x (reads Shared x=1)' },
+    { id: 7, core: -1, kind: 'AUDIT', pc0: 3, pc1: 3, code: 'Audit: r1 == 1 && r2 == 1 — Sequentially Consistent!' },
+  ];
+}
+
+function buildMpScript(fenced) {
+  if (!fenced) {
+    return [
+      { id: 1, core: 0, kind: 'STORE_BUF', varName: 'data', value: 42, pc0: 0, pc1: -1, code: 'Core 0: data = 42 → queued in SB0 (L1 miss on data)' },
+      { id: 2, core: 0, kind: 'STORE_REORDER_MEM', varName: 'flag', value: 1, pc0: 1, pc1: -1, code: 'Core 0: flag.StoreRelaxed(1) bypasses SB0 → Shared flag=1!' },
+      { id: 3, core: 1, kind: 'LOAD_MEM', reg: 'r_flag', varName: 'flag', pc0: 1, pc1: 0, code: 'Core 1: r_flag = flag.LoadRelaxed() → reads 1' },
+      { id: 4, core: 1, kind: 'LOAD_BYPASS', reg: 'r_data', varName: 'data', pc0: 1, pc1: 1, code: 'Core 1: r_data = data.LoadRelaxed() → reads STALE 0!' },
+      { id: 5, core: -1, kind: 'DRAIN_ALL', pc0: 2, pc1: 2, code: 'Bus: SB0(data=42) drains too late after Core 1 read 0' },
+      { id: 6, core: -1, kind: 'AUDIT', pc0: 2, pc1: 2, code: 'Audit: flag == 1 && data == 0 — RELAXED REORDERING BUG!' },
+    ];
+  }
+  return [
+    { id: 1, core: 0, kind: 'STORE_BUF', varName: 'data', value: 42, pc0: 0, pc1: -1, code: 'Core 0: data = 42 → queued in SB0' },
+    { id: 2, core: 0, kind: 'STORE_RELEASE', varName: 'flag', value: 1, pc0: 1, pc1: -1, code: 'Core 0: flag.StoreRelease(1) drains SB0(data=42) FIRST, then publishes flag=1' },
+    { id: 3, core: 1, kind: 'LOAD_ACQUIRE', reg: 'r_flag', varName: 'flag', pc0: 1, pc1: 0, code: 'Core 1: r_flag = flag.LoadAcquire() → reads 1 (Happens-Before synced!)' },
+    { id: 4, core: 1, kind: 'LOAD_MEM', reg: 'r_data', varName: 'data', pc0: 1, pc1: 1, code: 'Core 1: r_data = data → guaranteed reads 42' },
+    { id: 5, core: -1, kind: 'AUDIT', pc0: 2, pc1: 2, code: 'Audit: flag == 1 && data == 42 — Acquire-Release Synchronized!' },
+  ];
+}
+function createMemOrderSim(scenario = SCENARIO_DEKKER, mode = MODE_RELAXED) {
+  const sc = scenario === SCENARIO_MP ? SCENARIO_MP : SCENARIO_DEKKER;
+  const md = mode === MODE_FENCED ? MODE_FENCED : MODE_RELAXED;
+  const fenced = md === MODE_FENCED;
+
+  const script = sc === SCENARIO_DEKKER ? buildDekkerScript(fenced) : buildMpScript(fenced);
+  const memory = sc === SCENARIO_DEKKER ? { x: 0, y: 0 } : { data: 0, flag: 0 };
+  const regs = sc === SCENARIO_DEKKER ? { r1: null, r2: null } : { r_flag: null, r_data: null };
+
+  const program0 = sc === SCENARIO_DEKKER
+    ? (fenced ? ['x = 1', 'MFENCE (SeqCst)', 'r1 = y'] : ['x = 1', 'r1 = y'])
+    : (fenced ? ['data = 42', 'flag.StoreRelease(1)'] : ['data = 42', 'flag.StoreRelaxed(1)']);
+
+  const program1 = sc === SCENARIO_DEKKER
+    ? (fenced ? ['y = 1', 'MFENCE (SeqCst)', 'r2 = x'] : ['y = 1', 'r2 = x'])
+    : (fenced ? ['if flag.LoadAcquire()==1', '  r_data = data'] : ['if flag.LoadRelaxed()==1', '  r_data = data']);
+
+  return {
+    scenario: sc,
+    mode: md,
+    fenced,
+    stepIndex: 0,
+    script,
+    program0,
+    program1,
+    pc0: -1,
+    pc1: -1,
+    storeBuffer0: [], // [{ varName, value }]
+    storeBuffer1: [],
+    memory,
+    regs,
+    happensBefore: false,
+    reordered: false,
+    verifiedSafe: false,
+    activeAction: null,
+    log: [],
+  };
+}
+function stepMemOrderSim(sim) {
+  if (sim.stepIndex >= sim.script.length) return null;
+  const op = sim.script[sim.stepIndex];
+  sim.pc0 = op.pc0;
+  sim.pc1 = op.pc1;
+
+  if (op.kind === 'STORE_BUF') {
+    const sb = op.core === 0 ? sim.storeBuffer0 : sim.storeBuffer1;
+    sb.push({ varName: op.varName, value: op.value });
+  } else if (op.kind === 'STORE_REORDER_MEM') {
+    // Relaxed store bypasses buffered data store and becomes visible in shared memory early
+    sim.memory[op.varName] = op.value;
+  } else if (op.kind === 'MFENCE_DRAIN') {
+    const sb = op.core === 0 ? sim.storeBuffer0 : sim.storeBuffer1;
+    while (sb.length > 0) {
+      const entry = sb.shift();
+      sim.memory[entry.varName] = entry.value;
+    }
+  } else if (op.kind === 'STORE_RELEASE') {
+    // Release barrier flushes all prior stores in SB0 before writing flag
+    while (sim.storeBuffer0.length > 0) {
+      const entry = sim.storeBuffer0.shift();
+      sim.memory[entry.varName] = entry.value;
+    }
+    sim.memory[op.varName] = op.value;
+  } else if (op.kind === 'LOAD_ACQUIRE') {
+    sim.regs[op.reg] = sim.memory[op.varName];
+    if (sim.regs[op.reg] === 1) {
+      sim.happensBefore = true;
+    }
+  } else if (op.kind === 'LOAD_BYPASS' || op.kind === 'LOAD_MEM') {
+    // Check own store buffer for store-forwarding first; otherwise read shared memory
+    const sb = op.core === 0 ? sim.storeBuffer0 : sim.storeBuffer1;
+    const fwd = [...sb].reverse().find((e) => e.varName === op.varName);
+    sim.regs[op.reg] = fwd ? fwd.value : sim.memory[op.varName];
+  } else if (op.kind === 'DRAIN_ALL') {
+    while (sim.storeBuffer0.length > 0) {
+      const entry = sim.storeBuffer0.shift();
+      sim.memory[entry.varName] = entry.value;
+    }
+    while (sim.storeBuffer1.length > 0) {
+      const entry = sim.storeBuffer1.shift();
+      sim.memory[entry.varName] = entry.value;
+    }
+  } else if (op.kind === 'AUDIT') {
+    if (sim.scenario === SCENARIO_DEKKER) {
+      sim.reordered = sim.regs.r1 === 0 && sim.regs.r2 === 0;
+      sim.verifiedSafe = !sim.reordered;
+    } else {
+      sim.reordered = sim.regs.r_flag === 1 && sim.regs.r_data === 0;
+      sim.verifiedSafe = sim.regs.r_flag === 1 && sim.regs.r_data === 42;
+    }
+  }
+
+  sim.stepIndex += 1;
+  sim.activeAction = op;
+  sim.log.push({
+    step: op.id,
+    core: op.core,
+    kind: op.kind,
+    code: op.code,
+    isAlert: op.kind === 'AUDIT' && sim.reordered,
+    isSafe: op.kind === 'AUDIT' && sim.verifiedSafe,
+  });
+  return op;
+}
+function runMemOrderAll(sim) {
+  while (sim.stepIndex < sim.script.length) {
+    stepMemOrderSim(sim);
+  }
+  return getMemOrderStats(sim);
+}
+
+// Exhaustive state-space interleaving check for Dekker (with vs without MFENCE)
+function enumerateDekkerOutcomes(fenced) {
+  const outcomes = new Set();
+  // State: pc0 (0..2/3), pc1 (0..2/3), sb0 (bool x=1), sb1 (bool y=1), mx, my, r1, r2
+  const seen = new Set();
+  const maxPc = fenced ? 3 : 2;
+
+  function dfs(pc0, pc1, sb0, sb1, mx, my, r1, r2) {
+    const key = `${pc0}|${pc1}|${sb0 ? 1 : 0}|${sb1 ? 1 : 0}|${mx}|${my}|${r1}|${r2}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+
+    if (pc0 === maxPc && pc1 === maxPc && !sb0 && !sb1) {
+      outcomes.add(`${r1},${r2}`);
+      return;
+    }
+
+    // Async drain transitions (allowed any time a store buffer is non-empty)
+    if (sb0) dfs(pc0, pc1, false, sb1, 1, my, r1, r2);
+    if (sb1) dfs(pc0, pc1, sb0, false, mx, 1, r1, r2);
+
+    // Core 0 transitions
+    if (pc0 === 0) {
+      dfs(1, pc1, true, sb1, mx, my, r1, r2);
+    } else if (fenced && pc0 === 1) {
+      // MFENCE: can only proceed once sb0 is empty
+      if (!sb0) dfs(2, pc1, sb0, sb1, mx, my, r1, r2);
+    } else if ((!fenced && pc0 === 1) || (fenced && pc0 === 2)) {
+      dfs(pc0 + 1, pc1, sb0, sb1, mx, my, my, r2);
+    }
+
+    // Core 1 transitions
+    if (pc1 === 0) {
+      dfs(pc0, 1, sb0, true, mx, my, r1, r2);
+    } else if (fenced && pc1 === 1) {
+      if (!sb1) dfs(pc0, 2, sb0, sb1, mx, my, r1, r2);
+    } else if ((!fenced && pc1 === 1) || (fenced && pc1 === 2)) {
+      dfs(pc0, pc1 + 1, sb0, sb1, mx, my, r1, mx);
+    }
+  }
+
+  dfs(0, 0, false, false, 0, 0, -1, -1);
+  return {
+    outcomes: [...outcomes].sort(),
+    canReorderZeroZero: outcomes.has('0,0'),
+  };
+}
+function getMemOrderStats(sim) {
+  return {
+    scenario: sim.scenario,
+    mode: sim.mode,
+    fenced: sim.fenced,
+    stepIndex: sim.stepIndex,
+    totalSteps: sim.script.length,
+    done: sim.stepIndex >= sim.script.length,
+    memory: { ...sim.memory },
+    regs: { ...sim.regs },
+    sb0Len: sim.storeBuffer0.length,
+    sb1Len: sim.storeBuffer1.length,
+    happensBefore: sim.happensBefore,
+    reordered: sim.reordered,
+    verifiedSafe: sim.verifiedSafe,
+  };
+}
+
+__exports.SCENARIO_DEKKER = SCENARIO_DEKKER;
+__exports.SCENARIO_MP = SCENARIO_MP;
+__exports.MODE_RELAXED = MODE_RELAXED;
+__exports.MODE_FENCED = MODE_FENCED;
+__exports.createMemOrderSim = createMemOrderSim;
+__exports.stepMemOrderSim = stepMemOrderSim;
+__exports.runMemOrderAll = runMemOrderAll;
+__exports.enumerateDekkerOutcomes = enumerateDekkerOutcomes;
+__exports.getMemOrderStats = getMemOrderStats;
+
+  };
+
+  __defs['./render-cache.js'] = function(__exports, __require) {
+// ============================================================================
+// Lab 1 SVG Renderers:
+// 1. Dual-Core L1 + Coherence Bus + 64B Cache Line Layout Inspector
+// 2. Live Throughput Sparkline + Cycle-Cost Comparison Bar
+// 3. 8x8 Matrix Spatial Locality Heatmap + 4-Line L1 LRU
+// ============================================================================
+const { IDEAL_OP_CYCLES, RFO_OP_CYCLES, MATRIX_L1_LINES, getCacheStats, getMatrixStats, } = __require('./sim-cache.js');
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function mesiStyle(state) {
+  if (state === 'M') return { bg: 'var(--teal-soft)', stroke: 'var(--teal)', fg: 'var(--teal)', label: 'M · Modified' };
+  if (state === 'I') return { bg: 'var(--red-soft)', stroke: 'var(--red)', fg: 'var(--red)', label: 'I · Invalid' };
+  if (state === 'S') return { bg: 'var(--amber-soft)', stroke: 'var(--amber)', fg: 'var(--amber)', label: 'S · Shared' };
+  return { bg: 'var(--blue-soft)', stroke: 'var(--blue)', fg: 'var(--blue)', label: 'E · Exclusive' };
+}
+function renderCacheArchitecture(sim, t) {
+  const c0 = sim.cores[0];
+  const c1 = sim.cores[1];
+  const s0 = mesiStyle(c0.mesi);
+  const s1 = mesiStyle(c1.mesi);
+  const tr = sim.lastTransfer;
+  const isRfo = tr && tr.type === 'RFO_INVALIDATE';
+  const isHit = tr && tr.type === 'L1_HIT';
+  const isCold = tr && tr.type === 'COLD_FILL';
+  const isPadded = sim.mode === 'padded';
+
+  const busStroke = isRfo ? 'var(--red)' : (isHit ? 'var(--green)' : (isCold ? 'var(--amber)' : 'var(--border-strong)'));
+  const busBg = isRfo ? 'var(--red-soft)' : (isHit ? 'var(--green-soft)' : (isCold ? 'var(--amber-soft)' : 'var(--svg-panel)'));
+  const busLabel = isRfo
+    ? t('cache.svgRfoAlert')
+    : isHit
+      ? t('cache.svgHitCalm')
+      : isCold
+        ? t('cache.svgColdFill')
+        : t('cache.svgReady');
+
+  // Arrow direction on coherence bus during RFO ping-pong
+  let busArrows = '';
+  if (isRfo) {
+    const dirRight = tr.activeCore === 0;
+    busArrows = dirRight
+      ? `<line x1="364" y1="68" x2="754" y2="68" stroke="var(--red)" stroke-width="3" stroke-dasharray="8 4" />
+         <polygon points="754,68 742,61 742,75" fill="var(--red)" />
+         <line x1="754" y1="86" x2="364" y2="86" stroke="var(--red)" stroke-width="2" opacity="0.65" />
+         <polygon points="364,86 376,79 376,93" fill="var(--red)" opacity="0.65" />`
+      : `<line x1="754" y1="68" x2="364" y2="68" stroke="var(--red)" stroke-width="3" stroke-dasharray="8 4" />
+         <polygon points="364,68 376,61 376,75" fill="var(--red)" />
+         <line x1="364" y1="86" x2="754" y2="86" stroke="var(--red)" stroke-width="2" opacity="0.65" />
+         <polygon points="754,86 742,79 742,93" fill="var(--red)" opacity="0.65" />`;
+  } else {
+    busArrows = `<line x1="364" y1="77" x2="754" y2="77" stroke="${busStroke}" stroke-width="2" stroke-dasharray="5 5" opacity="0.7" />`;
+  }
+
+  // 64-Byte Cache Line Layout Inspector (offsets 0..63)
+  let layoutSvg = '';
+  if (!isPadded) {
+    // Packed into Line 0: a (0..7), b (8..15), unused (16..63)
+    const x0 = 40;
+    const totalW = 1040;
+    const w8 = totalW / 8; // 8 bytes = 130px
+    layoutSvg = `
+      <rect x="24" y="176" width="1072" height="114" rx="9" fill="var(--red-soft)" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="6 4" />
+      <text x="40" y="197" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--red)">${esc(t('cache.svgLayoutTitle'))} — ${esc(t('cache.svgCollisionZone'))}</text>
+      <text x="1078" y="197" text-anchor="end" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--svg-muted)">Line 0 · 0x1000..0x103F (64B)</text>
+
+      <!-- a: 0..7 -->
+      <rect x="${x0}" y="210" width="${w8}" height="48" rx="5" fill="var(--blue-soft)" stroke="var(--blue)" stroke-width="2" />
+      <text x="${x0 + w8 / 2}" y="232" text-anchor="middle" font-size="13" font-weight="700" font-family="var(--font-mono)" fill="var(--blue)">a (int64)</text>
+      <text x="${x0 + w8 / 2}" y="248" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">bytes 0..7 · C0</text>
+
+      <!-- b: 8..15 -->
+      <rect x="${x0 + w8 + 4}" y="210" width="${w8}" height="48" rx="5" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="2" />
+      <text x="${x0 + w8 + 4 + w8 / 2}" y="232" text-anchor="middle" font-size="13" font-weight="700" font-family="var(--font-mono)" fill="var(--amber)">b (int64)</text>
+      <text x="${x0 + w8 + 4 + w8 / 2}" y="248" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">bytes 8..15 · C1</text>
+
+      <!-- unused 16..63 -->
+      <rect x="${x0 + w8 * 2 + 8}" y="210" width="${totalW - w8 * 2 - 8}" height="48" rx="5" fill="var(--svg-bg)" stroke="var(--svg-panel-stroke)" stroke-width="1.2" />
+      <text x="${x0 + w8 * 2 + 8 + (totalW - w8 * 2 - 8) / 2}" y="238" text-anchor="middle" font-size="11.5" font-family="var(--font-mono)" fill="var(--svg-muted)">bytes 16..63 · remaining 48 bytes of same 64B Cache Line 0</text>
+
+      <text x="${x0}" y="276" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">0B</text>
+      <text x="${x0 + w8}" y="276" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">8B</text>
+      <text x="${x0 + w8 * 2 + 4}" y="276" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">16B</text>
+      <text x="${x0 + totalW}" y="276" text-anchor="end" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">63B (End of Line 0)</text>
+    `;
+  } else {
+    // Split into Line 0 (a + 56B pad) and Line 1 (b + 56B free)
+    const lx0 = 40;
+    const lx1 = 572;
+    const halfW = 508;
+    const wField = 104;
+    const wPad = halfW - wField - 6;
+    layoutSvg = `
+      <rect x="24" y="176" width="1072" height="114" rx="9" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.5" />
+      <text x="40" y="197" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--green)">${esc(t('cache.svgLayoutTitle'))} — ${esc(t('cache.svgIsolatedZone'))}</text>
+
+      <!-- Line 0 -->
+      <rect x="${lx0}" y="210" width="${wField}" height="48" rx="5" fill="var(--blue-soft)" stroke="var(--blue)" stroke-width="2" />
+      <text x="${lx0 + wField / 2}" y="232" text-anchor="middle" font-size="12.5" font-weight="700" font-family="var(--font-mono)" fill="var(--blue)">a (int64)</text>
+      <text x="${lx0 + wField / 2}" y="248" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">0..7 · C0</text>
+
+      <rect x="${lx0 + wField + 6}" y="210" width="${wPad}" height="48" rx="5" fill="var(--svg-panel)" stroke="var(--border-strong)" stroke-dasharray="4 3" />
+      <text x="${lx0 + wField + 6 + wPad / 2}" y="232" text-anchor="middle" font-size="12" font-weight="700" font-family="var(--font-mono)" fill="var(--svg-ink)">_ [56]byte padding</text>
+      <text x="${lx0 + wField + 6 + wPad / 2}" y="248" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">Line 0 · bytes 8..63 (0x1000)</text>
+
+      <!-- Line 1 -->
+      <rect x="${lx1}" y="210" width="${wField}" height="48" rx="5" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="2" />
+      <text x="${lx1 + wField / 2}" y="232" text-anchor="middle" font-size="12.5" font-weight="700" font-family="var(--font-mono)" fill="var(--teal)">b (int64)</text>
+      <text x="${lx1 + wField / 2}" y="248" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">0..7 · C1</text>
+
+      <rect x="${lx1 + wField + 6}" y="210" width="${wPad}" height="48" rx="5" fill="var(--svg-bg)" stroke="var(--svg-panel-stroke)" />
+      <text x="${lx1 + wField + 6 + wPad / 2}" y="232" text-anchor="middle" font-size="11.5" font-family="var(--font-mono)" fill="var(--svg-muted)">Line 1 · bytes 8..63 (0x1040)</text>
+      <text x="${lx1 + wField + 6 + wPad / 2}" y="248" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--green)">Private to Core 1 (M)</text>
+
+      <text x="${lx0}" y="276" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">Line 0: 0B..63B</text>
+      <text x="${lx1}" y="276" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">Line 1: 64B..127B (0..63)</text>
+    `;
+  }
+
+  const l3Owner0 = sim.l3Lines[0].owner === null ? '—' : `Core ${sim.l3Lines[0].owner}`;
+  const l3Owner1 = sim.l3Lines[1].owner === null ? '—' : `Core ${sim.l3Lines[1].owner}`;
+
+  return `
+  <svg viewBox="0 0 1120 356" role="img" aria-label="Dual-Core MESI Cache Coherence Visualizer">
+    <rect x="0" y="0" width="1120" height="356" rx="8" fill="var(--svg-bg)" />
+
+    <!-- Core 0 -->
+    <rect x="24" y="16" width="336" height="142" rx="10" fill="var(--svg-panel)" stroke="${tr && tr.activeCore === 0 ? 'var(--blue)' : 'var(--svg-panel-stroke)'}" stroke-width="${tr && tr.activeCore === 0 ? 2.5 : 1.5}" />
+    <text x="42" y="38" font-size="12" font-weight="700" font-family="var(--font-mono)" fill="var(--blue)">${esc(t('cache.svgCore0'))}</text>
+    <rect x="220" y="22" width="124" height="24" rx="12" fill="${s0.bg}" stroke="${s0.stroke}" stroke-width="1.4" />
+    <text x="282" y="38" text-anchor="middle" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="${s0.fg}">${s0.label}</text>
+
+    <rect x="42" y="54" width="302" height="44" rx="7" fill="var(--svg-bg)" stroke="${s0.stroke}" stroke-width="1.3" />
+    <text x="54" y="74" font-size="12" font-weight="700" font-family="var(--font-mono)" fill="var(--svg-ink)">Line ${c0.lineId} (0x1000) · target: struct.a</text>
+    <text x="54" y="90" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">writes: ${c0.writes} · L1 hits: ${c0.l1Hits} · RFO stalls: ${c0.rfoStalls}</text>
+
+    <text x="42" y="118" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">code: for { s.a++ }</text>
+    <text x="344" y="118" text-anchor="end" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="${c0.lastEvent === 'INVALIDATED' ? 'var(--red)' : 'var(--svg-ink)'}">${esc(c0.lastEvent)}</text>
+    <text x="42" y="140" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">cycles: ${c0.cycles}</text>
+
+    <!-- Coherence Bus Bridge -->
+    ${busArrows}
+    <rect x="386" y="102" width="348" height="36" rx="8" fill="${busBg}" stroke="${busStroke}" stroke-width="1.6" />
+    <text x="560" y="124" text-anchor="middle" font-size="11.5" font-weight="700" font-family="var(--font-mono)" fill="${isRfo ? 'var(--red)' : (isHit ? 'var(--green)' : 'var(--svg-ink)')}">${esc(busLabel)}</text>
+    <text x="560" y="48" text-anchor="middle" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--svg-muted)">MESI COHERENCE INTERCONNECT</text>
+
+    <!-- Core 1 -->
+    <rect x="760" y="16" width="336" height="142" rx="10" fill="var(--svg-panel)" stroke="${tr && tr.activeCore === 1 ? 'var(--teal)' : 'var(--svg-panel-stroke)'}" stroke-width="${tr && tr.activeCore === 1 ? 2.5 : 1.5}" />
+    <text x="778" y="38" font-size="12" font-weight="700" font-family="var(--font-mono)" fill="var(--teal)">${esc(t('cache.svgCore1'))}</text>
+    <rect x="956" y="22" width="124" height="24" rx="12" fill="${s1.bg}" stroke="${s1.stroke}" stroke-width="1.4" />
+    <text x="1018" y="38" text-anchor="middle" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="${s1.fg}">${s1.label}</text>
+
+    <rect x="778" y="54" width="302" height="44" rx="7" fill="var(--svg-bg)" stroke="${s1.stroke}" stroke-width="1.3" />
+    <text x="790" y="74" font-size="12" font-weight="700" font-family="var(--font-mono)" fill="var(--svg-ink)">Line ${c1.lineId} (${c1.lineId === 0 ? '0x1000' : '0x1040'}) · target: struct.b</text>
+    <text x="790" y="90" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">writes: ${c1.writes} · L1 hits: ${c1.l1Hits} · RFO stalls: ${c1.rfoStalls}</text>
+
+    <text x="778" y="118" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">code: for { s.b++ }</text>
+    <text x="1080" y="118" text-anchor="end" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="${c1.lastEvent === 'INVALIDATED' ? 'var(--red)' : 'var(--svg-ink)'}">${esc(c1.lastEvent)}</text>
+    <text x="778" y="140" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">cycles: ${c1.cycles}</text>
+
+    <!-- 64-Byte Cache Line Layout Inspector -->
+    ${layoutSvg}
+
+    <!-- Shared L3 Cache Strip -->
+    <rect x="24" y="302" width="1072" height="40" rx="8" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" stroke-width="1.3" />
+    <text x="42" y="326" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--svg-ink)">${esc(t('cache.svgSharedL3'))}</text>
+    <text x="580" y="326" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">Line 0 (0x1000): owner=${l3Owner0}, inv=${sim.l3Lines[0].invalidations}</text>
+    <text x="1078" y="326" text-anchor="end" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">Line 1 (0x1040): owner=${l3Owner1}, inv=${sim.l3Lines[1].invalidations}</text>
+  </svg>`;
+}
+function renderThroughputSparkline(sim) {
+  const stats = getCacheStats(sim);
+  const hist = sim.history;
+  const W = 540;
+  const H = 228;
+  const px = 44;
+  const py = 20;
+  const pw = 476;
+  const ph = 112;
+
+  let bars = '';
+  let poly = '';
+  if (hist.length > 0) {
+    const slotW = pw / Math.max(20, hist.length);
+    const pts = [];
+    hist.forEach((h, idx) => {
+      const x = px + idx * slotW + slotW * 0.5;
+      const y = py + ph - (h.throughputPct / 100) * ph;
+      pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      const color = h.eventType === 'RFO_INVALIDATE' ? 'var(--red)' : (h.eventType === 'L1_HIT' ? 'var(--green)' : 'var(--amber)');
+      const bh = Math.max(3, (h.throughputPct / 100) * ph);
+      bars += `<rect x="${(px + idx * slotW + 1).toFixed(1)}" y="${(py + ph - bh).toFixed(1)}" width="${Math.max(3, slotW - 2).toFixed(1)}" height="${bh.toFixed(1)}" rx="1.5" fill="${color}" opacity="0.28" />`;
+    });
+    poly = `<polyline points="${pts.join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linejoin="round" />`;
+  }
+
+  // Cycle cost comparison bar
+  const fsW = 340;
+  const padW = Math.round((IDEAL_OP_CYCLES / RFO_OP_CYCLES) * fsW);
+  const curAvg = stats.recentCyclesPerOp > 0 ? stats.recentCyclesPerOp.toFixed(1) : '—';
+
+  return `
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Throughput Sparkline and Cycle Cost">
+    <rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="var(--svg-bg)" />
+
+    <!-- Grid -->
+    <line x1="${px}" y1="${py}" x2="${px + pw}" y2="${py}" stroke="var(--svg-grid)" />
+    <line x1="${px}" y1="${py + ph / 2}" x2="${px + pw}" y2="${py + ph / 2}" stroke="var(--svg-grid)" stroke-dasharray="3 3" />
+    <line x1="${px}" y1="${py + ph}" x2="${px + pw}" y2="${py + ph}" stroke="var(--svg-panel-stroke)" />
+    <text x="${px - 6}" y="${py + 4}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">100%</text>
+    <text x="${px - 6}" y="${py + ph / 2 + 4}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">50%</text>
+    <text x="${px - 6}" y="${py + ph + 4}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">0%</text>
+
+    ${bars}
+    ${poly}
+    ${hist.length === 0 ? `<text x="${px + pw / 2}" y="${py + ph / 2 + 4}" text-anchor="middle" font-size="11.5" font-family="var(--font-mono)" fill="var(--svg-muted)">Run simulation to plot live throughput %</text>` : ''}
+
+    <!-- Cycle-cost comparison bars -->
+    <text x="16" y="160" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--svg-ink)">Cycle Cost / Write (Current avg: ${curAvg}c)</text>
+
+    <text x="16" y="184" font-size="10.5" font-family="var(--font-mono)" fill="var(--red)">False Sharing</text>
+    <rect x="122" y="173" width="${fsW}" height="14" rx="4" fill="var(--red-soft)" stroke="var(--red)" />
+    <text x="${122 + fsW + 8}" y="184" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--red)">${RFO_OP_CYCLES}c (11%)</text>
+
+    <text x="16" y="208" font-size="10.5" font-family="var(--font-mono)" fill="var(--green)">56B Padded</text>
+    <rect x="122" y="197" width="${padW}" height="14" rx="4" fill="var(--green-soft)" stroke="var(--green)" />
+    <text x="${122 + padW + 8}" y="208" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--green)">${IDEAL_OP_CYCLES}c (100% · ~9×)</text>
+  </svg>`;
+}
+function renderMatrixHeatmap(msim, t) {
+  const stats = getMatrixStats(msim);
+  const W = 540;
+  const H = 228;
+  const ox = 56;
+  const oy = 30;
+  const cell = 22;
+  const gap = 2;
+
+  let gridSvg = '';
+  for (let r = 0; r < msim.dim; r++) {
+    const y = oy + r * (cell + gap);
+    gridSvg += `<text x="${ox - 8}" y="${y + 15}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">CL${r}</text>`;
+    for (let c = 0; c < msim.dim; c++) {
+      const x = ox + c * (cell + gap);
+      if (r === 0) {
+        gridSvg += `<text x="${x + cell / 2}" y="${oy - 8}" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="var(--svg-muted)">c${c}</text>`;
+      }
+      const st = msim.cells[r * msim.dim + c];
+      const fill = st === 'hit' ? 'var(--green-soft)' : (st === 'miss' ? 'var(--red-soft)' : 'var(--svg-panel)');
+      const stroke = st === 'hit' ? 'var(--green)' : (st === 'miss' ? 'var(--red)' : 'var(--svg-panel-stroke)');
+      const isLast = msim.lastAccess && msim.lastAccess.row === r && msim.lastAccess.col === c;
+      const mark = st === 'hit' ? 'H' : (st === 'miss' ? 'M' : '');
+      const fg = st === 'hit' ? 'var(--green)' : 'var(--red)';
+      gridSvg += `
+        <rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="3.5" fill="${fill}" stroke="${isLast ? 'var(--blue)' : stroke}" stroke-width="${isLast ? 2.2 : 1.1}" />
+        ${mark ? `<text x="${x + cell / 2}" y="${y + 15}" text-anchor="middle" font-size="10" font-weight="700" font-family="var(--font-mono)" fill="${fg}">${mark}</text>` : ''}
+      `;
+    }
+  }
+
+  // Right-side 4-line L1 LRU Cache viewer + metrics
+  const rx = 282;
+  let lruSvg = `<text x="${rx}" y="30" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--svg-ink)">${esc(t('cache.svgLruTitle'))} (4 × 64B)</text>`;
+  for (let slot = 0; slot < MATRIX_L1_LINES; slot++) {
+    const sy = 40 + slot * 26;
+    const lineId = msim.lruLines[msim.lruLines.length - 1 - slot];
+    const hasLine = lineId !== undefined;
+    lruSvg += `
+      <rect x="${rx}" y="${sy}" width="236" height="21" rx="5" fill="${hasLine ? 'var(--blue-soft)' : 'var(--svg-panel)'}" stroke="${hasLine ? 'var(--blue-border)' : 'var(--svg-panel-stroke)'}" />
+      <text x="${rx + 10}" y="${sy + 14}" font-size="10.5" font-family="var(--font-mono)" fill="${hasLine ? 'var(--blue)' : 'var(--svg-muted)'}">${hasLine ? `Slot ${slot}: CL${lineId} (Row ${lineId}, 64B)${slot === 0 ? ' [MRU]' : ''}` : `Slot ${slot}: empty`}</text>
+    `;
+  }
+
+  const hitColor = stats.hitRate >= 70 ? 'var(--green)' : (stats.accesses === 0 ? 'var(--svg-ink)' : 'var(--red)');
+  return `
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="8x8 Matrix Spatial Locality Heatmap">
+    <rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="var(--svg-bg)" />
+    ${gridSvg}
+    ${lruSvg}
+
+    <rect x="${rx}" y="152" width="236" height="66" rx="7" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" />
+    <text x="${rx + 12}" y="172" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">${esc(t('cache.svgHitRate'))}: <tspan font-weight="700" fill="${hitColor}">${stats.hitRate.toFixed(1)}%</tspan> (${stats.hits}/${stats.accesses})</text>
+    <text x="${rx + 12}" y="191" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">${esc(t('cache.svgLineFills'))}: <tspan font-weight="700" fill="var(--svg-ink)">${stats.misses}</tspan> · ${stats.cycles} ${esc(t('common.cycles'))}</text>
+    <text x="${rx + 12}" y="209" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">Order: ${msim.order === 'row' ? 'Row-Major (stride 8B)' : 'Col-Major (stride 64B)'}</text>
+  </svg>`;
+}
+
+__exports.renderCacheArchitecture = renderCacheArchitecture;
+__exports.renderThroughputSparkline = renderThroughputSparkline;
+__exports.renderMatrixHeatmap = renderMatrixHeatmap;
+
+  };
+
+  __defs['./render-branch.js'] = function(__exports, __require) {
+// ============================================================================
+// Lab 2 SVG Renderers:
+// 1. Live 5-Stage Pipeline + Scrolling SVG Gantt Diagram (with red FLUSH bubbles)
+// 2. 2-Bit Saturating Counter FSM (SN / WN / WT / ST) + Array Stream
+// 3. Scrolling CPI & Misprediction Rate (%) Chart
+// ============================================================================
+const { BHT_LABELS, MISPREDICT_PENALTY_CYCLES } = __require('./sim-branch.js');
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+const STAGE_COLORS = {
+  IF: { bg: 'var(--blue-soft)', stroke: 'var(--blue)', fg: 'var(--blue)' },
+  ID: { bg: 'var(--purple-soft)', stroke: 'var(--purple)', fg: 'var(--purple)' },
+  EX: { bg: 'var(--teal-soft)', stroke: 'var(--teal)', fg: 'var(--teal)' },
+  MEM: { bg: 'var(--amber-soft)', stroke: 'var(--amber)', fg: 'var(--amber)' },
+  WB: { bg: 'var(--green-soft)', stroke: 'var(--green)', fg: 'var(--green)' },
+};
+function renderPipelineGantt(sim, t) {
+  const W = 1120;
+  const H = 318;
+  const last = sim.lastStep;
+  const isFlush = last && last.mispredicted;
+  const isBranchless = sim.mode === 'branchless';
+
+  // Top 5-stage live pipeline strip
+  const stageW = 192;
+  const stageGap = 24;
+  const sx0 = 28;
+  let pipeSvg = '';
+  sim.pipeline.forEach((slot, idx) => {
+    const x = sx0 + idx * (stageW + stageGap);
+    const col = slot.status === 'flush' || slot.status === 'mispredict'
+      ? { bg: 'var(--red-soft)', stroke: 'var(--red)', fg: 'var(--red)' }
+      : STAGE_COLORS[slot.stage];
+    const dash = slot.status === 'flush' ? 'stroke-dasharray="5 3"' : '';
+
+    pipeSvg += `
+      <rect x="${x}" y="38" width="${stageW}" height="52" rx="8" fill="${col.bg}" stroke="${col.stroke}" stroke-width="1.8" ${dash} />
+      <text x="${x + 12}" y="57" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="${col.fg}">${slot.stage}</text>
+      <text x="${x + stageW - 10}" y="57" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="${col.fg}">${slot.status === 'flush' ? 'SQUASHED' : (slot.status === 'mispredict' ? 'MISS!' : '')}</text>
+      <text x="${x + 12}" y="77" font-size="12" font-weight="700" font-family="var(--font-mono)" fill="var(--svg-ink)">${esc(slot.label)}</text>
+    `;
+    if (idx < 4) {
+      const ax = x + stageW + 3;
+      pipeSvg += `<line x1="${ax}" y1="64" x2="${ax + stageGap - 8}" y2="64" stroke="var(--border-strong)" stroke-width="1.8" />
+                  <polygon points="${ax + stageGap - 4},64 ${ax + stageGap - 11},59 ${ax + stageGap - 11},69" fill="var(--border-strong)" />`;
+    }
+  });
+
+  const badgeBg = isFlush ? 'var(--red-soft)' : (isBranchless ? 'var(--teal-soft)' : 'var(--green-soft)');
+  const badgeFg = isFlush ? 'var(--red)' : (isBranchless ? 'var(--teal)' : 'var(--green)');
+  const badgeTxt = isFlush
+    ? t('branch.svgFlushBadge')
+    : isBranchless
+      ? t('branch.svgBranchlessBadge')
+      : t('branch.svgSmoothBadge');
+
+  // Gantt rows (up to 8 recent iterations)
+  const gx = 190;
+  const gy = 114;
+  const rowH = 22;
+  const rowGap = 3;
+  const colW = 36;
+  const maxCols = 25;
+
+  let ganttGrid = '';
+  for (let c = 0; c <= maxCols; c++) {
+    const x = gx + c * colW;
+    ganttGrid += `<line x1="${x}" y1="${gy}" x2="${x}" y2="${gy + 8 * (rowH + rowGap)}" stroke="var(--svg-grid)" />`;
+    if (c < maxCols && c % 2 === 0) {
+      ganttGrid += `<text x="${x + colW / 2}" y="${gy - 5}" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="var(--svg-muted)">+${c}</text>`;
+    }
+  }
+
+  let rowsSvg = '';
+  if (sim.ganttRows.length === 0) {
+    rowsSvg = `<text x="${gx + (maxCols * colW) / 2}" y="${gy + 96}" text-anchor="middle" font-size="12" font-family="var(--font-mono)" fill="var(--svg-muted)">Step or Run All to populate the 5-stage pipeline Gantt timeline</text>`;
+  } else {
+    let cursorCol = 0;
+    sim.ganttRows.forEach((row, rIdx) => {
+      const y = gy + rIdx * (rowH + rowGap);
+      const startCol = Math.min(cursorCol, maxCols - 6);
+      const tagColor = row.mispredicted ? 'var(--red)' : (row.isBranchless ? 'var(--teal)' : 'var(--svg-ink)');
+
+      rowsSvg += `<text x="28" y="${y + 15}" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="${tagColor}">#${String(row.iter).padStart(3, '0')} a=${String(row.val).padStart(3, ' ')} ${row.isBranchless ? 'CMOV' : (row.taken ? '≥128' : '<128')}</text>`;
+
+      const stages = ['IF', 'ID', 'EX', 'MEM', 'WB'];
+      stages.forEach((st, sIdx) => {
+        const cPos = startCol + sIdx;
+        if (cPos >= maxCols) return;
+        const x = gx + cPos * colW + 1;
+        const col = row.isBranchless && st === 'EX'
+          ? { bg: 'var(--teal-soft)', stroke: 'var(--teal)', fg: 'var(--teal)' }
+          : (row.mispredicted && st === 'EX' ? { bg: 'var(--red-soft)', stroke: 'var(--red)', fg: 'var(--red)' } : STAGE_COLORS[st]);
+        rowsSvg += `
+          <rect x="${x}" y="${y + 1}" width="${colW - 2}" height="${rowH - 2}" rx="3.5" fill="${col.bg}" stroke="${col.stroke}" stroke-width="1.2" />
+          <text x="${x + (colW - 2) / 2}" y="${y + 14.5}" text-anchor="middle" font-size="9.5" font-weight="700" font-family="var(--font-mono)" fill="${col.fg}">${st}</text>
+        `;
+      });
+
+      if (row.mispredicted) {
+        const fx = gx + (startCol + 5) * colW + 2;
+        const availCols = Math.max(2, Math.min(7, maxCols - (startCol + 5)));
+        const fw = availCols * colW - 4;
+        rowsSvg += `
+          <rect x="${fx}" y="${y + 1}" width="${fw}" height="${rowH - 2}" rx="4" fill="var(--red-soft)" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="5 3" />
+          <text x="${fx + fw / 2}" y="${y + 14.5}" text-anchor="middle" font-size="10" font-weight="700" font-family="var(--font-mono)" fill="var(--red)">FLUSH BUBBLE (-${MISPREDICT_PENALTY_CYCLES}c)</text>
+        `;
+        cursorCol = Math.min(maxCols - 7, startCol + 3);
+      } else {
+        cursorCol = Math.min(maxCols - 6, startCol + 1);
+      }
+    });
+  }
+
+  return `
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="5-Stage CPU Pipeline and Gantt Timeline">
+    <rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="var(--svg-bg)" />
+    <text x="28" y="24" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--svg-muted)">${esc(t('branch.svgPipeNow'))}</text>
+    <rect x="820" y="9" width="272" height="22" rx="11" fill="${badgeBg}" stroke="${badgeFg}" stroke-width="1.2" />
+    <text x="956" y="24" text-anchor="middle" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="${badgeFg}">${esc(badgeTxt)}</text>
+
+    ${pipeSvg}
+    ${ganttGrid}
+    ${rowsSvg}
+  </svg>`;
+}
+function renderBhtFsm(sim, t) {
+  const W = 540;
+  const H = 224;
+  const isBranchless = sim.mode === 'branchless';
+  const states = [
+    { id: 0, code: '00', name: 'SN', x: 74, pred: 'NT' },
+    { id: 1, code: '01', name: 'WN', x: 204, pred: 'NT' },
+    { id: 2, code: '10', name: 'WT', x: 336, pred: 'T' },
+    { id: 3, code: '11', name: 'ST', x: 466, pred: 'T' },
+  ];
+
+  let nodes = '';
+  // Connecting arrows between adjacent states
+  for (let i = 0; i < 3; i++) {
+    const x1 = states[i].x + 36;
+    const x2 = states[i + 1].x - 36;
+    nodes += `
+      <line x1="${x1}" y1="62" x2="${x2}" y2="62" stroke="var(--green)" stroke-width="1.6" />
+      <polygon points="${x2},62 ${x2 - 7},58 ${x2 - 7},66" fill="var(--green)" />
+      <text x="${(x1 + x2) / 2}" y="55" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="var(--green)">T</text>
+
+      <line x1="${x2}" y1="78" x2="${x1}" y2="78" stroke="var(--amber)" stroke-width="1.6" />
+      <polygon points="${x1},78 ${x1 + 7},74 ${x1 + 7},82" fill="var(--amber)" />
+      <text x="${(x1 + x2) / 2}" y="92" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="var(--amber)">NT</text>
+    `;
+  }
+
+  states.forEach((st) => {
+    const active = !isBranchless && sim.bhtCounter === st.id;
+    const lastMiss = active && sim.lastStep && sim.lastStep.mispredicted;
+    const fill = active ? (lastMiss ? 'var(--red-soft)' : 'var(--blue-soft)') : 'var(--svg-panel)';
+    const stroke = active ? (lastMiss ? 'var(--red)' : 'var(--blue)') : 'var(--svg-panel-stroke)';
+    const fg = active ? (lastMiss ? 'var(--red)' : 'var(--blue)') : 'var(--svg-ink)';
+
+    nodes += `
+      <rect x="${st.x - 34}" y="44" width="68" height="52" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="${active ? 2.5 : 1.3}" />
+      <text x="${st.x}" y="66" text-anchor="middle" font-size="14" font-weight="700" font-family="var(--font-mono)" fill="${fg}">${st.name}</text>
+      <text x="${st.x}" y="84" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">${st.code} · ${st.pred}</text>
+    `;
+  });
+
+  // Recent array elements bar strip
+  const elems = sim.recentElements;
+  let strip = '';
+  const sx = 20;
+  const sw = 500;
+  const barW = sw / 32;
+  elems.forEach((el, idx) => {
+    const x = sx + idx * barW;
+    const h = Math.max(6, (el.val / 255) * 44);
+    const fill = el.isBranchless ? 'var(--teal)' : (el.mispredicted ? 'var(--red)' : (el.taken ? 'var(--blue)' : 'var(--green)'));
+    strip += `<rect x="${(x + 1).toFixed(1)}" y="${(196 - h).toFixed(1)}" width="${Math.max(4, barW - 2.5).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${fill}" opacity="0.82" />`;
+  });
+
+  return `
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="2-Bit Saturating Branch Predictor FSM">
+    <rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="var(--svg-bg)" />
+
+    <!-- Threshold divider -->
+    <line x1="270" y1="16" x2="270" y2="116" stroke="var(--border-strong)" stroke-dasharray="4 3" />
+    <text x="140" y="26" text-anchor="middle" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--amber)">${esc(t('branch.svgPredNt'))}</text>
+    <text x="400" y="26" text-anchor="middle" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--green)">${esc(t('branch.svgPredT'))}</text>
+
+    ${nodes}
+    ${isBranchless ? `<rect x="130" y="54" width="280" height="32" rx="7" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="1.8" /><text x="270" y="75" text-anchor="middle" font-size="12" font-weight="700" font-family="var(--font-mono)" fill="var(--teal)">BHT BYPASSED · CMOV / BITMASK</text>` : ''}
+
+    <!-- Recent array elements mini histogram -->
+    <text x="20" y="142" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--svg-muted)">${esc(t('branch.svgArrayWindow'))}</text>
+    <line x1="20" y1="174" x2="520" y2="174" stroke="var(--amber)" stroke-dasharray="3 3" opacity="0.7" />
+    <line x1="20" y1="196" x2="520" y2="196" stroke="var(--svg-panel-stroke)" />
+    ${strip}
+    <text x="520" y="142" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">BHT=${BHT_LABELS[sim.bhtCounter]} · progress ${sim.index}/${sim.data.length}</text>
+    <text x="20" y="213" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">Red bars = mispredicted element · Blue/Green = correctly predicted · Teal = CMOV</text>
+  </svg>`;
+}
+function renderBranchChart(sim) {
+  const W = 540;
+  const H = 224;
+  const px = 46;
+  const py = 24;
+  const pw = 440;
+  const ph = 152;
+  const hist = sim.chartHistory;
+
+  // Left axis: CPI (0 .. 4.5), Right axis: Misprediction % (0 .. 100%)
+  const maxCpi = 4.5;
+  let cpiPts = [];
+  let missPts = [];
+
+  hist.forEach((pt, idx) => {
+    const x = px + (hist.length <= 1 ? pw / 2 : (idx / (hist.length - 1)) * pw);
+    const yCpi = py + ph - (Math.min(maxCpi, pt.cpi) / maxCpi) * ph;
+    const yMiss = py + ph - (pt.mispredRate / 100) * ph;
+    cpiPts.push(`${x.toFixed(1)},${yCpi.toFixed(1)}`);
+    missPts.push(`${x.toFixed(1)},${yMiss.toFixed(1)}`);
+  });
+
+  const yIdeal = py + ph - (1.0 / maxCpi) * ph;
+
+  return `
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="CPI and Branch Misprediction Rate Chart">
+    <rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="var(--svg-bg)" />
+
+    <!-- Grid lines -->
+    <line x1="${px}" y1="${py}" x2="${px + pw}" y2="${py}" stroke="var(--svg-grid)" />
+    <line x1="${px}" y1="${py + ph * 0.5}" x2="${px + pw}" y2="${py + ph * 0.5}" stroke="var(--svg-grid)" stroke-dasharray="3 3" />
+    <line x1="${px}" y1="${yIdeal}" x2="${px + pw}" y2="${yIdeal}" stroke="var(--green)" stroke-dasharray="4 3" opacity="0.7" />
+    <line x1="${px}" y1="${py + ph}" x2="${px + pw}" y2="${py + ph}" stroke="var(--svg-panel-stroke)" />
+
+    <!-- Left axis labels (CPI) -->
+    <text x="${px - 6}" y="${py + 4}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--blue)">4.5</text>
+    <text x="${px - 6}" y="${py + ph * 0.5 + 4}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--blue)">2.2</text>
+    <text x="${px - 6}" y="${yIdeal + 4}" text-anchor="end" font-size="10" font-weight="700" font-family="var(--font-mono)" fill="var(--green)">1.0</text>
+    <text x="${px - 6}" y="${py + ph + 4}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">0</text>
+
+    <!-- Right axis labels (Miss %) -->
+    <text x="${px + pw + 6}" y="${py + 4}" font-size="10" font-family="var(--font-mono)" fill="var(--red)">100%</text>
+    <text x="${px + pw + 6}" y="${py + ph * 0.5 + 4}" font-size="10" font-family="var(--font-mono)" fill="var(--red)">50%</text>
+    <text x="${px + pw + 6}" y="${py + ph + 4}" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">0%</text>
+
+    ${cpiPts.length >= 2 ? `<polyline points="${cpiPts.join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2.4" stroke-linejoin="round" />` : ''}
+    ${missPts.length >= 2 ? `<polyline points="${missPts.join(' ')}" fill="none" stroke="var(--red)" stroke-width="2.2" stroke-dasharray="6 3" stroke-linejoin="round" />` : ''}
+    ${hist.length < 2 ? `<text x="${px + pw / 2}" y="${py + ph / 2}" text-anchor="middle" font-size="11.5" font-family="var(--font-mono)" fill="var(--svg-muted)">Step or Run All to plot CPI &amp; Misprediction %</text>` : ''}
+
+    <!-- Legend -->
+    <rect x="${px}" y="196" width="12" height="4" rx="2" fill="var(--blue)" />
+    <text x="${px + 18}" y="202" font-size="10.5" font-family="var(--font-mono)" fill="var(--blue)">CPI (left axis)</text>
+    <rect x="${px + 145}" y="196" width="12" height="4" rx="2" fill="var(--red)" />
+    <text x="${px + 163}" y="202" font-size="10.5" font-family="var(--font-mono)" fill="var(--red)">Mispred % (right axis)</text>
+    <text x="${px + pw}" y="202" text-anchor="end" font-size="10.5" font-family="var(--font-mono)" fill="var(--green)">Ideal CPI = 1.0</text>
+  </svg>`;
+}
+
+__exports.renderPipelineGantt = renderPipelineGantt;
+__exports.renderBhtFsm = renderBhtFsm;
+__exports.renderBranchChart = renderBranchChart;
+
+  };
+
+  __defs['./render-memorder.js'] = function(__exports, __require) {
+// ============================================================================
+// Lab 3 SVG & HTML Renderers:
+// 1. Per-Core Store Buffers + Bypass Loads + Shared Coherent Memory Diagram
+// 2. Exhaustive Outcome Matrix + Step-by-Step Hardware Execution Trace
+// ============================================================================
+const { SCENARIO_DEKKER, enumerateDekkerOutcomes } = __require('./sim-memorder.js');
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function renderProgramLines(lines, activePc, x, y0, accent) {
+  return lines.map((line, idx) => {
+    const y = y0 + idx * 24;
+    const isActive = activePc === idx;
+    const isFence = line.includes('MFENCE') || line.includes('Release') || line.includes('Acquire');
+    const bg = isActive ? (isFence ? 'var(--green-soft)' : 'var(--blue-soft)') : 'var(--svg-bg)';
+    const stroke = isActive ? (isFence ? 'var(--green)' : accent) : 'var(--svg-panel-stroke)';
+    const fg = isFence ? 'var(--green)' : (isActive ? accent : 'var(--svg-ink)');
+    return `
+      <rect x="${x}" y="${y}" width="318" height="20" rx="4.5" fill="${bg}" stroke="${stroke}" stroke-width="${isActive ? 1.8 : 1}" />
+      <text x="${x + 10}" y="${y + 14}" font-size="11" font-weight="${isActive || isFence ? 700 : 500}" font-family="var(--font-mono)" fill="${fg}">${isActive ? '▶ ' : '  '}${esc(line)}</text>
+    `;
+  }).join('');
+}
+
+function renderStoreBufferEntries(entries, x, y, emptyLabel) {
+  if (entries.length === 0) {
+    return `<text x="${x + 179}" y="${y + 23}" text-anchor="middle" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">${esc(emptyLabel)}</text>`;
+  }
+  return entries.map((e, i) => {
+    const ex = x + 16 + i * 164;
+    return `
+      <rect x="${ex}" y="${y + 6}" width="152" height="26" rx="5" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.6" />
+      <text x="${ex + 76}" y="${y + 23}" text-anchor="middle" font-size="11.5" font-weight="700" font-family="var(--font-mono)" fill="var(--amber)">${esc(e.varName)} ← ${e.value} (PENDING)</text>
+    `;
+  }).join('');
+}
+function renderMemOrderDiagram(sim, t) {
+  const W = 1120;
+  const H = 352;
+  const isDekker = sim.scenario === SCENARIO_DEKKER;
+  const act = sim.activeAction;
+
+  const reg0Text = isDekker
+    ? `r1 = ${sim.regs.r1 === null ? '?' : sim.regs.r1}`
+    : `local: data=42, flag=1`;
+  const reg1Text = isDekker
+    ? `r2 = ${sim.regs.r2 === null ? '?' : sim.regs.r2}`
+    : `r_flag = ${sim.regs.r_flag === null ? '?' : sim.regs.r_flag} · r_data = ${sim.regs.r_data === null ? '?' : sim.regs.r_data}`;
+
+  const reg0Danger = isDekker && sim.reordered;
+  const reg1Danger = sim.reordered;
+
+  // Dynamic routing arrows between Store Buffers and Shared Memory
+  let arrows = '';
+  const isBypass0 = act && act.kind === 'LOAD_BYPASS' && act.core === 0;
+  const isBypass1 = act && act.kind === 'LOAD_BYPASS' && act.core === 1;
+  const isDrain0 = act && ((act.kind === 'MFENCE_DRAIN' && act.core === 0) || act.kind === 'STORE_RELEASE' || act.kind === 'DRAIN_ALL');
+  const isDrain1 = act && ((act.kind === 'MFENCE_DRAIN' && act.core === 1) || act.kind === 'DRAIN_ALL');
+  const isReorderMp = act && act.kind === 'STORE_REORDER_MEM';
+
+  // Vertical drain paths from SB0 / SB1 to Shared Memory
+  arrows += `
+    <line x1="210" y1="224" x2="210" y2="270" stroke="${isDrain0 ? 'var(--green)' : 'var(--border-strong)'}" stroke-width="${isDrain0 ? 3 : 1.6}" ${isDrain0 ? '' : 'stroke-dasharray="5 4"'} />
+    <polygon points="210,272 204,260 216,260" fill="${isDrain0 ? 'var(--green)' : 'var(--border-strong)'}" />
+
+    <line x1="910" y1="224" x2="910" y2="270" stroke="${isDrain1 ? 'var(--green)' : 'var(--border-strong)'}" stroke-width="${isDrain1 ? 3 : 1.6}" ${isDrain1 ? '' : 'stroke-dasharray="5 4"'} />
+    <polygon points="910,272 904,260 916,260" fill="${isDrain1 ? 'var(--green)' : 'var(--border-strong)'}" />
+  `;
+
+  if (isBypass0 || (sim.reordered && isDekker)) {
+    arrows += `
+      <path d="M 442 272 C 442 190, 424 114, 392 114" fill="none" stroke="var(--red)" stroke-width="2.4" stroke-dasharray="6 3" />
+      <polygon points="388,114 400,108 400,120" fill="var(--red)" />
+    `;
+  }
+  if (isBypass1 || sim.reordered) {
+    arrows += `
+      <path d="M 678 272 C 678 190, 696 114, 728 114" fill="none" stroke="var(--red)" stroke-width="2.4" stroke-dasharray="6 3" />
+      <polygon points="732,114 720,108 720,120" fill="var(--red)" />
+    `;
+  }
+  if (isReorderMp) {
+    arrows += `
+      <path d="M 388 84 C 480 84, 520 170, 560 270" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-dasharray="6 3" />
+      <polygon points="562,274 552,264 564,260" fill="var(--red)" />
+      <rect x="398" y="114" width="324" height="26" rx="13" fill="var(--red-soft)" stroke="var(--red)" stroke-width="1.4" />
+      <text x="560" y="131" text-anchor="middle" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--red)">RELAXED REORDER: flag=1 bypasses data=42!</text>
+    `;
+  } else if (sim.reordered) {
+    const label = isDekker
+      ? 'REORDERING: r1 == 0 && r2 == 0'
+      : 'STALE LOAD: r_flag == 1 && r_data == 0';
+    arrows += `
+      <rect x="404" y="102" width="312" height="54" rx="9" fill="var(--red-soft)" stroke="var(--red)" stroke-width="1.8" />
+      <text x="560" y="124" text-anchor="middle" font-size="11.5" font-weight="700" font-family="var(--font-mono)" fill="var(--red)">${label}</text>
+      <text x="560" y="143" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">${esc(t('memorder.svgBypassWarn'))}</text>
+    `;
+  } else if (sim.happensBefore) {
+    arrows += `
+      <path d="M 390 86 Q 560 32 730 86" fill="none" stroke="var(--green)" stroke-width="2.5" />
+      <polygon points="734,87 721,79 723,91" fill="var(--green)" />
+      <rect x="396" y="34" width="328" height="26" rx="13" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.4" />
+      <text x="560" y="51" text-anchor="middle" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--green)">${esc(t('memorder.svgHbEdge'))}</text>
+    `;
+  } else if (sim.verifiedSafe && isDekker) {
+    arrows += `
+      <rect x="404" y="102" width="312" height="54" rx="9" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.8" />
+      <text x="560" y="124" text-anchor="middle" font-size="11.5" font-weight="700" font-family="var(--font-mono)" fill="var(--green)">MFENCE / SeqCst: r1=1, r2=1</text>
+      <text x="560" y="143" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" fill="var(--green)">SB0 &amp; SB1 drained before loads</text>
+    `;
+  } else if (isDrain0 || isDrain1) {
+    arrows += `
+      <rect x="398" y="114" width="324" height="26" rx="13" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.4" />
+      <text x="560" y="131" text-anchor="middle" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--green)">${esc(t('memorder.svgFenceDrain'))}</text>
+    `;
+  } else if (isBypass0 || isBypass1) {
+    arrows += `
+      <rect x="424" y="114" width="272" height="26" rx="13" fill="var(--red-soft)" stroke="var(--red)" stroke-width="1.4" />
+      <text x="560" y="131" text-anchor="middle" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--red)">${esc(t('memorder.svgBypassWarn'))}</text>
+    `;
+  }
+
+  // Shared memory variables
+  const memKeys = Object.keys(sim.memory);
+  const memCards = memKeys.map((k, idx) => {
+    const mx = 310 + idx * 280;
+    const val = sim.memory[k];
+    const isFresh = val !== 0;
+    return `
+      <rect x="${mx}" y="294" width="220" height="36" rx="7" fill="${isFresh ? 'var(--teal-soft)' : 'var(--svg-bg)'}" stroke="${isFresh ? 'var(--teal)' : 'var(--svg-panel-stroke)'}" stroke-width="1.5" />
+      <text x="${mx + 110}" y="317" text-anchor="middle" font-size="13.5" font-weight="700" font-family="var(--font-mono)" fill="${isFresh ? 'var(--teal)' : 'var(--svg-ink)'}">${k} = ${val}</text>
+    `;
+  }).join('');
+
+  return `
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Per-Core Store Buffers and Shared Coherent Memory">
+    <rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="var(--svg-bg)" />
+
+    <!-- CORE 0 -->
+    <rect x="30" y="14" width="358" height="136" rx="10" fill="var(--svg-panel)" stroke="var(--blue-border)" stroke-width="1.6" />
+    <text x="48" y="36" font-size="12" font-weight="700" font-family="var(--font-mono)" fill="var(--blue)">${esc(t('memorder.svgCore0'))}</text>
+    <rect x="202" y="20" width="168" height="22" rx="11" fill="${reg0Danger ? 'var(--red-soft)' : 'var(--svg-bg)'}" stroke="${reg0Danger ? 'var(--red)' : 'var(--border-strong)'}" />
+    <text x="286" y="35" text-anchor="middle" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="${reg0Danger ? 'var(--red)' : 'var(--svg-ink)'}">${esc(reg0Text)}</text>
+    ${renderProgramLines(sim.program0, sim.pc0, 48, 52, 'var(--blue)')}
+
+    <!-- CORE 0 STORE BUFFER -->
+    <rect x="30" y="162" width="358" height="62" rx="9" fill="var(--svg-panel)" stroke="${sim.storeBuffer0.length > 0 ? 'var(--amber)' : 'var(--svg-panel-stroke)'}" stroke-width="1.6" />
+    <text x="46" y="179" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--amber)">${esc(t('memorder.svgSb0'))}</text>
+    ${renderStoreBufferEntries(sim.storeBuffer0, 30, 182, t('memorder.svgEmpty'))}
+
+    <!-- CORE 1 -->
+    <rect x="732" y="14" width="358" height="136" rx="10" fill="var(--svg-panel)" stroke="var(--teal-border)" stroke-width="1.6" />
+    <text x="750" y="36" font-size="12" font-weight="700" font-family="var(--font-mono)" fill="var(--teal)">${esc(t('memorder.svgCore1'))}</text>
+    <rect x="866" y="20" width="206" height="22" rx="11" fill="${reg1Danger ? 'var(--red-soft)' : 'var(--svg-bg)'}" stroke="${reg1Danger ? 'var(--red)' : 'var(--border-strong)'}" />
+    <text x="969" y="35" text-anchor="middle" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="${reg1Danger ? 'var(--red)' : 'var(--svg-ink)'}">${esc(reg1Text)}</text>
+    ${renderProgramLines(sim.program1, sim.pc1, 750, 52, 'var(--teal)')}
+
+    <!-- CORE 1 STORE BUFFER -->
+    <rect x="732" y="162" width="358" height="62" rx="9" fill="var(--svg-panel)" stroke="${sim.storeBuffer1.length > 0 ? 'var(--amber)' : 'var(--svg-panel-stroke)'}" stroke-width="1.6" />
+    <text x="748" y="179" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--amber)">${esc(t('memorder.svgSb1'))}</text>
+    ${renderStoreBufferEntries(sim.storeBuffer1, 732, 182, t('memorder.svgEmpty'))}
+
+    <!-- DYNAMIC ARROWS -->
+    ${arrows}
+
+    <!-- SHARED COHERENT MEMORY -->
+    <rect x="30" y="272" width="1060" height="68" rx="10" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" stroke-width="1.6" />
+    <text x="48" y="290" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--svg-muted)">${esc(t('memorder.svgSharedMem'))}</text>
+    ${memCards}
+  </svg>`;
+}
+function renderOutcomeAndTrace(sim, t) {
+  const isDekker = sim.scenario === SCENARIO_DEKKER;
+  let outcomesHtml = '';
+
+  if (isDekker) {
+    const space = enumerateDekkerOutcomes(sim.fenced);
+    const all = [
+      { key: '1,0', label: '(r1=1, r2=0)', sc: true },
+      { key: '0,1', label: '(r1=0, r2=1)', sc: true },
+      { key: '1,1', label: '(r1=1, r2=1)', sc: true },
+      { key: '0,0', label: '(r1=0, r2=0)', sc: false },
+    ];
+    outcomesHtml = all.map((o) => {
+      const reachable = space.outcomes.includes(o.key);
+      const cls = o.sc ? 'is-legal' : (reachable ? 'is-illegal' : 'is-blocked');
+      const tag = o.sc ? 'SC Legal' : (reachable ? 'REACHABLE (BUG!)' : 'IMPOSSIBLE (FENCED)');
+      return `
+        <div class="outcome-pill ${cls}">
+          <div class="outcome-code">${o.label}</div>
+          <div class="outcome-tag">${tag}</div>
+        </div>
+      `;
+    }).join('');
+  } else {
+    const items = [
+      { label: 'flag=0, data=0', cls: 'is-legal', tag: 'Not Yet Published' },
+      { label: 'flag=0, data=42', cls: 'is-legal', tag: 'Data Ready' },
+      { label: 'flag=1, data=42', cls: 'is-legal', tag: 'Synced (HB)' },
+      {
+        label: 'flag=1, data=0',
+        cls: sim.fenced ? 'is-blocked' : 'is-illegal',
+        tag: sim.fenced ? 'IMPOSSIBLE (Acq-Rel)' : 'REACHABLE (STALE!)',
+      },
+    ];
+    outcomesHtml = items.map((o) => `
+      <div class="outcome-pill ${o.cls}">
+        <div class="outcome-code">${o.label}</div>
+        <div class="outcome-tag">${o.tag}</div>
+      </div>
+    `).join('');
+  }
+
+  const traceRows = sim.log.length === 0
+    ? `<div class="status-strip">${esc(t('memorder.alertInfoTitle'))}</div>`
+    : sim.log.map((row) => {
+        const bCls = row.core === 0 ? 'badge-c0' : (row.core === 1 ? 'badge-c1' : 'badge-bus');
+        const bTxt = row.core === 0 ? 'Core 0' : (row.core === 1 ? 'Core 1' : 'Bus');
+        const rCls = row.isAlert ? 'is-alert' : (row.isSafe ? 'is-safe' : '');
+        return `
+          <div class="trace-row ${rCls}">
+            <span class="mono">#${row.step}</span>
+            <span class="badge ${bCls}">${bTxt}</span>
+            <span class="mono">${esc(row.code)}</span>
+          </div>
+        `;
+      }).join('');
+
+  return `
+    <div style="font-size:11.5px;font-weight:700;color:var(--ink-muted);margin-bottom:6px">${esc(t('memorder.outcomeHead'))}</div>
+    <div class="outcome-grid">${outcomesHtml}</div>
+    <div style="font-size:11.5px;font-weight:700;color:var(--ink-muted);margin-bottom:6px">${esc(t('memorder.traceHead'))}</div>
+    <div class="trace-list">${traceRows}</div>
+  `;
+}
+
+__exports.renderMemOrderDiagram = renderMemOrderDiagram;
+__exports.renderOutcomeAndTrace = renderOutcomeAndTrace;
+
+  };
+
+  __defs['./app.js'] = function(__exports, __require) {
+// ============================================================================
+// CPUArchLab Main Controller — Wires 3 Interactive Hardware Labs, i18n & Theme
+// ============================================================================
+const { createTranslator } = __require('./i18n.js');
+const { createCacheSim, setCacheMode, stepCacheSim, runCacheBatch, getCacheStats, createMatrixSim, stepMatrixSim, runMatrixAll, } = __require('./sim-cache.js');
+const { BHT_LABELS, createBranchSim, stepBranchSim, runBranchBatch, runBranchAll, getBranchStats, } = __require('./sim-branch.js');
+const { SCENARIO_DEKKER, SCENARIO_MP, MODE_RELAXED, MODE_FENCED, createMemOrderSim, stepMemOrderSim, runMemOrderAll, getMemOrderStats, } = __require('./sim-memorder.js');
+const { renderCacheArchitecture, renderThroughputSparkline, renderMatrixHeatmap } = __require('./render-cache.js');
+const { renderPipelineGantt, renderBhtFsm, renderBranchChart } = __require('./render-branch.js');
+const { renderMemOrderDiagram, renderOutcomeAndTrace } = __require('./render-memorder.js');
+const state = {
+  lang: 'en',
+  theme: 'light',
+  activeTab: 'cache',
+  cacheSim: createCacheSim('false_sharing'),
+  matrixSim: createMatrixSim('row'),
+  branchSim: createBranchSim('unsorted'),
+  memSim: createMemOrderSim(SCENARIO_DEKKER, MODE_RELAXED),
+  cacheTimer: null,
+  branchTimer: null,
+};
+
+const t = createTranslator(() => state.lang);
+const $ = (id) => document.getElementById(id);
+
+function stopTimers() {
+  if (state.cacheTimer) { clearInterval(state.cacheTimer); state.cacheTimer = null; }
+  if (state.branchTimer) { clearInterval(state.branchTimer); state.branchTimer = null; }
+  updatePlayButtons();
+}
+
+function updatePlayButtons() {
+  const cp = $('ca-play');
+  if (cp) cp.textContent = state.cacheTimer ? t('common.pause') : t('common.play');
+  const bp = $('br-play');
+  if (bp) bp.textContent = state.branchTimer ? t('common.pause') : t('common.play');
+}
+
+function updateMemModeLabels() {
+  const isDekker = state.memSim.scenario === SCENARIO_DEKKER;
+  $('mo-mode-relaxed').textContent = isDekker ? t('memorder.modeRelaxedDekker') : t('memorder.modeRelaxedMp');
+  $('mo-mode-fenced').textContent = isDekker ? t('memorder.modeFencedDekker') : t('memorder.modeFencedMp');
+}
+
+function applyStaticI18n() {
+  document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = t(el.getAttribute('data-i18n'));
+  });
+  $('theme-label').textContent = state.theme === 'dark' ? t('common.themeLight') : t('common.themeDark');
+  updatePlayButtons();
+  updateMemModeLabels();
+}
+
+function renderCacheLab() {
+  const stats = getCacheStats(state.cacheSim);
+  const tpEl = $('ca-kpi-tp');
+  tpEl.textContent = stats.totalOps > 0 ? `${stats.throughputPct.toFixed(1)}%` : '—';
+  tpEl.className = `kpi-value ${stats.throughputPct >= 70 ? 'accent-green' : (stats.totalOps > 0 ? 'accent-red' : '')}`;
+
+  const cycEl = $('ca-kpi-cyc');
+  cycEl.textContent = stats.totalOps > 0 ? `${stats.recentCyclesPerOp.toFixed(1)}c` : '—';
+  cycEl.className = `kpi-value ${stats.recentCyclesPerOp <= 10 ? 'accent-teal' : (stats.totalOps > 0 ? 'accent-red' : '')}`;
+
+  $('ca-kpi-inv').textContent = String(stats.totalInvalidations);
+  $('ca-kpi-rfo').textContent = String(stats.totalRfoStalls);
+  $('ca-kpi-hits').textContent = String(stats.totalL1Hits);
+  $('ca-kpi-speedup').textContent = `${stats.speedupVsRfo.toFixed(1)}×`;
+
+  $('ca-mode-fs').classList.toggle('active', state.cacheSim.mode === 'false_sharing');
+  $('ca-mode-pad').classList.toggle('active', state.cacheSim.mode === 'padded');
+  $('mx-row').classList.toggle('active', state.matrixSim.order === 'row');
+  $('mx-col').classList.toggle('active', state.matrixSim.order === 'col');
+
+  $('ca-arch-host').innerHTML = renderCacheArchitecture(state.cacheSim, t);
+  $('ca-spark-host').innerHTML = renderThroughputSparkline(state.cacheSim);
+  $('ca-matrix-host').innerHTML = renderMatrixHeatmap(state.matrixSim, t);
+
+  const tr = state.cacheSim.lastTransfer;
+  let statusText = t('cache.statusInit');
+  if (tr) {
+    if (tr.type === 'RFO_INVALIDATE') {
+      statusText = t('cache.statusRfo', { c: tr.activeCore, f: tr.field, l: tr.lineId, o: tr.invalidatedCore, cy: tr.cycles });
+    } else if (tr.type === 'L1_HIT') {
+      statusText = t('cache.statusHit', { c: tr.activeCore, f: tr.field, l: tr.lineId, cy: tr.cycles });
+    } else if (tr.type === 'COLD_FILL') {
+      statusText = t('cache.statusCold', { c: tr.activeCore, l: tr.lineId, cy: tr.cycles });
+    } else if (tr.type === 'MODE_SWITCH') {
+      statusText = tr.mode === 'padded' ? t('cache.statusSwitchPad') : t('cache.statusSwitchFs');
+    }
+  }
+  $('ca-status').textContent = statusText;
+}
+
+function renderBranchLab() {
+  const stats = getBranchStats(state.branchSim);
+  const cpiEl = $('br-kpi-cpi');
+  cpiEl.textContent = stats.cpi.toFixed(2);
+  cpiEl.className = `kpi-value ${stats.cpi > 2.0 ? 'accent-red' : 'accent-green'}`;
+
+  const accEl = $('br-kpi-acc');
+  accEl.textContent = stats.mode === 'branchless' ? 'N/A (0 BR)' : `${stats.accuracy.toFixed(1)}%`;
+  accEl.className = `kpi-value ${stats.mode === 'branchless' ? 'accent-teal' : (stats.accuracy < 80 ? 'accent-red' : 'accent-green')}`;
+
+  $('br-kpi-miss').textContent = String(stats.mispredictions);
+  $('br-kpi-flush').textContent = `${stats.flushCycles}c`;
+  $('br-kpi-cyc').textContent = `${stats.totalCycles}c`;
+  $('br-kpi-bht').textContent = stats.mode === 'branchless' ? 'CMOV' : stats.bhtState;
+
+  $('br-mode-sorted').classList.toggle('active', stats.mode === 'sorted');
+  $('br-mode-unsorted').classList.toggle('active', stats.mode === 'unsorted');
+  $('br-mode-branchless').classList.toggle('active', stats.mode === 'branchless');
+
+  $('br-gantt-host').innerHTML = renderPipelineGantt(state.branchSim, t);
+  $('br-bht-host').innerHTML = renderBhtFsm(state.branchSim, t);
+  $('br-chart-host').innerHTML = renderBranchChart(state.branchSim);
+
+  const last = state.branchSim.lastStep;
+  let statusText = t('branch.statusInit');
+  if (last) {
+    if (last.isBranchless) {
+      statusText = t('branch.statusCmov', { i: last.iter, v: last.val, mask: last.taken ? '0xFF' : '0x00', sum: state.branchSim.sum });
+    } else {
+      const vars = {
+        i: last.iter, v: last.val,
+        act: last.taken ? 'T' : 'NT', pred: last.predictedTaken ? 'T' : 'NT',
+        b0: BHT_LABELS[last.bhtBefore], b1: BHT_LABELS[last.bhtAfter],
+      };
+      statusText = last.mispredicted ? t('branch.statusMispred', vars) : t('branch.statusOk', vars);
+    }
+  }
+  $('br-status').textContent = statusText;
+}
+
+function renderMemOrderLab() {
+  const sim = state.memSim;
+  const stats = getMemOrderStats(sim);
+  const isDekker = sim.scenario === SCENARIO_DEKKER;
+
+  const auditEl = $('mo-kpi-audit');
+  auditEl.textContent = stats.reordered ? t('memorder.verdictReordered') : (stats.verifiedSafe ? t('memorder.verdictSafe') : t('memorder.verdictPending'));
+  auditEl.className = `kpi-value ${stats.reordered ? 'accent-red' : (stats.verifiedSafe ? 'accent-green' : 'accent-blue')}`;
+
+  $('mo-kpi-regs').textContent = isDekker
+    ? `r1=${stats.regs.r1 ?? '?'}, r2=${stats.regs.r2 ?? '?'}`
+    : `flg=${stats.regs.r_flag ?? '?'}, dat=${stats.regs.r_data ?? '?'}`;
+  $('mo-kpi-mem').textContent = isDekker
+    ? `x=${stats.memory.x}, y=${stats.memory.y}`
+    : `dat=${stats.memory.data}, flg=${stats.memory.flag}`;
+  $('mo-kpi-sb').textContent = `${stats.sb0Len} / ${stats.sb1Len}`;
+  $('mo-kpi-barrier').textContent = sim.fenced ? (isDekker ? 'MFENCE' : 'Acq-Rel') : 'NONE';
+  $('mo-kpi-step').textContent = `${stats.stepIndex} / ${stats.totalSteps}`;
+
+  $('mo-sc-dekker').classList.toggle('active', isDekker);
+  $('mo-sc-mp').classList.toggle('active', !isDekker);
+  $('mo-mode-relaxed').classList.toggle('active', !sim.fenced);
+  $('mo-mode-fenced').classList.toggle('active', sim.fenced);
+  updateMemModeLabels();
+
+  const alertBox = $('mo-alert');
+  if (stats.reordered) {
+    alertBox.className = 'alert-banner is-danger';
+    $('mo-alert-title').textContent = isDekker ? t('memorder.alertDangerDekkerTitle') : t('memorder.alertDangerMpTitle');
+    $('mo-alert-body').textContent = isDekker ? t('memorder.alertDangerDekkerBody') : t('memorder.alertDangerMpBody');
+  } else if (stats.verifiedSafe) {
+    alertBox.className = 'alert-banner is-safe';
+    $('mo-alert-title').textContent = isDekker ? t('memorder.alertSafeDekkerTitle') : t('memorder.alertSafeMpTitle');
+    $('mo-alert-body').textContent = isDekker ? t('memorder.alertSafeDekkerBody') : t('memorder.alertSafeMpBody');
+  } else {
+    alertBox.className = 'alert-banner is-info';
+    $('mo-alert-title').textContent = t('memorder.alertInfoTitle');
+    $('mo-alert-body').textContent = t('memorder.alertInfoBody');
+  }
+
+  $('mo-arch-host').innerHTML = renderMemOrderDiagram(sim, t);
+  $('mo-trace-host').innerHTML = renderOutcomeAndTrace(sim, t);
+}
+
+function renderAll() { renderCacheLab(); renderBranchLab(); renderMemOrderLab(); }
+
+function switchTab(tab) {
+  stopTimers();
+  state.activeTab = tab;
+  document.querySelectorAll('.lab-tab').forEach((btn) => {
+    const active = btn.getAttribute('data-tab') === tab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('.lab-panel').forEach((panel) => {
+    panel.classList.toggle('active', panel.getAttribute('data-panel') === tab);
+  });
+}
+
+function bindEvents() {
+  document.querySelectorAll('.lab-tab').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+  });
+
+  ['en', 'zh'].forEach((lang) => {
+    $(`lang-${lang}`).addEventListener('click', () => {
+      state.lang = lang;
+      $('lang-en').classList.toggle('active', lang === 'en');
+      $('lang-zh').classList.toggle('active', lang === 'zh');
+      applyStaticI18n();
+      renderAll();
+    });
+  });
+
+  $('theme-toggle').addEventListener('click', () => {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', state.theme);
+    applyStaticI18n();
+  });
+
+  // Lab 1
+  $('ca-mode-fs').addEventListener('click', () => {
+    setCacheMode(state.cacheSim, 'false_sharing', true);
+    runCacheBatch(state.cacheSim, 2);
+    renderCacheLab();
+  });
+  $('ca-mode-pad').addEventListener('click', () => {
+    setCacheMode(state.cacheSim, 'padded', true);
+    runCacheBatch(state.cacheSim, 6);
+    renderCacheLab();
+  });
+  $('ca-step').addEventListener('click', () => { stepCacheSim(state.cacheSim); renderCacheLab(); });
+  $('ca-burst').addEventListener('click', () => { runCacheBatch(state.cacheSim, 20); renderCacheLab(); });
+  $('ca-play').addEventListener('click', () => {
+    if (state.cacheTimer) { stopTimers(); return; }
+    state.cacheTimer = setInterval(() => { stepCacheSim(state.cacheSim); renderCacheLab(); }, 280);
+    updatePlayButtons();
+  });
+  $('ca-reset').addEventListener('click', () => {
+    stopTimers();
+    state.cacheSim = createCacheSim(state.cacheSim.mode);
+    renderCacheLab();
+  });
+
+  $('mx-row').addEventListener('click', () => { state.matrixSim = createMatrixSim('row'); runMatrixAll(state.matrixSim); renderCacheLab(); });
+  $('mx-col').addEventListener('click', () => { state.matrixSim = createMatrixSim('col'); runMatrixAll(state.matrixSim); renderCacheLab(); });
+  $('mx-step').addEventListener('click', () => {
+    if (state.matrixSim.cursor >= 64) state.matrixSim = createMatrixSim(state.matrixSim.order);
+    stepMatrixSim(state.matrixSim);
+    renderCacheLab();
+  });
+  $('mx-run').addEventListener('click', () => { state.matrixSim = createMatrixSim(state.matrixSim.order); runMatrixAll(state.matrixSim); renderCacheLab(); });
+
+  // Lab 2
+  ['sorted', 'unsorted', 'branchless'].forEach((mode) => {
+    $(`br-mode-${mode}`).addEventListener('click', () => {
+      stopTimers();
+      state.branchSim = createBranchSim(mode);
+      runBranchBatch(state.branchSim, 24);
+      renderBranchLab();
+    });
+  });
+  $('br-step').addEventListener('click', () => {
+    if (state.branchSim.index >= state.branchSim.data.length) state.branchSim = createBranchSim(state.branchSim.mode);
+    stepBranchSim(state.branchSim);
+    renderBranchLab();
+  });
+  $('br-run-all').addEventListener('click', () => {
+    stopTimers();
+    if (state.branchSim.index >= state.branchSim.data.length) state.branchSim = createBranchSim(state.branchSim.mode);
+    runBranchAll(state.branchSim);
+    renderBranchLab();
+  });
+  $('br-play').addEventListener('click', () => {
+    if (state.branchTimer) { stopTimers(); return; }
+    if (state.branchSim.index >= state.branchSim.data.length) state.branchSim = createBranchSim(state.branchSim.mode);
+    state.branchTimer = setInterval(() => {
+      const res = stepBranchSim(state.branchSim);
+      renderBranchLab();
+      if (!res) stopTimers();
+    }, 140);
+    updatePlayButtons();
+  });
+  $('br-reset').addEventListener('click', () => { stopTimers(); state.branchSim = createBranchSim(state.branchSim.mode); renderBranchLab(); });
+
+  // Lab 3
+  const reloadMem = (sc, md, runFull = true) => {
+    state.memSim = createMemOrderSim(sc, md);
+    if (runFull) runMemOrderAll(state.memSim);
+    renderMemOrderLab();
+  };
+  $('mo-sc-dekker').addEventListener('click', () => reloadMem(SCENARIO_DEKKER, state.memSim.mode, true));
+  $('mo-sc-mp').addEventListener('click', () => reloadMem(SCENARIO_MP, state.memSim.mode, true));
+  $('mo-mode-relaxed').addEventListener('click', () => reloadMem(state.memSim.scenario, MODE_RELAXED, true));
+  $('mo-mode-fenced').addEventListener('click', () => reloadMem(state.memSim.scenario, MODE_FENCED, true));
+  $('mo-run').addEventListener('click', () => reloadMem(state.memSim.scenario, state.memSim.mode, true));
+  $('mo-reset').addEventListener('click', () => reloadMem(state.memSim.scenario, state.memSim.mode, false));
+  $('mo-step').addEventListener('click', () => {
+    if (state.memSim.stepIndex >= state.memSim.script.length) {
+      state.memSim = createMemOrderSim(state.memSim.scenario, state.memSim.mode);
+    }
+    stepMemOrderSim(state.memSim);
+    renderMemOrderLab();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.key === '1') switchTab('cache');
+    else if (e.key === '2') switchTab('branch');
+    else if (e.key === '3') switchTab('memorder');
+    else if (e.key === ' ') {
+      e.preventDefault();
+      if (state.activeTab === 'cache') $('ca-step').click();
+      else if (state.activeTab === 'branch') $('br-step').click();
+      else $('mo-step').click();
+    } else if (e.key === 'r' || e.key === 'R') {
+      if (state.activeTab === 'cache') $('ca-reset').click();
+      else if (state.activeTab === 'branch') $('br-reset').click();
+      else $('mo-reset').click();
+    }
+  });
+}
+
+function init() {
+  runCacheBatch(state.cacheSim, 14);
+  runMatrixAll(state.matrixSim);
+  runBranchBatch(state.branchSim, 28);
+  runMemOrderAll(state.memSim);
+  bindEvents();
+  applyStaticI18n();
+  renderAll();
+}
+
+init();
+
+  };
+
+  __require('./app.js');
+})();
+
+  </script>
+</body>
+</html>

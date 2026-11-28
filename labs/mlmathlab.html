@@ -1,0 +1,2575 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MLMathLab — Interactive Deep Learning Mathematics Laboratory</title>
+  <style>
+/* MLMathLab — Editorial Daylight Paper + Ink Dark Mode */
+:root {
+  --paper: #faf7f2;
+  --paper-alt: #f3eee4;
+  --card: #ffffff;
+  --ink: #181a1f;
+  --ink-soft: #4c525f;
+  --ink-muted: #767d8b;
+  --rule: #e4ddd0;
+  --rule-strong: #cfc5b4;
+  --accent: #1d4ed8;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(29, 78, 216, 0.10);
+  --accent-warm: #c2410c;
+  --danger: #b91c1c;
+  --danger-bg: rgba(185, 28, 28, 0.08);
+  --shadow: 0 1px 2px rgba(24, 26, 31, 0.05);
+  --font-serif: Georgia, 'Iowan Old Style', 'Songti SC', 'Noto Serif CJK SC', serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+}
+
+[data-theme='dark'] {
+  --paper: #101318;
+  --paper-alt: #161b23;
+  --card: #1a202a;
+  --ink: #ebe7df;
+  --ink-soft: #b6bcc8;
+  --ink-muted: #848d9d;
+  --rule: #28303e;
+  --rule-strong: #3a4558;
+  --accent: #38bdf8;
+  --accent-fg: #0b111a;
+  --accent-soft: rgba(56, 189, 248, 0.15);
+  --accent-warm: #f59e0b;
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.13);
+  --shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; background: var(--paper); color: var(--ink);
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.page-shell { max-width: 1260px; margin: 0 auto; padding: 18px 24px 40px; }
+
+/* Masthead */
+.masthead {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+  gap: 14px; padding-bottom: 14px; border-bottom: 2px solid var(--ink);
+}
+.brand-kicker { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-warm); font-weight: 700; }
+.brand-title { margin: 2px 0 4px; font-family: var(--font-serif); font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+.brand-sub { margin: 0; font-size: 13px; color: var(--ink-soft); }
+.header-actions { display: flex; align-items: center; gap: 8px; }
+.offline-pill { font-size: 11px; padding: 4px 10px; border-radius: 999px; background: var(--paper-alt); border: 1px solid var(--rule-strong); color: var(--ink-soft); }
+.util-btn {
+  padding: 6px 12px; border-radius: 6px; border: 1px solid var(--rule-strong);
+  background: var(--card); color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.util-btn:hover { border-color: var(--accent); }
+
+/* Tabs & Panels */
+.tab-bar { display: flex; gap: 8px; padding: 12px 0 16px; border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+.tab-btn {
+  padding: 8px 16px; border-radius: 8px; border: 1px solid var(--rule-strong);
+  background: var(--card); color: var(--ink-soft); font-size: 13.5px; font-weight: 600; cursor: pointer;
+}
+.tab-btn:hover { color: var(--ink); border-color: var(--ink-muted); }
+.tab-btn.is-active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+.lab-panel { display: none; padding-top: 18px; }
+.lab-panel.is-active { display: block; }
+.lab-intro { margin-bottom: 14px; }
+.lab-intro h2 { margin: 0 0 5px; font-family: var(--font-serif); font-size: 23px; font-weight: 700; letter-spacing: -0.01em; }
+.lab-intro p { margin: 0; color: var(--ink-soft); max-width: 920px; }
+
+/* Controls */
+.control-strip {
+  background: var(--card); border: 1px solid var(--rule); border-radius: 10px;
+  padding: 13px 16px; margin-bottom: 14px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: 11px;
+}
+.control-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.ctrl-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ctrl-label { font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-right: 4px; }
+
+.pill-btn {
+  padding: 5px 11px; border-radius: 6px; border: 1px solid var(--rule-strong);
+  background: var(--paper-alt); color: var(--ink); font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.pill-btn:hover { border-color: var(--accent); }
+.pill-btn.is-active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.pill-btn.is-danger, .pill-btn.preset-danger { border-color: var(--danger); color: var(--danger); background: var(--danger-bg); }
+.pill-btn.is-danger.is-active, .pill-btn.preset-danger:hover { background: var(--danger); color: #ffffff; }
+
+.slider-box { display: flex; align-items: center; gap: 8px; min-width: 205px; }
+.slider-box input[type='range'] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+.slider-val { min-width: 52px; text-align: right; font-size: 12px; font-weight: 700; color: var(--ink); }
+
+.insight-banner {
+  padding: 10px 14px; border-left: 3px solid var(--accent-warm); background: var(--paper-alt);
+  border-radius: 0 8px 8px 0; margin-bottom: 14px; font-size: 13px; color: var(--ink);
+}
+
+/* Grids & Cards */
+.two-col { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.three-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.stack-col { display: flex; flex-direction: column; gap: 14px; }
+
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; box-shadow: var(--shadow); }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.card-title { margin: 0; font-size: 14px; font-weight: 700; }
+.card-meta { font-size: 12px; color: var(--ink-muted); }
+.card-foot { margin-top: 8px; font-size: 12px; color: var(--ink-muted); }
+
+/* Scoreboard & Metrics */
+.score-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.score-card {
+  background: var(--paper-alt); border: 1px solid var(--rule);
+  border-left: 3px solid var(--swatch); border-radius: 8px; padding: 9px 11px;
+}
+.score-card.is-alert, .metric-tile.is-alert { border-color: var(--danger); background: var(--danger-bg); }
+.score-head { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.swatch-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.score-name { font-size: 12px; font-weight: 700; }
+.score-val { font-size: 15px; font-weight: 700; }
+.score-sub { font-size: 11px; color: var(--ink-muted); }
+
+.metrics-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.metric-tile { background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; box-shadow: var(--shadow); }
+.metric-label { font-size: 11.5px; color: var(--ink-muted); margin-bottom: 4px; }
+.metric-val { font-size: 15px; font-weight: 700; color: var(--ink); }
+.metric-tile.is-alert .metric-val { color: var(--danger); }
+
+.status-badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+.status-badge.is-alert { background: var(--danger-bg); color: var(--danger); }
+
+/* SVG Typography */
+svg.viz-svg { width: 100%; height: auto; display: block; user-select: none; }
+#svg-contour { cursor: crosshair; }
+.svg-frame { stroke: var(--rule-strong); stroke-width: 1; }
+.svg-grid { stroke: var(--rule); stroke-width: 0.8; }
+.svg-tick { fill: var(--ink-soft); font-size: 11px; font-family: var(--font-mono); }
+.svg-tick-sub { fill: var(--ink-muted); font-size: 9.5px; font-family: var(--font-mono); }
+.svg-axis-label { fill: var(--ink-soft); font-size: 11.5px; font-weight: 700; font-family: var(--font-sans); }
+.svg-subhead { fill: var(--ink-soft); font-size: 11.5px; font-weight: 600; }
+.svg-token-label { fill: var(--ink); font-size: 12px; font-weight: 600; font-family: var(--font-mono); cursor: pointer; }
+.svg-token-label.is-active { fill: var(--accent-warm); font-weight: 800; }
+.svg-cell-num { font-size: 10.5px; font-weight: 700; font-family: var(--font-mono); pointer-events: none; }
+.svg-cell-mask { fill: var(--ink-muted); font-size: 11px; font-weight: 600; font-family: var(--font-mono); pointer-events: none; }
+.svg-pill-text { font-size: 11.5px; font-weight: 700; font-family: var(--font-mono); }
+.svg-callout { font-size: 11px; font-weight: 800; }
+
+@media (max-width: 960px) {
+  .two-col, .three-col { grid-template-columns: 1fr; }
+  .metrics-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* SystemsLabs Portal Breadcrumb */
+.sl-portal-bar{background:var(--surface-alt,#f4f3ee);border-bottom:1px solid var(--border,#dfddd4);font-size:11px;line-height:1.25}
+.sl-portal-bar-inner{max-width:1320px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.sl-portal-back{display:inline-flex;align-items:center;gap:6px;color:var(--ink,#111318);text-decoration:none;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;flex-shrink:0}
+.sl-portal-back:hover{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-portal-siblings a{color:var(--ink-muted,var(--ink-2,var(--muted,#676e7c)));text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-portal-siblings a:hover,.sl-portal-siblings a.sl-cur{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings a.sl-cur{font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html" class="sl-cur">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+  <div class="page-shell">
+    <header class="masthead">
+      <div>
+        <div class="brand-kicker" data-i18n="brandTag">Interactive Deep Learning Mathematics Laboratory</div>
+        <h1 class="brand-title" data-i18n="brandTitle">MLMathLab</h1>
+        <p class="brand-sub" data-i18n="brandSub">Exact analytical gradients · Scaled self-attention &amp; RoPE · Jacobi SVD &amp; LoRA</p>
+      </div>
+      <div class="header-actions">
+        <span class="offline-pill mono" data-i18n="offlineBadge">100% Offline · Pure JS Math</span>
+        <button id="btn-lang" type="button" class="util-btn">中文</button>
+        <button id="btn-theme" type="button" class="util-btn">Ink</button>
+      </div>
+    </header>
+
+    <nav class="tab-bar" role="tablist">
+      <button type="button" class="tab-btn is-active" data-tab="optim" role="tab" aria-selected="true" data-i18n="tabOptim">01 · Optimization Race</button>
+      <button type="button" class="tab-btn" data-tab="attn" role="tab" aria-selected="false" data-i18n="tabAttn">02 · Self-Attention &amp; RoPE</button>
+      <button type="button" class="tab-btn" data-tab="lora" role="tab" aria-selected="false" data-i18n="tabLora">03 · LoRA &amp; SVD Spectrum</button>
+    </nav>
+
+    <!-- ===================== LAB 1: OPTIMIZATION ===================== -->
+    <section id="panel-optim" class="lab-panel is-active">
+      <div class="lab-intro">
+        <h2 data-i18n="optimTitle">2D Loss Landscape Optimizer Race</h2>
+        <p data-i18n="optimSubtitle"></p>
+      </div>
+
+      <div class="control-strip">
+        <div class="control-row">
+          <div class="ctrl-group">
+            <span class="ctrl-label" data-i18n="surfaceLabel">Loss Surface</span>
+            <button type="button" class="pill-btn is-active" data-surface="ravine" data-i18n="surf_ravine"></button>
+            <button type="button" class="pill-btn" data-surface="saddle" data-i18n="surf_saddle"></button>
+            <button type="button" class="pill-btn" data-surface="rosenbrock" data-i18n="surf_rosenbrock"></button>
+            <button type="button" class="pill-btn" data-surface="himmelblau" data-i18n="surf_himmelblau"></button>
+          </div>
+          <div class="ctrl-group">
+            <span class="ctrl-label" data-i18n="presetLabel">Quick Scenarios</span>
+            <button type="button" class="pill-btn" data-optim-preset="ravine_showcase" data-i18n="preset_ravine"></button>
+            <button type="button" class="pill-btn preset-danger" data-optim-preset="divergence_boom" data-i18n="preset_divergence"></button>
+            <button type="button" class="pill-btn" data-optim-preset="saddle_escape" data-i18n="preset_saddle"></button>
+            <button type="button" class="pill-btn" data-optim-preset="rosenbrock_race" data-i18n="preset_rosenbrock"></button>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <label class="slider-box">
+            <span class="ctrl-label" data-i18n="lrLabel">Learning Rate η</span>
+            <input id="slider-lr" type="range" min="0.005" max="0.12" step="0.001" value="0.065" />
+            <span id="val-lr" class="slider-val mono">0.065</span>
+          </label>
+          <label class="slider-box">
+            <span class="ctrl-label" data-i18n="beta1Label">Momentum β₁</span>
+            <input id="slider-beta1" type="range" min="0.0" max="0.98" step="0.01" value="0.85" />
+            <span id="val-beta1" class="slider-val mono">0.85</span>
+          </label>
+          <label class="slider-box">
+            <span class="ctrl-label" data-i18n="wdLabel">Weight Decay λ</span>
+            <input id="slider-wd" type="range" min="0.0" max="0.15" step="0.001" value="0.005" />
+            <span id="val-wd" class="slider-val mono">0.005</span>
+          </label>
+          <div class="ctrl-group">
+            <button id="btn-play" type="button" class="pill-btn is-active" data-i18n="btnPlay">Play</button>
+            <button id="btn-step" type="button" class="pill-btn" data-i18n="btnStep">Step +1</button>
+            <button id="btn-reset" type="button" class="pill-btn" data-i18n="btnReset">Reset</button>
+          </div>
+          <label class="slider-box">
+            <span class="ctrl-label" data-i18n="stepLabel">Step</span>
+            <input id="slider-step" type="range" min="0" max="80" step="1" value="80" />
+            <span id="val-step" class="slider-val mono">80 / 80</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="optim-insight" class="insight-banner"></div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title" data-i18n="contourTitle">2D Contour Heatmap &amp; Trajectories</h3>
+            <span id="optim-formula" class="card-meta mono"></span>
+          </div>
+          <svg id="svg-contour" class="viz-svg" aria-label="2D Optimization Contour Map"></svg>
+          <div class="card-foot">
+            <span data-i18n="clickHint"></span> · <strong data-i18n="startCoord"></strong>: <span id="optim-start-readout" class="mono"></span>
+          </div>
+        </div>
+
+        <div class="stack-col">
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title" data-i18n="lossChartTitle">Log-Scale Loss vs Step</h3>
+            </div>
+            <svg id="svg-loss" class="viz-svg" aria-label="Log-Scale Loss Chart"></svg>
+          </div>
+          <div id="optim-scoreboard" class="score-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== LAB 2: SELF-ATTENTION ===================== -->
+    <section id="panel-attn" class="lab-panel">
+      <div class="lab-intro">
+        <h2 data-i18n="attnTitle">Scaled Dot-Product Self-Attention &amp; RoPE</h2>
+        <p data-i18n="attnSubtitle"></p>
+      </div>
+
+      <div class="control-strip">
+        <div class="control-row">
+          <div class="ctrl-group">
+            <span class="ctrl-label" data-i18n="dkLabel">Head Dimension dₖ</span>
+            <div id="dk-group" class="ctrl-group"></div>
+          </div>
+          <div class="ctrl-group">
+            <span class="ctrl-label" data-i18n="scaleToggle">1/√dₖ Scaling</span>
+            <button id="btn-scale" type="button" class="pill-btn is-active">ON</button>
+          </div>
+          <div class="ctrl-group">
+            <span class="ctrl-label" data-i18n="causalToggle">Mask Mode</span>
+            <button id="btn-causal" type="button" class="pill-btn"></button>
+          </div>
+          <div class="ctrl-group">
+            <span class="ctrl-label" data-i18n="ropeToggle">RoPE Rotation</span>
+            <button id="btn-rope" type="button" class="pill-btn">OFF</button>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <label class="slider-box" style="min-width:250px">
+            <span class="ctrl-label" data-i18n="tempLabel">Softmax Temperature τ</span>
+            <input id="slider-temp" type="range" min="0.2" max="3.0" step="0.05" value="1.0" />
+            <span id="val-temp" class="slider-val mono">1.00</span>
+          </label>
+          <div class="ctrl-group">
+            <button id="btn-attn-healthy" type="button" class="pill-btn" data-i18n="attnPresetHealthy"></button>
+            <button id="btn-attn-collapse" type="button" class="pill-btn preset-danger" data-i18n="attnPresetCollapse"></button>
+            <button id="btn-attn-decoder" type="button" class="pill-btn" data-i18n="attnPresetDecoder"></button>
+          </div>
+          <span id="attn-status-badge" class="status-badge"></span>
+        </div>
+      </div>
+
+      <div id="attn-metrics" class="metrics-row"></div>
+      <div id="attn-insight" class="insight-banner"></div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title" data-i18n="attnMatrixTitle">8×8 Attention Weights</h3>
+          </div>
+          <svg id="svg-attn-matrix" class="viz-svg" aria-label="Attention Heatmap Matrix"></svg>
+        </div>
+
+        <div class="stack-col">
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title" data-i18n="attnArcsTitle">Token-to-Token Attention Arcs</h3>
+            </div>
+            <svg id="svg-attn-arcs" class="viz-svg" aria-label="Token-to-Token Attention Arcs"></svg>
+            <div class="card-foot" data-i18n="attnArcsHint"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title" data-i18n="attnDistTitle">Mean Attention by Relative Distance</h3>
+            </div>
+            <svg id="svg-attn-dist" class="viz-svg" aria-label="Relative Distance Attention Decay"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== LAB 3: LoRA & SVD ===================== -->
+    <section id="panel-lora" class="lab-panel">
+      <div class="lab-intro">
+        <h2 data-i18n="loraTitle">LoRA Low-Rank Adaptation &amp; Jacobi SVD</h2>
+        <p data-i18n="loraSubtitle"></p>
+      </div>
+
+      <div class="control-strip">
+        <div class="control-row">
+          <div class="ctrl-group">
+            <span class="ctrl-label" data-i18n="loraPresetLabel">Weight Delta Regime</span>
+            <button type="button" class="pill-btn is-active" data-lora-preset="instruction" data-i18n="loraPreset_instruction"></button>
+            <button type="button" class="pill-btn" data-lora-preset="code_shift" data-i18n="loraPreset_code_shift"></button>
+            <button type="button" class="pill-btn preset-danger" data-lora-preset="white_noise" data-i18n="loraPreset_white_noise"></button>
+          </div>
+          <div class="ctrl-group">
+            <span class="ctrl-label" data-i18n="loraRankLabel">LoRA Rank r</span>
+            <div id="lora-rank-group" class="ctrl-group"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="lora-metrics" class="metrics-row"></div>
+      <div id="lora-insight" class="insight-banner"></div>
+
+      <div class="three-col">
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title" data-i18n="matTrueTitle">True ΔW (12×12)</h3>
+            <span class="card-meta mono">144 params</span>
+          </div>
+          <svg id="svg-lora-true" class="viz-svg" aria-label="True DeltaW Matrix"></svg>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title" data-i18n="matReconTitle">LoRA B · A</h3>
+            <span id="lora-recon-sub" class="card-meta mono"></span>
+          </div>
+          <svg id="svg-lora-recon" class="viz-svg" aria-label="LoRA Reconstruction Matrix"></svg>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title" data-i18n="matResidTitle">Residual |ΔW − BA|</h3>
+            <span class="card-meta mono">0 → |ΔW|max</span>
+          </div>
+          <svg id="svg-lora-resid" class="viz-svg" aria-label="Residual Error Matrix"></svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title" data-i18n="screeTitle">Singular Value Spectrum &amp; Cumulative Energy</h3>
+        </div>
+        <svg id="svg-lora-scree" class="viz-svg" aria-label="SVD Scree and Cumulative Energy Chart"></svg>
+      </div>
+    </section>
+  </div>
+
+  <script>
+(function() {
+'use strict';
+
+// ===== i18n.js =====
+// Bilingual dictionary (English / 中文) for MLMathLab
+
+const DICT = {
+  en: {
+    brandTitle: 'MLMathLab',
+    brandTag: 'Interactive Deep Learning Mathematics Laboratory',
+    brandSub: 'Exact analytical gradients · Scaled self-attention & RoPE · Jacobi SVD & LoRA',
+    themeLight: 'Paper',
+    themeDark: 'Ink',
+    langSwitch: '中文',
+    offlineBadge: '100% Offline · Pure JS Math',
+
+    tabOptim: '01 · Optimization Race',
+    tabAttn: '02 · Self-Attention & RoPE',
+    tabLora: '03 · LoRA & SVD Spectrum',
+
+    // Lab 1
+    optimTitle: '2D Loss Landscape Optimizer Race',
+    optimSubtitle: 'Click anywhere on the contour map to drop SGD, Momentum, RMSProp, and AdamW from the same (x₀, y₀) and watch curvature, inertia, and adaptive scaling play out step by step.',
+    surfaceLabel: 'Loss Surface',
+    surf_ravine: 'Ill-Conditioned Ravine',
+    surf_saddle: 'Saddle Point',
+    surf_rosenbrock: 'Rosenbrock Banana',
+    surf_himmelblau: 'Himmelblau Multi-Basin',
+    presetLabel: 'Quick Scenarios',
+    preset_ravine: 'Ravine Zigzag',
+    preset_divergence: 'LR Too High → Divergence!',
+    preset_saddle: 'Escape Saddle Point',
+    preset_rosenbrock: 'Banana Valley',
+    preset_himmelblau: 'Multi-Basin Race',
+    lrLabel: 'Learning Rate η',
+    beta1Label: 'Momentum β₁',
+    wdLabel: 'Weight Decay λ',
+    stepLabel: 'Playback Step',
+    btnPlay: 'Play',
+    btnPause: 'Pause',
+    btnStep: 'Step +1',
+    btnReset: 'Reset',
+    clickHint: 'Click anywhere on the contour map to drop optimizers at custom (x₀, y₀)',
+    contourTitle: '2D Contour Heatmap & Trajectories',
+    lossChartTitle: 'Log-Scale Loss vs Step',
+    startCoord: 'Drop Point',
+    statusConverged: 'Loss',
+    statusDiverged: 'DIVERGED @ step',
+    optim_sgd: 'SGD',
+    optim_momentum: 'Momentum',
+    optim_rmsprop: 'RMSProp',
+    optim_adamw: 'AdamW',
+    formula_ravine: 'f(x, y) = 15x² + 0.4y²   (κ = 37.5)',
+    formula_saddle: 'f(x, y) = x² − y² + 0.08y⁴ + 3.125',
+    formula_rosenbrock: 'f(x, y) = (1 − x)² + 12(y − x²)²',
+    formula_himmelblau: 'f(x, y) = (x² + y − 11)² + (x + y² − 7)²',
+
+    // Lab 2
+    attnTitle: 'Scaled Dot-Product Self-Attention & RoPE',
+    attnSubtitle: 'Inspect QKᵀ / √dₖ matrix arithmetic on an 8-token sequence. Toggle √dₖ scaling off at dₖ = 256 to trigger softmax saturation and vanishing gradients, or enable Causal Mask & RoPE.',
+    dkLabel: 'Head Dimension dₖ',
+    scaleToggle: '1/√dₖ Scaling',
+    causalToggle: 'Mask Mode',
+    causalOff: 'Bidirectional (Encoder)',
+    causalOn: 'Causal Mask (Decoder)',
+    ropeToggle: 'RoPE Rotation',
+    tempLabel: 'Softmax Temperature τ',
+    onLabel: 'ON',
+    offLabel: 'OFF',
+    attnPresetHealthy: 'Healthy (dₖ=64, Scaled)',
+    attnPresetCollapse: 'Vanishing Grad (dₖ=256, Unscaled!)',
+    attnPresetDecoder: 'GPT Decoder (Causal + RoPE)',
+    attnMatrixTitle: '8×8 Attention Weights A = softmax(QKᵀ / scale)',
+    attnArcsTitle: 'Token-to-Token Attention Arcs',
+    attnArcsHint: 'Hover or click any token pill or matrix row to inspect its outgoing attention',
+    attnDistTitle: 'Mean Attention Weight by Relative Distance |m − n|',
+    metricMaxLogit: 'Max |Logit|',
+    metricEntropy: 'Mean Softmax Entropy',
+    metricGradNorm: 'Mean Jacobian ‖∂p/∂z‖',
+    metricMaxWeight: 'Mean Peak Weight',
+    metricLocalMass: 'Local Mass (|m−n| ≤ 2)',
+    queryAxis: 'Query (m)',
+    keyAxis: 'Key (n)',
+    maskedTag: '−∞',
+    attnStatusHealthy: 'Healthy smooth distribution & strong gradients',
+    attnStatusSaturated: 'SATURATED SOFTMAX — vanishing gradients!',
+
+    // Lab 3
+    loraTitle: 'LoRA Low-Rank Adaptation (W₀ + BA) & Jacobi SVD',
+    loraSubtitle: 'Decompose a 12×12 fine-tuning weight update ΔW via real one-sided Jacobi SVD. Compare the Eckart–Young optimal rank-r product B·A against ΔW across low-rank and full-rank regimes.',
+    loraPresetLabel: 'Weight Delta ΔW Regime',
+    loraPreset_instruction: 'Instruction FT (Low-Rank)',
+    loraPreset_code_shift: 'Domain Code Shift (Mid-Rank)',
+    loraPreset_white_noise: 'Full-Rank White Noise (LoRA Fails!)',
+    loraRankLabel: 'LoRA Rank r',
+    matTrueTitle: 'True Fine-Tune ΔW (12×12)',
+    matReconTitle: 'LoRA Product B · A',
+    matResidTitle: 'Residual Error |ΔW − BA|',
+    screeTitle: 'Singular Value Spectrum σₖ & Cumulative Energy',
+    metricVarCaptured: 'Variance Captured',
+    metricParamSaved: '12×12 Param Savings',
+    metricLlmSaved: '4096×4096 Equiv. Savings',
+    metricFrobErr: 'Relative Frobenius Error',
+    metricEffRank: 'Spectral Effective Rank',
+    screeLeftAxis: 'Singular Value σₖ',
+    screeRightAxis: 'Cumulative Energy (%)',
+    keptRankLabel: 'Kept (k ≤ r)',
+    droppedRankLabel: 'Truncated (k > r)',
+    energyCurveLabel: 'Cumulative Σσ² (%)',
+  },
+  zh: {
+    brandTitle: 'MLMathLab',
+    brandTag: '深度学习数学原理交互实验室',
+    brandSub: '解析梯度优化器竞速 · 缩放点积注意力与 RoPE · Jacobi SVD 与 LoRA 低秩分解',
+    themeLight: '纸感日间',
+    themeDark: '墨色暗夜',
+    langSwitch: 'EN',
+    offlineBadge: '100% 离线 · 纯 JS 数值引擎',
+
+    tabOptim: '01 · 优化器竞速',
+    tabAttn: '02 · 自注意力与 RoPE',
+    tabLora: '03 · LoRA 与 SVD 谱',
+
+    // Lab 1
+    optimTitle: '二维损失地形优化器竞速',
+    optimSubtitle: '点击等高线热力图任意位置投放初始点 (x₀, y₀)，同场对比 SGD、Momentum、RMSProp 与 AdamW 在病态曲率、鞍点与多极值地形中的轨迹与收敛速度。',
+    surfaceLabel: '损失曲面',
+    surf_ravine: '病态峡谷 (κ=37.5)',
+    surf_saddle: '鞍点曲面',
+    surf_rosenbrock: 'Rosenbrock 香蕉谷',
+    surf_himmelblau: 'Himmelblau 多极值盆地',
+    presetLabel: '经典场景预设',
+    preset_ravine: '峡谷锯齿震荡',
+    preset_divergence: '学习率过大 → 发散爆炸！',
+    preset_saddle: '逃离鞍点停滞',
+    preset_rosenbrock: '香蕉弯谷竞速',
+    preset_himmelblau: '多盆地分流',
+    lrLabel: '学习率 η',
+    beta1Label: '动量系数 β₁',
+    wdLabel: '权重衰减 λ',
+    stepLabel: '回放步数',
+    btnPlay: '播放',
+    btnPause: '暂停',
+    btnStep: '单步 +1',
+    btnReset: '重置',
+    clickHint: '点击等高线热力图任意位置，即刻从该 (x₀, y₀) 重新投放 4 种优化器',
+    contourTitle: '二维等高线热力图与优化轨迹',
+    lossChartTitle: '对数损失收敛曲线 (Log Loss vs Step)',
+    startCoord: '投放起点',
+    statusConverged: '当前损失',
+    statusDiverged: '已发散 @ 步',
+    optim_sgd: 'SGD',
+    optim_momentum: 'Momentum',
+    optim_rmsprop: 'RMSProp',
+    optim_adamw: 'AdamW',
+    formula_ravine: 'f(x, y) = 15x² + 0.4y²   (条件数 κ = 37.5)',
+    formula_saddle: 'f(x, y) = x² − y² + 0.08y⁴ + 3.125',
+    formula_rosenbrock: 'f(x, y) = (1 − x)² + 12(y − x²)²',
+    formula_himmelblau: 'f(x, y) = (x² + y − 11)² + (x + y² − 7)²',
+
+    // Lab 2
+    attnTitle: '缩放点积自注意力、温度与 RoPE 旋转位置编码',
+    attnSubtitle: '在 8 个词元序列上执行真实 QKᵀ / √dₖ 矩阵运算。在 dₖ = 256 时关闭 √dₖ 缩放，直观观察 Logit 爆炸、Softmax 饱和为 1-hot、熵坍缩与梯度消失。',
+    dkLabel: '注意力头维度 dₖ',
+    scaleToggle: '1/√dₖ 缩放',
+    causalToggle: '掩码模式',
+    causalOff: '双向可见 (Encoder)',
+    causalOn: '因果掩码 (Decoder)',
+    ropeToggle: 'RoPE 旋转编码',
+    tempLabel: 'Softmax 温度 τ',
+    onLabel: '开启',
+    offLabel: '关闭',
+    attnPresetHealthy: '健康态 (dₖ=64, 开启缩放)',
+    attnPresetCollapse: '梯度消失 (dₖ=256, 关闭缩放!)',
+    attnPresetDecoder: 'GPT 解码器 (因果掩码 + RoPE)',
+    attnMatrixTitle: '8×8 注意力权重矩阵 A = softmax(QKᵀ / scale)',
+    attnArcsTitle: '词元间注意力权重弧线',
+    attnArcsHint: '悬停或点击任意词元标签或矩阵行，查看该 Query 对各 Key 的精确注意力流向',
+    attnDistTitle: '按相对距离 |m − n| 统计的平均注意力权重',
+    metricMaxLogit: '最大 |Logit|',
+    metricEntropy: '平均 Softmax 熵',
+    metricGradNorm: '雅可比梯度范数 ‖∂p/∂z‖',
+    metricMaxWeight: '平均峰值权重',
+    metricLocalMass: '近邻权重占比 (|m−n| ≤ 2)',
+    queryAxis: '查询词 Query (m)',
+    keyAxis: '键词 Key (n)',
+    maskedTag: '−∞',
+    attnStatusHealthy: '注意力分布平滑，反向传播梯度健康',
+    attnStatusSaturated: 'SOFTMAX 严重饱和 —— 梯度趋近消失！',
+
+    // Lab 3
+    loraTitle: 'LoRA 低秩适配 (W₀ + BA) 与 Jacobi SVD 奇异值谱',
+    loraSubtitle: '使用纯 JS 单边 Jacobi SVD 对 12×12 微调权重增量 ΔW 进行精确奇异值分解，对比低秩指令微调与满秩白噪声下，秩 r 近似 B·A 的能量捕获率与参数节省率。',
+    loraPresetLabel: '权重增量 ΔW 结构类型',
+    loraPreset_instruction: '指令微调（本质低秩）',
+    loraPreset_code_shift: '代码领域迁移（中秩）',
+    loraPreset_white_noise: '满秩白噪声（LoRA 失效！）',
+    loraRankLabel: 'LoRA 秩 r',
+    matTrueTitle: '真实微调增量 ΔW (12×12)',
+    matReconTitle: 'LoRA 低秩重构 B · A',
+    matResidTitle: '残差误差 |ΔW − BA|',
+    screeTitle: '奇异值谱 σₖ 与累计方差能量曲线',
+    metricVarCaptured: '捕获能量方差',
+    metricParamSaved: '12×12 参数节省',
+    metricLlmSaved: '4096×4096 等效节省',
+    metricFrobErr: '相对 Frobenius 误差',
+    metricEffRank: '谱有效秩 (Effective Rank)',
+    screeLeftAxis: '奇异值 σₖ',
+    screeRightAxis: '累计能量 (%)',
+    keptRankLabel: '保留奇异值 (k ≤ r)',
+    droppedRankLabel: '截断尾部 (k > r)',
+    energyCurveLabel: '累计能量 Σσ² (%)',
+  },
+};
+
+function t(key, lang = 'en') {
+  return (DICT[lang] && DICT[lang][key]) || DICT.en[key] || key;
+}
+
+function getOptimInsight(race, lang) {
+  const { sgd, momentum, adamw } = race.runs;
+  const anyDiv = Object.values(race.runs).some((r) => r.diverged);
+  if (anyDiv) {
+    return lang === 'zh'
+      ? `学习率 η=${race.params.lr.toFixed(3)} 超过曲率稳定上限 2/L_max，SGD 在陡峭方向发生指数级发散（步 ${sgd.divergedAt ?? '—'}），而带自适应分母的 RMSProp / AdamW 仍受步长归一化保护。`
+      : `Learning rate η=${race.params.lr.toFixed(3)} breaches the 2/L_max stability limit: vanilla SGD explodes exponentially (step ${sgd.divergedAt ?? '—'}), while RMSProp / AdamW normalize per-coordinate steps.`;
+  }
+  if (race.surfaceId === 'ravine') {
+    return lang === 'zh'
+      ? `病态峡谷条件数 κ=37.5：SGD 在高曲率 x 轴剧烈锯齿震荡而在平缓 y 轴缓行；Momentum 通过惯性抵消横向震荡，RMSProp 与 AdamW 分别缩放两轴步长直奔谷底。`
+      : `Condition number κ=37.5 forces vanilla SGD into steep x-axis zigzags while crawling down y. Momentum damps oscillations via velocity, and AdamW/RMSProp rescale each axis independently.`;
+  }
+  if (race.surfaceId === 'saddle') {
+    return lang === 'zh'
+      ? `在鞍点 (0, 0) 附近 y 方向梯度极小，SGD 长期停滞（当前损失 ${sgd.finalLoss.toExponential(1)}）；AdamW 与 RMSProp 用二阶矩归一化放大微弱逃逸梯度，迅速滑入极小值盆地（${adamw.finalLoss.toExponential(1)}）。`
+      : `Near saddle (0, 0) the escape gradient along y is tiny, stalling SGD (loss ${sgd.finalLoss.toExponential(1)}). AdamW and RMSProp divide by √vₜ to amplify the escape direction (loss ${adamw.finalLoss.toExponential(1)}).`;
+  }
+  if (race.surfaceId === 'rosenbrock') {
+    return lang === 'zh'
+      ? `Rosenbrock 弯曲窄谷要求优化器沿抛物线 y=x² 持续转向：高动量容易冲出弯道，自适应方法在狭长谷底保持稳健推进。`
+      : `Rosenbrock's curved narrow valley forces continuous turning along y=x². Compare Momentum's overshoot against AdamW and RMSProp tracking the parabolic floor.`;
+  }
+  return lang === 'zh'
+    ? `Himmelblau 拥有 4 个对称全局极小值：相同起点下，不同优化器的动量惯性与步长缩放甚至会把它们送入截然不同的极小值盆地。`
+    : `Himmelblau has four equal global minima. From the exact same (x₀, y₀), inertia and adaptive scaling can route different optimizers into different basins!`;
+}
+
+function getAttnInsight(result, lang) {
+  const { dk, useScale, causalMask, temperature, useRoPE } = result.config;
+  const s = result.summary;
+  if (!useScale && dk >= 64) {
+    return lang === 'zh'
+      ? `关闭 1/√dₖ 后（dₖ=${dk}），原始点积幅值飙升至 ±${s.maxAbsLogit.toFixed(1)}，Softmax 塌缩为近 1-hot（峰值 ${s.meanMaxWeight.toFixed(4)}），平均熵跌至 ${s.meanEntropy.toFixed(3)} nats，雅可比梯度范数萎缩到 ${s.meanGradNorm.toExponential(2)}！`
+      : `Without 1/√dₖ at dₖ=${dk}, raw logits spike to ±${s.maxAbsLogit.toFixed(1)}, saturating Softmax to near 1-hot (peak ${s.meanMaxWeight.toFixed(4)}). Entropy collapses to ${s.meanEntropy.toFixed(3)} nats and Jacobian norm vanishes to ${s.meanGradNorm.toExponential(2)}!`;
+  }
+  if (useRoPE) {
+    return lang === 'zh'
+      ? `RoPE 对每个二维子空间施加位置旋转 Rₘ，内积 (Rₘq)ᵀ(Rₙk) 仅依赖相对距离 |m−n|：近邻权重占比升至 ${(s.localMass * 100).toFixed(1)}%，远距语义冲突自然衰减。`
+      : `RoPE rotates 2D subspace pairs by position angle m·ωₚ so (Rₘq)ᵀ(Rₙk) depends purely on relative offset |m−n|, concentrating ${(s.localMass * 100).toFixed(1)}% mass within distance ≤ 2.`;
+  }
+  if (causalMask) {
+    return lang === 'zh'
+      ? `因果掩码将上三角 (n > m) 置为 −∞，Softmax 后严格为 0.000，确保自回归解码器预测第 m 个词元时绝对无法偷看未来词元。`
+      : `Causal masking sets upper-triangle logits (n > m) to −∞ so weights are strictly 0.000, preventing autoregressive decoders from attending to future tokens.`;
+  }
+  return lang === 'zh'
+    ? `开启 1/√${dk} 缩放且温度 τ=${temperature.toFixed(1)} 时，Logit 方差维持在 O(1)（最大 |z|=${s.maxAbsLogit.toFixed(2)}），平均熵 ${s.meanEntropy.toFixed(2)} nats，反向传播雅可比梯度充沛（${s.meanGradNorm.toFixed(3)}）。`
+    : `With 1/√${dk} scaling at τ=${temperature.toFixed(1)}, logits stay O(1) (max |z|=${s.maxAbsLogit.toFixed(2)}), preserving healthy entropy (${s.meanEntropy.toFixed(2)} nats) and strong gradient flow (${s.meanGradNorm.toFixed(3)}).`;
+}
+
+function getLoraInsight(res, lang) {
+  const m = res.metrics;
+  const r = res.rank;
+  if (res.presetId === 'white_noise') {
+    return lang === 'zh'
+      ? `满秩白噪声的奇异值谱近乎平坦（有效秩 ${m.effectiveRank.toFixed(1)} / 12）：秩 r=${r} 仅捕获 ${m.varianceCapturedPct.toFixed(1)}% 能量，残差热力图依旧通红——低秩假设不成立时 LoRA 必然欠拟合。`
+      : `White noise has a flat full-rank spectrum (effective rank ${m.effectiveRank.toFixed(1)}/12): rank r=${r} captures only ${m.varianceCapturedPct.toFixed(1)}% variance, leaving large residuals—showing exactly where LoRA fails.`;
+  }
+  if (res.presetId === 'code_shift') {
+    return lang === 'zh'
+      ? `代码领域迁移具备中等内在秩（有效秩 ${m.effectiveRank.toFixed(1)}）：当前 r=${r} 捕获 ${m.varianceCapturedPct.toFixed(1)}% 能量，通常需 r=4~6 才能压低残差，这正是领域继续预训练需要更高 LoRA 秩的原因。`
+      : `Domain code shift has moderate intrinsic rank (${m.effectiveRank.toFixed(1)}): rank r=${r} captures ${m.varianceCapturedPct.toFixed(1)}% variance. Raising r to 4–6 sharply clears the residual matrix.`;
+  }
+  return lang === 'zh'
+    ? `指令微调 ΔW 高度低秩（有效秩 ${m.effectiveRank.toFixed(1)}）：仅需 r=${r} 即可捕获 ${m.varianceCapturedPct.toFixed(1)}% 能量，在 12×12 矩阵节省 ${m.paramSavingsPct.toFixed(1)}% 参数（4096×4096 真实层等效节省 ${m.llmParamSavingsPct.toFixed(2)}%）。`
+    : `Instruction FT is intrinsically low-rank (effective rank ${m.effectiveRank.toFixed(1)}): rank r=${r} captures ${m.varianceCapturedPct.toFixed(1)}% variance with ${m.paramSavingsPct.toFixed(1)}% fewer params at 12×12 (${m.llmParamSavingsPct.toFixed(2)}% savings on a 4096×4096 LLM layer).`;
+}
+
+// ===== sim-optim.js =====
+// Deterministic 2D Optimization Landscape & Optimizer Race Engine
+// Surfaces: Ill-Conditioned Ravine, Saddle Point, Rosenbrock Banana Valley, Himmelblau Multi-Basin
+
+const OPTIMIZER_IDS = ['sgd', 'momentum', 'rmsprop', 'adamw'];
+
+const OPTIMIZER_META = {
+  sgd: { id: 'sgd', color: '#c44536', dash: 'none' },
+  momentum: { id: 'momentum', color: '#d97706', dash: 'none' },
+  rmsprop: { id: 'rmsprop', color: '#0f766e', dash: 'none' },
+  adamw: { id: 'adamw', color: '#2563eb', dash: 'none' },
+};
+
+const SURFACES = {
+  ravine: {
+    id: 'ravine',
+    bounds: { xMin: -1.6, xMax: 1.6, yMin: -3.2, yMax: 3.2 },
+    defaultStart: { x: 1.15, y: -2.65 },
+    defaultParams: { lr: 0.065, beta1: 0.85, weightDecay: 0.005 },
+    minima: [{ x: 0, y: 0 }],
+    fMin: 0,
+    eval(x, y) {
+      return 15 * x * x + 0.4 * y * y;
+    },
+    grad(x, y) {
+      return [30 * x, 0.8 * y];
+    },
+  },
+  saddle: {
+    id: 'saddle',
+    bounds: { xMin: -2.4, xMax: 2.4, yMin: -3.2, yMax: 3.2 },
+    defaultStart: { x: 1.5, y: 0.0003 },
+    defaultParams: { lr: 0.05, beta1: 0.9, weightDecay: 0.001 },
+    minima: [
+      { x: 0, y: 2.5 },
+      { x: 0, y: -2.5 },
+    ],
+    fMin: 0,
+    // Shifted by +3.125 so global minima at (0, ±2.5) have f = 0 for clean log-loss plotting
+    eval(x, y) {
+      return x * x - y * y + 0.08 * y * y * y * y + 3.125;
+    },
+    grad(x, y) {
+      return [2 * x, -2 * y + 0.32 * y * y * y];
+    },
+  },
+  rosenbrock: {
+    id: 'rosenbrock',
+    bounds: { xMin: -1.8, xMax: 1.8, yMin: -0.6, yMax: 2.6 },
+    defaultStart: { x: -1.25, y: 1.15 },
+    defaultParams: { lr: 0.018, beta1: 0.9, weightDecay: 0.002 },
+    minima: [{ x: 1, y: 1 }],
+    fMin: 0,
+    eval(x, y) {
+      const a = 1 - x;
+      const b = y - x * x;
+      return a * a + 12 * b * b;
+    },
+    grad(x, y) {
+      const b = y - x * x;
+      return [-2 * (1 - x) - 48 * x * b, 24 * b];
+    },
+  },
+  himmelblau: {
+    id: 'himmelblau',
+    bounds: { xMin: -4.6, xMax: 4.6, yMin: -4.6, yMax: 4.6 },
+    defaultStart: { x: -0.35, y: -0.25 },
+    defaultParams: { lr: 0.015, beta1: 0.9, weightDecay: 0.002 },
+    minima: [
+      { x: 3.0, y: 2.0 },
+      { x: -2.805118, y: 3.131312 },
+      { x: -3.77931, y: -3.283186 },
+      { x: 3.584428, y: -1.848126 },
+    ],
+    fMin: 0,
+    eval(x, y) {
+      const u = x * x + y - 11;
+      const v = x + y * y - 7;
+      return u * u + v * v;
+    },
+    grad(x, y) {
+      const u = x * x + y - 11;
+      const v = x + y * y - 7;
+      return [4 * x * u + 2 * v, 2 * u + 4 * y * v];
+    },
+  },
+};
+
+const OPTIM_PRESETS = {
+  ravine_showcase: {
+    surfaceId: 'ravine',
+    start: { x: 1.15, y: -2.65 },
+    lr: 0.065,
+    beta1: 0.85,
+    weightDecay: 0.005,
+    steps: 80,
+  },
+  divergence_boom: {
+    surfaceId: 'ravine',
+    start: { x: 1.15, y: -2.65 },
+    lr: 0.088,
+    beta1: 0.9,
+    weightDecay: 0.005,
+    steps: 60,
+  },
+  saddle_escape: {
+    surfaceId: 'saddle',
+    start: { x: 1.5, y: 0.0003 },
+    lr: 0.05,
+    beta1: 0.9,
+    weightDecay: 0.001,
+    steps: 80,
+  },
+  rosenbrock_race: {
+    surfaceId: 'rosenbrock',
+    start: { x: -1.25, y: 1.15 },
+    lr: 0.018,
+    beta1: 0.9,
+    weightDecay: 0.002,
+    steps: 100,
+  },
+  himmelblau_basins: {
+    surfaceId: 'himmelblau',
+    start: { x: -0.35, y: -0.25 },
+    lr: 0.015,
+    beta1: 0.9,
+    weightDecay: 0.002,
+    steps: 90,
+  },
+};
+
+const DIVERGE_COORD = 1e4;
+const DIVERGE_LOSS = 1e8;
+
+function createState(x, y) {
+  return {
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    mx: 0,
+    my: 0,
+    sx: 0,
+    sy: 0,
+    t: 0,
+    diverged: false,
+    divergedAt: null,
+  };
+}
+
+function stepOptimizer(id, st, surface, { lr, beta1, beta2, eps, weightDecay }) {
+  if (st.diverged) return;
+  const [gx0, gy0] = surface.grad(st.x, st.y);
+  if (!Number.isFinite(gx0) || !Number.isFinite(gy0)) {
+    st.diverged = true;
+    st.divergedAt = st.t;
+    return;
+  }
+
+  st.t += 1;
+  let nx = st.x;
+  let ny = st.y;
+
+  if (id === 'sgd') {
+    const gx = gx0 + weightDecay * st.x;
+    const gy = gy0 + weightDecay * st.y;
+    nx = st.x - lr * gx;
+    ny = st.y - lr * gy;
+  } else if (id === 'momentum') {
+    const gx = gx0 + weightDecay * st.x;
+    const gy = gy0 + weightDecay * st.y;
+    st.vx = beta1 * st.vx + gx;
+    st.vy = beta1 * st.vy + gy;
+    nx = st.x - lr * st.vx;
+    ny = st.y - lr * st.vy;
+  } else if (id === 'rmsprop') {
+    const alpha = 0.95;
+    const gx = gx0 + weightDecay * st.x;
+    const gy = gy0 + weightDecay * st.y;
+    st.sx = alpha * st.sx + (1 - alpha) * gx * gx;
+    st.sy = alpha * st.sy + (1 - alpha) * gy * gy;
+    nx = st.x - (lr * gx) / (Math.sqrt(st.sx) + eps);
+    ny = st.y - (lr * gy) / (Math.sqrt(st.sy) + eps);
+  } else if (id === 'adamw') {
+    // Decoupled weight decay (Loshchilov & Hutter 2019)
+    st.mx = beta1 * st.mx + (1 - beta1) * gx0;
+    st.my = beta1 * st.my + (1 - beta1) * gy0;
+    st.sx = beta2 * st.sx + (1 - beta2) * gx0 * gx0;
+    st.sy = beta2 * st.sy + (1 - beta2) * gy0 * gy0;
+    const mHatX = st.mx / (1 - Math.pow(beta1, st.t));
+    const mHatY = st.my / (1 - Math.pow(beta1, st.t));
+    const sHatX = st.sx / (1 - Math.pow(beta2, st.t));
+    const sHatY = st.sy / (1 - Math.pow(beta2, st.t));
+    nx = st.x * (1 - lr * weightDecay) - (lr * mHatX) / (Math.sqrt(sHatX) + eps);
+    ny = st.y * (1 - lr * weightDecay) - (lr * mHatY) / (Math.sqrt(sHatY) + eps);
+  }
+
+  const nextLoss = surface.eval(nx, ny);
+  if (
+    !Number.isFinite(nx) ||
+    !Number.isFinite(ny) ||
+    !Number.isFinite(nextLoss) ||
+    Math.abs(nx) > DIVERGE_COORD ||
+    Math.abs(ny) > DIVERGE_COORD ||
+    nextLoss > DIVERGE_LOSS
+  ) {
+    st.diverged = true;
+    st.divergedAt = st.t;
+    return;
+  }
+
+  st.x = nx;
+  st.y = ny;
+}
+
+function runOptimizerRace({
+  surfaceId = 'ravine',
+  start = null,
+  lr = null,
+  beta1 = 0.9,
+  beta2 = 0.999,
+  eps = 1e-8,
+  weightDecay = 0.005,
+  steps = 80,
+} = {}) {
+  const surface = SURFACES[surfaceId] || SURFACES.ravine;
+  const x0 = start ? start.x : surface.defaultStart.x;
+  const y0 = start ? start.y : surface.defaultStart.y;
+  const effLr = lr !== null && lr !== undefined ? lr : surface.defaultParams.lr;
+
+  const opts = { lr: effLr, beta1, beta2, eps, weightDecay };
+  const initialLoss = surface.eval(x0, y0);
+  const runs = {};
+
+  for (const id of OPTIMIZER_IDS) {
+    const st = createState(x0, y0);
+    const path = [{ step: 0, x: x0, y: y0, loss: initialLoss }];
+    for (let s = 1; s <= steps; s += 1) {
+      stepOptimizer(id, st, surface, opts);
+      if (st.diverged) {
+        path.push({ step: s, x: st.x, y: st.y, loss: Infinity, diverged: true });
+        break;
+      }
+      path.push({ step: s, x: st.x, y: st.y, loss: surface.eval(st.x, st.y) });
+    }
+    const last = path[path.length - 1];
+    runs[id] = {
+      id,
+      path,
+      finalLoss: last.loss,
+      finalX: last.x,
+      finalY: last.y,
+      diverged: st.diverged,
+      divergedAt: st.divergedAt,
+    };
+  }
+
+  return {
+    surfaceId: surface.id,
+    bounds: surface.bounds,
+    minima: surface.minima,
+    start: { x: x0, y: y0 },
+    params: { lr: effLr, beta1, beta2, weightDecay, steps },
+    runs,
+  };
+}
+
+function sampleSurfaceGrid(surfaceId, nx = 44, ny = 44) {
+  const surface = SURFACES[surfaceId] || SURFACES.ravine;
+  const { xMin, xMax, yMin, yMax } = surface.bounds;
+  const values = new Float64Array(nx * ny);
+  let minVal = Infinity;
+  let maxVal = -Infinity;
+  for (let iy = 0; iy < ny; iy += 1) {
+    const y = yMax - ((iy + 0.5) / ny) * (yMax - yMin);
+    for (let ix = 0; ix < nx; ix += 1) {
+      const x = xMin + ((ix + 0.5) / nx) * (xMax - xMin);
+      const v = surface.eval(x, y);
+      values[iy * nx + ix] = v;
+      if (v < minVal) minVal = v;
+      if (v > maxVal) maxVal = v;
+    }
+  }
+  return { surfaceId: surface.id, nx, ny, bounds: surface.bounds, values, minVal, maxVal };
+}
+
+// Marching squares iso-contour segments in normalized [0,1]x[0,1] grid coordinates
+function extractContourSegments(grid, levels) {
+  const { nx, ny, values } = grid;
+  const result = [];
+  const valAt = (ix, iy) => values[iy * nx + ix];
+  const interp = (a, b, lv) => {
+    const d = b - a;
+    if (Math.abs(d) < 1e-12) return 0.5;
+    return Math.max(0, Math.min(1, (lv - a) / d));
+  };
+
+  for (const lv of levels) {
+    const segs = [];
+    for (let iy = 0; iy < ny - 1; iy += 1) {
+      for (let ix = 0; ix < nx - 1; ix += 1) {
+        const tl = valAt(ix, iy);
+        const tr = valAt(ix + 1, iy);
+        const br = valAt(ix + 1, iy + 1);
+        const bl = valAt(ix, iy + 1);
+        const idx =
+          (tl >= lv ? 8 : 0) |
+          (tr >= lv ? 4 : 0) |
+          (br >= lv ? 2 : 0) |
+          (bl >= lv ? 1 : 0);
+        if (idx === 0 || idx === 15) continue;
+
+        const pts = [];
+        const top = [ix + interp(tl, tr, lv), iy];
+        const right = [ix + 1, iy + interp(tr, br, lv)];
+        const bottom = [ix + interp(bl, br, lv), iy + 1];
+        const left = [ix, iy + interp(tl, bl, lv)];
+
+        const add = (p1, p2) => pts.push([p1, p2]);
+        switch (idx) {
+          case 1: case 14: add(left, bottom); break;
+          case 2: case 13: add(bottom, right); break;
+          case 3: case 12: add(left, right); break;
+          case 4: case 11: add(top, right); break;
+          case 5: add(left, top); add(bottom, right); break;
+          case 6: case 9: add(top, bottom); break;
+          case 7: case 8: add(left, top); break;
+          case 10: add(top, right); add(left, bottom); break;
+          default: break;
+        }
+        for (const [p1, p2] of pts) {
+          segs.push([
+            (p1[0] + 0.5) / nx,
+            (p1[1] + 0.5) / ny,
+            (p2[0] + 0.5) / nx,
+            (p2[1] + 0.5) / ny,
+          ]);
+        }
+      }
+    }
+    result.push({ level: lv, segs });
+  }
+  return result;
+}
+
+// ===== sim-attn.js =====
+// Deterministic Scaled Dot-Product Self-Attention, Softmax Temperature, Causal Mask & RoPE Engine
+
+const ATTN_TOKENS = ['The', 'quick', 'fox', 'jumped', 'over', 'the', 'lazy', 'dog'];
+const ATTN_DIMS = [4, 16, 64, 256];
+
+// Deterministic PRNG (Mulberry32)
+function attnRng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function attnGaussian(rng) {
+  const u1 = Math.max(1e-12, rng());
+  const u2 = rng();
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+}
+
+// Structured 4-concept linguistic affinities across the 8 tokens:
+// [subject-agent (fox), action-verb (jumped/over), object-patient (dog), modifier-det (The/quick/the/lazy)]
+const Q_SEM = [
+  [0.75, -0.10, -0.25, 1.35], // The -> quick, The, fox
+  [1.45, 0.15, -0.25, 0.35],  // quick -> fox, quick
+  [1.30, 0.75, 0.15, 0.25],   // fox -> fox, jumped, quick
+  [1.20, 0.45, 0.75, -0.35],  // jumped -> fox, dog, jumped
+  [0.15, 1.35, 0.65, -0.25],  // over -> jumped, over, dog
+  [-0.25, -0.10, 0.70, 1.30], // the -> lazy, the, dog
+  [-0.25, 0.15, 1.45, 0.35],  // lazy -> dog, lazy
+  [0.30, 0.55, 1.35, 0.20],   // dog -> dog, lazy, over
+];
+
+const K_SEM = [
+  [0.15, -0.20, -0.25, 1.05], // The
+  [0.75, -0.05, -0.20, 1.25], // quick
+  [1.55, 0.35, 0.05, 0.15],   // fox
+  [0.35, 1.45, 0.20, -0.20],  // jumped
+  [0.15, 1.05, 0.45, -0.15],  // over
+  [-0.25, -0.15, 0.20, 1.05], // the
+  [-0.20, 0.05, 0.85, 1.25],  // lazy
+  [0.15, 0.35, 1.55, 0.15],   // dog
+];
+
+function buildStructuredEmbeddings(dk) {
+  const rng = attnRng(20261128 + dk * 97);
+  const n = ATTN_TOKENS.length;
+  // Scale semantic basis by d_k^(1/4) so semantic dot product grows as sqrt(d_k),
+  // matching random coordinates whose dot-product std also grows as sqrt(d_k).
+  // Thus unscaled logits grow as O(sqrt(d_k)) -> +-35 at d_k=256, while 1/sqrt(d_k) keeps them O(1).
+  const semScale = Math.pow(dk, 0.25) * 1.0;
+  const noiseScale = 0.36;
+
+  const Q = [];
+  const K = [];
+  const V = [];
+
+  for (let i = 0; i < n; i += 1) {
+    const q = new Float64Array(dk);
+    const k = new Float64Array(dk);
+    const v = new Float64Array(4);
+    for (let c = 0; c < dk; c += 1) {
+      q[c] = noiseScale * attnGaussian(rng);
+      k[c] = noiseScale * attnGaussian(rng);
+    }
+    // Place each semantic concept on its own rotary pair (2*b) when dk >= 8 so RoPE
+    // modulates each affinity purely by cos((m - n) * freq_b) without cross-concept aliasing
+    const stride = dk >= 8 ? 2 : 1;
+    for (let b = 0; b < 4; b += 1) {
+      q[b * stride] += semScale * Q_SEM[i][b];
+      k[b * stride] += semScale * K_SEM[i][b];
+      v[b] = K_SEM[i][b];
+    }
+    // Mild shared rotary-aligned anchor in trailing pairs so RoPE exhibits textbook relative-distance decay
+    if (dk >= 16) {
+      const anchor = 0.55 * Math.pow(dk, 0.25) / Math.sqrt(dk / 4);
+      for (let c = 8; c < dk; c += 2) {
+        q[c] += anchor;
+        k[c] += anchor;
+      }
+    }
+    Q.push(q);
+    K.push(k);
+    V.push(v);
+  }
+
+  return { Q, K, V };
+}
+
+// Apply Rotary Position Embedding (RoPE) to vector x at position m
+function applyRoPE(vec, pos) {
+  const d = vec.length;
+  const out = new Float64Array(d);
+  // Base frequency band so relative distances |m - n| in [0..7] produce smooth decay without wrap-around
+  for (let p = 0; p < d; p += 2) {
+    const pairIdx = p / 2;
+    const freq = 0.22 * Math.pow(10, -(2 * pairIdx) / d);
+    const angle = pos * freq;
+    const cosA = Math.cos(angle);
+    const sinA = Math.sin(angle);
+    const x0 = vec[p];
+    const x1 = vec[p + 1];
+    out[p] = x0 * cosA - x1 * sinA;
+    out[p + 1] = x0 * sinA + x1 * cosA;
+  }
+  return out;
+}
+
+function dot(a, b) {
+  let s = 0;
+  for (let i = 0; i < a.length; i += 1) s += a[i] * b[i];
+  return s;
+}
+
+function computeSelfAttention({
+  dk = 64,
+  useScale = true,
+  causalMask = false,
+  temperature = 1.0,
+  useRoPE = false,
+} = {}) {
+  const n = ATTN_TOKENS.length;
+  const { Q: baseQ, K: baseK, V } = buildStructuredEmbeddings(dk);
+  const Q = useRoPE ? baseQ.map((v, m) => applyRoPE(v, m)) : baseQ;
+  const K = useRoPE ? baseK.map((v, m) => applyRoPE(v, m)) : baseK;
+
+  const invScale = useScale ? 1 / Math.sqrt(dk) : 1.0;
+  const invTemp = 1 / Math.max(0.05, temperature);
+
+  const rawScores = [];
+  const scaledLogits = [];
+  const weights = [];
+  const rowEntropies = [];
+  const rowGradNorms = [];
+  const rowMaxWeights = [];
+
+  let maxAbsLogit = 0;
+  let logitSumSq = 0;
+  let logitCount = 0;
+
+  for (let i = 0; i < n; i += 1) {
+    const rawRow = new Float64Array(n);
+    const logitRow = new Float64Array(n);
+    let rowMax = -Infinity;
+
+    for (let j = 0; j < n; j += 1) {
+      const r = dot(Q[i], K[j]);
+      rawRow[j] = r;
+      if (causalMask && j > i) {
+        logitRow[j] = -Infinity;
+      } else {
+        const z = r * invScale * invTemp;
+        logitRow[j] = z;
+        if (z > rowMax) rowMax = z;
+        if (Math.abs(z) > maxAbsLogit) maxAbsLogit = Math.abs(z);
+        logitSumSq += z * z;
+        logitCount += 1;
+      }
+    }
+
+    // Numerically stable softmax
+    const wRow = new Float64Array(n);
+    let sumExp = 0;
+    for (let j = 0; j < n; j += 1) {
+      if (causalMask && j > i) {
+        wRow[j] = 0;
+      } else {
+        const e = Math.exp(logitRow[j] - rowMax);
+        wRow[j] = e;
+        sumExp += e;
+      }
+    }
+    let maxW = 0;
+    for (let j = 0; j < n; j += 1) {
+      if (causalMask && j > i) {
+        wRow[j] = 0;
+      } else {
+        wRow[j] /= sumExp;
+        if (wRow[j] > maxW) maxW = wRow[j];
+      }
+    }
+
+    // Shannon entropy (nats): -sum p_j ln(p_j)
+    let entropy = 0;
+    for (let j = 0; j < n; j += 1) {
+      const p = wRow[j];
+      if (p > 1e-300) entropy -= p * Math.log(p);
+    }
+
+    // Exact Softmax Jacobian Frobenius norm without catastrophic cancellation:
+    // J_ab = p_a * (delta_ab - p_b), using (1 - p_a) = sum_{k != a} p_k
+    let jacSq = 0;
+    for (let a = 0; a < n; a += 1) {
+      const pa = wRow[a];
+      if (pa === 0) continue;
+      let oneMinusPa = 0;
+      for (let k = 0; k < n; k += 1) {
+        if (k !== a) oneMinusPa += wRow[k];
+      }
+      const diag = pa * oneMinusPa;
+      jacSq += diag * diag;
+      for (let b = 0; b < n; b += 1) {
+        if (b !== a) {
+          const off = -pa * wRow[b];
+          jacSq += off * off;
+        }
+      }
+    }
+    const gradNorm = Math.sqrt(jacSq);
+
+    rawScores.push(rawRow);
+    scaledLogits.push(logitRow);
+    weights.push(wRow);
+    rowEntropies.push(entropy);
+    rowGradNorms.push(gradNorm);
+    rowMaxWeights.push(maxW);
+  }
+
+  // Output vectors O = A * V
+  const outputs = weights.map((wRow) => {
+    const out = new Float64Array(4);
+    for (let j = 0; j < n; j += 1) {
+      const w = wRow[j];
+      for (let c = 0; c < 4; c += 1) out[c] += w * V[j][c];
+    }
+    return out;
+  });
+
+  // Relative distance profile: mean weight for each distance d = |i - j|
+  const distSums = new Float64Array(n);
+  const distCounts = new Float64Array(n);
+  for (let i = 0; i < n; i += 1) {
+    for (let j = 0; j < n; j += 1) {
+      if (causalMask && j > i) continue;
+      const d = Math.abs(i - j);
+      distSums[d] += weights[i][j];
+      distCounts[d] += 1;
+    }
+  }
+  const distanceProfile = Array.from({ length: n }, (_, d) =>
+    distCounts[d] > 0 ? distSums[d] / distCounts[d] : 0
+  );
+
+  // Exclude trivial row 0 when causalMask is ON (only 1 valid key -> entropy=0, grad=0 always)
+  const startRow = causalMask ? 1 : 0;
+  const activeRows = n - startRow;
+  let sumEnt = 0;
+  let sumGrad = 0;
+  let sumMaxW = 0;
+  for (let i = startRow; i < n; i += 1) {
+    sumEnt += rowEntropies[i];
+    sumGrad += rowGradNorms[i];
+    sumMaxW += rowMaxWeights[i];
+  }
+
+  return {
+    tokens: ATTN_TOKENS,
+    config: { dk, useScale, causalMask, temperature, useRoPE },
+    rawScores,
+    scaledLogits,
+    weights,
+    outputs,
+    rowEntropies,
+    rowGradNorms,
+    rowMaxWeights,
+    distanceProfile,
+    summary: {
+      meanEntropy: sumEnt / activeRows,
+      maxEntropy: Math.log(n),
+      meanGradNorm: sumGrad / activeRows,
+      meanMaxWeight: sumMaxW / activeRows,
+      maxAbsLogit,
+      rmsLogit: Math.sqrt(logitSumSq / Math.max(1, logitCount)),
+      localMass:
+        weights.reduce((acc, row, i) => {
+          let m = 0;
+          for (let j = 0; j < n; j += 1) {
+            if (Math.abs(i - j) <= 2) m += row[j];
+          }
+          return acc + m;
+        }, 0) / n,
+    },
+  };
+}
+
+// ===== sim-lora.js =====
+// Deterministic LoRA Low-Rank Adaptation (W0 + BA) & One-Sided Jacobi SVD Engine
+
+const LORA_DIM = 12;
+const LORA_RANKS = [1, 2, 3, 4, 6, 8, 12];
+
+function loraRng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function loraGaussian(rng) {
+  const u1 = Math.max(1e-12, rng());
+  const u2 = rng();
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+}
+
+// Gram-Schmidt orthogonal matrix generator from deterministic basis
+function makeOrthonormalBasis(n, seed, structured = true) {
+  const rng = loraRng(seed);
+  const cols = [];
+  for (let k = 0; k < n; k += 1) {
+    const v = new Float64Array(n);
+    for (let i = 0; i < n; i += 1) {
+      if (structured && k < 5) {
+        // Smooth block/Fourier-like patterns so weight deltas look visually structured
+        const freq = ((k + 1) * Math.PI * (i + 0.5)) / n;
+        v[i] = Math.cos(freq) + 0.25 * loraGaussian(rng);
+      } else {
+        v[i] = loraGaussian(rng);
+      }
+    }
+    for (let prev = 0; prev < k; prev += 1) {
+      let proj = 0;
+      for (let i = 0; i < n; i += 1) proj += v[i] * cols[prev][i];
+      for (let i = 0; i < n; i += 1) v[i] -= proj * cols[prev][i];
+    }
+    let norm = 0;
+    for (let i = 0; i < n; i += 1) norm += v[i] * v[i];
+    norm = Math.sqrt(norm) || 1;
+    for (let i = 0; i < n; i += 1) v[i] /= norm;
+    cols.push(v);
+  }
+  return cols;
+}
+
+function buildFromSpectrum(sigmas, seed, structured = true) {
+  const n = sigmas.length;
+  const U = makeOrthonormalBasis(n, seed, structured);
+  const V = makeOrthonormalBasis(n, seed + 7919, structured);
+  const M = Array.from({ length: n }, () => new Float64Array(n));
+  for (let k = 0; k < n; k += 1) {
+    const s = sigmas[k];
+    for (let i = 0; i < n; i += 1) {
+      const ui = U[k][i] * s;
+      for (let j = 0; j < n; j += 1) {
+        M[i][j] += ui * V[k][j];
+      }
+    }
+  }
+  return M;
+}
+
+function buildPresetDeltaW(presetId) {
+  const n = LORA_DIM;
+  if (presetId === 'instruction') {
+    // Intrinsically low-rank adaptation (Aghajanyan et al. / Hu et al. LoRA):
+    // Top-2 singular values hold ~91% of total Frobenius energy
+    const sigmas = [7.4, 5.1, 1.45, 0.85, 0.52, 0.42, 0.36, 0.30, 0.25, 0.21, 0.17, 0.14];
+    return buildFromSpectrum(sigmas, 101, true);
+  }
+  if (presetId === 'code_shift') {
+    // Moderate intrinsic rank: needs r=4..6 to capture >90% energy
+    const sigmas = [5.4, 4.3, 3.35, 2.55, 1.85, 1.25, 0.80, 0.55, 0.42, 0.33, 0.25, 0.18];
+    return buildFromSpectrum(sigmas, 202, true);
+  }
+  // Full-rank isotropic white noise: flat singular spectrum where low-rank LoRA fails (~25% energy at r=2)
+  const flatSigmas = [1.82, 1.71, 1.62, 1.54, 1.47, 1.40, 1.33, 1.26, 1.19, 1.12, 1.04, 0.96];
+  return buildFromSpectrum(flatSigmas, 30307, false);
+}
+
+// One-sided Hestenes-Jacobi SVD for square n x n real matrix M = U * diag(S) * V^T
+function jacobiSVD(matrix) {
+  const n = matrix.length;
+  // Store U and V column-major for fast column rotations
+  const U = Array.from({ length: n }, (_, j) => {
+    const col = new Float64Array(n);
+    for (let i = 0; i < n; i += 1) col[i] = matrix[i][j];
+    return col;
+  });
+  const V = Array.from({ length: n }, (_, j) => {
+    const col = new Float64Array(n);
+    col[j] = 1;
+    return col;
+  });
+
+  const maxSweeps = 60;
+  for (let sweep = 0; sweep < maxSweeps; sweep += 1) {
+    let maxRelOff = 0;
+    for (let p = 0; p < n - 1; p += 1) {
+      for (let q = p + 1; q < n; q += 1) {
+        const up = U[p];
+        const uq = U[q];
+        let alpha = 0;
+        let beta = 0;
+        let gamma = 0;
+        for (let i = 0; i < n; i += 1) {
+          alpha += up[i] * up[i];
+          beta += uq[i] * uq[i];
+          gamma += up[i] * uq[i];
+        }
+        const denom = Math.sqrt(alpha * beta);
+        if (denom < 1e-30) continue;
+        const rel = Math.abs(gamma) / denom;
+        if (rel > maxRelOff) maxRelOff = rel;
+        if (rel <= 1e-14) continue;
+
+        const zeta = (beta - alpha) / (2 * gamma);
+        const signZ = zeta >= 0 ? 1 : -1;
+        const t = signZ / (Math.abs(zeta) + Math.sqrt(1 + zeta * zeta));
+        const c = 1 / Math.sqrt(1 + t * t);
+        const s = c * t;
+
+        const vp = V[p];
+        const vq = V[q];
+        for (let i = 0; i < n; i += 1) {
+          const uip = up[i];
+          const uiq = uq[i];
+          up[i] = c * uip - s * uiq;
+          uq[i] = s * uip + c * uiq;
+
+          const vip = vp[i];
+          const viq = vq[i];
+          vp[i] = c * vip - s * viq;
+          vq[i] = s * vip + c * viq;
+        }
+      }
+    }
+    if (maxRelOff <= 1e-13) break;
+  }
+
+  // Extract singular values and normalize U columns
+  const triples = [];
+  for (let j = 0; j < n; j += 1) {
+    const uj = U[j];
+    let normSq = 0;
+    for (let i = 0; i < n; i += 1) normSq += uj[i] * uj[i];
+    const sigma = Math.sqrt(normSq);
+    const uNorm = new Float64Array(n);
+    if (sigma > 1e-15) {
+      for (let i = 0; i < n; i += 1) uNorm[i] = uj[i] / sigma;
+    }
+    triples.push({ sigma, u: uNorm, v: V[j] });
+  }
+
+  triples.sort((a, b) => b.sigma - a.sigma);
+
+  return {
+    S: Float64Array.from(triples.map((tr) => tr.sigma)),
+    UCols: triples.map((tr) => tr.u),
+    VCols: triples.map((tr) => tr.v),
+  };
+}
+
+function frobeniusNorm(M) {
+  let sum = 0;
+  for (let i = 0; i < M.length; i += 1) {
+    const row = M[i];
+    for (let j = 0; j < row.length; j += 1) sum += row[j] * row[j];
+  }
+  return Math.sqrt(sum);
+}
+
+function analyzeLoRA({ presetId = 'instruction', rank = 2 } = {}) {
+  const n = LORA_DIM;
+  const r = Math.max(1, Math.min(n, Math.round(rank)));
+  const deltaW = buildPresetDeltaW(presetId);
+  const { S, UCols, VCols } = jacobiSVD(deltaW);
+
+  // Build optimal rank-r LoRA factors B (n x r) and A (r x n) such that B*A = U_r S_r V_r^T
+  const B = Array.from({ length: n }, () => new Float64Array(r));
+  const A = Array.from({ length: r }, () => new Float64Array(n));
+  for (let k = 0; k < r; k += 1) {
+    const rootS = Math.sqrt(S[k]);
+    for (let i = 0; i < n; i += 1) {
+      B[i][k] = UCols[k][i] * rootS;
+      A[k][i] = VCols[k][i] * rootS;
+    }
+  }
+
+  // Reconstruct BA and residual = deltaW - BA
+  const reconstruction = Array.from({ length: n }, () => new Float64Array(n));
+  const residual = Array.from({ length: n }, () => new Float64Array(n));
+  let maxAbsVal = 0;
+  for (let i = 0; i < n; i += 1) {
+    for (let j = 0; j < n; j += 1) {
+      let sum = 0;
+      for (let k = 0; k < r; k += 1) sum += B[i][k] * A[k][j];
+      reconstruction[i][j] = sum;
+      residual[i][j] = deltaW[i][j] - sum;
+      const a = Math.abs(deltaW[i][j]);
+      if (a > maxAbsVal) maxAbsVal = a;
+    }
+  }
+
+  let totalEnergy = 0;
+  for (let k = 0; k < n; k += 1) totalEnergy += S[k] * S[k];
+
+  const cumulativeEnergy = [];
+  let running = 0;
+  for (let k = 0; k < n; k += 1) {
+    running += S[k] * S[k];
+    cumulativeEnergy.push(totalEnergy > 0 ? running / totalEnergy : 1);
+  }
+
+  const origNorm = frobeniusNorm(deltaW);
+  const frobErr = frobeniusNorm(residual);
+  const varianceCaptured = cumulativeEnergy[r - 1];
+  const fullParams = n * n;
+  const loraParams = r * (n + n);
+  const paramSavings = (1 - loraParams / fullParams) * 100;
+  // Equivalent parameter savings at real LLM layer width d = 4096 with same rank r
+  const llmParamSavings = (1 - (2 * 4096 * r) / (4096 * 4096)) * 100;
+
+  return {
+    presetId,
+    dim: n,
+    rank: r,
+    deltaW,
+    B,
+    A,
+    reconstruction,
+    residual,
+    singularValues: S,
+    cumulativeEnergy,
+    maxAbsVal,
+    metrics: {
+      frobeniusError: frobErr,
+      relativeError: origNorm > 0 ? frobErr / origNorm : 0,
+      varianceCaptured,
+      varianceCapturedPct: varianceCaptured * 100,
+      fullParams,
+      loraParams,
+      paramSavingsPct: paramSavings,
+      llmParamSavingsPct: llmParamSavings,
+      effectiveRank: Math.exp(
+        -Array.from(S).reduce((acc, s) => {
+          const p = (s * s) / Math.max(1e-30, totalEnergy);
+          return p > 1e-15 ? acc + p * Math.log(p) : acc;
+        }, 0)
+      ),
+    },
+  };
+}
+
+// ===== render-optim.js =====
+// SVG Renderers for Lab 1: 2D Contour Heatmap + Trajectory Race & Log-Scale Loss Chart
+
+
+const gridCache = new Map();
+
+function getSurfaceVisuals(surfaceId) {
+  if (gridCache.has(surfaceId)) return gridCache.get(surfaceId);
+  const grid = sampleSurfaceGrid(surfaceId, 44, 44);
+  const logMin = Math.log10(Math.max(1e-3, grid.minVal + 0.05));
+  const logMax = Math.log10(Math.max(1, grid.maxVal + 0.05));
+  const levels = [];
+  for (let i = 1; i <= 11; i += 1) {
+    const frac = i / 12;
+    levels.push(Math.pow(10, logMin + frac * (logMax - logMin)) - 0.05);
+  }
+  const contours = extractContourSegments(grid, levels);
+  const pack = { grid, logMin, logMax, contours };
+  gridCache.set(surfaceId, pack);
+  return pack;
+}
+
+// Editorial warm paper-to-terracotta-to-indigo contour palette (light & dark variants)
+function contourFillColor(norm, dark) {
+  const c = Math.max(0, Math.min(1, norm));
+  if (dark) {
+    // Deep ink teal -> slate -> warm ochre highlight
+    const stops = [
+      [15, 29, 41],
+      [22, 49, 66],
+      [35, 72, 88],
+      [78, 86, 86],
+      [136, 98, 66],
+    ];
+    return lerpStops(stops, c);
+  }
+  // Soft editorial parchment -> sage -> sand -> warm sienna
+  const stops = [
+    [226, 240, 236],
+    [237, 241, 224],
+    [247, 237, 212],
+    [242, 216, 184],
+    [226, 182, 152],
+  ];
+  return lerpStops(stops, c);
+}
+
+function lerpStops(stops, tVal) {
+  const scaled = tVal * (stops.length - 1);
+  const idx = Math.min(stops.length - 2, Math.floor(scaled));
+  const f = scaled - idx;
+  const a = stops[idx];
+  const b = stops[idx + 1];
+  const r = Math.round(a[0] + (b[0] - a[0]) * f);
+  const g = Math.round(a[1] + (b[1] - a[1]) * f);
+  const bl = Math.round(a[2] + (b[2] - a[2]) * f);
+  return `rgb(${r},${g},${bl})`;
+}
+
+const CONTOUR_PAD = { left: 56, right: 18, top: 16, bottom: 44 };
+const CONTOUR_W = 540;
+const CONTOUR_H = 428;
+
+function contourPixelToWorld(svgEl, clientX, clientY, bounds) {
+  const rect = svgEl.getBoundingClientRect();
+  const sx = ((clientX - rect.left) / rect.width) * CONTOUR_W;
+  const sy = ((clientY - rect.top) / rect.height) * CONTOUR_H;
+  const plotW = CONTOUR_W - CONTOUR_PAD.left - CONTOUR_PAD.right;
+  const plotH = CONTOUR_H - CONTOUR_PAD.top - CONTOUR_PAD.bottom;
+  const nx = Math.max(0.02, Math.min(0.98, (sx - CONTOUR_PAD.left) / plotW));
+  const ny = Math.max(0.02, Math.min(0.98, (sy - CONTOUR_PAD.top) / plotH));
+  return {
+    x: bounds.xMin + nx * (bounds.xMax - bounds.xMin),
+    y: bounds.yMax - ny * (bounds.yMax - bounds.yMin),
+  };
+}
+
+function renderContourBackdrop(svgEl, surfaceId, bounds, minima, dark) {
+  const { grid, logMin, logMax, contours } = getSurfaceVisuals(surfaceId);
+  const plotW = CONTOUR_W - CONTOUR_PAD.left - CONTOUR_PAD.right;
+  const plotH = CONTOUR_H - CONTOUR_PAD.top - CONTOUR_PAD.bottom;
+  const cellW = plotW / grid.nx;
+  const cellH = plotH / grid.ny;
+
+  const toX = (x) => CONTOUR_PAD.left + ((x - bounds.xMin) / (bounds.xMax - bounds.xMin)) * plotW;
+  const toY = (y) => CONTOUR_PAD.top + ((bounds.yMax - y) / (bounds.yMax - bounds.yMin)) * plotH;
+
+  const rects = [];
+  for (let iy = 0; iy < grid.ny; iy += 1) {
+    const py = (CONTOUR_PAD.top + iy * cellH).toFixed(2);
+    for (let ix = 0; ix < grid.nx; ix += 1) {
+      const v = grid.values[iy * grid.nx + ix];
+      const lv = Math.log10(Math.max(1e-3, v + 0.05));
+      const norm = (lv - logMin) / Math.max(1e-6, logMax - logMin);
+      const px = (CONTOUR_PAD.left + ix * cellW).toFixed(2);
+      rects.push(
+        `<rect x="${px}" y="${py}" width="${(cellW + 0.4).toFixed(2)}" height="${(cellH + 0.4).toFixed(2)}" fill="${contourFillColor(norm, dark)}" />`
+      );
+    }
+  }
+
+  const lineStroke = dark ? 'rgba(235,231,223,0.18)' : 'rgba(24,26,31,0.16)';
+  const contourPaths = contours
+    .map((c) => {
+      if (!c.segs.length) return '';
+      const d = c.segs
+        .map(
+          ([x1, y1, x2, y2]) =>
+            `M${(CONTOUR_PAD.left + x1 * plotW).toFixed(1)},${(CONTOUR_PAD.top + y1 * plotH).toFixed(1)}L${(
+              CONTOUR_PAD.left +
+              x2 * plotW
+            ).toFixed(1)},${(CONTOUR_PAD.top + y2 * plotH).toFixed(1)}`
+        )
+        .join('');
+      return `<path d="${d}" fill="none" stroke="${lineStroke}" stroke-width="0.9" />`;
+    })
+    .join('');
+
+  // Axes ticks
+  const ticks = 4;
+  let axisSvg = '';
+  for (let i = 0; i <= ticks; i += 1) {
+    const frac = i / ticks;
+    const xv = bounds.xMin + frac * (bounds.xMax - bounds.xMin);
+    const yv = bounds.yMax - frac * (bounds.yMax - bounds.yMin);
+    const px = CONTOUR_PAD.left + frac * plotW;
+    const py = CONTOUR_PAD.top + frac * plotH;
+    axisSvg += `<text x="${px.toFixed(1)}" y="${CONTOUR_H - 22}" text-anchor="middle" class="svg-tick">${xv.toFixed(1)}</text>`;
+    axisSvg += `<text x="${CONTOUR_PAD.left - 10}" y="${(py + 3).toFixed(1)}" text-anchor="end" class="svg-tick">${yv.toFixed(1)}</text>`;
+  }
+  axisSvg += `<text x="${CONTOUR_PAD.left + plotW / 2}" y="${CONTOUR_H - 5}" text-anchor="middle" class="svg-axis-label">x</text>`;
+  axisSvg += `<text x="15" y="${CONTOUR_PAD.top + plotH / 2}" text-anchor="middle" class="svg-axis-label" transform="rotate(-90 15 ${CONTOUR_PAD.top + plotH / 2})">y</text>`;
+
+  // Minima markers (gold star/diamond)
+  const minimaSvg = minima
+    .map((m) => {
+      const mx = toX(m.x).toFixed(1);
+      const my = toY(m.y).toFixed(1);
+      return `<g transform="translate(${mx},${my})">
+        <circle r="7" fill="none" stroke="${dark ? '#facc15' : '#b45309'}" stroke-width="1.5" stroke-dasharray="2.5 2" />
+        <polygon points="0,-4.5 1.4,-1.4 4.5,0 1.4,1.4 0,4.5 -1.4,1.4 -4.5,0 -1.4,-1.4" fill="${dark ? '#fde047' : '#d97706'}" />
+      </g>`;
+    })
+    .join('');
+
+  svgEl.setAttribute('viewBox', `0 0 ${CONTOUR_W} ${CONTOUR_H}`);
+  svgEl.innerHTML = `
+    <defs>
+      <clipPath id="optim-plot-clip">
+        <rect x="${CONTOUR_PAD.left}" y="${CONTOUR_PAD.top}" width="${plotW}" height="${plotH}" />
+      </clipPath>
+    </defs>
+    <g shape-rendering="crispEdges">${rects.join('')}</g>
+    <g clip-path="url(#optim-plot-clip)">${contourPaths}</g>
+    <rect x="${CONTOUR_PAD.left}" y="${CONTOUR_PAD.top}" width="${plotW}" height="${plotH}" fill="none" class="svg-frame" />
+    ${axisSvg}
+    <g clip-path="url(#optim-plot-clip)">${minimaSvg}</g>
+    <g id="optim-traj-layer" clip-path="url(#optim-plot-clip)"></g>
+  `;
+}
+
+function updateContourTrajectories(svgEl, race, currentStep, dark) {
+  const layer = svgEl.querySelector('#optim-traj-layer');
+  if (!layer) return;
+  const { bounds, start, runs } = race;
+  const plotW = CONTOUR_W - CONTOUR_PAD.left - CONTOUR_PAD.right;
+  const plotH = CONTOUR_H - CONTOUR_PAD.top - CONTOUR_PAD.bottom;
+  const toX = (x) => CONTOUR_PAD.left + ((x - bounds.xMin) / (bounds.xMax - bounds.xMin)) * plotW;
+  const toY = (y) => CONTOUR_PAD.top + ((bounds.yMax - y) / (bounds.yMax - bounds.yMin)) * plotH;
+
+  const halo = dark ? '#0f131a' : '#ffffff';
+  const sx = toX(start.x).toFixed(1);
+  const sy = toY(start.y).toFixed(1);
+
+  let html = '';
+  for (const id of OPTIMIZER_IDS) {
+    const run = runs[id];
+    const meta = OPTIMIZER_META[id];
+    const maxIdx = Math.min(currentStep, run.path.length - 1);
+    const pts = [];
+    for (let i = 0; i <= maxIdx; i += 1) {
+      const p = run.path[i];
+      if (p.diverged || !Number.isFinite(p.x) || !Number.isFinite(p.y)) break;
+      pts.push(`${toX(p.x).toFixed(1)},${toY(p.y).toFixed(1)}`);
+    }
+    if (pts.length >= 2) {
+      html += `<polyline points="${pts.join(' ')}" fill="none" stroke="${halo}" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" />`;
+      html += `<polyline points="${pts.join(' ')}" fill="none" stroke="${meta.color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />`;
+    }
+    if (pts.length >= 1) {
+      const [lx, ly] = pts[pts.length - 1].split(',');
+      const isDiv = run.diverged && currentStep >= run.divergedAt;
+      if (isDiv) {
+        html += `<g transform="translate(${lx},${ly})">
+          <circle r="7" fill="${meta.color}" opacity="0.25" />
+          <path d="M-4,-4 L4,4 M4,-4 L-4,4" stroke="${meta.color}" stroke-width="2.4" stroke-linecap="round" />
+        </g>`;
+      } else {
+        html += `<circle cx="${lx}" cy="${ly}" r="5.2" fill="${meta.color}" stroke="${halo}" stroke-width="2" />`;
+      }
+    }
+  }
+
+  // Drop crosshair at start point
+  html += `<g transform="translate(${sx},${sy})">
+    <circle r="5.5" fill="none" stroke="${dark ? '#f8fafc' : '#181a1f'}" stroke-width="1.6" />
+    <line x1="-9" y1="0" x2="9" y2="0" stroke="${dark ? '#f8fafc' : '#181a1f'}" stroke-width="1.2" />
+    <line x1="0" y1="-9" x2="0" y2="9" stroke="${dark ? '#f8fafc' : '#181a1f'}" stroke-width="1.2" />
+  </g>`;
+
+  layer.innerHTML = html;
+}
+
+function renderLossChart(svgEl, race, currentStep, lang, dark) {
+  const W = 520;
+  const H = 272;
+  const pad = { left: 68, right: 18, top: 18, bottom: 44 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const maxSteps = race.params.steps;
+  let minLog = -5;
+  let maxLog = 2;
+
+  const finiteLogs = [];
+  for (const id of OPTIMIZER_IDS) {
+    for (const pt of race.runs[id].path) {
+      if (!pt.diverged && Number.isFinite(pt.loss)) {
+        finiteLogs.push(Math.log10(Math.max(1e-6, pt.loss)));
+      }
+    }
+  }
+  if (finiteLogs.length) {
+    minLog = Math.max(-6, Math.floor(Math.min(...finiteLogs) - 0.3));
+    maxLog = Math.min(6, Math.ceil(Math.max(...finiteLogs) + 0.3));
+    if (maxLog - minLog < 2) maxLog = minLog + 2;
+  }
+
+  const toX = (s) => pad.left + (s / Math.max(1, maxSteps)) * plotW;
+  const toY = (lv) => pad.top + ((maxLog - Math.max(minLog, Math.min(maxLog, lv))) / (maxLog - minLog)) * plotH;
+
+  let gridSvg = '';
+  for (let p = minLog; p <= maxLog; p += 1) {
+    const py = toY(p).toFixed(1);
+    gridSvg += `<line x1="${pad.left}" y1="${py}" x2="${W - pad.right}" y2="${py}" class="svg-grid" />`;
+    gridSvg += `<text x="${pad.left - 8}" y="${(Number(py) + 3).toFixed(1)}" text-anchor="end" class="svg-tick">10^${p}</text>`;
+  }
+
+  const xTicks = 4;
+  for (let i = 0; i <= xTicks; i += 1) {
+    const stepVal = Math.round((i / xTicks) * maxSteps);
+    const px = toX(stepVal).toFixed(1);
+    gridSvg += `<line x1="${px}" y1="${pad.top}" x2="${px}" y2="${H - pad.bottom}" class="svg-grid" />`;
+    gridSvg += `<text x="${px}" y="${H - 24}" text-anchor="middle" class="svg-tick">${stepVal}</text>`;
+  }
+
+  const curX = toX(currentStep).toFixed(1);
+  let curvesSvg = `<line x1="${curX}" y1="${pad.top}" x2="${curX}" y2="${H - pad.bottom}" stroke="${dark ? 'rgba(255,255,255,0.28)' : 'rgba(24,26,31,0.25)'}" stroke-dasharray="3 3" stroke-width="1.2" />`;
+
+  for (const id of OPTIMIZER_IDS) {
+    const run = race.runs[id];
+    const meta = OPTIMIZER_META[id];
+    // Ghost full trajectory + solid up to currentStep
+    const allPts = [];
+    const activePts = [];
+    for (let i = 0; i < run.path.length; i += 1) {
+      const pt = run.path[i];
+      if (pt.diverged || !Number.isFinite(pt.loss)) break;
+      const coord = `${toX(pt.step).toFixed(1)},${toY(Math.log10(Math.max(1e-6, pt.loss))).toFixed(1)}`;
+      allPts.push(coord);
+      if (pt.step <= currentStep) activePts.push(coord);
+    }
+    if (allPts.length >= 2) {
+      curvesSvg += `<polyline points="${allPts.join(' ')}" fill="none" stroke="${meta.color}" stroke-width="1.4" opacity="0.22" />`;
+    }
+    if (activePts.length >= 2) {
+      curvesSvg += `<polyline points="${activePts.join(' ')}" fill="none" stroke="${meta.color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />`;
+    }
+    if (activePts.length >= 1) {
+      const [lx, ly] = activePts[activePts.length - 1].split(',');
+      curvesSvg += `<circle cx="${lx}" cy="${ly}" r="3.8" fill="${meta.color}" />`;
+    }
+  }
+
+  svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svgEl.innerHTML = `
+    ${gridSvg}
+    <rect x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="none" class="svg-frame" />
+    ${curvesSvg}
+    <text x="${pad.left + plotW / 2}" y="${H - 6}" text-anchor="middle" class="svg-axis-label">${t('stepLabel', lang)}</text>
+    <text x="15" y="${pad.top + plotH / 2}" text-anchor="middle" class="svg-axis-label" transform="rotate(-90 15 ${pad.top + plotH / 2})">log₁₀(Loss)</text>
+  `;
+}
+
+function renderOptimizerScoreboard(containerEl, race, currentStep, lang) {
+  const cards = OPTIMIZER_IDS.map((id) => {
+    const run = race.runs[id];
+    const meta = OPTIMIZER_META[id];
+    const idx = Math.min(currentStep, run.path.length - 1);
+    const pt = run.path[idx];
+    const isDiv = run.diverged && currentStep >= run.divergedAt;
+    const valStr = isDiv
+      ? `${t('statusDiverged', lang)} ${run.divergedAt}`
+      : pt.loss < 1e-2 || pt.loss >= 1e3
+        ? pt.loss.toExponential(2)
+        : pt.loss.toFixed(4);
+    const coordStr = isDiv ? '∞' : `(${pt.x.toFixed(2)}, ${pt.y.toFixed(2)})`;
+    return `<div class="score-card ${isDiv ? 'is-alert' : ''}" style="--swatch:${meta.color}">
+      <div class="score-head">
+        <span class="swatch-dot" style="background:${meta.color}"></span>
+        <span class="score-name">${t('optim_' + id, lang)}</span>
+      </div>
+      <div class="score-val mono">${valStr}</div>
+      <div class="score-sub mono">${coordStr}</div>
+    </div>`;
+  }).join('');
+  containerEl.innerHTML = cards;
+}
+
+// ===== render-attn.js =====
+// SVG Renderers for Lab 2: 8x8 Attention Heatmap, Token-to-Token Arcs & Relative Distance Decay
+
+function attnCellColor(w, dark) {
+  const v = Math.max(0, Math.min(1, w));
+  const p = Math.pow(v, 0.72);
+  if (dark) {
+    // Deep ink -> teal -> luminous amber
+    const r = Math.round(24 + p * 224);
+    const g = Math.round(30 + p * 155);
+    const b = Math.round(40 + (1 - Math.abs(p - 0.45) * 1.6) * 95);
+    return `rgb(${r},${g},${Math.max(30, b)})`;
+  }
+  // Editorial paper ivory -> deep cobalt blue
+  const r = Math.round(250 - p * 224);
+  const g = Math.round(246 - p * 165);
+  const b = Math.round(238 - p * 44);
+  return `rgb(${r},${g},${b})`;
+}
+
+function renderAttentionHeatmap(svgEl, result, activeQuery, lang, dark) {
+  const { tokens, weights, config } = result;
+  const n = tokens.length;
+  const padLeft = 90;
+  const padTop = 80;
+  const cell = 44;
+  const W = padLeft + n * cell + 22;
+  const H = padTop + n * cell + 20;
+
+  const hatchStroke = dark ? 'rgba(255,255,255,0.14)' : 'rgba(24,26,31,0.14)';
+  const maskBg = dark ? '#171b24' : '#ece7dc';
+
+  let cells = '';
+  for (let i = 0; i < n; i += 1) {
+    const isRowActive = i === activeQuery;
+    const cy = padTop + i * cell;
+    // Row label (Query)
+    cells += `<text x="${padLeft - 10}" y="${cy + cell / 2 + 4}" text-anchor="end" class="svg-token-label ${
+      isRowActive ? 'is-active' : ''
+    }" data-query-idx="${i}">${tokens[i]}</text>`;
+
+    for (let j = 0; j < n; j += 1) {
+      const cx = padLeft + j * cell;
+      const masked = config.causalMask && j > i;
+      const w = weights[i][j];
+      if (masked) {
+        cells += `<g class="attn-cell is-masked" data-q="${i}" data-k="${j}">
+          <rect x="${cx}" y="${cy}" width="${cell}" height="${cell}" fill="${maskBg}" stroke="var(--rule)" stroke-width="0.7" />
+          <rect x="${cx}" y="${cy}" width="${cell}" height="${cell}" fill="url(#causal-hatch)" />
+          <text x="${cx + cell / 2}" y="${cy + cell / 2 + 3.5}" text-anchor="middle" class="svg-cell-mask">${t('maskedTag', lang)}</text>
+        </g>`;
+      } else {
+        const bg = attnCellColor(w, dark);
+        const textDark = dark ? w > 0.52 : w < 0.48;
+        const txtColor = textDark ? '#14171f' : '#faf7f2';
+        const valText = w >= 0.9995 ? '1.00' : w < 0.005 ? '.00' : w.toFixed(2).replace(/^0/, '');
+        cells += `<g class="attn-cell" data-q="${i}" data-k="${j}">
+          <rect x="${cx}" y="${cy}" width="${cell}" height="${cell}" fill="${bg}" stroke="var(--rule)" stroke-width="0.7" />
+          <text x="${cx + cell / 2}" y="${cy + cell / 2 + 4}" text-anchor="middle" fill="${txtColor}" class="svg-cell-num">${valText}</text>
+        </g>`;
+      }
+    }
+  }
+
+  // Column labels (Key)
+  let colLabels = '';
+  for (let j = 0; j < n; j += 1) {
+    const cx = padLeft + j * cell + cell / 2;
+    colLabels += `<text x="${cx}" y="${padTop - 12}" text-anchor="start" transform="rotate(-36 ${cx} ${padTop - 12})" class="svg-token-label">${tokens[j]}</text>`;
+  }
+
+  // Highlight outline around active query row
+  const hlY = padTop + activeQuery * cell;
+  const rowHighlight = `<rect x="${padLeft - 1}" y="${hlY - 1}" width="${n * cell + 2}" height="${cell + 2}" fill="none" stroke="var(--accent-warm)" stroke-width="2.2" rx="2" pointer-events="none" />`;
+
+  svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svgEl.innerHTML = `
+    <defs>
+      <pattern id="causal-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="8" stroke="${hatchStroke}" stroke-width="2" />
+      </pattern>
+    </defs>
+    <text x="${padLeft + (n * cell) / 2}" y="15" text-anchor="middle" class="svg-axis-label">${t('keyAxis', lang)}</text>
+    <text x="15" y="${padTop + (n * cell) / 2}" text-anchor="middle" class="svg-axis-label" transform="rotate(-90 15 ${padTop + (n * cell) / 2})">${t('queryAxis', lang)}</text>
+    ${colLabels}
+    ${cells}
+    ${rowHighlight}
+  `;
+}
+
+function renderAttentionArcs(svgEl, result, activeQuery, lang, dark) {
+  const { tokens, weights, scaledLogits, config } = result;
+  const n = tokens.length;
+  const W = 540;
+  const H = 228;
+  const marginX = 38;
+  const spacing = (W - marginX * 2) / (n - 1);
+  const baseY = 172;
+
+  const xs = tokens.map((_, i) => marginX + i * spacing);
+  const wRow = weights[activeQuery];
+  const zRow = scaledLogits[activeQuery];
+
+  const arcColor = dark ? '#38bdf8' : '#1d4ed8';
+  const selfColor = dark ? '#f59e0b' : '#b45309';
+
+  let arcs = '';
+  for (let j = 0; j < n; j += 1) {
+    const w = wRow[j];
+    const masked = config.causalMask && j > activeQuery;
+    if (masked || w < 0.008) continue;
+
+    const x1 = xs[activeQuery];
+    const x2 = xs[j];
+    const strokeW = Math.max(1.2, w * 9.5);
+    const opacity = Math.max(0.18, Math.min(0.95, 0.2 + w * 1.1));
+
+    if (j === activeQuery) {
+      // Self-attention loop above token
+      const loopH = 26 + w * 46;
+      arcs += `<path d="M${(x1 - 7).toFixed(1)},${baseY - 14} C${(x1 - 24).toFixed(1)},${(baseY - loopH).toFixed(1)} ${(x1 + 24).toFixed(1)},${(baseY - loopH).toFixed(1)} ${(x1 + 7).toFixed(1)},${baseY - 14}" fill="none" stroke="${selfColor}" stroke-width="${strokeW.toFixed(1)}" opacity="${opacity.toFixed(2)}" stroke-linecap="round" />`;
+    } else {
+      const midX = (x1 + x2) / 2;
+      const dist = Math.abs(j - activeQuery);
+      const peakY = Math.max(24, baseY - 34 - dist * 17);
+      arcs += `<path d="M${x1.toFixed(1)},${baseY - 14} Q${midX.toFixed(1)},${peakY.toFixed(1)} ${x2.toFixed(1)},${baseY - 14}" fill="none" stroke="${arcColor}" stroke-width="${strokeW.toFixed(1)}" opacity="${opacity.toFixed(2)}" stroke-linecap="round" />`;
+    }
+  }
+
+  // Token pills along baseline with exact weight & logit labels beneath
+  let pills = '';
+  for (let j = 0; j < n; j += 1) {
+    const x = xs[j];
+    const isQ = j === activeQuery;
+    const masked = config.causalMask && j > activeQuery;
+    const w = wRow[j];
+    const pillW = 54;
+    const pillH = 26;
+    const fill = isQ
+      ? dark ? '#d97706' : '#1d4ed8'
+      : masked
+        ? dark ? '#181c24' : '#ebe6db'
+        : dark ? '#1f2633' : '#f4efe6';
+    const stroke = isQ ? fill : w > 0.15 ? arcColor : 'var(--rule-strong)';
+    const txtFill = isQ ? '#ffffff' : masked ? 'var(--ink-muted)' : 'var(--ink)';
+    const wText = masked ? '−∞' : `${(w * 100).toFixed(1)}%`;
+    const zText = masked ? 'mask' : `z=${zRow[j].toFixed(1)}`;
+
+    pills += `<g class="arc-token-pill" data-query-idx="${j}" style="cursor:pointer">
+      <rect x="${(x - pillW / 2).toFixed(1)}" y="${baseY - pillH / 2}" width="${pillW}" height="${pillH}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${isQ ? 2 : 1.1}" />
+      <text x="${x.toFixed(1)}" y="${baseY + 4}" text-anchor="middle" fill="${txtFill}" class="svg-pill-text">${tokens[j]}</text>
+      <text x="${x.toFixed(1)}" y="${baseY + 28}" text-anchor="middle" class="svg-tick mono">${wText}</text>
+      <text x="${x.toFixed(1)}" y="${baseY + 42}" text-anchor="middle" class="svg-tick-sub mono">${zText}</text>
+    </g>`;
+  }
+
+  const headerText =
+    lang === 'zh'
+      ? `Query: "${tokens[activeQuery]}" (m=${activeQuery})  ·  熵 H=${result.rowEntropies[activeQuery].toFixed(3)}  ·  ‖J‖=${result.rowGradNorms[activeQuery].toExponential(1)}`
+      : `Query: "${tokens[activeQuery]}" (m=${activeQuery})  ·  H=${result.rowEntropies[activeQuery].toFixed(3)}  ·  ‖J‖=${result.rowGradNorms[activeQuery].toExponential(1)}`;
+
+  svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svgEl.innerHTML = `
+    <text x="${W / 2}" y="16" text-anchor="middle" class="svg-subhead mono">${headerText}</text>
+    ${arcs}
+    ${pills}
+  `;
+}
+
+function renderDistanceProfile(svgEl, result, lang, dark) {
+  const prof = result.distanceProfile;
+  const W = 540;
+  const H = 128;
+  const pad = { left: 42, right: 16, top: 20, bottom: 28 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+  const maxVal = Math.max(0.32, ...prof);
+  const barGap = 10;
+  const barW = (plotW - barGap * (prof.length - 1)) / prof.length;
+
+  let bars = '';
+  for (let d = 0; d < prof.length; d += 1) {
+    const v = prof[d];
+    const bh = (v / maxVal) * plotH;
+    const x = pad.left + d * (barW + barGap);
+    const y = pad.top + plotH - bh;
+    const fill = d <= 2 ? (dark ? '#38bdf8' : '#1d4ed8') : dark ? '#64748b' : '#94a3b8';
+    bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, bh).toFixed(1)}" rx="3" fill="${fill}" />`;
+    bars += `<text x="${(x + barW / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" class="svg-tick mono">${(v * 100).toFixed(0)}%</text>`;
+    bars += `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 10}" text-anchor="middle" class="svg-tick mono">|${d}|</text>`;
+  }
+
+  svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svgEl.innerHTML = `
+    <line x1="${pad.left}" y1="${pad.top + plotH}" x2="${W - pad.right}" y2="${pad.top + plotH}" class="svg-frame" />
+    ${bars}
+    <text x="12" y="${pad.top + plotH / 2}" text-anchor="middle" class="svg-tick" transform="rotate(-90 12 ${pad.top + plotH / 2})">${lang === 'zh' ? '均权' : 'Avg W'}</text>
+  `;
+}
+
+function renderAttnMetrics(containerEl, result, lang) {
+  const s = result.summary;
+  const isSat = !result.config.useScale && result.config.dk >= 64;
+  const items = [
+    { label: t('metricMaxLogit', lang), val: `±${s.maxAbsLogit.toFixed(2)}`, alert: isSat },
+    { label: t('metricEntropy', lang), val: `${s.meanEntropy.toFixed(3)} / ${s.maxEntropy.toFixed(2)}`, alert: isSat },
+    { label: t('metricGradNorm', lang), val: s.meanGradNorm < 0.01 ? s.meanGradNorm.toExponential(2) : s.meanGradNorm.toFixed(3), alert: isSat },
+    { label: t('metricMaxWeight', lang), val: `${(s.meanMaxWeight * 100).toFixed(2)}%`, alert: isSat },
+    { label: t('metricLocalMass', lang), val: `${(s.localMass * 100).toFixed(1)}%`, alert: false },
+  ];
+  containerEl.innerHTML = items
+    .map(
+      (it) => `<div class="metric-tile ${it.alert ? 'is-alert' : ''}">
+        <div class="metric-label">${it.label}</div>
+        <div class="metric-val mono">${it.val}</div>
+      </div>`
+    )
+    .join('');
+}
+
+// ===== render-lora.js =====
+// SVG Renderers for Lab 3: 12x12 DeltaW / LoRA BA / Residual Heatmaps & Singular Value Scree Curve
+
+// Signed diverging palette (blue negative <-> neutral ivory/slate <-> terracotta positive)
+function signedColor(val, maxAbs, dark) {
+  const norm = Math.max(-1, Math.min(1, val / Math.max(1e-6, maxAbs)));
+  const mag = Math.pow(Math.abs(norm), 0.78);
+  const mid = dark ? [30, 36, 46] : [248, 244, 236];
+  const pos = dark ? [234, 114, 72] : [188, 62, 42];
+  const neg = dark ? [68, 162, 235] : [30, 94, 178];
+  const target = norm >= 0 ? pos : neg;
+  const r = Math.round(mid[0] + (target[0] - mid[0]) * mag);
+  const g = Math.round(mid[1] + (target[1] - mid[1]) * mag);
+  const b = Math.round(mid[2] + (target[2] - mid[2]) * mag);
+  return `rgb(${r},${g},${b})`;
+}
+
+// Unsigned error magnitude palette (ivory/slate -> amber -> crimson)
+function errorColor(absVal, maxAbs, dark) {
+  const mag = Math.pow(Math.max(0, Math.min(1, absVal / Math.max(1e-6, maxAbs))), 0.75);
+  const low = dark ? [26, 31, 40] : [248, 245, 238];
+  const high = dark ? [239, 68, 68] : [192, 42, 42];
+  const r = Math.round(low[0] + (high[0] - low[0]) * mag);
+  const g = Math.round(low[1] + (high[1] - low[1]) * mag);
+  const b = Math.round(low[2] + (high[2] - low[2]) * mag);
+  return `rgb(${r},${g},${b})`;
+}
+
+function renderMatrixHeatmap(svgEl, matrix, maxAbs, mode, dark) {
+  const n = matrix.length;
+  const pad = 10;
+  const cell = 20;
+  const size = pad * 2 + n * cell;
+  const rects = [];
+
+  for (let i = 0; i < n; i += 1) {
+    const y = pad + i * cell;
+    for (let j = 0; j < n; j += 1) {
+      const x = pad + j * cell;
+      const v = matrix[i][j];
+      const fill = mode === 'error' ? errorColor(Math.abs(v), maxAbs, dark) : signedColor(v, maxAbs, dark);
+      rects.push(
+        `<rect x="${x}" y="${y}" width="${cell - 0.8}" height="${cell - 0.8}" rx="1.5" fill="${fill}"><title>[${i},${j}] = ${v.toFixed(3)}</title></rect>`
+      );
+    }
+  }
+
+  svgEl.setAttribute('viewBox', `0 0 ${size} ${size}`);
+  svgEl.innerHTML = `
+    <rect x="${pad - 2}" y="${pad - 2}" width="${n * cell + 3.2}" height="${n * cell + 3.2}" rx="4" fill="none" class="svg-frame" />
+    ${rects.join('')}
+  `;
+}
+
+function renderScreeChart(svgEl, res, lang, dark) {
+  const { singularValues, cumulativeEnergy, rank, dim } = res;
+  const W = 720;
+  const H = 278;
+  const pad = { left: 56, right: 60, top: 44, bottom: 44 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const maxS = Math.max(1, singularValues[0] * 1.12);
+  const slotW = plotW / dim;
+  const barW = slotW * 0.62;
+
+  const toXCenter = (k) => pad.left + (k + 0.5) * slotW;
+  const toYLeft = (s) => pad.top + (1 - s / maxS) * plotH;
+  const toYRight = (e) => pad.top + (1 - e) * plotH;
+
+  let gridSvg = '';
+  for (let i = 0; i <= 4; i += 1) {
+    const frac = i / 4;
+    const py = (pad.top + (1 - frac) * plotH).toFixed(1);
+    const sVal = (frac * maxS).toFixed(1);
+    const pctVal = `${Math.round(frac * 100)}%`;
+    gridSvg += `<line x1="${pad.left}" y1="${py}" x2="${W - pad.right}" y2="${py}" class="svg-grid" />`;
+    gridSvg += `<text x="${pad.left - 8}" y="${(Number(py) + 3).toFixed(1)}" text-anchor="end" class="svg-tick mono">${sVal}</text>`;
+    gridSvg += `<text x="${W - pad.right + 8}" y="${(Number(py) + 3).toFixed(1)}" text-anchor="start" class="svg-tick mono">${pctVal}</text>`;
+  }
+
+  const keptFill = dark ? '#38bdf8' : '#1d4ed8';
+  const dropFill = dark ? '#334155' : '#cbd5e1';
+  const curveColor = dark ? '#f59e0b' : '#c2410c';
+
+  let barsSvg = '';
+  const curvePts = [];
+  for (let k = 0; k < dim; k += 1) {
+    const cx = toXCenter(k);
+    const yBar = toYLeft(singularValues[k]);
+    const bh = pad.top + plotH - yBar;
+    const kept = k < rank;
+    barsSvg += `<rect x="${(cx - barW / 2).toFixed(1)}" y="${yBar.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, bh).toFixed(1)}" rx="3" fill="${kept ? keptFill : dropFill}" />`;
+    barsSvg += `<text x="${cx.toFixed(1)}" y="${(yBar - 4).toFixed(1)}" text-anchor="middle" class="svg-tick-sub mono">${singularValues[k].toFixed(1)}</text>`;
+    barsSvg += `<text x="${cx.toFixed(1)}" y="${H - 22}" text-anchor="middle" class="svg-tick mono">σ${k + 1}</text>`;
+    curvePts.push(`${cx.toFixed(1)},${toYRight(cumulativeEnergy[k]).toFixed(1)}`);
+  }
+
+  // Cutoff marker between rank r and r+1
+  const cutX = pad.left + rank * slotW;
+  const cutY = toYRight(cumulativeEnergy[rank - 1]);
+  const calloutText = `r=${rank}: ${(cumulativeEnergy[rank - 1] * 100).toFixed(1)}%`;
+  const pillW = 86;
+  const pillH = 20;
+  // Place callout pill to the right of cutoff line (or left if near right edge), clear of dots & bars
+  const pillX = rank <= dim - 3 ? Math.min(W - pad.right - pillW - 4, cutX + 8) : Math.max(pad.left + 4, cutX - pillW - 8);
+  const pillY = Math.max(pad.top + 6, Math.min(pad.top + plotH - pillH - 6, cutY + (cumulativeEnergy[rank - 1] > 0.78 ? 10 : -pillH - 8)));
+  const pillBg = dark ? '#101318' : '#faf7f2';
+
+  const dotsSvg = cumulativeEnergy
+    .map((e, k) => {
+      const cx = toXCenter(k).toFixed(1);
+      const cy = toYRight(e).toFixed(1);
+      const isR = k === rank - 1;
+      return `<circle cx="${cx}" cy="${cy}" r="${isR ? 5.2 : 3}" fill="${isR ? curveColor : dark ? '#11151d' : '#ffffff'}" stroke="${curveColor}" stroke-width="2" />`;
+    })
+    .join('');
+
+  // Compact top legend
+  const legendY = 16;
+  const legendSvg = `
+    <g transform="translate(${pad.left}, ${legendY})">
+      <rect x="0" y="-7" width="10" height="10" rx="2" fill="${keptFill}" />
+      <text x="15" y="2" class="svg-tick">${t('keptRankLabel', lang)}</text>
+      <rect x="155" y="-7" width="10" height="10" rx="2" fill="${dropFill}" />
+      <text x="170" y="2" class="svg-tick">${t('droppedRankLabel', lang)}</text>
+      <line x1="322" y1="-2" x2="340" y2="-2" stroke="${curveColor}" stroke-width="2.4" />
+      <circle cx="331" cy="-2" r="3" fill="${curveColor}" />
+      <text x="346" y="2" class="svg-tick">${t('energyCurveLabel', lang)}</text>
+    </g>
+  `;
+
+  svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svgEl.innerHTML = `
+    ${gridSvg}
+    <rect x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="none" class="svg-frame" />
+    ${barsSvg}
+    <line x1="${cutX.toFixed(1)}" y1="${pad.top}" x2="${cutX.toFixed(1)}" y2="${pad.top + plotH}" stroke="${curveColor}" stroke-width="1.5" stroke-dasharray="4 3" />
+    <polyline points="${curvePts.join(' ')}" fill="none" stroke="${curveColor}" stroke-width="2.4" stroke-linejoin="round" />
+    ${dotsSvg}
+    <g>
+      <rect x="${pillX.toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW}" height="${pillH}" rx="4" fill="${pillBg}" stroke="${curveColor}" stroke-width="1.2" />
+      <text x="${(pillX + pillW / 2).toFixed(1)}" y="${(pillY + 13.5).toFixed(1)}" text-anchor="middle" fill="${curveColor}" class="svg-callout mono">${calloutText}</text>
+    </g>
+    ${legendSvg}
+    <text x="15" y="${pad.top + plotH / 2}" text-anchor="middle" class="svg-axis-label" transform="rotate(-90 15 ${pad.top + plotH / 2})">${t('screeLeftAxis', lang)}</text>
+    <text x="${W - 14}" y="${pad.top + plotH / 2}" text-anchor="middle" class="svg-axis-label" transform="rotate(90 ${W - 14} ${pad.top + plotH / 2})">${t('screeRightAxis', lang)}</text>
+    <text x="${pad.left + plotW / 2}" y="${H - 5}" text-anchor="middle" class="svg-axis-label">${lang === 'zh' ? '奇异值序号 k' : 'Singular Value Index k'}</text>
+  `;
+}
+
+function renderLoraMetrics(containerEl, res, lang) {
+  const m = res.metrics;
+  const isLowEnergy = m.varianceCapturedPct < 50;
+  const saveStr =
+    m.paramSavingsPct >= 0
+      ? `${m.paramSavingsPct.toFixed(1)}% (${m.loraParams}/${m.fullParams})`
+      : `+${Math.abs(m.paramSavingsPct).toFixed(0)}% (${m.loraParams}/${m.fullParams})`;
+
+  const items = [
+    { label: t('metricVarCaptured', lang), val: `${m.varianceCapturedPct.toFixed(1)}%`, alert: isLowEnergy },
+    { label: t('metricParamSaved', lang), val: saveStr, alert: m.paramSavingsPct < 0 },
+    { label: t('metricLlmSaved', lang), val: `${m.llmParamSavingsPct.toFixed(2)}%`, alert: false },
+    { label: t('metricFrobErr', lang), val: `${(m.relativeError * 100).toFixed(2)}%`, alert: isLowEnergy },
+    { label: t('metricEffRank', lang), val: `${m.effectiveRank.toFixed(2)} / ${res.dim}`, alert: false },
+  ];
+
+  containerEl.innerHTML = items
+    .map(
+      (it) => `<div class="metric-tile ${it.alert ? 'is-alert' : ''}">
+        <div class="metric-label">${it.label}</div>
+        <div class="metric-val mono">${it.val}</div>
+      </div>`
+    )
+    .join('');
+}
+
+// ===== app.js =====
+// MLMathLab main application controller
+
+
+
+
+
+
+
+const params = new URLSearchParams(window.location.search);
+const $ = (id) => document.getElementById(id);
+
+const state = {
+  lang: params.get('lang') === 'zh' ? 'zh' : 'en',
+  theme: params.get('theme') === 'dark' ? 'dark' : 'light',
+  activeTab: ['optim', 'attn', 'lora'].includes(params.get('lab')) ? params.get('lab') : 'optim',
+  optim: {
+    surfaceId: 'ravine',
+    start: { ...SURFACES.ravine.defaultStart },
+    lr: SURFACES.ravine.defaultParams.lr,
+    beta1: SURFACES.ravine.defaultParams.beta1,
+    weightDecay: SURFACES.ravine.defaultParams.weightDecay,
+    steps: 80,
+    currentStep: 80,
+    playing: false,
+    timerId: null,
+    lastBackdropKey: '',
+    race: null,
+  },
+  attn: { dk: 64, useScale: true, causalMask: false, useRoPE: false, temperature: 1.0, activeQuery: 2, result: null },
+  lora: { presetId: 'instruction', rank: 2, result: null },
+};
+
+const urlPreset = params.get('preset');
+if (urlPreset === 'divergence') {
+  Object.assign(state.optim, { ...OPTIM_PRESETS.divergence_boom, start: { ...OPTIM_PRESETS.divergence_boom.start }, currentStep: OPTIM_PRESETS.divergence_boom.steps });
+} else if (urlPreset === 'collapse') {
+  Object.assign(state.attn, { dk: 256, useScale: false, causalMask: false, useRoPE: false, temperature: 1.0 });
+} else if (urlPreset === 'decoder') {
+  Object.assign(state.attn, { dk: 64, useScale: true, causalMask: true, useRoPE: true, temperature: 1.0, activeQuery: 7 });
+} else if (urlPreset === 'white_noise') {
+  Object.assign(state.lora, { presetId: 'white_noise', rank: 2 });
+}
+
+const isDark = () => state.theme === 'dark';
+
+function syncToggleButtons() {
+  const a = state.attn;
+  $('btn-scale').textContent = a.useScale ? t('onLabel', state.lang) : t('offLabel', state.lang);
+  $('btn-scale').classList.toggle('is-active', a.useScale);
+  $('btn-scale').classList.toggle('is-danger', !a.useScale && a.dk >= 64);
+  $('btn-causal').textContent = a.causalMask ? t('causalOn', state.lang) : t('causalOff', state.lang);
+  $('btn-causal').classList.toggle('is-active', a.causalMask);
+  $('btn-rope').textContent = a.useRoPE ? t('onLabel', state.lang) : t('offLabel', state.lang);
+  $('btn-rope').classList.toggle('is-active', a.useRoPE);
+}
+
+function applyThemeAndLang() {
+  document.documentElement.setAttribute('data-theme', state.theme);
+  document.documentElement.setAttribute('lang', state.lang === 'zh' ? 'zh-CN' : 'en');
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n, state.lang); });
+  $('btn-lang').textContent = t('langSwitch', state.lang);
+  $('btn-theme').textContent = isDark() ? t('themeLight', state.lang) : t('themeDark', state.lang);
+  $('btn-play').textContent = state.optim.playing ? t('btnPause', state.lang) : t('btnPlay', state.lang);
+  syncToggleButtons();
+}
+
+function switchTab(tabId) {
+  state.activeTab = tabId;
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    const active = btn.dataset.tab === tabId;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('.lab-panel').forEach((p) => p.classList.toggle('is-active', p.id === `panel-${tabId}`));
+  if (tabId !== 'optim') stopPlayback();
+}
+
+function stopPlayback() {
+  if (state.optim.timerId) { clearInterval(state.optim.timerId); state.optim.timerId = null; }
+  state.optim.playing = false;
+  $('btn-play').textContent = t('btnPlay', state.lang);
+}
+
+function startPlayback() {
+  if (state.optim.currentStep >= state.optim.steps) state.optim.currentStep = 0;
+  state.optim.playing = true;
+  $('btn-play').textContent = t('btnPause', state.lang);
+  state.optim.timerId = setInterval(() => {
+    if (state.optim.currentStep >= state.optim.steps) { stopPlayback(); return; }
+    state.optim.currentStep += 1;
+    renderOptimStep();
+  }, 65);
+}
+
+function recomputeOptim(resetStep = false) {
+  const o = state.optim;
+  o.race = runOptimizerRace({ surfaceId: o.surfaceId, start: o.start, lr: o.lr, beta1: o.beta1, weightDecay: o.weightDecay, steps: o.steps });
+  if (resetStep) o.currentStep = o.steps;
+  o.currentStep = Math.min(o.currentStep, o.steps);
+
+  $('slider-lr').value = String(o.lr);
+  $('val-lr').textContent = o.lr.toFixed(3);
+  $('slider-beta1').value = String(o.beta1);
+  $('val-beta1').textContent = o.beta1.toFixed(2);
+  $('slider-wd').value = String(o.weightDecay);
+  $('val-wd').textContent = o.weightDecay.toFixed(3);
+  $('slider-step').max = String(o.steps);
+  $('optim-formula').textContent = t(`formula_${o.surfaceId}`, state.lang);
+  $('optim-start-readout').textContent = `(${o.start.x.toFixed(2)}, ${o.start.y.toFixed(2)})`;
+  document.querySelectorAll('[data-surface]').forEach((b) => b.classList.toggle('is-active', b.dataset.surface === o.surfaceId));
+
+  const key = `${o.surfaceId}:${state.theme}`;
+  if (o.lastBackdropKey !== key) {
+    const surf = SURFACES[o.surfaceId];
+    renderContourBackdrop($('svg-contour'), o.surfaceId, surf.bounds, surf.minima, isDark());
+    o.lastBackdropKey = key;
+  }
+  renderOptimStep();
+}
+
+function renderOptimStep() {
+  const o = state.optim;
+  if (!o.race) return;
+  $('slider-step').value = String(o.currentStep);
+  $('val-step').textContent = `${o.currentStep} / ${o.steps}`;
+  updateContourTrajectories($('svg-contour'), o.race, o.currentStep, isDark());
+  renderLossChart($('svg-loss'), o.race, o.currentStep, state.lang, isDark());
+  renderOptimizerScoreboard($('optim-scoreboard'), o.race, o.currentStep, state.lang);
+  $('optim-insight').textContent = getOptimInsight(o.race, state.lang);
+}
+
+function recomputeAttn() {
+  const a = state.attn;
+  a.result = computeSelfAttention({ dk: a.dk, useScale: a.useScale, causalMask: a.causalMask, temperature: a.temperature, useRoPE: a.useRoPE });
+  $('slider-temp').value = String(a.temperature);
+  $('val-temp').textContent = a.temperature.toFixed(2);
+  document.querySelectorAll('[data-dk]').forEach((b) => b.classList.toggle('is-active', Number(b.dataset.dk) === a.dk));
+  syncToggleButtons();
+
+  const isSat = !a.useScale && a.dk >= 64;
+  $('attn-status-badge').textContent = isSat ? t('attnStatusSaturated', state.lang) : t('attnStatusHealthy', state.lang);
+  $('attn-status-badge').classList.toggle('is-alert', isSat);
+  renderAttnVisuals();
+}
+
+function renderAttnVisuals() {
+  const a = state.attn;
+  if (!a.result) return;
+  renderAttentionHeatmap($('svg-attn-matrix'), a.result, a.activeQuery, state.lang, isDark());
+  renderAttentionArcs($('svg-attn-arcs'), a.result, a.activeQuery, state.lang, isDark());
+  renderDistanceProfile($('svg-attn-dist'), a.result, state.lang, isDark());
+  renderAttnMetrics($('attn-metrics'), a.result, state.lang);
+  $('attn-insight').textContent = getAttnInsight(a.result, state.lang);
+}
+
+function recomputeLora() {
+  const l = state.lora;
+  l.result = analyzeLoRA({ presetId: l.presetId, rank: l.rank });
+  document.querySelectorAll('[data-lora-preset]').forEach((b) => b.classList.toggle('is-active', b.dataset.loraPreset === l.presetId));
+  document.querySelectorAll('[data-lora-rank]').forEach((b) => b.classList.toggle('is-active', Number(b.dataset.loraRank) === l.rank));
+  const maxAbs = l.result.maxAbsVal;
+  renderMatrixHeatmap($('svg-lora-true'), l.result.deltaW, maxAbs, 'signed', isDark());
+  renderMatrixHeatmap($('svg-lora-recon'), l.result.reconstruction, maxAbs, 'signed', isDark());
+  renderMatrixHeatmap($('svg-lora-resid'), l.result.residual, maxAbs, 'error', isDark());
+  renderScreeChart($('svg-lora-scree'), l.result, state.lang, isDark());
+  renderLoraMetrics($('lora-metrics'), l.result, state.lang);
+  $('lora-recon-sub').textContent = `B (12×${l.rank}) · A (${l.rank}×12)`;
+  $('lora-insight').textContent = getLoraInsight(l.result, state.lang);
+}
+
+function bindEvents() {
+  document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  $('btn-lang').addEventListener('click', () => {
+    state.lang = state.lang === 'en' ? 'zh' : 'en';
+    applyThemeAndLang();
+    recomputeOptim(false);
+    recomputeAttn();
+    recomputeLora();
+  });
+  $('btn-theme').addEventListener('click', () => {
+    state.theme = isDark() ? 'light' : 'dark';
+    state.optim.lastBackdropKey = '';
+    applyThemeAndLang();
+    recomputeOptim(false);
+    renderAttnVisuals();
+    recomputeLora();
+  });
+
+  // Lab 1 bindings
+  document.querySelectorAll('[data-surface]').forEach((b) => b.addEventListener('click', () => {
+    stopPlayback();
+    const s = SURFACES[b.dataset.surface];
+    Object.assign(state.optim, {
+      surfaceId: s.id, start: { ...s.defaultStart }, lr: s.defaultParams.lr,
+      beta1: s.defaultParams.beta1, weightDecay: s.defaultParams.weightDecay, steps: s.id === 'rosenbrock' ? 100 : 80,
+    });
+    recomputeOptim(true);
+  }));
+  document.querySelectorAll('[data-optim-preset]').forEach((b) => b.addEventListener('click', () => {
+    stopPlayback();
+    const p = OPTIM_PRESETS[b.dataset.optimPreset];
+    if (!p) return;
+    Object.assign(state.optim, { ...p, start: { ...p.start }, currentStep: 0 });
+    recomputeOptim(false);
+    startPlayback();
+  }));
+  $('slider-lr').addEventListener('input', (e) => { state.optim.lr = parseFloat(e.target.value); recomputeOptim(false); });
+  $('slider-beta1').addEventListener('input', (e) => { state.optim.beta1 = parseFloat(e.target.value); recomputeOptim(false); });
+  $('slider-wd').addEventListener('input', (e) => { state.optim.weightDecay = parseFloat(e.target.value); recomputeOptim(false); });
+  $('slider-step').addEventListener('input', (e) => { stopPlayback(); state.optim.currentStep = parseInt(e.target.value, 10); renderOptimStep(); });
+  $('btn-play').addEventListener('click', () => (state.optim.playing ? stopPlayback() : startPlayback()));
+  $('btn-step').addEventListener('click', () => { stopPlayback(); state.optim.currentStep = Math.min(state.optim.steps, state.optim.currentStep + 1); renderOptimStep(); });
+  $('btn-reset').addEventListener('click', () => { stopPlayback(); state.optim.currentStep = 0; renderOptimStep(); });
+  $('svg-contour').addEventListener('click', (e) => {
+    stopPlayback();
+    state.optim.start = contourPixelToWorld($('svg-contour'), e.clientX, e.clientY, SURFACES[state.optim.surfaceId].bounds);
+    state.optim.currentStep = 0;
+    recomputeOptim(false);
+    startPlayback();
+  });
+
+  // Lab 2 bindings
+  document.querySelectorAll('[data-dk]').forEach((b) => b.addEventListener('click', () => { state.attn.dk = Number(b.dataset.dk); recomputeAttn(); }));
+  $('btn-scale').addEventListener('click', () => { state.attn.useScale = !state.attn.useScale; recomputeAttn(); });
+  $('btn-causal').addEventListener('click', () => { state.attn.causalMask = !state.attn.causalMask; recomputeAttn(); });
+  $('btn-rope').addEventListener('click', () => { state.attn.useRoPE = !state.attn.useRoPE; recomputeAttn(); });
+  $('slider-temp').addEventListener('input', (e) => { state.attn.temperature = parseFloat(e.target.value); recomputeAttn(); });
+  $('btn-attn-healthy').addEventListener('click', () => { Object.assign(state.attn, { dk: 64, useScale: true, causalMask: false, useRoPE: false, temperature: 1.0 }); recomputeAttn(); });
+  $('btn-attn-collapse').addEventListener('click', () => { Object.assign(state.attn, { dk: 256, useScale: false, causalMask: false, useRoPE: false, temperature: 1.0 }); recomputeAttn(); });
+  $('btn-attn-decoder').addEventListener('click', () => { Object.assign(state.attn, { dk: 64, useScale: true, causalMask: true, useRoPE: true, temperature: 1.0, activeQuery: 7 }); recomputeAttn(); });
+
+  const pickQuery = (e) => {
+    const el = e.target.closest('[data-query-idx],[data-q]');
+    if (!el) return;
+    const idx = Number(el.dataset.queryIdx ?? el.dataset.q);
+    if (!Number.isNaN(idx) && idx !== state.attn.activeQuery) { state.attn.activeQuery = idx; renderAttnVisuals(); }
+  };
+  $('svg-attn-matrix').addEventListener('mousemove', pickQuery);
+  $('svg-attn-matrix').addEventListener('click', pickQuery);
+  $('svg-attn-arcs').addEventListener('mouseover', pickQuery);
+  $('svg-attn-arcs').addEventListener('click', pickQuery);
+
+  // Lab 3 bindings
+  document.querySelectorAll('[data-lora-preset]').forEach((b) => b.addEventListener('click', () => { state.lora.presetId = b.dataset.loraPreset; recomputeLora(); }));
+  document.querySelectorAll('[data-lora-rank]').forEach((b) => b.addEventListener('click', () => { state.lora.rank = Number(b.dataset.loraRank); recomputeLora(); }));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  $('dk-group').innerHTML = ATTN_DIMS.map((d) => `<button type="button" class="pill-btn mono" data-dk="${d}">dₖ=${d}</button>`).join('');
+  $('lora-rank-group').innerHTML = LORA_RANKS.map((r) => `<button type="button" class="pill-btn mono" data-lora-rank="${r}">r=${r}</button>`).join('');
+  applyThemeAndLang();
+  bindEvents();
+  switchTab(state.activeTab);
+  recomputeOptim(false);
+  recomputeAttn();
+  recomputeLora();
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>高并发 Linux 网络栈的三个生产陷阱：从 CUBIC Bufferbloat、Accept 队列静默丢包到 epoll ET 死锁与 io_uring</title>
+<style>
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --ink-muted: #475569;
+    --ink-soft: #64748b;
+    --border: #e2e8f0;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --code-bg: #f8fafc;
+    --code-border: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 40px 20px 80px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.8;
+    -webkit-font-smoothing: antialiased;
+  }
+  article {
+    max-width: 880px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 52px 56px 64px;
+    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.04);
+  }
+  @media (max-width: 720px) {
+    article { padding: 28px 22px 40px; }
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-bottom: 18px;
+  }
+  .tag {
+    background: var(--accent-soft);
+    color: #1d4ed8;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  h1 {
+    font-size: 30px;
+    line-height: 1.32;
+    letter-spacing: -0.02em;
+    margin: 0 0 24px;
+    color: var(--ink);
+  }
+  h2 {
+    font-size: 22px;
+    line-height: 1.4;
+    margin: 44px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    color: var(--ink);
+  }
+  h3 {
+    font-size: 17.5px;
+    margin: 28px 0 10px;
+    color: var(--ink);
+  }
+  p { margin: 0 0 16px; color: #1e293b; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(37, 99, 235, 0.25); }
+  a:hover { border-bottom-color: var(--accent); }
+  ul, ol { margin: 0 0 18px; padding-left: 24px; color: #1e293b; }
+  li { margin-bottom: 8px; }
+  strong { color: var(--ink); font-weight: 700; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.88em;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  pre {
+    margin: 18px 0 22px;
+    padding: 18px 20px;
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 10px;
+    overflow-x: auto;
+    line-height: 1.6;
+  }
+  pre code {
+    background: transparent;
+    padding: 0;
+    font-size: 13.5px;
+    color: #0f172a;
+  }
+  .math-block {
+    margin: 20px 0;
+    padding: 16px 20px;
+    background: #f8fafc;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    font-family: "Times New Roman", "STIX Two Math", Georgia, serif;
+    font-size: 18px;
+    text-align: center;
+    color: var(--ink);
+    overflow-x: auto;
+  }
+  .math {
+    font-family: "Times New Roman", "STIX Two Math", Georgia, serif;
+    font-style: italic;
+    font-size: 1.05em;
+  }
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    vertical-align: middle;
+    text-align: center;
+    margin: 0 4px;
+    font-size: 0.92em;
+  }
+  .frac .num { border-bottom: 1.2px solid var(--ink); padding: 0 4px 2px; }
+  .frac .den { padding: 2px 4px 0; }
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin: 18px 0 24px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #f8fafc;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  tr:nth-child(even) td { background: #fcfcfd; }
+  td.num, th.num { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  figure {
+    margin: 28px 0 32px;
+    padding: 0;
+  }
+  figure svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  blockquote {
+    margin: 18px 0;
+    padding: 12px 18px;
+    background: #f8fafc;
+    border-left: 3px solid #94a3b8;
+    color: var(--ink-muted);
+    border-radius: 0 8px 8px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  .refs {
+    margin-top: 36px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+  .refs li { margin-bottom: 6px; }
+
+/* SystemsLabs Portal Breadcrumb */
+.sl-essay-bar{max-width:880px;margin:0 auto 18px;display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;font-size:12px}
+.sl-essay-back{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface,#fff);border:1px solid var(--border,#e2e8f0);color:var(--ink,#0f172a);text-decoration:none;font-weight:600;white-space:nowrap;transition:border-color .15s,color .15s;flex-shrink:0}
+.sl-essay-back:hover{border-color:var(--accent,#2563eb);color:var(--accent,#2563eb)}
+.sl-essay-links{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-essay-links a{color:var(--ink-muted,#475569);text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-essay-links a:hover{color:var(--accent,#2563eb)}
+.sl-essay-companion{margin-top:40px;padding:18px 22px;border-radius:12px;background:var(--accent-soft,#eff6ff);border:1px solid #bfdbfe;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.sl-essay-companion-title{font-size:13px;font-weight:600;color:#1d4ed8;text-transform:uppercase;letter-spacing:0.04em}
+.sl-essay-companion-sub{font-size:14px;color:var(--ink,#0f172a);margin-top:2px}
+.sl-essay-companion-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sl-essay-companion a{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;background:#1d4ed8;color:#ffffff;text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
+.sl-essay-companion a:hover{background:#1e40af}
+
+</style>
+</head>
+<body>
+<nav class="sl-essay-bar" aria-label="SystemsLabs Portal"><a class="sl-essay-back" href="../index.html">&larr; Back to SystemsLabs</a><div class="sl-essay-links"><a href="../labs/goruntimelab.html">GoRuntimeLab</a><a href="../labs/distsyslab.html">DistSysLab</a><a href="../labs/llmenginelab.html">LLMEngineLab</a><a href="../labs/kernelnetlab.html">KernelNetLab</a><a href="../labs/dbinternalslab.html">DBInternalsLab</a><a href="../labs/cpuarchlab.html">CPUArchLab</a><a href="../labs/perfqueuelab.html">PerfQueueLab</a><a href="../labs/osschedvmlab.html">OSSchedVMLab</a><a href="../labs/storageencodinglab.html">StorageEncodingLab</a><a href="../labs/crdtclocklab.html">CRDTClockLab</a><a href="../labs/parserregexlab.html">ParserRegexLab</a><a href="../labs/mlmathlab.html">MLMathLab</a><a href="../labs/gpucomputelab.html">GPUComputeLab</a><a href="../labs/warbook.html">SRE Warbook</a><a href="../labs/decisionlab.html">DecisionLab</a></div></nav>
+<article>
+  <div class="meta">
+    <span class="tag">Linux Networking</span>
+    <span class="tag">TCP CUBIC / BBR</span>
+    <span class="tag">epoll &amp; io_uring</span>
+    <span>Systems Engineering Field Guide</span>
+  </div>
+
+  <h1>高并发 Linux 网络栈的三个生产陷阱：从 CUBIC Bufferbloat、Accept 队列静默丢包到 epoll ET 死锁与 io_uring</h1>
+
+  <p>跨机房网关的物理网卡带宽只跑了 35%，机器 CPU 利用率停在 28%，应用代码里连一行报错日志都找不到——但线上监控却同时弹出三种怪象：大文件与 RPC 混跑时尾延迟暴涨 5 倍；客户端间歇性出现整 1000ms 或 3000ms 的建连卡顿；压测长连接代理时，明明请求已经送达内核接收缓冲区，业务协程却像石沉大海一样永久挂死直到超时。</p>
+
+  <p>这类「应用层代码清清白白、监控资源远未打满、网络行为却剧烈失真」的线上悬案，根源几乎都埋在 Linux 内核协议栈与 I/O 多路复用的边界处。具体来说，集中在三个高发生产陷阱：<strong>拥塞控制引发的深缓冲膨胀（Bufferbloat）与随机丢包坍塌、三次握手双队列静默丢包及短连接 <code>TIME_WAIT</code> 端口耗尽，以及 <code>epoll</code> 边缘触发（<code>EPOLLET</code>）未抽干导致的永久挂死与高 IOPS 系统调用墙</strong>。</p>
+
+  <p>本文绕开泛泛的 OSI 七层科普，直接从 Linux 内核实现（<code>tcp_cubic.c</code> / <code>tcp_bbr.c</code> / <code>tcp_ipv4.c</code> / <code>fs/eventpoll.c</code> / <code>io_uring</code>）、排队论与 BDP 数学边界以及现场 <code>ss</code> / <code>nstat</code> 诊断命令出发，逐一拆解三套失效机制。如果你想亲手调大瓶颈缓冲区、压爆全连接队列、关掉 <code>syncookies</code> 或故意在 <code>EPOLLET</code> 下漏读半包观察连接挂死，可以配合开源交互式仿真实验台 <strong>KernelNetLab</strong>（包含 TCP CUBIC vs BBR、SYN/Accept 队列与 <code>TIME_WAIT</code>、<code>select/poll/epoll/io_uring</code> 三个独立状态机仿真器）边读边验证。</p>
+
+  <h2>一、生产陷阱一：CUBIC 的深缓冲膨胀（Bufferbloat）与随机丢包坍塌</h2>
+
+  <p>线上判断一条网络链路「跑得快不快」，常被拆成两个彼此打架的指标：吞吐量（Goodput）与往返时延（RTT）。决定二者拐点的核心物理量是<strong>带宽时延积（Bandwidth-Delay Product, BDP）</strong>：</p>
+
+  <div class="math-block">
+    <span class="math">BDP</span> = <span class="math">BtlBw</span> &times; <span class="math">RT</span><sub>prop</sub>
+    &nbsp;&nbsp;&nbsp;&nbsp;,&nbsp;&nbsp;&nbsp;&nbsp;
+    <span class="math">RTT</span><sub>total</sub> = <span class="math">RT</span><sub>prop</sub> + <span class="frac"><span class="num"><span class="math">Q</span><sub>bytes</sub></span><span class="den"><span class="math">BtlBw</span></span></span>
+  </div>
+
+  <p>其中 <span class="math">BtlBw</span> 是整条路径上最窄一跳的瓶颈带宽，<span class="math">RT</span><sub>prop</sub> 是光速传播与固定转发带来的最小往返时间，<span class="math">Q</span><sub>bytes</sub> 是当前积压在瓶颈路由器队列里的字节数。举一个具体数字：一条 <code>100 Mbps</code>、基础 RTT 为 <code>40 ms</code> 的跨地域链路，其 <code>1×BDP</code> 恰好是 <code>500 KB</code>（约 342 个 1460B MSS 数据包）。当在途未确认数据 <code>inflight</code> 刚好等于 <code>1×BDP</code> 时，管道满载且路由器队列为空——这正是 Kleinrock 证明的理论最优工作点。</p>
+
+  <h3>1. 为什么 CUBIC 在深缓冲下必然制造 Bufferbloat？</h3>
+  <p>Linux 自 2.6.19 起默认使用 <strong>CUBIC</strong>（<code>net/ipv4/tcp_cubic.c</code>）。CUBIC 是一套典型的<strong>基于丢包（Loss-based）</strong>的拥塞控制算法：它根本不关心队列有多深，唯一相信的拥塞信号是「丢包」。两次丢包之间，CUBIC 按时间的三次函数抬升拥塞窗口 <code>cwnd</code>：</p>
+
+  <div class="math-block">
+    <span class="math">W</span>(<span class="math">t</span>) = <span class="math">C</span>(<span class="math">t</span> &minus; <span class="math">K</span>)<sup>3</sup> + <span class="math">W</span><sub>max</sub>
+    &nbsp;&nbsp;,&nbsp;&nbsp;&nbsp;
+    <span class="math">K</span> = &#8731;<span class="frac"><span class="num"><span class="math">W</span><sub>max</sub> &middot; &beta;</span><span class="den"><span class="math">C</span></span></span>
+    &nbsp;&nbsp;(&beta; = 0.3, &nbsp;<span class="math">C</span> = 0.4)
+  </div>
+
+  <p>发生丢包时，CUBIC 将窗口乘性回撤至 <code>0.7 × W_max</code>，随后快速逼近上次的 <code>W_max</code>，在拐点处平缓探测，再向上加速冲刺——直到再次把瓶颈设备的队列彻底塞满、触发 Tail Drop（队尾丢包）。</p>
+  <p>问题在于，现代汇聚交换机、虚拟化软网桥、家庭光猫与云网关普遍配有远超 1×BDP 的廉价大内存缓冲（常见 <code>4×BDP</code> 到 <code>8×BDP</code>，俗称深缓冲）。当 <code>inflight</code> 超过 <code>1×BDP</code> 之后，瓶颈链路带宽早已 100% 饱和，多发出去的每一个字节都不再增加 1 bps 的有效吞吐，而是全部堆积在交换机队列里变成纯粹的排队延迟。在 <code>6×BDP</code> 缓冲下，CUBIC 周期性地把队列顶到 <code>5×BDP</code> 才收到丢包信号，导致同链路上的交互式 RPC 延迟从 <code>40ms</code> 直接膨胀到 <code>240ms</code> 以上——这就是臭名昭著的 <strong>Bufferbloat（缓冲区膨胀）</strong>。</p>
+
+  <h3>2. 另一端悬崖：2% 随机丢包如何把 CUBIC 打到腰斩</h3>
+  <p>如果链路存在非拥塞性的随机丢包（例如弱网无线、跨洲专线突发微抖动、或机房老旧光模块 <code>1%–2%</code> 误码），CUBIC 会陷入完全相反的灾难。由于无法区分「队列满导致的拥塞丢包」和「链路噪声导致的随机丢包」，CUBIC 每次丢包都会毫不犹豫地砍掉 30% 窗口。按经典的 Mathis 吞吐上界模型：</p>
+
+  <div class="math-block">
+    <span class="math">Throughput</span><sub>loss-based</sub> &le; <span class="frac"><span class="num"><span class="math">MSS</span></span><span class="den"><span class="math">RTT</span></span></span> &middot; <span class="frac"><span class="num"><span class="math">C</span></span><span class="den">&radic;<span class="math">p</span></span></span>
+  </div>
+
+  <p>哪怕瓶颈物理带宽还有 <code>100 Mbps</code>，只要随机丢包率 <span class="math">p</span> 升至 <code>2%</code> 且 <span class="math">RTT = 40ms</span>，CUBIC 的有效吞吐就会被死死压在 <code>2 Mbps–5 Mbps</code> 左右——物理管道空着九成多，上层业务却已经超时雪崩。</p>
+
+  <h3>3. BBR 如何绕开丢包信号，直接锚定 Kleinrock 工作点</h3>
+  <p><strong>BBR（Bottleneck Bandwidth and Round-trip propagation time，<code>net/ipv4/tcp_bbr.c</code>）</strong>彻底抛弃了「以丢包定义拥塞」的旧范式，转而用两个滑动极值直接给物理路径建模：用最近 10 个 RTT 窗口内的最大交付速率估算 <code>BtlBw</code>，用最近 10 秒内的最小往返时延估算 <code>RTprop</code>，并围绕四个状态循环运转：</p>
+
+  <ul>
+    <li><strong><code>STARTUP</code></strong>：以 <code>2/ln(2) ≈ 2.89</code> 增益指数级探测瓶颈带宽，连续 3 轮交付速率增长不足 25% 即判定管道已满；</li>
+    <li><strong><code>DRAIN</code></strong>：立即将发包增益降至 <code>ln(2)/2 ≈ 0.35</code>，把 <code>STARTUP</code> 阶段多塞进路由器的排队积压迅速排空；</li>
+    <li><strong><code>PROBE_BW</code>（稳态核心，占运行时间 98%）</strong>：按 8 个 RTT 周期轮换发包增益 <code>[1.25, 0.75, 1, 1, 1, 1, 1, 1]</code>——第 1 拍多探 25% 看带宽有没有扩容，第 2 拍立刻降到 75% 排掉多探产生的队列，其余 6 拍按估算的 <code>BtlBw</code> 匀速 <strong>Pacing</strong> 发包，把 <code>inflight</code> 牢牢控制在约 <code>2×BDP</code>；</li>
+    <li><strong><code>PROBE_RTT</code></strong>：若连续 10 秒未刷新更低的 <code>RTprop</code>，主动把 <code>cwnd</code> 临时收紧至 4 个包并维持 200ms，排空队列重新测量真实基线时延。</li>
+  </ul>
+
+  <blockquote>
+    <p><strong>工程边界提醒</strong>：BBR 依赖内核精确按时间间隔匀速发包（Pacing），部署时务必同步把队列规则设为 <code>net.core.default_qdisc = fq</code>；另外，BBRv1 在极浅缓冲（&lt; 1×BDP）下因为容忍高丢包，容易对同瓶颈的 CUBIC 流形成激进抢占，生产混跑环境优先评估 BBRv2/v3（引入 ECN 与丢包上限感知）或在网关入口统一协议栈。</p>
+  </blockquote>
+
+  <figure id="svg-fig-1">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 398" width="100%" role="img" aria-label="CUBIC 深缓冲 Bufferbloat 与 BBR 锚定 BDP 稳态工作点对比">
+      <defs>
+        <marker id="n1-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+        </marker>
+        <marker id="n1-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+        </marker>
+        <marker id="n1-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+      </defs>
+      <rect x="1" y="1" width="878" height="396" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="28" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="15" font-weight="700" fill="#0F172A">图 1：深缓冲（6×BDP）下的 CUBIC Bufferbloat 锯齿 vs BBR Pacing 稳态工作点</text>
+      <text x="28" y="49" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#64748B">物理管道满载仅需 1×BDP；超发数据全部滞留瓶颈路由器队列，吞吐不增而 RTT 线性膨胀</text>
+
+      <!-- Left Panel: Bottleneck Buffer Waterline Diagram -->
+      <rect x="28" y="68" width="374" height="304" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="44" y="92" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">瓶颈路由器缓冲区水位对比（Buffer = 6×BDP）</text>
+
+      <!-- Pipe (1x BDP) -->
+      <rect x="46" y="114" width="338" height="44" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.3"/>
+      <text x="215" y="133" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" font-weight="700" fill="#1E40AF" text-anchor="middle">物理链路管道容量 = 1×BDP (BtlBw × RTprop)</text>
+      <text x="215" y="149" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#2563EB" text-anchor="middle">100 Mbps × 40 ms = 500 KB (满载吞吐上限)</text>
+
+      <!-- CUBIC Tank -->
+      <text x="122" y="182" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" font-weight="700" fill="#B91C1C" text-anchor="middle">CUBIC（Loss-based）</text>
+      <rect x="58" y="192" width="128" height="128" rx="6" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5"/>
+      <!-- Tail Drop line -->
+      <line x1="58" y1="202" x2="186" y2="202" stroke="#DC2626" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <text x="122" y="215" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#DC2626" text-anchor="middle">Tail Drop 触发点</text>
+      <!-- Filled queue red -->
+      <rect x="61" y="220" width="122" height="97" rx="3" fill="#FEE2E2"/>
+      <text x="122" y="254" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#991B1B" text-anchor="middle">排队积压 ~5×BDP</text>
+      <text x="122" y="274" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" fill="#B91C1C" text-anchor="middle">RTT: 40 → 240 ms</text>
+      <text x="122" y="294" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#7F1D1D" text-anchor="middle">吞吐未增，延迟 6× 膨胀</text>
+      <text x="122" y="340" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.2" fill="#991B1B" text-anchor="middle">2% 随机丢包时窗口误砍</text>
+      <text x="122" y="356" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#DC2626" text-anchor="middle">Goodput 坍塌 &lt; 10%</text>
+
+      <!-- BBR Tank -->
+      <text x="306" y="182" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" font-weight="700" fill="#065F46" text-anchor="middle">BBR（Model-based）</text>
+      <rect x="242" y="192" width="128" height="128" rx="6" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+      <!-- Empty headroom -->
+      <text x="306" y="242" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.5" fill="#64748B" text-anchor="middle">队列余量充足</text>
+      <text x="306" y="260" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10" fill="#64748B" text-anchor="middle">无 Bufferbloat</text>
+      <!-- Low queue green -->
+      <rect x="245" y="286" width="122" height="31" rx="3" fill="#D1FAE5"/>
+      <text x="306" y="305" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.8" font-weight="700" fill="#065F46" text-anchor="middle">排队 &lt; 0.5×BDP</text>
+      <text x="306" y="340" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" fill="#047857" text-anchor="middle">RTT 稳于 44–55 ms</text>
+      <text x="306" y="356" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10" font-weight="700" fill="#059669" text-anchor="middle">忽略随机丢包，保持满载</text>
+
+      <!-- Right Panel: Time-Series Chart (In-Flight & RTT Dynamics) -->
+      <rect x="422" y="68" width="430" height="304" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="438" y="92" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">In-Flight 在途字节与 RTT 演化曲线（时间轴）</text>
+
+      <!-- Legend -->
+      <line x1="440" y1="110" x2="462" y2="110" stroke="#DC2626" stroke-width="2.4"/>
+      <text x="468" y="114" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.5" fill="#991B1B">CUBIC inflight</text>
+      <line x1="564" y1="110" x2="586" y2="110" stroke="#059669" stroke-width="2.4"/>
+      <text x="592" y="114" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.5" fill="#065F46">BBR inflight</text>
+      <line x1="678" y1="110" x2="700" y2="110" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <text x="706" y="114" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#1D4ED8">1×BDP 基线</text>
+
+      <!-- Chart Axes -->
+      <line x1="472" y1="128" x2="472" y2="320" stroke="#475569" stroke-width="1.3"/>
+      <line x1="472" y1="320" x2="834" y2="320" stroke="#475569" stroke-width="1.3"/>
+
+      <!-- Horizontal Grid & Reference Lines -->
+      <!-- Tail Drop Ceiling (6x BDP) -->
+      <line x1="472" y1="146" x2="834" y2="146" stroke="#FECACA" stroke-width="1.2" stroke-dasharray="5 4"/>
+      <text x="466" y="150" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#DC2626" text-anchor="end">6×BDP</text>
+      <text x="830" y="141" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" font-weight="600" fill="#DC2626" text-anchor="end">缓冲区溢出 / Tail Drop</text>
+
+      <!-- 2x BDP BBR Target -->
+      <line x1="472" y1="262" x2="834" y2="262" stroke="#A7F3D0" stroke-width="1.1" stroke-dasharray="3 3"/>
+      <text x="466" y="266" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#059669" text-anchor="end">2×BDP</text>
+
+      <!-- 1x BDP Baseline -->
+      <line x1="472" y1="291" x2="834" y2="291" stroke="#2563EB" stroke-width="1.3" stroke-dasharray="4 3"/>
+      <text x="466" y="295" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#1D4ED8" text-anchor="end">1×BDP</text>
+
+      <!-- Bufferbloat shaded zone -->
+      <rect x="473" y="146" width="360" height="116" fill="#FEF2F2" opacity="0.45"/>
+
+      <!-- CUBIC cubic-sawtooth curve -->
+      <path d="M 472 315 C 490 220, 515 180, 545 148 L 548 202 C 572 178, 608 175, 650 148 L 653 202 C 680 178, 720 175, 765 148 L 768 202 C 792 182, 815 174, 832 162"
+            fill="none" stroke="#DC2626" stroke-width="2.3" stroke-linejoin="round"/>
+      <!-- Drop markers -->
+      <circle cx="545" cy="148" r="4" fill="#DC2626"/>
+      <circle cx="650" cy="148" r="4" fill="#DC2626"/>
+      <circle cx="765" cy="148" r="4" fill="#DC2626"/>
+      <text x="556" y="214" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#B91C1C">×0.7</text>
+      <text x="661" y="214" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#B91C1C">×0.7</text>
+      <rect x="556" y="224" width="268" height="20" rx="4" fill="#FFFFFF" fill-opacity="0.92" stroke="#FECACA" stroke-width="1"/>
+      <text x="690" y="238" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10" font-weight="700" fill="#B91C1C" text-anchor="middle">Bufferbloat 排队延迟区（RTT 暴涨、吞吐零收益）</text>
+
+      <!-- BBR curve: STARTUP -> DRAIN -> PROBE_BW -> PROBE_RTT -->
+      <path d="M 472 315 C 484 295, 496 242, 510 232 L 526 266 L 546 254 L 560 272 L 620 266 L 636 254 L 650 272 L 714 266 L 728 308 L 750 308 L 764 266 L 832 266"
+            fill="none" stroke="#059669" stroke-width="2.4" stroke-linejoin="round"/>
+
+      <!-- BBR phase annotations -->
+      <rect x="484" y="330" width="64" height="22" rx="4" fill="#ECFDF5" stroke="#A7F3D0"/>
+      <text x="516" y="345" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#065F46" text-anchor="middle">STARTUP</text>
+
+      <rect x="556" y="330" width="144" height="22" rx="4" fill="#ECFDF5" stroke="#A7F3D0"/>
+      <text x="628" y="345" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#065F46" text-anchor="middle">PROBE_BW (1.25 / 0.75)</text>
+
+      <rect x="708" y="330" width="76" height="22" rx="4" fill="#FEF3C7" stroke="#FCD34D"/>
+      <text x="746" y="345" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#92400E" text-anchor="middle">PROBE_RTT</text>
+
+      <text x="832" y="346" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10" fill="#64748B" text-anchor="end">时间 t →</text>
+    </svg>
+  </figure>
+
+  <h3>现场核验与调优命令</h3>
+  <p>线上怀疑链路遭遇 Bufferbloat 或拥塞控制误判时，用 <code>ss -tin</code> 直接透视活跃连接内部的内核变量（重点看 <code>rtt</code> 与 <code>minrtt</code> 的比值，一旦 <code>rtt / minrtt &gt; 2.5</code> 即存在严重排队膨胀）：</p>
+
+<pre><code># 1. 查看指定目标连接的拥塞算法、窗口、实测 RTT 与最小传播 RTT
+ss -tin dst 10.20.30.40
+# 典型异常输出片段（CUBIC 深缓冲膨胀）：
+#   cubic wscale:7,7 rto:448 rtt:238.4/12.1 cwnd:312 retrans:0/14 minrtt:39.8
+# 对比健康 BBR 输出：
+#   bbr wscale:7,7 rto:248 rtt:46.2/2.3
+#       bbr:(bw:98.4Mbps,mrtt:40.1,pacing_gain:1,cwnd_gain:2)
+
+# 2. 启用 BBR（必须同步配 fq qdisc 保证内核精确 pacing）
+sysctl -w net.core.default_qdisc=fq
+sysctl -w net.ipv4.tcp_congestion_control=bbr</code></pre>
+
+  <h2>二、生产陷阱二：三次握手双队列静默丢包与 <code>TIME_WAIT</code> 端口耗尽</h2>
+
+  <p>高并发接入层（Nginx、Envoy、Go HTTP Server）最容易让人抓狂的一类抖动是：<strong>平时建连 1ms，高峰期突然混杂大量精准卡在 <code>1000ms</code>、<code>3000ms</code> 甚至 <code>7000ms</code> 的超时请求</strong>。看到这种「1s + 2s + 4s 指数退避」的整秒阶梯，几乎可以直接锁定为 Linux TCP 建连队列溢出引发的 <code>SYN</code> 或第三次握手 <code>ACK</code> 静默丢包。</p>
+
+  <h3>1. 半连接队列（SYN Queue）与 <code>tcp_syncookies</code> 的救场边界</h3>
+  <p>服务端收到客户端发来的第一次 <code>SYN</code> 后，内核创建轻量级结构 <code>request_sock</code> 放入半连接队列，并回复 <code>SYN+ACK</code>。在 Linux 4.4+ 中，半连接队列与全连接队列已深度耦合，实际能容纳的未完成握手数受 <code>min(listen_backlog, net.core.somaxconn)</code> 与 <code>net.ipv4.tcp_max_syn_backlog</code> 共同约束。</p>
+  <p>当突发流量洪峰或恶意 SYN Flood 瞬间打满半连接队列时：</p>
+  <ul>
+    <li><strong><code>tcp_syncookies = 0</code>（关闭）</strong>：内核直接丢弃新到达的 <code>SYN</code> 包，<code>TcpExtTCPReqQFullDrop</code> 飙升，客户端只能等 <code>1s → 3s → 7s</code> 重传 <code>SYN</code>；</li>
+    <li><strong><code>tcp_syncookies = 1</code>（开启，推荐）</strong>：队列满后内核切入无状态模式——不再为 <code>SYN</code> 分配内存，而是把四元组、时间片与 MSS 编码进加密哈希，作为 <code>SYN+ACK</code> 的初始序列号（ISN）发回客户端；待合法客户端回传第三次握手 <code>ACK</code> 时，内核校验 <code>ack_seq - 1</code> 通过后直接重建全连接，从而在零内存分配下兜住合法流量（<code>TcpExtTCPReqQFullDoCookies</code> 递增）。</li>
+  </ul>
+  <p>需要警惕的是，<code>syncookies</code> 仅是队列满时的应急保险丝，不能替代合理的队列容量配置——无状态模式下内核无法保存全部 TCP 选项，若双方未开启 <code>tcp_timestamps</code>，<code>Window Scale</code> 和 <code>SACK</code> 协商会退化，长肥管道吞吐会明显下降。</p>
+
+  <h3>2. 全连接队列（Accept Queue）静默丢包的「假 ESTABLISHED」陷阱</h3>
+  <p>客户端回传第三次握手 <code>ACK</code> 后，内核把连接从半连接队列移入<strong>全连接队列（Accept Queue）</strong>，等待应用进程调用 <code>accept()</code> 取走。全连接队列的硬上限严格等于：</p>
+
+  <div class="math-block">
+    <span class="math">AcceptQueueMax</span> = min(&nbsp;<code>listen(fd, backlog)</code>,&nbsp; <code>net.core.somaxconn</code>&nbsp;)
+  </div>
+
+  <p>注意这里是一个极易踩空的双参数木桶：哪怕你在宿主机把 <code>net.core.somaxconn</code> 调到了 <code>65535</code>，只要 Nginx 的 <code>listen 80 backlog=511;</code> 或旧版容器默认 <code>somaxconn = 128</code> 没同步放大，实际全连接队列上限依然被钉死在较小的那个值。</p>
+  <p>一旦应用进程因为 GC STW、锁争用或主循环同步阻塞导致 <code>accept()</code> 消费变慢，全连接队列瞬间塞满。此时 Linux 默认参数 <code>net.ipv4.tcp_abort_on_overflow = 0</code> 会做出一个极具迷惑性的动作——<strong>静默丢弃第三次握手 <code>ACK</code>，既不回 <code>RST</code>，也不通知客户端</strong>！于是客户端以为连接已经 <code>ESTABLISHED</code> 并立刻把 HTTP 请求发了出来，而服务端认为握手根本没完成，按定时重传 <code>SYN+ACK</code>，整条请求生生卡死 1 秒以上；监控上只看到 <code>TcpExtListenOverflows</code> 和 <code>TcpExtListenDrops</code> 悄悄上涨。</p>
+
+  <h3>3. 短连接 <code>TIME_WAIT</code> 与临时端口耗尽（<code>EADDRNOTAVAIL</code>）</h3>
+  <p>另一个高频事故发生在反向代理或压测客户端侧：当上游到后端采用 <strong>HTTP/1.1 短连接（<code>Connection: close</code>）</strong> 时，主动发送 <code>FIN</code> 关闭连接的一方在收到对端 <code>FIN</code> 后，必须进入 <code>TIME_WAIT</code> 状态并维持 <strong><code>2×MSL = 60s</code></strong>（Linux 内核中 <code>TCP_TIMEWAIT_LEN</code> 硬编码为 <code>60 * HZ</code>，无法通过 <code>sysctl</code> 直接缩短）。</p>
+  <p><code>TIME_WAIT</code> 的存在有两个严肃的协议理由：保证最后一个 <code>ACK</code> 丢失时能响应对端重传的 <code>FIN</code>，以及让旧连接滞留在网络中的迷途旧包彻底消亡，避免污染复用同一四元组的新连接。但它的代价是占用本地临时端口（<code>net.ipv4.ip_local_port_range</code> 默认 <code>32768–60999</code>，共 28,232 个端口）。按 Little's Law 估算，单台代理对同一后端 <code>IP:Port</code> 的短连接新建速率上限仅为：</p>
+
+  <div class="math-block">
+    &lambda;<sub>max</sub> = <span class="frac"><span class="num"><code>ip_local_port_range</code></span><span class="den">60 s</span></span> &approx; <span class="frac"><span class="num">28,232</span><span class="den">60</span></span> &approx; <strong>470 conn/s</strong>
+  </div>
+
+  <p>一旦突发短连接 QPS 越过这道红线，所有可用端口全部卡在 <code>TIME_WAIT</code> 里，后续 <code>connect()</code> 系统调用立刻返回 <strong><code>EADDRNOTAVAIL</code>（Cannot assign requested address）</strong>。</p>
+  <p>根治顺序非常明确：<strong>第一优先打开连接池 / HTTP Keep-Alive（把新建连接速率降两个数量级）</strong>；第二扩大 <code>ip_local_port_range</code>（如 <code>10240 65535</code>）并多网卡/多上游端口分摊四元组；第三在出站客户端侧开启 <code>net.ipv4.tcp_tw_reuse = 1</code>（配合 <code>tcp_timestamps = 1</code>，允许在 1 秒后安全复用处于 <code>TIME_WAIT</code> 的出站端口）。<strong>切忌</strong>在任何旧内核上开启已被 Linux 4.12 彻底删除的 <code>tcp_tw_recycle</code>——只要经过 NAT 网关，多客户端时间戳单调性破坏会导致内核大面积静默丢弃 <code>SYN</code>。</p>
+
+  <figure id="svg-fig-2">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 418" width="100%" role="img" aria-label="Linux 三次握手双队列管线与短连接 TIME_WAIT 端口耗尽管线">
+      <defs>
+        <marker id="n2-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+        </marker>
+        <marker id="n2-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+        </marker>
+        <marker id="n2-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+        </marker>
+        <marker id="n2-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+      </defs>
+      <rect x="1" y="1" width="878" height="416" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="28" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="15" font-weight="700" fill="#0F172A">图 2：Linux 建连双队列（SYN / Accept Queue）静默丢包与短连接 TIME_WAIT 端口耗尽管线</text>
+      <text x="28" y="49" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#64748B">服务端侧看双队列木桶上限与溢出静默丢包；出站客户端/代理侧看 60s TIME_WAIT 对临时端口池的挤占</text>
+
+      <!-- Upper Track: Server-side Handshake Dual Queues -->
+      <rect x="24" y="66" width="832" height="196" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="40" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#1E293B">路径 A：服务端内核建连双队列（Inbound Handshake Pipeline）</text>
+
+      <!-- Step 1: Client SYN -->
+      <rect x="40" y="106" width="112" height="72" rx="7" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.4"/>
+      <text x="96" y="128" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" font-weight="700" fill="#1E40AF" text-anchor="middle">客户端建连</text>
+      <text x="96" y="148" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#2563EB" text-anchor="middle">1. SYN</text>
+      <text x="96" y="166" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#64748B" text-anchor="middle">3. ACK</text>
+
+      <!-- Arrow 1 -> 2 -->
+      <line x1="152" y1="142" x2="188" y2="142" stroke="#2563EB" stroke-width="1.8" marker-end="url(#n2-blue)"/>
+
+      <!-- Step 2: SYN Queue -->
+      <rect x="192" y="102" width="218" height="84" rx="7" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+      <text x="301" y="122" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#92400E" text-anchor="middle">半连接队列 (SYN Queue)</text>
+      <text x="301" y="141" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#78350F" text-anchor="middle">sysctl: tcp_max_syn_backlog</text>
+      <text x="301" y="158" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#B45309" text-anchor="middle">tcp_syncookies = 1 无状态兜底</text>
+      <text x="301" y="175" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#92400E" text-anchor="middle">满且关闭 cookie → 丢 SYN</text>
+
+      <!-- Arrow 2 -> 3 -->
+      <line x1="410" y1="142" x2="452" y2="142" stroke="#2563EB" stroke-width="1.8" marker-end="url(#n2-blue)"/>
+      <text x="431" y="134" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="700" fill="#1D4ED8" text-anchor="middle">ACK</text>
+
+      <!-- Step 3: Accept Queue -->
+      <rect x="456" y="102" width="224" height="84" rx="7" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+      <text x="568" y="122" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#1E40AF" text-anchor="middle">全连接队列 (Accept Queue)</text>
+      <text x="568" y="141" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#1D4ED8" text-anchor="middle">min(backlog, somaxconn)</text>
+      <text x="568" y="158" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#1E3A8A" text-anchor="middle">ss -lnt: Recv-Q / Send-Q</text>
+      <text x="568" y="175" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#1E40AF" text-anchor="middle">等待用户态 accept() 取走</text>
+
+      <!-- Arrow 3 -> 4 -->
+      <line x1="680" y1="142" x2="716" y2="142" stroke="#059669" stroke-width="1.8" marker-end="url(#n2-green)"/>
+
+      <!-- Step 4: Application accept() -->
+      <rect x="720" y="106" width="120" height="72" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+      <text x="780" y="128" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" font-weight="700" fill="#065F46" text-anchor="middle">业务进程</text>
+      <text x="780" y="148" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#059669" text-anchor="middle">accept()</text>
+      <text x="780" y="166" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#047857" text-anchor="middle">消费慢→队列暴涨</text>
+
+      <!-- Overflow drop callouts under SYN & Accept Queue -->
+      <line x1="301" y1="186" x2="301" y2="206" stroke="#DC2626" stroke-width="1.5" marker-end="url(#n2-red)"/>
+      <rect x="176" y="210" width="250" height="40" rx="6" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.2"/>
+      <text x="301" y="227" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#B91C1C" text-anchor="middle">TCPReqQFullDrop / DoCookies</text>
+      <text x="301" y="242" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#7F1D1D" text-anchor="middle">SYN Flood 压垮半连接队列</text>
+
+      <line x1="568" y1="186" x2="568" y2="206" stroke="#DC2626" stroke-width="1.5" marker-end="url(#n2-red)"/>
+      <rect x="444" y="210" width="396" height="40" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.2"/>
+      <text x="642" y="227" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#B91C1C" text-anchor="middle">ListenOverflows / ListenDrops (tcp_abort_on_overflow=0)</text>
+      <text x="642" y="242" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#7F1D1D" text-anchor="middle">静默丢弃第 3 次 ACK → 客户端假 ESTABLISHED，卡死 1s/3s/7s</text>
+
+      <!-- Lower Track: Outbound Short-Lived Connection TIME_WAIT Port Exhaustion -->
+      <rect x="24" y="278" width="832" height="122" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="40" y="300" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#1E293B">路径 B：出站代理 / 客户端短连接 TIME_WAIT 端口耗尽（Outbound Ephemeral Port Exhaustion）</text>
+
+      <rect x="40" y="314" width="166" height="72" rx="7" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.3"/>
+      <text x="123" y="335" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#991B1B" text-anchor="middle">HTTP/1.1 短连接突发</text>
+      <text x="123" y="354" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#B91C1C" text-anchor="middle">Connection: close</text>
+      <text x="123" y="372" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#7F1D1D" text-anchor="middle">主动发 FIN → 占临时端口</text>
+
+      <line x1="206" y1="350" x2="236" y2="350" stroke="#DC2626" stroke-width="1.6" marker-end="url(#n2-red)"/>
+
+      <rect x="240" y="314" width="194" height="72" rx="7" fill="#FFFBEB" stroke="#D97706" stroke-width="1.4"/>
+      <text x="337" y="335" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#92400E" text-anchor="middle">TIME_WAIT (2×MSL = 60s)</text>
+      <text x="337" y="354" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.3" fill="#78350F" text-anchor="middle">ip_local_port_range</text>
+      <text x="337" y="372" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.3" font-weight="700" fill="#B45309" text-anchor="middle">默认 28,232 端口 ≈ 470/s</text>
+
+      <line x1="434" y1="350" x2="464" y2="350" stroke="#DC2626" stroke-width="1.6" marker-end="url(#n2-red)"/>
+
+      <rect x="468" y="314" width="166" height="72" rx="7" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+      <text x="551" y="336" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#991B1B" text-anchor="middle">EADDRNOTAVAIL</text>
+      <text x="551" y="355" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#B91C1C" text-anchor="middle">connect() 分配端口失败</text>
+      <text x="551" y="372" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.3" fill="#7F1D1D" text-anchor="middle">上游调用成片建连报错</text>
+
+      <!-- Right Fix Box -->
+      <rect x="652" y="314" width="188" height="72" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.4"/>
+      <text x="746" y="334" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#065F46" text-anchor="middle">根治手段（优先级）</text>
+      <text x="746" y="352" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.6" font-weight="700" fill="#047857" text-anchor="middle">1. 开 Keep-Alive / 连接池</text>
+      <text x="746" y="369" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.1" fill="#065F46" text-anchor="middle">2. 扩端口 + tcp_tw_reuse=1</text>
+    </svg>
+  </figure>
+
+  <h3>现场排查命令（避开 <code>ss -lnt</code> 的读数误区）</h3>
+  <p>线上排查建连丢包时，有一个极常见的认知陷阱：在 <code>ESTABLISHED</code> 状态下，<code>ss</code> 输出的 <code>Recv-Q</code> 表示内核接收缓冲区待读字节数；但在 <strong><code>LISTEN</code> 状态下，<code>Recv-Q</code> 是当前全连接队列积压数，<code>Send-Q</code> 则是全连接队列最大容量</strong>！</p>
+
+<pre><code># 1. 核查监听套接字的全连接队列当前值（Recv-Q）与真实生效上限（Send-Q）
+ss -lnt sport = :8080
+# State    Recv-Q  Send-Q  Local Address:Port
+# LISTEN   129     128     0.0.0.0:8080   &lt;-- Recv-Q &gt; Send-Q，全连接队列已打爆！
+
+# 2. 直接拉取内核溢出计数器（非零且持续增长即为实锤）
+nstat -az TcpExtListenOverflows TcpExtListenDrops \
+          TcpExtTCPReqQFullDrop TcpExtTCPReqQFullDoCookies
+
+# 3. 检查本机 TIME_WAIT 分布与可用临时端口段
+ss -tan state time-wait | wc -l
+sysctl net.ipv4.ip_local_port_range net.core.somaxconn \
+       net.ipv4.tcp_max_syn_backlog net.ipv4.tcp_syncookies</code></pre>
+
+  <h2>三、生产陷阱三：<code>epoll</code> 边缘触发（<code>EPOLLET</code>）死锁与 <code>io_uring</code> 破壁</h2>
+
+  <p>解决了网络传输与建连队列，流量终于进入了应用进程的 I/O 事件循环。C10K 时代靠 <code>epoll</code> 终结了 <code>select</code>/<code>poll</code> 的线性扫描噩梦，但在高并发工程实践里，围绕 <code>epoll</code> 依然潜伏着两个极具破坏力的问题：一个导致<strong>业务连接无声挂死</strong>，另一个则在百万级小包转发时撞上<strong>系统调用墙</strong>。</p>
+
+  <h3>1. 为什么 <code>select</code> / <code>poll</code> 撑不住万级连接，而 <code>epoll</code> 可以？</h3>
+  <p><code>select</code>（受 <code>FD_SETSIZE = 1024</code> 位图硬限制）和 <code>poll</code> 都是无状态调用：每次等待事件时，应用必须把全部 <span class="math">N</span> 个文件描述符数组从用户态拷贝进内核，内核线性遍历所有 <span class="math">N</span> 个 socket 检查就绪状态（<span class="math">O(N)</span>），返回后再把整张表拷回用户态。在线上 50,000 条长连接、同一毫秒只有 40 条有数据的典型负载下，<code>poll</code> 把 99.9% 的 CPU 都烧在了反复扫描 49,960 条空闲连接上。</p>
+  <p><code>epoll</code>（<code>fs/eventpoll.c</code>）把「注册」与「等待」拆开：<code>epoll_ctl</code> 把关注的 FD 存入内核红黑树（<code>rbr</code>），并在 socket 等待队列上挂好回调 <code>ep_poll_callback</code>；网卡软中断收到数据后，回调自动把活跃 FD 推进双向就绪链表 <code>rdllist</code>；<code>epoll_wait</code> 只需 O(K) 搬运这 <span class="math">K</span> 个真正活跃的事件，与总连接数 <span class="math">N</span> 解耦。</p>
+
+  <h3>2. <code>EPOLLET</code>（边缘触发）未抽干导致的静默死锁</h3>
+  <p><code>epoll</code> 提供两种触发语义：</p>
+  <ul>
+    <li><strong>水平触发（<code>EPOLLLT</code>，默认）</strong>：只要内核接收缓冲区里还有 1 个字节没读完，下一次 <code>epoll_wait()</code> 就会再次返回该 FD；写起来安全，代价是如果缓冲区未一次消费完会产生多余唤醒。</li>
+    <li><strong>边缘触发（<code>EPOLLET</code>）</strong>：<strong>仅在状态发生跃迁（例如缓冲区从空变为非空，或有新报文到达再次触发回调）时通知一次</strong>。</li>
+  </ul>
+  <p>生产中无数自研代理或网络框架的「偶发连接卡死」Bug，都源于开启 <code>EPOLLET</code> 后只做了一次定长 <code>read()</code>：</p>
+
+<pre><code>// ❌ 错误示范：EPOLLET 下单次 read 导致永久挂死（Hung Socket）
+// 假设对端一次发来 6000B 完整请求帧，内核触发一次 EPOLLIN
+ssize_t n = read(fd, buf, 4096); // 仅读走 4096B，内核缓冲区还剩 1904B！
+// 业务解析发现半包不完整，等待下次 EPOLLIN...
+// 但对端也在等服务端回包才发下一帧 —— 不会再有新包到达，边缘事件永不再触发！
+
+// ✅ 正确铁律：EPOLLET 必须配合 O_NONBLOCK 循环读至 EAGAIN
+for (;;) {
+    ssize_t n = read(fd, buf, sizeof(buf));
+    if (n &gt; 0) {
+        append_to_frame_buffer(conn, buf, n);
+        continue; // 继续抽干内核缓冲区，绝不在首次返回后退出
+    }
+    if (n == 0) {
+        close_connection(conn); // 对端正常关闭 (FIN)
+        break;
+    }
+    if (errno == EINTR) continue;
+    if (errno == EAGAIN || errno == EWOULDBLOCK) {
+        break; // 内核接收缓冲区已彻底抽空，安全回到 epoll_wait
+    }
+    handle_fatal_error(conn, errno);
+    break;
+}</code></pre>
+
+  <p>同样的规则也适用于监听套接字上的 <code>accept()</code>：当两个客户端几乎同时完成三次握手到达全连接队列，<code>EPOLLET</code> 可能合并为一次就绪通知；如果回调里只调用一次 <code>accept()</code>，第二条连接就会永远滞留在队列里直到下一个全新连接进来才被顺带捞出。务必用 <code>while (accept4(..., SOCK_NONBLOCK) &gt;= 0)</code> 一直抽到 <code>EAGAIN</code>。</p>
+
+  <h3>3. 越过系统调用墙：<code>io_uring</code> 的用户/内核共享双环</h3>
+  <p>即便彻底修好了 <code>EPOLLET</code>，<code>epoll</code> 本身依然有一条绕不过去的物理红线：它只解决「事件通知」，并不执行 I/O。每完成一笔「通知 → 读请求 → 写响应」，线程仍需穿越用户态/内核态边界至少 2 到 3 次（<code>epoll_wait</code> + <code>read</code> + <code>write</code>）。在开启 Spectre/Meltdown 硬件侧信道缓解（KPTI 页表隔离）的现代云主机上，单次系统调用加上上下文切换开销可达数百纳秒；当单机网络转发或存储引擎冲向每秒百万 IOPS 时，仅仅系统调用的 <code>sys%</code> CPU 就会吃掉一半以上算力。</p>
+  <p>Linux 5.1 引入的 <strong><code>io_uring</code></strong>（<code>io_uring/io_uring.c</code>）用一对由用户态和内核态通过 <code>mmap</code> 共享的无锁环形缓冲区重构了整个异步 I/O 接口：</p>
+  <ul>
+    <li><strong>Submission Queue（SQ，提交环）</strong>：用户态直接向环形内存批量写入多个 <code>SQE</code>（Submission Queue Entry，如 <code>IORING_OP_RECV</code>、<code>IORING_OP_SEND</code>、<code>IORING_OP_ACCEPT</code>），更新尾指针；</li>
+    <li><strong>Completion Queue（CQ，完成环）</strong>：内核异步完成 I/O 后把结果 <code>CQE</code> 写入完成环，用户态直接从共享内存批量读取，完全无需为每次收割发系统调用；</li>
+    <li><strong>批处理与 <code>SQPOLL</code></strong>：一次 <code>io_uring_enter()</code> 就能提交并等待几十甚至上百条 I/O 操作，把单次 I/O 均摊的系统调用次数压低一个数量级以上；在极致低延迟场景开启 <code>IORING_SETUP_SQPOLL</code>，由专属内核轮询线程自动消费 SQ，甚至能在热路径上做到<strong>零系统调用（0 syscalls/op）</strong>。</li>
+  </ul>
+
+  <blockquote>
+    <p><strong>生产落地取舍</strong>：<code>io_uring</code> 并非无脑替换 <code>epoll</code> 的银弹。Go 的 <code>netpoller</code> 或常规微服务 QPS 在十万级以下时，瓶颈多在反序列化、GC 或锁竞争，<code>epoll</code> 的成熟度与可观测性仍是首选；且许多容器运行时默认通过 <code>seccomp</code> 禁用 <code>io_uring_setup</code> 系统调用，生产启用前需确认内核版本（建议 5.15+ / 6.x LTS）与安全基线策略。</p>
+  </blockquote>
+
+  <figure id="svg-fig-3">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 416" width="100%" role="img" aria-label="select/poll、epoll LT/ET 与 io_uring 共享环形缓冲区架构及系统调用对比">
+      <defs>
+        <marker id="n3-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+        </marker>
+        <marker id="n3-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+        </marker>
+        <marker id="n3-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+      </defs>
+      <rect x="1" y="1" width="878" height="414" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="28" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="15" font-weight="700" fill="#0F172A">图 3：Linux 三代高并发 I/O 模型演进 —— select/poll vs epoll (LT/ET) vs io_uring (SQ/CQ)</text>
+      <text x="28" y="49" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#64748B">从 O(N) 线性拷贝扫描，到 O(K) 事件就绪链表，再到用户/内核 mmap 共享双环批量零拷贝异步执行</text>
+
+      <!-- Column 1: select / poll -->
+      <rect x="24" y="68" width="256" height="276" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
+      <rect x="24" y="68" width="256" height="34" rx="10" fill="#E2E8F0"/>
+      <rect x="24" y="90" width="256" height="12" fill="#E2E8F0"/>
+      <text x="152" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#334155" text-anchor="middle">1. select / poll</text>
+
+      <rect x="40" y="114" width="224" height="44" rx="6" fill="#FFFFFF" stroke="#94A3B8"/>
+      <text x="152" y="133" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#334155" text-anchor="middle">用户态 FD 数组 [fd_1 ... fd_N]</text>
+      <text x="152" y="149" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#64748B" text-anchor="middle">每次全量拷贝入内核</text>
+
+      <line x1="152" y1="158" x2="152" y2="184" stroke="#475569" stroke-width="1.6" marker-end="url(#n3-slate)"/>
+      <text x="162" y="175" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#475569">copy_from_user</text>
+
+      <rect x="40" y="188" width="224" height="62" rx="6" fill="#FEF2F2" stroke="#FECACA"/>
+      <text x="152" y="208" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#991B1B" text-anchor="middle">内核线性轮询全部 N 个 FD</text>
+      <text x="152" y="226" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.8" font-weight="700" fill="#DC2626" text-anchor="middle">复杂度 O(N) · 空闲连接空转</text>
+      <text x="152" y="242" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#7F1D1D" text-anchor="middle">select 硬上限 1024 FD</text>
+
+      <rect x="40" y="264" width="224" height="66" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="152" y="284" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="700" fill="#475569" text-anchor="middle">吞吐瓶颈</text>
+      <text x="152" y="302" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#64748B" text-anchor="middle">poll() + N×read/write</text>
+      <text x="152" y="319" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#64748B" text-anchor="middle">万级长连接下 CPU 迅速失速</text>
+
+      <!-- Column 2: epoll LT / ET -->
+      <rect x="298" y="68" width="284" height="276" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.4"/>
+      <rect x="298" y="68" width="284" height="34" rx="10" fill="#DBEAFE"/>
+      <rect x="298" y="90" width="284" height="12" fill="#DBEAFE"/>
+      <text x="440" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#1E40AF" text-anchor="middle">2. epoll (EPOLLLT / EPOLLET)</text>
+
+      <rect x="314" y="114" width="252" height="58" rx="6" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.2"/>
+      <text x="440" y="133" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#1E40AF" text-anchor="middle">内核红黑树 rbr + 就绪链表 rdllist</text>
+      <text x="440" y="150" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#2563EB" text-anchor="middle">ep_poll_callback() 驱动 · O(K) 返回</text>
+      <text x="440" y="164" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.3" fill="#475569" text-anchor="middle">epoll_wait 只搬运 K 个活跃事件</text>
+
+      <!-- ET Deadlock Warning Box -->
+      <rect x="314" y="184" width="252" height="72" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3"/>
+      <text x="440" y="203" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.8" font-weight="700" fill="#B91C1C" text-anchor="middle">⚠ EPOLLET 静默死锁陷阱</text>
+      <text x="440" y="220" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.6" fill="#7F1D1D" text-anchor="middle">仅状态跃迁触发一次，单次 read 漏余字节</text>
+      <text x="440" y="236" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.4" font-weight="700" fill="#DC2626" text-anchor="middle">必循铁律: O_NONBLOCK + 读至 EAGAIN</text>
+      <text x="440" y="250" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9" fill="#991B1B" text-anchor="middle">否则 socket 永久挂死直到超时</text>
+
+      <rect x="314" y="268" width="252" height="62" rx="6" fill="#FFFFFF" stroke="#93C5FD"/>
+      <text x="440" y="287" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="700" fill="#1E3A8A" text-anchor="middle">剩余成本：系统调用墙</text>
+      <text x="440" y="304" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.4" fill="#1D4ED8" text-anchor="middle">epoll_wait + read + write (2~3 次/op)</text>
+      <text x="440" y="320" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.3" fill="#475569" text-anchor="middle">百万 IOPS 下 KPTI 切换拉高 sys% CPU</text>
+
+      <!-- Column 3: io_uring -->
+      <rect x="600" y="68" width="256" height="276" rx="10" fill="#ECFDF5" stroke="#34D399" stroke-width="1.5"/>
+      <rect x="600" y="68" width="256" height="34" rx="10" fill="#D1FAE5"/>
+      <rect x="600" y="90" width="256" height="12" fill="#D1FAE5"/>
+      <text x="728" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#065F46" text-anchor="middle">3. io_uring (SQ / CQ)</text>
+
+      <!-- User Space -->
+      <rect x="616" y="112" width="224" height="34" rx="5" fill="#FFFFFF" stroke="#059669"/>
+      <text x="728" y="133" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#065F46" text-anchor="middle">用户态批量填 SQE / 读 CQE</text>
+
+      <!-- Shared mmap Ring Buffers -->
+      <rect x="616" y="158" width="106" height="74" rx="6" fill="#FFFFFF" stroke="#059669" stroke-width="1.4" stroke-dasharray="4 2"/>
+      <text x="669" y="177" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#047857" text-anchor="middle">SQ 提交环</text>
+      <text x="669" y="194" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#065F46" text-anchor="middle">[RECV|SEND|..]</text>
+      <text x="669" y="210" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9" fill="#475569" text-anchor="middle">mmap 共享内存</text>
+      <text x="669" y="224" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9" font-weight="700" fill="#059669" text-anchor="middle">↓ 批量提交</text>
+
+      <rect x="734" y="158" width="106" height="74" rx="6" fill="#FFFFFF" stroke="#059669" stroke-width="1.4" stroke-dasharray="4 2"/>
+      <text x="787" y="177" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#047857" text-anchor="middle">CQ 完成环</text>
+      <text x="787" y="194" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#065F46" text-anchor="middle">[res1|res2|..]</text>
+      <text x="787" y="210" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9" fill="#475569" text-anchor="middle">mmap 共享内存</text>
+      <text x="787" y="224" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9" font-weight="700" fill="#059669" text-anchor="middle">↑ 无锁收割</text>
+
+      <!-- Kernel Space -->
+      <rect x="616" y="244" width="224" height="36" rx="5" fill="#D1FAE5" stroke="#059669"/>
+      <text x="728" y="266" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="700" fill="#065F46" text-anchor="middle">内核异步执行 (支持 SQPOLL / Fixed Buf)</text>
+
+      <rect x="616" y="290" width="224" height="40" rx="6" fill="#FFFFFF" stroke="#34D399"/>
+      <text x="728" y="307" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.6" font-weight="700" fill="#047857" text-anchor="middle">1 次 io_uring_enter 批处理 B 笔 I/O</text>
+      <text x="728" y="323" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.4" fill="#065F46" text-anchor="middle">均摊 syscall ≈ 1/B (SQPOLL ≈ 0)</text>
+
+      <!-- Bottom Comparison Strip -->
+      <rect x="24" y="356" width="832" height="44" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+      <text x="42" y="383" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">每 64 笔并发 I/O 典型系统调用数：</text>
+      <rect x="262" y="366" width="166" height="24" rx="5" fill="#FEF2F2" stroke="#FECACA"/>
+      <text x="345" y="382" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#B91C1C" text-anchor="middle">poll: ~65 + O(N) 扫描</text>
+      <rect x="444" y="366" width="174" height="24" rx="5" fill="#EFF6FF" stroke="#BFDBFE"/>
+      <text x="531" y="382" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#1D4ED8" text-anchor="middle">epoll: ~65 (仅 O(K))</text>
+      <rect x="634" y="366" width="206" height="24" rx="5" fill="#ECFDF5" stroke="#A7F3D0"/>
+      <text x="737" y="382" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#065F46" text-anchor="middle">io_uring: 1 次 (SQPOLL: 0)</text>
+    </svg>
+  </figure>
+
+  <h2>四、线上排障速查表与 KernelNetLab 交互实验</h2>
+
+  <p>把上面三个子系统的异常表现、内核计数器与直接止血动作压缩成一张值班速查表，方便线上遇到诡异网络延迟或超时雪崩时 60 秒内完成定界：</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:19%;">线上症状</th>
+          <th style="width:27%;">核验指标 / 命令</th>
+          <th style="width:24%;">底层根因</th>
+          <th style="width:30%;">止血与根治参数</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>高吞吐时 RTT 暴涨 3–6 倍</strong>（大流量挤垮 RPC）</td>
+          <td><code>ss -tin</code> 中 <code>rtt / minrtt &gt; 2.5</code>，<code>cubic</code> 窗口周期性大锯齿</td>
+          <td>深缓冲路由器下的 CUBIC Bufferbloat 排队膨胀</td>
+          <td>切 <code>tcp_congestion_control=bbr</code> + <code>default_qdisc=fq</code>；链路入口配 AQM（fq_codel / ECN）</td>
+        </tr>
+        <tr>
+          <td><strong>跨机房/弱网 1%–2% 丢包下吞吐腰斩</strong></td>
+          <td><code>ss -tin</code> 显示 <code>retrans</code> 零星上升、<code>cwnd</code> 长期贴地</td>
+          <td>Loss-based 算法把随机误码误判为拥塞持续乘性减窗</td>
+          <td>切换 <code>bbr</code> 绕开丢包信号，同时排查底层光模块 CRC/光衰告警</td>
+        </tr>
+        <tr>
+          <td><strong>客户端偶发整 <code>1s / 3s / 7s</code> 建连超时</strong></td>
+          <td><code>ss -lnt</code> 中 <code>Recv-Q &gt;= Send-Q</code>；<code>TcpExtListenOverflows</code> 递增</td>
+          <td><code>accept()</code> 消费滞后或 <code>somaxconn/backlog</code> 过小导致全连接静默丢 ACK</td>
+          <td>同步调大应用 <code>backlog</code> 与 <code>net.core.somaxconn</code>；排查主循环 GC/阻塞；按需评估 <code>tcp_abort_on_overflow</code></td>
+        </tr>
+        <tr>
+          <td><strong>突发流量或 SYN Flood 建连失败</strong></td>
+          <td><code>TcpExtTCPReqQFullDrop</code> 上升；大量 <code>SYN_RECV</code> 堆积</td>
+          <td>半连接队列打满且未开 <code>syncookies</code></td>
+          <td>确保 <code>net.ipv4.tcp_syncookies=1</code> 并调大 <code>tcp_max_syn_backlog</code>，前端加四层清洗</td>
+        </tr>
+        <tr>
+          <td><strong>代理/客户端突发报 <code>EADDRNOTAVAIL</code></strong></td>
+          <td><code>ss -tan state time-wait | wc -l</code> 逼近 28k+</td>
+          <td>短连接主动关断占满 60s <code>TIME_WAIT</code> 与临时端口池</td>
+          <td>开启 HTTP Keep-Alive / 连接池（首要）；扩 <code>ip_local_port_range</code>；出站端配 <code>tcp_tw_reuse=1</code></td>
+        </tr>
+        <tr>
+          <td><strong><code>EPOLLET</code> 连接不报错却永久挂死</strong></td>
+          <td><code>ss -t</code> 中 <code>ESTABLISHED</code> 连接 <code>Recv-Q &gt; 0</code> 长期不动</td>
+          <td>边缘触发仅通知一次，单次 <code>read/accept</code> 未循环抽干至 <code>EAGAIN</code></td>
+          <td>设为 <code>O_NONBLOCK</code> 并循环读取直到 <code>errno == EAGAIN</code>，或回退 <code>EPOLLLT</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>静态公式与命令行截图往往难以直观展示「队列刚好满到 100% 那一刻的相变」或「漏读最后 1904 字节怎样把一条健康连接锁死」。在配套开源交互实验室 <strong>KernelNetLab</strong> 中，你可以在浏览器里零依赖运行三组离散状态机仿真实验：</p>
+
+  <ul>
+    <li><strong>Lab 1 · TCP CUBIC vs BBR 拥塞控制</strong>：自由调节瓶颈带宽、基础 RTT、缓冲区倍数（<code>1×</code> 到 <code>6×BDP</code>）与随机丢包率（<code>0%</code> 到 <code>2%</code>），一键触发带宽腰斩事件，实时同屏对比 CUBIC 与 BBR 的 Goodput、In-Flight 与排队 RTT 曲线；</li>
+    <li><strong>Lab 2 · SYN / Accept 双队列与 <code>TIME_WAIT</code> 端口池</strong>：注入慢 <code>accept()</code> 制造全连接队列静默丢包，发动 SYN Flood 实测开关 <code>tcp_syncookies</code> 的生死差异，并在短连接突发打爆 <code>EADDRNOTAVAIL</code> 后一键开启 Keep-Alive 看端口水位回落；</li>
+    <li><strong>Lab 3 · <code>select/poll</code> vs <code>epoll</code> (LT/ET) vs <code>io_uring</code></strong>：关闭 <code>EPOLLET</code> 的「Drain to EAGAIN」开关亲眼制造 Hung Socket 永久挂死，实时对比三种架构在相同并发负载下的系统调用次数与 FD 扫描成本。</li>
+  </ul>
+
+  <p><strong>高并发网络服务的稳定性从不只取决于业务代码写得多优雅——看清内核队列的容量木桶、拥塞算法的信号假设以及事件循环的触发契约，才能在监控风平浪静时第一时间揪出真正的病灶。</strong></p>
+
+  <section class="refs">
+    <h3>References</h3>
+    <ul>
+      <li><strong>Linux Kernel Networking Source</strong>: <code>net/ipv4/tcp_cubic.c</code>, <code>net/ipv4/tcp_bbr.c</code>, <code>net/ipv4/tcp_ipv4.c</code>, <code>net/ipv4/tcp_minisocks.c</code>, <code>fs/eventpoll.c</code>, <code>io_uring/io_uring.c</code></li>
+      <li><strong>Neal Cardwell, Yuchung Cheng, C. Stephen Gunn, Soheil Hassas Yeganeh, Van Jacobson (ACM Queue '16)</strong>: <em>BBR: Congestion-Based Congestion Control</em></li>
+      <li><strong>Sangtae Ha, Injong Rhee, Lisong Xu (ACM SIGOPS '08)</strong>: <em>CUBIC: A New TCP-Friendly High-Speed TCP Variant</em></li>
+      <li><strong>Jim Gettys &amp; Kathleen Nichols (ACM Queue '11)</strong>: <em>Bufferbloat: Dark Buffers in the Internet</em></li>
+      <li><strong>Jens Axboe (Linux Kernel Documentation)</strong>: <em>Efficient IO with io_uring</em></li>
+      <li><strong>Brendan Gregg</strong>: <em>Systems Performance: Enterprise and the Cloud (2nd Edition)</em> — Chapter 10: Network</li>
+    </ul>
+  </section>
+
+<aside class="sl-essay-companion"><div><div class="sl-essay-companion-title">Companion Interactive Lab · 配套交互实验</div><div class="sl-essay-companion-sub">KernelNetLab — CUBIC vs BBR, Accept Queue & io_uring</div></div><div class="sl-essay-companion-actions"><a href="../labs/kernelnetlab.html">Launch KernelNetLab &rarr;</a></div></aside>
+</article>
+</body>
+</html>

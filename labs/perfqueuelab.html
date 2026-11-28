@@ -1,0 +1,2670 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PerfQueueLab — Scalability Laws, Queuing Theory &amp; Roofline Lab</title>
+  <style>
+/* =========================================================================
+ * PerfQueueLab — Editorial Daylight Paper + Ink Dark Design System
+ * Harmonized with SystemsLabs visual language (100% offline, zero CDN)
+ * ========================================================================= */
+
+:root {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --surface-alt: #f4f3ee;
+  --surface-subtle: #eeede7;
+  --ink: #111318;
+  --ink-secondary: #3f4552;
+  --ink-muted: #676e7c;
+  --border: #dfddd4;
+  --border-strong: #c8c5b9;
+
+  --blue: #1d4ed8;
+  --blue-solid: #1d4ed8;
+  --blue-soft: #eff4ff;
+  --blue-border: #bfdbfe;
+
+  --teal: #0f766e;
+  --teal-soft: #ecfdf8;
+  --teal-border: #99f6e4;
+
+  --green: #15803d;
+  --green-soft: #f0fdf4;
+  --green-border: #bbf7d0;
+
+  --amber: #b45309;
+  --amber-soft: #fffbeb;
+  --amber-border: #fde68a;
+
+  --red: #dc2626;
+  --red-solid: #dc2626;
+  --red-soft: #fef2f2;
+  --red-border: #fecaca;
+
+  --purple: #6d28d9;
+  --purple-soft: #f5f3ff;
+  --purple-border: #ddd6fe;
+
+  --shadow-card: 0 1px 2px rgba(17, 19, 24, 0.04), 0 4px 12px rgba(17, 19, 24, 0.03);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+
+  --svg-bg: #ffffff;
+  --svg-panel: #f8f7f3;
+  --svg-panel-stroke: #dad8ce;
+  --svg-grid: #eceae2;
+  --svg-ink: #111318;
+  --svg-muted: #676e7c;
+  --svg-track: #e9e7de;
+}
+
+[data-theme="dark"] {
+  --bg: #111318;
+  --surface: #181b22;
+  --surface-alt: #1f232c;
+  --surface-subtle: #262b36;
+  --ink: #f3f2ed;
+  --ink-secondary: #c5c9d4;
+  --ink-muted: #8b93a6;
+  --border: #2a303d;
+  --border-strong: #3d4556;
+
+  --blue: #60a5fa;
+  --blue-solid: #2563eb;
+  --blue-soft: rgba(59, 130, 246, 0.14);
+  --blue-border: rgba(96, 165, 250, 0.35);
+
+  --teal: #2dd4bf;
+  --teal-soft: rgba(20, 184, 166, 0.14);
+  --teal-border: rgba(45, 212, 191, 0.35);
+
+  --green: #4ade80;
+  --green-soft: rgba(34, 197, 94, 0.14);
+  --green-border: rgba(74, 222, 128, 0.35);
+
+  --amber: #fbbf24;
+  --amber-soft: rgba(245, 158, 11, 0.15);
+  --amber-border: rgba(251, 191, 36, 0.35);
+
+  --red: #f87171;
+  --red-solid: #dc2626;
+  --red-soft: rgba(239, 68, 68, 0.16);
+  --red-border: rgba(248, 113, 113, 0.42);
+
+  --purple: #a78bfa;
+  --purple-soft: rgba(139, 92, 246, 0.16);
+  --purple-border: rgba(167, 139, 250, 0.38);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+
+  --svg-bg: #181b22;
+  --svg-panel: #1f232c;
+  --svg-panel-stroke: #313847;
+  --svg-grid: #272c38;
+  --svg-ink: #f3f2ed;
+  --svg-muted: #8b93a6;
+  --svg-track: #2a303d;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Topbar */
+.topbar { position: sticky; top: 0; z-index: 40; background: var(--surface); border-bottom: 1px solid var(--border); }
+.topbar-inner {
+  max-width: 1240px; margin: 0 auto; padding: 0 24px; min-height: 58px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-mark {
+  width: 34px; height: 32px; border-radius: 7px; background: var(--ink); color: var(--bg);
+  font-family: var(--font-mono); font-weight: 700; font-size: 11.5px;
+  display: flex; align-items: center; justify-content: center; letter-spacing: -0.04em;
+}
+.brand-name { font-weight: 700; font-size: 15px; letter-spacing: -0.02em; line-height: 1.2; }
+.brand-sub { font-size: 11px; color: var(--ink-muted); line-height: 1.2; }
+
+.lab-tabs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.lab-tab {
+  appearance: none; border: 1px solid transparent; background: transparent; color: var(--ink-muted);
+  padding: 7px 12px; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; transition: background 120ms, color 120ms, border-color 120ms;
+}
+.lab-tab:hover { background: var(--surface-alt); color: var(--ink); }
+.lab-tab.active { background: var(--surface-alt); border-color: var(--border-strong); color: var(--ink); font-weight: 600; }
+.tab-num { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
+.lab-tab.active .tab-num { color: var(--blue); font-weight: 700; }
+
+.topbar-utils { display: flex; align-items: center; gap: 8px; }
+.segmented {
+  display: inline-flex; background: var(--surface-alt); border: 1px solid var(--border);
+  border-radius: 7px; padding: 2px; gap: 2px; flex-wrap: wrap;
+}
+.seg-btn {
+  appearance: none; border: none; background: transparent; color: var(--ink-muted);
+  padding: 4px 10px; border-radius: 5px; font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.seg-btn.active { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+.util-btn {
+  appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+  padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 500; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.util-btn:hover { background: var(--surface-alt); }
+.theme-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+
+/* Layout */
+.container { max-width: 1240px; margin: 0 auto; padding: 18px 24px 40px; }
+.lab-panel { display: none; }
+.lab-panel.active { display: block; }
+.lab-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+.eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--ink-muted); margin-bottom: 4px; }
+.lab-title { margin: 0 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.25; }
+.lab-lead { margin: 0; max-width: 94ch; color: var(--ink-secondary); font-size: 13.5px; line-height: 1.55; }
+.kbd-hint {
+  font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted);
+  background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 4px 9px; white-space: nowrap;
+}
+
+/* KPI Grid */
+.kpi-grid { display: grid; gap: 10px; margin-bottom: 12px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; box-shadow: var(--shadow-card); }
+.kpi-label { font-size: 11px; font-weight: 500; color: var(--ink-muted); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.accent-blue { color: var(--blue); }
+.accent-teal { color: var(--teal); }
+.accent-green { color: var(--green); }
+.accent-amber { color: var(--amber); }
+.accent-red { color: var(--red); }
+.accent-purple { color: var(--purple); }
+
+/* Toolbars, Presets & Sliders */
+.toolbar {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
+  padding: 11px 14px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow-card);
+}
+.toolbar-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.toolbar-divider { padding-top: 9px; border-top: 1px solid var(--border); }
+
+.slider-grid { display: grid; gap: 10px 16px; width: 100%; }
+.slider-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.slider-grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.slider-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.slider-box { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 11.5px; }
+.slider-label { color: var(--ink-secondary); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slider-val { font-family: var(--font-mono); font-weight: 700; color: var(--blue); font-size: 12px; white-space: nowrap; }
+input[type="range"] {
+  width: 100%; margin: 0; accent-color: var(--blue); cursor: pointer; height: 18px;
+}
+
+.btn {
+  appearance: none; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+  padding: 6px 11px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: var(--surface-alt); }
+.btn-primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn-primary:hover:not(:disabled) { opacity: 0.9; background: var(--ink); }
+.btn-blue { background: var(--blue-soft); border-color: var(--blue-border); color: var(--blue); }
+.btn-teal { background: var(--teal-soft); border-color: var(--teal-border); color: var(--teal); }
+.btn-green { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
+.btn-amber { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
+.btn-red { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
+
+/* Cards & Grids */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; box-shadow: var(--shadow-card); margin-bottom: 12px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.card-title { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
+.legend-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--ink-muted); }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.swatch-line { width: 16px; height: 3px; border-radius: 2px; display: inline-block; }
+.swatch-dash { width: 16px; height: 0; border-top: 2px dashed currentColor; display: inline-block; }
+
+.grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.grid-main-side { display: grid; grid-template-columns: 1.38fr 1fr; gap: 12px; margin-bottom: 12px; }
+.svg-wrap { width: 100%; overflow-x: auto; }
+.svg-wrap svg { display: block; width: 100%; height: auto; }
+.svg-interactive svg { cursor: crosshair; }
+
+/* Alert Banners & Status Strip */
+.alert-banner {
+  border-radius: 9px; padding: 11px 14px; margin-bottom: 12px;
+  border: 1px solid var(--border); background: var(--surface-alt);
+}
+.alert-banner.is-danger { background: var(--red-soft); border-color: var(--red-border); border-left: 4px solid var(--red-solid); }
+.alert-banner.is-safe { background: var(--green-soft); border-color: var(--green-border); border-left: 4px solid var(--green); }
+.alert-banner.is-info { background: var(--blue-soft); border-color: var(--blue-border); border-left: 4px solid var(--blue); }
+.alert-title { font-weight: 700; font-size: 13.5px; margin-bottom: 3px; }
+.alert-banner.is-danger .alert-title { color: var(--red); }
+.alert-banner.is-safe .alert-title { color: var(--green); }
+.alert-banner.is-info .alert-title { color: var(--blue); }
+.alert-body { font-size: 12.5px; color: var(--ink-secondary); line-height: 1.55; }
+
+.status-strip {
+  font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-secondary);
+  background: var(--surface-alt); border: 1px solid var(--border); border-radius: 7px;
+  padding: 7px 11px; margin-top: 8px;
+}
+
+/* Kernel Table (Lab 3) */
+.kernel-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.kernel-table th {
+  text-align: left; font-size: 11px; font-weight: 600; color: var(--ink-muted);
+  padding: 7px 8px; border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+.kernel-table td {
+  padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; white-space: nowrap;
+}
+.kernel-table tr.k-row { cursor: pointer; transition: background 100ms; }
+.kernel-table tr.k-row:hover { background: var(--surface-alt); }
+.kernel-table tr.k-row.is-selected { background: var(--blue-soft); }
+.k-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: middle; }
+.pill {
+  display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 10.5px; font-weight: 700;
+  font-family: var(--font-mono); border: 1px solid transparent;
+}
+.pill-mem { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-border); }
+.pill-comp { background: var(--green-soft); color: var(--green); border-color: var(--green-border); }
+.pill-ridge { background: var(--purple-soft); color: var(--purple); border-color: var(--purple-border); }
+
+/* Footer */
+.site-footer {
+  max-width: 1240px; margin: 0 auto; padding: 14px 24px 28px;
+  border-top: 1px solid var(--border); display: flex; justify-content: space-between;
+  font-size: 11.5px; color: var(--ink-muted); flex-wrap: wrap; gap: 8px;
+}
+
+@media (max-width: 1020px) {
+  .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .slider-grid-4, .slider-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-2-eq, .grid-main-side { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .slider-grid-3, .slider-grid-4, .slider-grid-5 { grid-template-columns: 1fr; }
+}
+
+  
+/* SystemsLabs Portal Breadcrumb */
+.sl-portal-bar{background:var(--surface-alt,#f4f3ee);border-bottom:1px solid var(--border,#dfddd4);font-size:11px;line-height:1.25}
+.sl-portal-bar-inner{max-width:1320px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.sl-portal-back{display:inline-flex;align-items:center;gap:6px;color:var(--ink,#111318);text-decoration:none;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;flex-shrink:0}
+.sl-portal-back:hover{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-portal-siblings a{color:var(--ink-muted,var(--ink-2,var(--muted,#676e7c)));text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-portal-siblings a:hover,.sl-portal-siblings a.sl-cur{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings a.sl-cur{font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html" class="sl-cur">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">PQ</div>
+        <div>
+          <div class="brand-name">PerfQueueLab</div>
+          <div class="brand-sub" data-i18n="brandSubtitle"></div>
+        </div>
+      </div>
+      <nav class="lab-tabs" role="tablist" aria-label="Performance Modeling Labs">
+        <button class="lab-tab active" role="tab" aria-selected="true" data-tab="usl" id="tab-usl" type="button">
+          <span class="tab-num">01</span><span data-i18n="tabs.usl"></span>
+        </button>
+        <button class="lab-tab" role="tab" aria-selected="false" data-tab="kingman" id="tab-kingman" type="button">
+          <span class="tab-num">02</span><span data-i18n="tabs.kingman"></span>
+        </button>
+        <button class="lab-tab" role="tab" aria-selected="false" data-tab="roofline" id="tab-roofline" type="button">
+          <span class="tab-num">03</span><span data-i18n="tabs.roofline"></span>
+        </button>
+      </nav>
+      <div class="topbar-utils">
+        <div class="segmented" role="group" aria-label="Language">
+          <button class="seg-btn active" id="lang-en" data-lang="en" type="button">EN</button>
+          <button class="seg-btn" id="lang-zh" data-lang="zh" type="button">中文</button>
+        </div>
+        <button class="util-btn" id="theme-toggle" type="button">
+          <span class="theme-dot" aria-hidden="true"></span>
+          <span id="theme-label" data-i18n="common.themeDark"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- LAB 01: UNIVERSAL SCALABILITY LAW (USL) -->
+    <section class="lab-panel active" id="panel-usl" data-panel="usl">
+      <div class="lab-header">
+        <div>
+          <div class="eyebrow" data-i18n="usl.eyebrow"></div>
+          <h1 class="lab-title" data-i18n="usl.title"></h1>
+          <p class="lab-lead" data-i18n="usl.lead"></p>
+        </div>
+        <div class="kbd-hint" data-i18n="common.kbdHint"></div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label" data-i18n="usl.kpiPeakN"></div><div class="kpi-value accent-red" id="usl-kpi-peakn">—</div></div>
+        <div class="kpi-card"><div class="kpi-label" data-i18n="usl.kpiPeakCap"></div><div class="kpi-value accent-teal" id="usl-kpi-peakc">—</div></div>
+        <div class="kpi-card"><div class="kpi-label" data-i18n="usl.kpiProbeCap"></div><div class="kpi-value accent-blue" id="usl-kpi-probec">—</div></div>
+        <div class="kpi-card"><div class="kpi-label" data-i18n="usl.kpiEff"></div><div class="kpi-value accent-amber" id="usl-kpi-eff">—</div></div>
+        <div class="kpi-card"><div class="kpi-label" data-i18n="usl.kpiMarginal"></div><div class="kpi-value" id="usl-kpi-marg">—</div></div>
+        <div class="kpi-card"><div class="kpi-label" data-i18n="usl.kpiRegime"></div><div class="kpi-value" id="usl-kpi-regime">—</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="segmented" role="group" aria-label="USL Presets">
+            <button class="seg-btn" id="usl-pre-stateless" data-usl-preset="stateless" type="button" data-i18n="usl.presetStateless"></button>
+            <button class="seg-btn" id="usl-pre-sharedLock" data-usl-preset="sharedLock" type="button" data-i18n="usl.presetSharedLock"></button>
+            <button class="seg-btn active" id="usl-pre-coherentDb" data-usl-preset="coherentDb" type="button" data-i18n="usl.presetCoherentDb"></button>
+            <button class="seg-btn" id="usl-pre-naiveSpinlock" data-usl-preset="naiveSpinlock" type="button" data-i18n="usl.presetSpinlock"></button>
+          </div>
+          <button class="btn" id="usl-reset" type="button" data-i18n="common.reset"></button>
+        </div>
+        <div class="toolbar-row toolbar-divider">
+          <div class="slider-grid slider-grid-4">
+            <label class="slider-box">
+              <span class="slider-head"><span class="slider-label" data-i18n="usl.sliderAlpha"></span><span class="slider-val" id="usl-val-alpha">2.0%</span></span>
+              <input id="usl-sl-alpha" type="range" min="0" max="15" step="0.1" value="2.0" />
+            </label>
+            <label class="slider-box">
+              <span class="slider-head"><span class="slider-label" data-i18n="usl.sliderBeta"></span><span class="slider-val" id="usl-val-beta">0.15%</span></span>
+              <input id="usl-sl-beta" type="range" min="0" max="1.5" step="0.01" value="0.15" />
+            </label>
+            <label class="slider-box">
+              <span class="slider-head"><span class="slider-label" data-i18n="usl.sliderMaxN"></span><span class="slider-val" id="usl-val-maxn">64</span></span>
+              <input id="usl-sl-maxn" type="range" min="8" max="128" step="2" value="64" />
+            </label>
+            <label class="slider-box">
+              <span class="slider-head"><span class="slider-label" data-i18n="usl.sliderProbeN"></span><span class="slider-val" id="usl-val-proben">48</span></span>
+              <input id="usl-sl-proben" type="range" min="1" max="64" step="1" value="48" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="alert-banner is-danger" id="usl-alert">
+        <div class="alert-title" id="usl-alert-title"></div>
+        <div class="alert-body" id="usl-alert-body"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title" data-i18n="usl.chartTitle"></div>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch-line" style="background:var(--blue)"></span><span data-i18n="usl.legendUsl"></span></span>
+            <span class="legend-item"><span class="swatch-dash" style="color:var(--amber)"></span><span data-i18n="usl.legendAmdahl"></span></span>
+            <span class="legend-item"><span class="swatch-dash" style="color:var(--ink-muted)"></span><span data-i18n="usl.legendLinear"></span></span>
+            <span class="legend-item"><span class="swatch" style="background:var(--red-soft);border:1px solid var(--red-border)"></span><span data-i18n="usl.legendRetro"></span></span>
+          </div>
+        </div>
+        <div class="svg-wrap svg-interactive" id="usl-main-host"></div>
+        <div class="status-strip" id="usl-status"></div>
+      </div>
+
+      <div class="grid-2-eq">
+        <div class="card">
+          <div class="card-head"><div class="card-title" data-i18n="usl.breakdownTitle"></div></div>
+          <div class="svg-wrap" id="usl-breakdown-host"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title" data-i18n="usl.marginalTitle"></div></div>
+          <div class="svg-wrap" id="usl-marginal-host"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LAB 02: QUEUING THEORY HOCKEY STICK -->
+    <section class="lab-panel" id="panel-kingman" data-panel="kingman">
+      <div class="lab-header">
+        <div>
+          <div class="eyebrow" data-i18n="kingman.eyebrow"></div>
+          <h1 class="lab-title" data-i18n="kingman.title"></h1>
+          <p class="lab-lead" data-i18n="kingman.lead"></p>
+        </div>
+        <div class="kbd-hint" data-i18n="common.kbdHint"></div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label" data-i18n="kingman.kpiMeanLat"></div><div class="kpi-value accent-blue" id="km-kpi-mean">—</div></div>
+        <div class="kpi-card"><div class="kpi-label" data-i18n="kingman.kpiWait"></div><div class="kpi-value accent-amber" id="km-kpi-wq">—</div></div>
+        <div class="kpi-card"><div class="kpi-label" data-i18n="kingman.kpiP99"></div><div class="kpi-value accent-purple" id="km-kpi-p99">—</div></div>
+        <div class="kpi-card"><div class="kpi-label" data-i18n="kingman.kpiPWait"></div><div class="kpi-value accent-red" id="km-kpi-pwait">—</div></div>
+        <div class="kpi-card"><div class="kpi-label" data-i18n="kingman.kpiLq"></div><div class="kpi-value" id="km-kpi-lq">—</div></div>
+        <div class="kpi-card"><div class="kpi-label" data-i18n="kingman.kpiPoolWin"></div><div class="kpi-value accent-green" id="km-kpi-pool">—</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="segmented" role="group" aria-label="Queuing Presets">
+            <button class="seg-btn" data-km-preset="healthyPool" type="button" data-i18n="kingman.presetHealthy"></button>
+            <button class="seg-btn" data-km-preset="kneeCliff" type="button" data-i18n="kingman.presetCliff"></button>
+            <button class="seg-btn" data-km-preset="gcHeavyTail" type="button" data-i18n="kingman.presetGcTail"></button>
+            <button class="seg-btn active" data-km-preset="poolVictory" type="button" data-i18n="kingman.presetPoolWin"></button>
+          </div>
+          <button class="btn btn-primary" id="km-play" type="button"></button>
+          <button class="btn btn-blue" id="km-step" type="button" data-i18n="common.step"></button>
+          <button class="btn btn-teal" id="km-burst" type="button" data-i18n="common.burst"></button>
+          <button class="btn" id="km-reset" type="button" data-i18n="common.reset"></button>
+        </div>
+        <div class="toolbar-row toolbar-divider">
+          <div class="slider-grid slider-grid-5">
+            <label class="slider-box">
+              <span class="slider-head"><span class="slider-label" data-i18n="kingman.sliderRho"></span><span class="slider-val" id="km-val-rho">85%</span></span>
+              <input id="km-sl-rho" type="range" min="10" max="98" step="1" value="85" />
+            </label>
+            <label class="slider-box">
+              <span class="slider-head"><span class="slider-label" data-i18n="kingman.sliderServers"></span><span class="slider-val" id="km-val-c">16</span></span>
+              <input id="km-sl-c" type="range" min="1" max="32" step="1" value="16" />
+            </label>
+            <label class="slider-box">
+              <span class="slider-head"><span class="slider-label" data-i18n="kingman.sliderCa"></span><span class="slider-val" id="km-val-ca">1.20</span></span>
+              <input id="km-sl-ca" type="range" min="0.2" max="2.5" step="0.05" value="1.2" />
+            </label>
+            <label class="slider-box">
+              <span class="slider-head"><span class="slider-label" data-i18n="kingman.sliderCs"></span><span class="slider-val" id="km-val-cs">1.20</span></span>
+              <input id="km-sl-cs" type="range" min="0.2" max="3.0" step="0.05" value="1.2" />
+            </label>
+            <label class="slider-box">
+              <span class="slider-head"><span class="slider-label" data-i18n="kingman.sliderService"></span><span class="slider-val" id="km-val-s">10 ms</span></span>
+              <input id="km-sl-s" type="range" min="2" max="50" step="1" value="10" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="alert-banner is-info" id="km-alert">
+        <div class="alert-title" id="km-alert-title"></div>
+        <div class="alert-body" id="km-alert-body"></div>
+      </div>
+
+      <div class="grid-main-side">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title" data-i18n="kingman.chartTitle"></div>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch-line" style="background:var(--blue)"></span><span data-i18n="kingman.legendCurMean"></span></span>
+              <span class="legend-item"><span class="swatch-dash" style="color:var(--purple)"></span><span data-i18n="kingman.legendCurP99"></span></span>
+              <span class="legend-item"><span class="swatch-dash" style="color:var(--amber)"></span><span data-i18n="kingman.legendSingle"></span></span>
+              <span class="legend-item"><span class="swatch-line" style="background:var(--teal)"></span><span data-i18n="kingman.legendSmooth"></span></span>
+              <span class="legend-item"><span class="swatch-dash" style="color:var(--red)"></span><span data-i18n="kingman.legendHeavy"></span></span>
+            </div>
+          </div>
+          <div class="svg-wrap svg-interactive" id="km-chart-host"></div>
+          <div class="status-strip" id="km-status"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title" data-i18n="kingman.queueTitle"></div></div>
+          <div class="svg-wrap" id="km-queue-host"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LAB 03: THE ROOFLINE PERFORMANCE MODEL -->
+    <section class="lab-panel" id="panel-roofline" data-panel="roofline">
+      <div class="lab-header">
+        <div>
+          <div class="eyebrow" data-i18n="roofline.eyebrow"></div>
+          <h1 class="lab-title" data-i18n="roofline.title"></h1>
+          <p class="lab-lead" data-i18n="roofline.lead"></p>
+        </div>
+        <div class="kbd-hint" data-i18n="common.kbdHint"></div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label" data-i18n="roofline.kpiRidge"></div><div class="kpi-value accent-purple" id="rf-kpi-ridge">—</div></div>
+        <div class="kpi-card"><div class="kpi-label" data-i18n="roofline.kpiPeakFlop"></div><div class="kpi-value accent-green" id="rf-kpi-flop">—</div></div>
+        <div class="kpi-card"><div class="kpi-label" data-i18n="roofline.kpiPeakBw"></div><div class="kpi-value accent-amber" id="rf-kpi-bw">—</div></div>
+        <div class="kpi-card"><div class="kpi-label" data-i18n="roofline.kpiKernelI"></div><div class="kpi-value accent-blue" id="rf-kpi-inten">—</div></div>
+        <div class="kpi-card"><div class="kpi-label" data-i18n="roofline.kpiAttain"></div><div class="kpi-value accent-teal" id="rf-kpi-attain">—</div></div>
+        <div class="kpi-card"><div class="kpi-label" data-i18n="roofline.kpiSpeedup"></div><div class="kpi-value accent-green" id="rf-kpi-speedup">—</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="segmented" role="group" aria-label="Hardware Presets">
+            <button class="seg-btn" data-rf-hw="cpuAvx512" type="button" data-i18n="roofline.hwCpu"></button>
+            <button class="seg-btn" data-rf-hw="appleSoc" type="button" data-i18n="roofline.hwApple"></button>
+            <button class="seg-btn active" data-rf-hw="dcGpu" type="button" data-i18n="roofline.hwGpu"></button>
+            <button class="seg-btn" data-rf-hw="custom" type="button" data-i18n="roofline.hwCustom"></button>
+          </div>
+          <button class="btn btn-green" id="rf-opt-toggle" type="button"></button>
+          <button class="btn" id="rf-reset" type="button" data-i18n="common.reset"></button>
+        </div>
+        <div class="toolbar-row toolbar-divider">
+          <div class="slider-grid slider-grid-3">
+            <label class="slider-box">
+              <span class="slider-head"><span class="slider-label" data-i18n="roofline.sliderPeakFlop"></span><span class="slider-val" id="rf-val-flop">989 TF/s</span></span>
+              <input id="rf-sl-flop" type="range" min="1.5" max="6.2" step="0.02" value="5.995" />
+            </label>
+            <label class="slider-box">
+              <span class="slider-head"><span class="slider-label" data-i18n="roofline.sliderPeakBw"></span><span class="slider-val" id="rf-val-bw">3350 GB/s</span></span>
+              <input id="rf-sl-bw" type="range" min="1.3" max="3.8" step="0.02" value="3.525" />
+            </label>
+            <label class="slider-box">
+              <span class="slider-head"><span class="slider-label" data-i18n="roofline.sliderBatch"></span><span class="slider-val" id="rf-val-batch">64×</span></span>
+              <input id="rf-sl-batch" type="range" min="1" max="512" step="1" value="64" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="alert-banner is-info" id="rf-alert">
+        <div class="alert-title" id="rf-alert-title"></div>
+        <div class="alert-body" id="rf-alert-body"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title" data-i18n="roofline.chartTitle"></div>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch-line" style="background:var(--ink)"></span><span data-i18n="roofline.legendRoof"></span></span>
+            <span class="legend-item"><span class="swatch-dash" style="color:var(--purple)"></span><span data-i18n="roofline.legendRidge"></span></span>
+            <span class="legend-item"><span class="swatch" style="background:var(--svg-bg);border:2px solid var(--red);border-radius:50%"></span><span data-i18n="roofline.legendBefore"></span></span>
+            <span class="legend-item"><span class="swatch" style="background:var(--red);border-radius:50%"></span><span data-i18n="roofline.legendAfter"></span></span>
+          </div>
+        </div>
+        <div class="svg-wrap" id="rf-chart-host"></div>
+        <div class="status-strip" id="rf-status"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="card-title" data-i18n="roofline.tableTitle"></div></div>
+        <div id="rf-table-host"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span data-i18n="footerLeft"></span>
+    <span class="mono" data-i18n="footerRight"></span>
+  </footer>
+
+  <script>
+(function() {
+  'use strict';
+  const __defs = Object.create(null);
+  const __cache = Object.create(null);
+  function __require(id) {
+    if (__cache[id]) return __cache[id];
+    const fn = __defs[id];
+    if (!fn) throw new Error('Missing bundled module: ' + id);
+    const exp = {};
+    __cache[id] = exp;
+    fn(exp, __require);
+    return exp;
+  }
+
+  __defs['./i18n.js'] = function(__exports, __require) {
+// =========================================================================
+// PerfQueueLab — Complete Bilingual Dictionary (EN / 中文)
+// =========================================================================
+const DICT = {
+  en: {
+    brandSubtitle: 'Scalability Laws, Queuing Theory & Roofline Performance Laboratory',
+    tabs: { usl: 'USL & Retrograde Cliff', kingman: 'Queuing Hockey Stick', roofline: 'Roofline Model' },
+    common: {
+      themeDark: 'Ink Dark', themeLight: 'Daylight Paper',
+      kbdHint: '1-3: Switch Labs · Space: Toggle Sim · R: Reset',
+      reset: 'Reset', play: 'Play Queue', pause: 'Pause Queue', step: 'Step +1', burst: 'Burst +25',
+    },
+    usl: {
+      eyebrow: 'LAB 01 · UNIVERSAL SCALABILITY LAW (NEIL GUNTHER)',
+      title: 'Universal Scalability Law (USL) & Retrograde Scaling Cliff',
+      lead: 'Amdahl’s Law predicts throughput merely flattens under serial contention (α). Neil Gunther’s USL adds quadratic coherency cross-talk (β) — cache invalidations, Raft quorums, and distributed lock sync — creating a hard peak N* beyond which adding MORE servers literally makes total throughput DROP.',
+      kpiPeakN: 'Peak Concurrency N*', kpiPeakCap: 'Peak Throughput C(N*)', kpiProbeCap: 'Throughput at N',
+      kpiEff: 'Scaling Efficiency', kpiMarginal: 'Marginal Gain ΔC', kpiRegime: 'Scaling Regime',
+      regimeHealthy: 'Sublinear Gain', regimeLinear: 'Near-Linear', regimePeak: 'At Peak Cliff', regimeRetro: 'RETROGRADE DROP',
+      presetStateless: 'Stateless Web Tier (α=0.5%, β=0%)',
+      presetSharedLock: 'Shared Lock Contention (α=5%, β=0%)',
+      presetCoherentDb: 'Cache-Coherent / Multi-Master DB (α=2%, β=0.15%)',
+      presetSpinlock: 'Naive Spinlock Heavy Contention (α=3%, β=0.4%)',
+      sliderAlpha: 'Contention / Serial Fraction α', sliderBeta: 'Coherency / Cross-Talk β',
+      sliderMaxN: 'Max Nodes / Cores N', sliderProbeN: 'Inspect Concurrency N',
+      chartTitle: 'USL C(N) vs Amdahl (β=0) vs Linear Scaling — Click Chart to Probe N',
+      legendUsl: 'USL C(N)', legendAmdahl: "Amdahl's Law (β=0)", legendLinear: 'Linear Ideal (N)', legendRetro: 'Retrograde Zone (N > N*)',
+      breakdownTitle: 'Denominator Tax Breakdown (Useful Work vs Contention α vs Coherency β)',
+      marginalTitle: 'Marginal Throughput Added by the N-th Server (ΔC = C(N) − C(N−1))',
+      axisNodes: 'Concurrency / Nodes (N)', axisCap: 'Relative Capacity C(N)',
+      retroBadge: 'RETROGRADE SCALING ZONE', retroSub: 'Adding nodes lowers throughput!', peakLabel: 'Peak N*',
+      workLbl: 'Useful Work (1)', contLbl: 'Contention α(N-1)', cohLbl: 'Coherency βN(N-1)', noPeak: '∞ (No Cliff)',
+      alertRetroTitle: 'Retrograde Scaling Cliff Triggered!',
+      alertRetroBody: (n, peakN, cap, peakCap, dropPct) =>
+        `At N = ${n} (past peak N* = ${peakN}), pairwise coherency cross-talk βN(N-1) overwhelms parallel work. Effective capacity fell from ${peakCap}× down to ${cap}× (−${dropPct}% lost throughput). Removing nodes or sharding state to cut β immediately recovers throughput.`,
+      alertHealthyTitle: 'Sublinear Scaling — Below Peak Concurrency',
+      alertHealthyBody: (n, peakStr, cap, effPct) =>
+        `At N = ${n}, the system delivers ${cap}× capacity (${effPct}% per-node efficiency). Peak cliff: ${peakStr}. Watch how even β = 0.15% cross-talk bends the curve downward far earlier than intuition predicts.`,
+      statusTpl: (n, cap, amdahl, effPct, marg) =>
+        `Probe N=${n}  |  USL C(N)=${cap}×  |  Amdahl=${amdahl}×  |  Efficiency=${effPct}%  |  ΔC=${marg}×/node`,
+    },
+    kingman: {
+      eyebrow: 'LAB 02 · QUEUING THEORY (KINGMAN VUT & ERLANG-C M/M/c)',
+      title: 'Queuing Theory Hockey Stick: Kingman’s VUT & Multi-Server Pooling',
+      lead: 'Queuing wait time explodes as ρ/(1−ρ) scaled by variance (cₐ² + cₛ²)/2. Drag utilization from 70% to 95%, crank service variance cₛ to mimic GC pauses, or compare 1 shared pool of 16 workers against 16 isolated single-server queues.',
+      kpiMeanLat: 'Mean Latency W', kpiWait: 'Queue Wait Wq', kpiP99: 'Estimated P99',
+      kpiPWait: 'Prob. Wait P(wait)', kpiLq: 'Avg Queue Depth Lq', kpiPoolWin: 'Pooling Speedup (vs c=1)',
+      presetHealthy: 'Healthy Pool (ρ=55%, c=8)', presetCliff: '90% Utilization Cliff (c=1)',
+      presetGcTail: 'Heavy-Tail GC / Cold Cache (ρ=65%, cₛ=2.5)', presetPoolWin: '16-Worker Shared Pool (ρ=85%, c=16)',
+      sliderRho: 'Utilization ρ', sliderServers: 'Pooled Servers c', sliderCa: 'Arrival Variability cₐ',
+      sliderCs: 'Service Variability cₛ', sliderService: 'Mean Service Time S̄',
+      chartTitle: 'Utilization Hockey-Stick Curve (0% → 98%): Pooling & Variance Impact',
+      legendCurMean: 'Active Mean W (c servers)', legendCurP99: 'Active Est. P99', legendSingle: 'Single Server (c=1)',
+      legendSmooth: 'Smooth Service (cₛ=0.5)', legendHeavy: 'Heavy-Tail (cₛ=2.5)',
+      queueTitle: 'Animated Live Packet Queue & Parallel Worker Pool',
+      axisRho: 'Server Utilization ρ (%)', axisLat: 'Response Latency (ms)', dangerZone: 'ρ > 80% CLIFF',
+      arrivalsLbl: 'ARRIVALS', bufferLbl: 'WAITING QUEUE', workersLbl: 'WORKER POOL', doneLbl: 'DONE',
+      queuedUnit: 'queued', busyUnit: 'busy',
+      pktLegend: { fresh: 'Fresh', waiting: 'Waiting', stalled: 'Stalled', heavy: 'Heavy-Tail (GC)', worker: 'Active Worker' },
+      alertDangerTitle: 'Hockey-Stick Saturation Warning!',
+      alertDangerBody: (rhoPct, wq, p99, lq, c, singleWq) =>
+        `At ρ = ${rhoPct}% with c = ${c}, mean queue wait is ${wq} ms (Est. P99 ≈ ${p99} ms, Little's Law Lq = ${lq} reqs). An isolated c = 1 queue at the same utilization would wait ${singleWq} ms! Reduce ρ below 75%, cut tail variance cₛ, or pool workers into a shared queue.`,
+      alertSafeTitle: 'Operating Left of the Hockey-Stick Knee',
+      alertSafeBody: (rhoPct, wq, amp, c, poolGain) =>
+        `At ρ = ${rhoPct}% with c = ${c}, queueing adds ${wq} ms (total latency is ${amp}× bare service time). Sharing ${c} workers reduces wait time by ${poolGain}× compared to isolated c = 1 queues at the exact same utilization.`,
+      statusTpl: (rhoPct, c, ca, cs, vFactor, wq, total, p99) =>
+        `ρ=${rhoPct}% · c=${c} · V=(cₐ²+cₛ²)/2=${vFactor}  |  Wq=${wq}ms  |  Mean W=${total}ms  |  Est. P99=${p99}ms`,
+    },
+    roofline: {
+      eyebrow: 'LAB 03 · ROOFLINE PERFORMANCE MODEL (WILLIAMS–WATERMAN–PATTERSON)',
+      title: 'The Roofline Model: Memory-Bandwidth Wall vs Compute Roof',
+      lead: 'Every kernel’s speed is capped by min(Peak FLOP/s, Peak BW × I), where Arithmetic Intensity I = FLOPs / Byte. Kernels left of the Ridge Point I* are starved by memory bandwidth; applying loop tiling, kernel fusion, or LLM continuous batching slides I rightward across I* onto the compute roof.',
+      kpiRidge: 'Ridge Point I*', kpiPeakFlop: 'Peak Compute Roof', kpiPeakBw: 'Peak Memory BW',
+      kpiKernelI: 'Selected Intensity I', kpiAttain: 'Attainable Speed', kpiSpeedup: 'Opt. Speedup',
+      hwCpu: 'CPU Core (AVX-512)', hwApple: 'Apple Silicon SoC', hwGpu: 'Datacenter GPU (FP16 TC)', hwCustom: 'Custom Hardware',
+      btnOptimizeOn: 'Apply Loop Tiling / Kernel Fusion / Batching (Batch 1 → 64)',
+      btnOptimizeOff: 'Revert to Unoptimized Baseline (Batch=1 / Naive)',
+      sliderPeakFlop: 'Peak Compute (GFLOP/s)', sliderPeakBw: 'Peak Bandwidth (GB/s)', sliderBatch: 'LLM Decode Batch Size',
+      chartTitle: 'Log-Log Roofline Chart — Click Any Kernel Dot to Inspect',
+      legendRoof: 'Hardware Roofline Ceiling', legendRidge: 'Ridge Point I*', legendBefore: 'Baseline Kernel', legendAfter: 'Optimized Kernel',
+      tableTitle: '6 Real-World Kernels: Regime Classification & Optimization Impact',
+      colKernel: 'Kernel', colBaseI: 'Base I', colActiveI: 'Active I', colRegime: 'Bottleneck',
+      colPerf: 'Attainable', colUtil: 'Compute / BW', colGain: 'Opt. Gain',
+      boundMem: 'Memory-Bound', boundComp: 'Compute-Bound', boundRidge: 'At Ridge',
+      memWallLbl: 'MEMORY-BANDWIDTH BOUND (Peak BW × I)', compRoofLbl: 'COMPUTE-BOUND ROOF (Peak FLOP/s)', compRoofShort: 'COMPUTE ROOF',
+      axisIntensity: 'Arithmetic Intensity I (FLOPs / Byte, Log Scale)', axisPerf: 'Attainable Performance (Log Scale)',
+      kernels: {
+        daxpy: { name: 'DAXPY / Dot Product', opt: 'Kernel Fusion' },
+        spmv: { name: 'SpMV (Sparse MatVec)', opt: 'Block-CSR Tiling' },
+        llmDecode: { name: 'LLM Decode (Batch=1)', opt: 'Continuous Batching' },
+        stencil2d: { name: '2D 5-Point Stencil', opt: 'Cache Loop Tiling' },
+        flashAttn: { name: 'FlashAttention Tiled', opt: 'SRAM Block Fusion' },
+        llmPrefill: { name: 'LLM Prefill / GEMM', opt: 'Tensor-Core Blocking' },
+      },
+      alertCrossTitle: 'Ridge Point Crossed — Kernel Now Compute-Bound!',
+      alertCrossBody: (name, beforeI, afterI, ridge, speedup, perf) =>
+        `${name} moved from I = ${beforeI} → ${afterI} FLOP/Byte, crossing the Ridge Point (I* = ${ridge} FLOP/Byte). Attainable throughput jumped ${speedup}× to ${perf}, saturating 100% of the Compute Roof!`,
+      alertMemTitle: 'Memory-Bandwidth Wall Bottleneck',
+      alertMemBody: (name, activeI, ridge, bwPct, compPct, perf) =>
+        `${name} sits at I = ${activeI} FLOP/Byte — left of Ridge Point I* = ${ridge} FLOP/Byte. It consumes ${bwPct}% of memory bandwidth while using only ${compPct}% of peak FLOPs (${perf}). Faster ALUs will not help; raise Arithmetic Intensity via tiling, fusion, or larger batches.`,
+      alertCompTitle: 'Compute-Bound — Riding the Flat Roof',
+      alertCompBody: (name, activeI, ridge, perf, bwPct) =>
+        `${name} operates at I = ${activeI} FLOP/Byte (right of I* = ${ridge}), achieving ${perf} (100% of Peak Compute Roof) while using only ${bwPct}% of memory bandwidth. Further gains require FP8/INT8 tensor units or higher clock/core count.`,
+      statusTpl: (name, iVal, ridge, perf, boundLbl, speedup) =>
+        `Kernel: ${name}  |  I=${iVal} FLOP/B (Ridge I*=${ridge})  |  Attainable=${perf}  |  ${boundLbl}  |  Opt Speedup=${speedup}×`,
+    },
+    footerLeft: 'PerfQueueLab · SystemsLabs Collection · 100% Offline Single-File Laboratory',
+    footerRight: 'Neil Gunther USL · Kingman VUT & Erlang-C · Roofline Model',
+  },
+
+  zh: {
+    brandSubtitle: '通用可扩展性定律、排队论冰球棍与 Roofline 性能建模实验室',
+    tabs: { usl: 'USL 倒退悬崖', kingman: '排队论冰球棍', roofline: 'Roofline 屋顶线' },
+    common: {
+      themeDark: '墨色暗夜', themeLight: '纸张亮色',
+      kbdHint: '1-3: 切换实验 · Space: 启停/切换 · R: 重置',
+      reset: '重置', play: '启动队列动画', pause: '暂停动画', step: '单步 +1', burst: '快进 +25',
+    },
+    usl: {
+      eyebrow: '实验 01 · 通用可扩展性定律 (NEIL GUNTHER USL)',
+      title: '通用可扩展性定律 (USL) 与加机倒退悬崖',
+      lead: 'Amdahl 定律认为串行争用 (α) 只会让吞吐趋于平坦；Neil Gunther 的 USL 进一步计入平方级一致性通信开销 (β，如缓存一致性、Raft 多数派、分布式锁同步)，形成明确峰值 N*——越过此线后，继续加机器反而让总吞吐直线下跌。',
+      kpiPeakN: '峰值并发节点 N*', kpiPeakCap: '峰值吞吐 C(N*)', kpiProbeCap: '当前节点 N 吞吐',
+      kpiEff: '单节点扩展效率', kpiMarginal: '边际增量 ΔC', kpiRegime: '当前扩展区间',
+      regimeHealthy: '亚线性增长', regimeLinear: '接近线性', regimePeak: '逼近峰值悬崖', regimeRetro: '倒退下跌区',
+      presetStateless: '无状态 Web 层 (α=0.5%, β=0%)',
+      presetSharedLock: '共享锁争用 (α=5%, β=0%)',
+      presetCoherentDb: '全局缓存一致 / 多主 DB (α=2%, β=0.15%)',
+      presetSpinlock: '重争用朴素自旋锁 (α=3%, β=0.4%)',
+      sliderAlpha: '争用 / 串行比例 α', sliderBeta: '一致性 / 节点互话开销 β',
+      sliderMaxN: '最大节点 / 核数 N', sliderProbeN: '观测并发数 N',
+      chartTitle: 'USL C(N) 对比 Amdahl (β=0) 与理想线性扩展 — 点击图表切换观测点 N',
+      legendUsl: 'USL 实际吞吐 C(N)', legendAmdahl: 'Amdahl 定律 (β=0)', legendLinear: '理想线性 (N)', legendRetro: '倒退区 (N > N*)',
+      breakdownTitle: '分母开销拆解（有效计算 vs 争用排队 α vs 一致性互话 β）',
+      marginalTitle: '新增第 N 台机器带来的边际吞吐变化 (ΔC = C(N) − C(N−1))',
+      axisNodes: '并发度 / 节点数 (N)', axisCap: '相对吞吐能力 C(N)',
+      retroBadge: '倒退扩展区 (RETROGRADE)', retroSub: '继续加节点反而降低总吞吐！', peakLabel: '峰值 N*',
+      workLbl: '有效工作 (1)', contLbl: '争用排队 α(N-1)', cohLbl: '一致性互话 βN(N-1)', noPeak: '∞ (无倒退悬崖)',
+      alertRetroTitle: '已进入加机倒退区（Retrograde Cliff）！',
+      alertRetroBody: (n, peakN, cap, peakCap, dropPct) =>
+        `当 N = ${n}（超过峰值 N* = ${peakN}）时，两两节点间的一致性开销 βN(N-1) 彻底压垮并行收益。系统总吞吐从峰值 ${peakCap}× 跌落至 ${cap}×（损失 ${dropPct}%）。缩减节点或通过状态分片压低 β 可立刻恢复吞吐。`,
+      alertHealthyTitle: '处于峰值左侧的亚线性扩展区',
+      alertHealthyBody: (n, peakStr, cap, effPct) =>
+        `当 N = ${n} 时，系统有效吞吐为 ${cap}×（单节点效率 ${effPct}%），峰值拐点：${peakStr}。留意哪怕仅 0.15% 的一致性互话系数 β，也会远早于直觉拉弯整条扩展曲线。`,
+      statusTpl: (n, cap, amdahl, effPct, marg) =>
+        `观测 N=${n}  |  USL=${cap}×  |  Amdahl=${amdahl}×  |  单机效率=${effPct}%  |  边际 ΔC=${marg}×/节点`,
+    },
+    kingman: {
+      eyebrow: '实验 02 · 排队论核心公式 (KINGMAN VUT & ERLANG-C M/M/c)',
+      title: '排队论冰球棍曲线：Kingman VUT 与多机池化效应',
+      lead: '排队等待时间随 ρ/(1−ρ) 与波动因子 (cₐ² + cₛ²)/2 急剧放大。拖动利用率从 70% 到 95%、拉高服务方差 cₛ 模拟 GC 停顿/冷缓存，或对比 1 个 16 核共享队列与 16 条独立单核队列的悬殊差距。',
+      kpiMeanLat: '平均总延迟 W', kpiWait: '平均排队等待 Wq', kpiP99: '估算 P99 延迟',
+      kpiPWait: '排队概率 P(wait)', kpiLq: '平均排队长度 Lq', kpiPoolWin: '池化降等待倍数 (对比 c=1)',
+      presetHealthy: '健康共享池 (ρ=55%, c=8)', presetCliff: '90% 利用率悬崖 (c=1)',
+      presetGcTail: '长尾 GC / 冷缓存爆炸 (ρ=65%, cₛ=2.5)', presetPoolWin: '16 核共享池碾压单队列 (ρ=85%, c=16)',
+      sliderRho: '系统利用率 ρ', sliderServers: '共享池服务数 c', sliderCa: '到达波动系数 cₐ',
+      sliderCs: '服务时长波动 cₛ', sliderService: '平均服务耗时 S̄',
+      chartTitle: '利用率冰球棍曲线 (0% → 98%)：池化收益与长尾方差对比',
+      legendCurMean: '当前平均延迟 W (c 核池)', legendCurP99: '当前估算 P99', legendSingle: '独立单队列 (c=1)',
+      legendSmooth: '平稳服务 (cₛ=0.5)', legendHeavy: '重尾抖动 (cₛ=2.5)',
+      queueTitle: '实时数据包排队队列与多 Worker 并行处理动画',
+      axisRho: '资源利用率 ρ (%)', axisLat: '响应延迟 (ms)', dangerZone: 'ρ > 80% 陡升区',
+      arrivalsLbl: '请求到达', bufferLbl: '等待队列', workersLbl: 'Worker 池', doneLbl: '已完成',
+      queuedUnit: '排队中', busyUnit: '忙碌',
+      pktLegend: { fresh: '新到达', waiting: '等待中', stalled: '积压', heavy: '重尾 (GC)', worker: '忙碌核' },
+      alertDangerTitle: '冰球棍拐点饱和告警！',
+      alertDangerBody: (rhoPct, wq, p99, lq, c, singleWq) =>
+        `当前 ρ = ${rhoPct}%、c = ${c} 时，平均排队耗时达 ${wq} ms（估算 P99 ≈ ${p99} ms，利特尔法则队深 Lq = ${lq}）。若拆成 c = 1 独立队列，同利用率下排队高达 ${singleWq} ms！请将利用率压回 75% 以下、消除长尾抖动 cₛ 或合并共享队列。`,
+      alertSafeTitle: '运行于冰球棍拐点左侧的健康区间',
+      alertSafeBody: (rhoPct, wq, amp, c, poolGain) =>
+        `当前 ρ = ${rhoPct}%、c = ${c} 时，排队仅增加 ${wq} ms（总延迟为纯服务时间的 ${amp}×）。${c} 个 Worker 共享队列相比独立 c = 1 队列将等待时间压缩了 ${poolGain}×。`,
+      statusTpl: (rhoPct, c, ca, cs, vFactor, wq, total, p99) =>
+        `ρ=${rhoPct}% · c=${c} · 波动因子 V=${vFactor}  |  排队 Wq=${wq}ms  |  平均 W=${total}ms  |  估算 P99=${p99}ms`,
+    },
+    roofline: {
+      eyebrow: '实验 03 · ROOFLINE 性能屋顶线模型 (WILLIAMS–WATERMAN–PATTERSON)',
+      title: 'Roofline 屋顶线模型：访存带宽墙 vs 算力天花板',
+      lead: '任何计算核的极限性能都受限于 min(峰值算力, 峰值带宽 × 算术强度 I)。位于脊点 I* 左侧的算子被内存带宽锁死；通过循环分块 (Loop Tiling)、算子融合或 LLM 连续批处理 (Batching)，可将算子沿斜坡推过脊点 I* 直抵算力天花板。',
+      kpiRidge: '脊点算术强度 I*', kpiPeakFlop: '硬件峰值算力', kpiPeakBw: '硬件峰值带宽',
+      kpiKernelI: '当前算子强度 I', kpiAttain: '可达上限性能', kpiSpeedup: '优化加速比',
+      hwCpu: '现代 CPU 核 (AVX-512)', hwApple: 'Apple Silicon 统一内存', hwGpu: '数据中心 GPU (FP16 TC)', hwCustom: '自定义硬件参数',
+      btnOptimizeOn: '应用循环分块 / 算子融合 / 批处理 (Batch 1 → 64)',
+      btnOptimizeOff: '恢复未优化基线 (Batch=1 / 朴素实现)',
+      sliderPeakFlop: '峰值算力 (GFLOP/s)', sliderPeakBw: '峰值内存带宽 (GB/s)', sliderBatch: 'LLM Decode 批大小 Batch',
+      chartTitle: '双对数 Roofline 屋顶线图 — 点击任意算子圆点查看剖析',
+      legendRoof: '硬件 Roofline 上限', legendRidge: '脊点 I* (算力/带宽)', legendBefore: '优化前基线', legendAfter: '优化后落点',
+      tableTitle: '6 类经典真实算子：瓶颈归类与优化加速对照',
+      colKernel: '计算算子', colBaseI: '基线 I', colActiveI: '当前 I', colRegime: '瓶颈类型',
+      colPerf: '可达性能', colUtil: '算力 / 带宽占比', colGain: '优化提速',
+      boundMem: '访存带宽受限', boundComp: '算力受限', boundRidge: '脊点平衡',
+      memWallLbl: '访存带宽斜墙 (Peak BW × I)', compRoofLbl: '算力水平屋顶 (Peak FLOP/s)', compRoofShort: '算力屋顶',
+      axisIntensity: '算术强度 I (FLOPs / Byte，对数坐标)', axisPerf: '可达性能上限 (对数坐标)',
+      kernels: {
+        daxpy: { name: 'DAXPY / 向量点积', opt: '算子融合' },
+        spmv: { name: 'SpMV 稀疏矩阵乘', opt: '块压缩分块' },
+        llmDecode: { name: 'LLM Decode (Batch=1)', opt: '连续批处理 Batching' },
+        stencil2d: { name: '2D 五点差分 Stencil', opt: '缓存循环分块' },
+        flashAttn: { name: 'FlashAttention 分块', opt: 'SRAM 融合分块' },
+        llmPrefill: { name: 'LLM Prefill / GEMM', opt: 'TensorCore 分块' },
+      },
+      alertCrossTitle: '成功跨越脊点 I* — 算子进入算力屋顶区！',
+      alertCrossBody: (name, beforeI, afterI, ridge, speedup, perf) =>
+        `${name} 的算术强度从 I = ${beforeI} 提升至 ${afterI} FLOP/Byte，一举越过脊点 (I* = ${ridge} FLOP/Byte)。可达吞吐跃升 ${speedup}× 至 ${perf}，打满 100% 硬件算力屋顶！`,
+      alertMemTitle: '受困于访存带宽斜墙（Memory-Bound）',
+      alertMemBody: (name, activeI, ridge, bwPct, compPct, perf) =>
+        `${name} 位于 I = ${activeI} FLOP/Byte（处于脊点 I* = ${ridge} 左侧），已吃满 ${bwPct}% 内存带宽但仅利用了 ${compPct}% 峰值算力（${perf}）。此时升级算力单元无济于事，必须通过分块、融合或增大 Batch 提高算术强度。`,
+      alertCompTitle: '受限于算力天花板（Compute-Bound）',
+      alertCompBody: (name, activeI, ridge, perf, bwPct) =>
+        `${name} 位于 I = ${activeI} FLOP/Byte（脊点 I* = ${ridge} 右侧），达到 ${perf}（100% 算力屋顶），仅占用 ${bwPct}% 内存带宽。进一步提速需依赖低精度 TensorCore（FP8/INT8）或更高算力硬件。`,
+      statusTpl: (name, iVal, ridge, perf, boundLbl, speedup) =>
+        `算子: ${name}  |  I=${iVal} FLOP/B (脊点 I*=${ridge})  |  可达=${perf}  |  ${boundLbl}  |  优化提速=${speedup}×`,
+    },
+    footerLeft: 'PerfQueueLab · SystemsLabs 系列 · 100% 离线单文件交互实验室',
+    footerRight: 'USL 扩展定律 · Kingman VUT & Erlang-C · Roofline 屋顶线',
+  },
+};
+function formatPerf(gflops) {
+  if (!Number.isFinite(gflops)) return '—';
+  if (gflops >= 1000) return `${(gflops / 1000).toFixed(gflops >= 100000 ? 0 : 1)} TF/s`;
+  if (gflops >= 10) return `${gflops.toFixed(0)} GF/s`;
+  return `${gflops.toFixed(1)} GF/s`;
+}
+function formatMs(ms) {
+  if (!Number.isFinite(ms)) return '∞';
+  if (ms >= 1000) return `${(ms / 1000).toFixed(2)} s`;
+  if (ms >= 100) return `${ms.toFixed(0)} ms`;
+  if (ms >= 10) return `${ms.toFixed(1)} ms`;
+  return `${ms.toFixed(2)} ms`;
+}
+
+__exports.DICT = DICT;
+__exports.formatPerf = formatPerf;
+__exports.formatMs = formatMs;
+
+  };
+
+  __defs['./sim-usl.js'] = function(__exports, __require) {
+// =========================================================================
+// Lab 01 Engine — Universal Scalability Law (USL) & Retrograde Scaling
+// Neil Gunther's USL: C(N) = N / (1 + alpha*(N-1) + beta*N*(N-1))
+// =========================================================================
+const USL_PRESETS = {
+  stateless: {
+    id: 'stateless',
+    alpha: 0.005, // 0.5%
+    beta: 0.0,    // 0%
+    maxN: 64,
+    probeN: 48,
+  },
+  sharedLock: {
+    id: 'sharedLock',
+    alpha: 0.05,  // 5%
+    beta: 0.0,    // 0%
+    maxN: 64,
+    probeN: 48,
+  },
+  coherentDb: {
+    id: 'coherentDb',
+    alpha: 0.02,   // 2%
+    beta: 0.0015,  // 0.15% -> N* = sqrt(0.98 / 0.0015) ≈ 25.56
+    maxN: 64,
+    probeN: 48,
+  },
+  naiveSpinlock: {
+    id: 'naiveSpinlock',
+    alpha: 0.03,   // 3%
+    beta: 0.004,   // 0.40% -> N* = sqrt(0.97 / 0.004) ≈ 15.57
+    maxN: 64,
+    probeN: 40,
+  },
+};
+
+/**
+ * Exact USL relative capacity C(N).
+ * Reduces identically to Amdahl's Law when beta === 0,
+ * and to linear scaling N when alpha === 0 and beta === 0.
+ */
+function uslCapacity(n, alpha, beta) {
+  if (n <= 0) return 0;
+  const denom = 1 + alpha * (n - 1) + beta * n * (n - 1);
+  if (denom <= 0) return 0;
+  return n / denom;
+}
+
+/**
+ * Amdahl's Law capacity (USL with beta = 0).
+ */
+function amdahlCapacity(n, alpha) {
+  return uslCapacity(n, alpha, 0);
+}
+
+/**
+ * Exact continuous peak concurrency N* = sqrt((1 - alpha) / beta).
+ * Returns Infinity when beta <= 0 (no retrograde cliff).
+ */
+function uslPeakConcurrency(alpha, beta) {
+  if (beta <= 0) return Infinity;
+  if (alpha >= 1) return 1;
+  return Math.sqrt((1 - alpha) / beta);
+}
+
+/**
+ * Exact overhead denominator decomposition at concurrency N.
+ */
+function uslBreakdown(n, alpha, beta) {
+  const work = 1;
+  const contention = Math.max(0, alpha * (n - 1));
+  const coherency = Math.max(0, beta * n * (n - 1));
+  const total = work + contention + coherency;
+  return {
+    n,
+    capacity: n / total,
+    efficiency: 1 / total,
+    workShare: work / total,
+    contentionShare: contention / total,
+    coherencyShare: coherency / total,
+    marginalGain: n > 1 ? uslCapacity(n, alpha, beta) - uslCapacity(n - 1, alpha, beta) : 1,
+  };
+}
+
+/**
+ * Evaluate full USL curve from N = 1..maxN along with peak stats and probe readout.
+ */
+function evaluateUsl({ alpha, beta, maxN, probeN }) {
+  const safeMaxN = Math.max(4, Math.min(128, Math.round(maxN)));
+  const safeAlpha = Math.max(0, Math.min(0.5, alpha));
+  const safeBeta = Math.max(0, Math.min(0.05, beta));
+  const safeProbeN = Math.max(1, Math.min(safeMaxN, Math.round(probeN ?? Math.round(safeMaxN * 0.75))));
+
+  const peakN = uslPeakConcurrency(safeAlpha, safeBeta);
+  const peakCapacity = Number.isFinite(peakN)
+    ? uslCapacity(peakN, safeAlpha, safeBeta)
+    : (safeAlpha > 0 ? 1 / safeAlpha : safeMaxN);
+
+  const points = [];
+  let discreteBestN = 1;
+  let discreteBestC = 0;
+
+  for (let n = 1; n <= safeMaxN; n++) {
+    const usl = uslCapacity(n, safeAlpha, safeBeta);
+    const amdahl = amdahlCapacity(n, safeAlpha);
+    const prevUsl = n > 1 ? uslCapacity(n - 1, safeAlpha, beta) : 0;
+    const marginal = n === 1 ? 1 : usl - prevUsl;
+    const retrograde = Number.isFinite(peakN) && n > peakN;
+    if (usl > discreteBestC) {
+      discreteBestC = usl;
+      discreteBestN = n;
+    }
+    points.push({
+      n,
+      linear: n,
+      amdahl,
+      usl,
+      efficiency: usl / n,
+      marginal,
+      retrograde,
+    });
+  }
+
+  const probe = uslBreakdown(safeProbeN, safeAlpha, safeBeta);
+  const probePoint = points[safeProbeN - 1];
+  const hasRetrogradeZone = Number.isFinite(peakN) && peakN < safeMaxN;
+  const inRetrograde = Number.isFinite(peakN) && safeProbeN > peakN;
+  const peakInView = Number.isFinite(peakN) && peakN <= safeMaxN;
+
+  // Throughput lost vs peak when probe is past N*
+  const throughputDropPct = inRetrograde && peakCapacity > 0
+    ? ((peakCapacity - probe.capacity) / peakCapacity) * 100
+    : 0;
+
+  // Sample points for overhead decomposition chart
+  const sampleCandidates = [
+    1,
+    Math.max(2, Math.round(safeMaxN * 0.15)),
+    peakInView ? Math.max(2, Math.round(peakN)) : Math.max(3, Math.round(safeMaxN * 0.45)),
+    safeProbeN,
+    safeMaxN,
+  ];
+  const uniqueSamples = Array.from(new Set(sampleCandidates)).sort((a, b) => a - b);
+  const breakdowns = uniqueSamples.map((n) => uslBreakdown(n, safeAlpha, safeBeta));
+
+  return {
+    alpha: safeAlpha,
+    beta: safeBeta,
+    maxN: safeMaxN,
+    probeN: safeProbeN,
+    peakN,
+    peakCapacity,
+    discreteBestN,
+    discreteBestC,
+    amdahlCeiling: safeAlpha > 0 ? 1 / safeAlpha : Infinity,
+    hasRetrogradeZone,
+    peakInView,
+    inRetrograde,
+    throughputDropPct,
+    probe,
+    probePoint,
+    points,
+    breakdowns,
+  };
+}
+
+__exports.USL_PRESETS = USL_PRESETS;
+__exports.uslCapacity = uslCapacity;
+__exports.amdahlCapacity = amdahlCapacity;
+__exports.uslPeakConcurrency = uslPeakConcurrency;
+__exports.uslBreakdown = uslBreakdown;
+__exports.evaluateUsl = evaluateUsl;
+
+  };
+
+  __defs['./sim-kingman.js'] = function(__exports, __require) {
+// =========================================================================
+// Lab 02 Engine — Queuing Theory Hockey Stick:
+// Exact Erlang-C (M/M/c) + Kingman's VUT (G/G/1) & Allen-Cunneen (G/G/c)
+// + Deterministic Seeded Packet Queue Animator
+// =========================================================================
+const KINGMAN_PRESETS = {
+  healthyPool: {
+    id: 'healthyPool',
+    rho: 0.55,
+    servers: 8,
+    ca: 1.0,
+    cs: 0.8,
+    serviceMs: 10,
+  },
+  kneeCliff: {
+    id: 'kneeCliff',
+    rho: 0.90,
+    servers: 1,
+    ca: 1.0,
+    cs: 1.0,
+    serviceMs: 10,
+  },
+  gcHeavyTail: {
+    id: 'gcHeavyTail',
+    rho: 0.65,
+    servers: 1,
+    ca: 1.4,
+    cs: 2.5,
+    serviceMs: 12,
+  },
+  poolVictory: {
+    id: 'poolVictory',
+    rho: 0.85,
+    servers: 16,
+    ca: 1.2,
+    cs: 1.2,
+    serviceMs: 10,
+  },
+};
+
+/**
+ * Exact Erlang-C probability of waiting P(wait) = C(c, c*rho) for M/M/c.
+ * Uses stable recurrence to prevent factorial overflow.
+ */
+function erlangC(servers, rho) {
+  const c = Math.max(1, Math.round(servers));
+  if (rho <= 0) return 0;
+  if (rho >= 1) return 1;
+
+  const a = c * rho; // offered traffic in Erlangs
+  let term = 1;      // a^k / k! for k = 0
+  let sum = 1;
+  for (let k = 1; k < c; k++) {
+    term *= a / k;
+    sum += term;
+  }
+  const cTerm = (term * (a / c)) / (1 - rho);
+  return cTerm / (sum + cTerm);
+}
+
+/**
+ * Pure Kingman's VUT approximation for G/G/1:
+ *   Wq ≈ (rho / (1 - rho)) * ((ca^2 + cs^2) / 2) * S
+ */
+function kingmanWaitMs(rho, ca, cs, serviceMs) {
+  if (rho <= 0) return 0;
+  const r = Math.min(0.995, rho);
+  const vFactor = (ca * ca + cs * cs) / 2;
+  const uFactor = r / (1 - r);
+  return uFactor * vFactor * serviceMs;
+}
+
+/**
+ * Exact M/M/c waiting time + Allen-Cunneen G/G/c VUT generalization.
+ * - For c = 1: reduces identically to Kingman's VUT equation.
+ * - For ca = 1, cs = 1: reduces identically to exact Erlang-C M/M/c.
+ */
+function evaluateQueuePoint({ rho, servers, ca, cs, serviceMs }) {
+  const r = Math.max(0.01, Math.min(0.99, rho));
+  const c = Math.max(1, Math.min(64, Math.round(servers)));
+  const s = Math.max(0.5, serviceMs);
+  const vFactor = (ca * ca + cs * cs) / 2;
+
+  const pWait = erlangC(c, r);
+  const mmcWaitMs = (pWait * s) / (c * (1 - r));
+  const wqMs = mmcWaitMs * vFactor;
+  const totalMeanMs = s + wqMs;
+
+  // Tail latency P99 estimate:
+  // Conditional wait tail follows exponential scale Wq / P(wait) * ln(P(wait) / 0.01),
+  // amplified gently for heavy-tailed service dispersion (cs > 1).
+  const condWaitMean = pWait > 1e-9 ? wqMs / pWait : 0;
+  const waitP99Ms = pWait > 0.01
+    ? condWaitMean * Math.log(pWait / 0.01) * (1 + 0.15 * Math.max(0, cs - 1))
+    : 0;
+  // Service time P99 (monotonic in cs; ~4.6*S around exponential cs=1, higher for heavy tail)
+  const serviceP99Ms = s * (1 + 2.326 * cs + (1.28 * cs * cs) / (1 + 0.35 * cs));
+  const p99Ms = serviceP99Ms + waitP99Ms;
+
+  // Little's Law: arrival rate lambda = (c * rho) / S (req/ms)
+  const arrivalRatePerSec = (c * r * 1000) / s;
+  const lq = (c * r / s) * wqMs; // average requests waiting in queue
+  const lSystem = lq + c * r;    // total requests in system (queue + service)
+
+  return {
+    rho: r,
+    servers: c,
+    ca,
+    cs,
+    serviceMs: s,
+    vFactor,
+    uFactor: r / (1 - r),
+    pWait,
+    mmcWaitMs,
+    wqMs,
+    totalMeanMs,
+    waitP99Ms,
+    p99Ms,
+    lq,
+    lSystem,
+    arrivalRatePerSec,
+    amplification: totalMeanMs / s,
+  };
+}
+
+/**
+ * Evaluate full hockey-stick curves across rho = 0.05..0.98 for:
+ * 1) Active configuration (c, ca, cs)
+ * 2) Single-server baseline (c = 1, same ca, cs) to highlight pooling win
+ * 3) Smooth service (cs = 0.5) vs Heavy-tailed (cs = 2.5) at current c, ca
+ */
+function evaluateKingmanLab(params) {
+  const current = evaluateQueuePoint(params);
+  const singleBaseline = evaluateQueuePoint({ ...params, servers: 1 });
+  const smoothBaseline = evaluateQueuePoint({ ...params, cs: 0.5 });
+  const heavyBaseline = evaluateQueuePoint({ ...params, cs: 2.5 });
+
+  const curve = [];
+  for (let pct = 5; pct <= 98; pct += 1) {
+    const r = pct / 100;
+    const cur = evaluateQueuePoint({ ...params, rho: r });
+    const c1 = evaluateQueuePoint({ ...params, rho: r, servers: 1 });
+    const smooth = evaluateQueuePoint({ ...params, rho: r, cs: 0.5 });
+    const heavy = evaluateQueuePoint({ ...params, rho: r, cs: 2.5 });
+    curve.push({
+      rho: r,
+      pct,
+      meanMs: cur.totalMeanMs,
+      p99Ms: cur.p99Ms,
+      wqMs: cur.wqMs,
+      singleMeanMs: c1.totalMeanMs,
+      smoothMeanMs: smooth.totalMeanMs,
+      heavyMeanMs: heavy.totalMeanMs,
+    });
+  }
+
+  const poolingSpeedup = current.wqMs > 0.001
+    ? singleBaseline.wqMs / current.wqMs
+    : 1;
+
+  return {
+    current,
+    singleBaseline,
+    smoothBaseline,
+    heavyBaseline,
+    poolingSpeedup,
+    curve,
+  };
+}
+
+// -------------------------------------------------------------------------
+// Deterministic Seeded Packet Queue Animator (visualizes queue buildup live)
+// -------------------------------------------------------------------------
+
+function mulberry32(seed) {
+  let t = seed >>> 0;
+  return function next() {
+    t += 0x6d2b79f5;
+    let x = Math.imul(t ^ (t >>> 15), 1 | t);
+    x ^= x + Math.imul(x ^ (x >>> 7), 61 | x);
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Sample positive duration with target mean and coefficient of variation cv
+ * using a clean shifted/gamma-like transform (bounded for visual stability).
+ */
+function sampleSpread(rng, mean, cv) {
+  const u = Math.max(1e-4, Math.min(0.9999, rng()));
+  const expSample = -Math.log(1 - u); // mean 1, cv 1
+  if (cv <= 1) {
+    // Interpolate between deterministic (1) and exponential
+    return mean * ((1 - cv) + cv * expSample);
+  }
+  // Hyper-exponential / Pareto-ish heavy tail for cv > 1
+  const burstProb = 1 / (1 + cv * cv);
+  if (rng() < burstProb) {
+    return mean * (1 + cv * 1.45 * expSample);
+  }
+  return mean * Math.max(0.2, 0.55 * expSample);
+}
+function createQueueSim(params, seed = 20261128) {
+  const rng = mulberry32(seed);
+  const c = Math.max(1, Math.min(16, Math.round(params.servers)));
+  const metrics = evaluateQueuePoint(params);
+  // Pre-seed steady-state queue depth roughly proportional to Lq so switching presets shows immediate reality
+  const initialQueued = Math.min(28, Math.round(metrics.lq));
+  const queue = [];
+  for (let i = 0; i < initialQueued; i++) {
+    queue.push({ id: i + 1, age: (initialQueued - i) * 0.4, heavy: rng() < 0.25 && params.cs > 1.5 });
+  }
+  const workers = Array.from({ length: c }, (_, idx) => {
+    const busy = rng() < params.rho;
+    return {
+      slot: idx,
+      busy,
+      packetId: busy ? initialQueued + idx + 1 : null,
+      remTicks: busy ? Math.max(2, Math.round(sampleSpread(rng, 10, params.cs))) : 0,
+      totalTicks: 10,
+      heavy: false,
+    };
+  });
+
+  return {
+    tick: 0,
+    nextId: initialQueued + c + 1,
+    completed: 0,
+    maxQueueSeen: queue.length,
+    queue,
+    workers,
+    recentDrops: [],
+    arrivalBudget: 0,
+    rng,
+    params: { ...params, visibleServers: c },
+  };
+}
+function stepQueueSim(sim, params) {
+  const visC = Math.max(1, Math.min(16, Math.round(params.servers)));
+  if (sim.workers.length !== visC) {
+    // Resize worker pool smoothly
+    while (sim.workers.length < visC) {
+      sim.workers.push({ slot: sim.workers.length, busy: false, packetId: null, remTicks: 0, totalTicks: 10, heavy: false });
+    }
+    if (sim.workers.length > visC) {
+      sim.workers.length = visC;
+    }
+  }
+
+  sim.tick += 1;
+  sim.params = { ...params, visibleServers: visC };
+
+  // Base mean service ticks = 10; arrival rate per tick = visC * rho / 10
+  const baseServiceTicks = 10;
+  const meanArrivalsPerTick = (visC * params.rho) / baseServiceTicks;
+
+  // Generate arrivals with burstiness controlled by ca
+  const burstDraw = sampleSpread(sim.rng, meanArrivalsPerTick, params.ca);
+  sim.arrivalBudget += burstDraw;
+  const maxSpawn = Math.max(4, Math.ceil(visC * 1.2));
+  let spawned = 0;
+  while (sim.arrivalBudget >= 1 && spawned < maxSpawn) {
+    sim.arrivalBudget -= 1;
+    spawned += 1;
+    if (sim.queue.length < 36) {
+      sim.queue.push({
+        id: sim.nextId++,
+        age: 0,
+        heavy: params.cs >= 1.5 && sim.rng() < 0.28,
+      });
+    }
+  }
+
+  // Age queued packets
+  for (const pkt of sim.queue) {
+    pkt.age += 1;
+  }
+
+  // Advance workers and dispatch from head of queue
+  for (const w of sim.workers) {
+    if (w.busy) {
+      w.remTicks -= 1;
+      if (w.remTicks <= 0) {
+        w.busy = false;
+        w.packetId = null;
+        w.heavy = false;
+        sim.completed += 1;
+      }
+    }
+    if (!w.busy && sim.queue.length > 0) {
+      const next = sim.queue.shift();
+      const dur = Math.max(2, Math.min(48, Math.round(sampleSpread(sim.rng, baseServiceTicks, params.cs))));
+      w.busy = true;
+      w.packetId = next.id;
+      w.remTicks = dur;
+      w.totalTicks = dur;
+      w.heavy = next.heavy || dur >= 20;
+    }
+  }
+
+  // Soft target guidance toward theoretical Little's Law Lq when queue drifts at extreme rho
+  const theo = evaluateQueuePoint(params);
+  const visualTarget = Math.min(34, Math.round(theo.lq));
+  if (params.rho >= 0.90 && sim.queue.length < Math.min(18, visualTarget) && sim.rng() < 0.45) {
+    sim.queue.push({ id: sim.nextId++, age: 1, heavy: params.cs >= 1.5 });
+  } else if (params.rho <= 0.65 && sim.queue.length > Math.max(4, visualTarget + 5)) {
+    sim.queue.pop();
+  }
+
+  if (sim.queue.length > sim.maxQueueSeen) {
+    sim.maxQueueSeen = sim.queue.length;
+  }
+  return sim;
+}
+
+__exports.KINGMAN_PRESETS = KINGMAN_PRESETS;
+__exports.erlangC = erlangC;
+__exports.kingmanWaitMs = kingmanWaitMs;
+__exports.evaluateQueuePoint = evaluateQueuePoint;
+__exports.evaluateKingmanLab = evaluateKingmanLab;
+__exports.createQueueSim = createQueueSim;
+__exports.stepQueueSim = stepQueueSim;
+
+  };
+
+  __defs['./sim-roofline.js'] = function(__exports, __require) {
+// =========================================================================
+// Lab 03 Engine — Williams-Waterman-Patterson Roofline Performance Model
+// Attainable GFLOP/s(I) = min(Peak GFLOP/s, Peak BW (GB/s) * I (FLOP/Byte))
+// Ridge Point I* = Peak GFLOP/s / Peak BW (GB/s)
+// =========================================================================
+const HARDWARE_PRESETS = {
+  cpuAvx512: {
+    id: 'cpuAvx512',
+    peakGflops: 160,    // 160 GFLOP/s single AVX-512 core (FP32 FMA)
+    peakBwGBs: 50,      // 50 GB/s DRAM channel
+    // Ridge Point I* = 3.2 FLOP/Byte
+  },
+  appleSoc: {
+    id: 'appleSoc',
+    peakGflops: 13500,  // 13.5 TFLOP/s GPU FP32
+    peakBwGBs: 400,     // 400 GB/s Unified Memory
+    // Ridge Point I* = 33.75 FLOP/Byte
+  },
+  dcGpu: {
+    id: 'dcGpu',
+    peakGflops: 989000, // 989 TFLOP/s FP16 Tensor Core
+    peakBwGBs: 3350,    // 3350 GB/s HBM3
+    // Ridge Point I* ≈ 295.22 FLOP/Byte
+  },
+  custom: {
+    id: 'custom',
+    peakGflops: 50000,
+    peakBwGBs: 800,
+    // Ridge Point I* = 62.5 FLOP/Byte
+  },
+};
+const ROOFLINE_KERNELS = [
+  {
+    id: 'daxpy',
+    baseIntensity: 0.17, // 2 FLOPs / 12 Bytes (read x, read y, write y FP32)
+    optIntensity: 1.5,   // Multi-pass kernel fusion keeps vectors in registers/L1
+    optFactorLabel: 'Fusion (9×)',
+    colorKey: 'blue',
+  },
+  {
+    id: 'spmv',
+    baseIntensity: 0.25, // Sparse Matrix-Vector (index + val + x)
+    optIntensity: 2.0,   // Block-CSR + register blocking
+    optFactorLabel: 'BCSR Tiling (8×)',
+    colorKey: 'purple',
+  },
+  {
+    id: 'llmDecode',
+    baseIntensity: 1.0,  // LLM Decode Batch=1: 2 FLOPs per 2-byte FP16 weight = 1 FLOP/B
+    optIntensity: 64.0,  // Continuous Batching (Batch 1 -> 64) amortizes weight reads 64×
+    optFactorLabel: 'Batch 1 → 64',
+    colorKey: 'red',
+  },
+  {
+    id: 'stencil2d',
+    baseIntensity: 2.5,  // 2D 5-point/9-point stencil
+    optIntensity: 40.0,  // Temporal cache blocking / loop tiling
+    optFactorLabel: 'Loop Tiling (16×)',
+    colorKey: 'amber',
+  },
+  {
+    id: 'flashAttn',
+    baseIntensity: 96.0, // FlashAttention SRAM-tiled attention
+    optIntensity: 384.0, // Larger block tile + FP16/FP8 fused QKV
+    optFactorLabel: 'SRAM Fusion (4×)',
+    colorKey: 'teal',
+  },
+  {
+    id: 'llmPrefill',
+    baseIntensity: 128.0, // LLM Prefill / Batched GEMM
+    optIntensity: 512.0,  // Tensor-Core blocked GEMM
+    optFactorLabel: 'GEMM Tile (4×)',
+    colorKey: 'green',
+  },
+];
+
+/**
+ * Exact Ridge Point I* = Peak FLOP/s / Peak BW (FLOPs / Byte).
+ */
+function ridgePoint(peakGflops, peakBwGBs) {
+  if (peakBwGBs <= 0) return Infinity;
+  return peakGflops / peakBwGBs;
+}
+
+/**
+ * Exact Roofline attainable performance in GFLOP/s at arithmetic intensity I.
+ * Dimensional identity: (GB/s) * (FLOP / Byte) = GFLOP/s.
+ */
+function attainableGflops(peakGflops, peakBwGBs, intensity) {
+  if (intensity <= 0 || peakGflops <= 0 || peakBwGBs <= 0) return 0;
+  return Math.min(peakGflops, peakBwGBs * intensity);
+}
+
+/**
+ * Evaluate a single kernel at arithmetic intensity I on given hardware.
+ */
+function evaluateKernel(hw, intensity) {
+  const ridge = ridgePoint(hw.peakGflops, hw.peakBwGBs);
+  const bwLimited = hw.peakBwGBs * intensity;
+  const gflops = attainableGflops(hw.peakGflops, hw.peakBwGBs, intensity);
+  const eps = 1e-9;
+  let bound = 'ridge';
+  if (intensity < ridge * (1 - eps)) bound = 'memory';
+  else if (intensity > ridge * (1 + eps)) bound = 'compute';
+
+  const utilComputePct = hw.peakGflops > 0 ? (gflops / hw.peakGflops) * 100 : 0;
+  const effectiveBwGBs = intensity > 0 ? gflops / intensity : 0;
+  const utilBwPct = hw.peakBwGBs > 0 ? (effectiveBwGBs / hw.peakBwGBs) * 100 : 0;
+
+  return {
+    intensity,
+    ridgePoint: ridge,
+    bwLimitedGflops: bwLimited,
+    attainableGflops: gflops,
+    bound,
+    utilComputePct,
+    effectiveBwGBs,
+    utilBwPct,
+  };
+}
+
+/**
+ * Compute before/after optimization impact for a kernel.
+ * Optional batchMultiplier overrides llmDecode or scales selected kernel cleanly.
+ */
+function evaluateRooflineLab({
+  hardwareId,
+  peakGflops,
+  peakBwGBs,
+  selectedKernelId,
+  optimized,
+  batchSize = 64,
+}) {
+  const hw = {
+    id: hardwareId,
+    peakGflops: Math.max(10, peakGflops),
+    peakBwGBs: Math.max(1, peakBwGBs),
+  };
+  const ridge = ridgePoint(hw.peakGflops, hw.peakBwGBs);
+
+  const kernels = ROOFLINE_KERNELS.map((k) => {
+    // For LLM Decode, optimization scales directly with batchSize (1 -> batchSize)
+    const targetOptI = k.id === 'llmDecode'
+      ? k.baseIntensity * Math.max(1, batchSize)
+      : k.optIntensity;
+    const before = evaluateKernel(hw, k.baseIntensity);
+    const after = evaluateKernel(hw, targetOptI);
+    const active = optimized ? after : before;
+    const speedup = before.attainableGflops > 0
+      ? after.attainableGflops / before.attainableGflops
+      : 1;
+    const crossedRidge = before.bound === 'memory' && after.bound === 'compute';
+
+    return {
+      ...k,
+      optIntensity: targetOptI,
+      before,
+      after,
+      active,
+      speedup,
+      crossedRidge,
+      selected: k.id === selectedKernelId,
+    };
+  });
+
+  const selected = kernels.find((k) => k.id === selectedKernelId) || kernels[2];
+
+  // Sample roofline ceiling across log-spaced intensities [0.0625 .. 1024]
+  const ceilingPoints = [];
+  const logMin = Math.log10(0.0625);
+  const logMax = Math.log10(1024);
+  const steps = 80;
+  for (let i = 0; i <= steps; i++) {
+    const inten = Math.pow(10, logMin + (logMax - logMin) * (i / steps));
+    ceilingPoints.push({
+      intensity: inten,
+      gflops: attainableGflops(hw.peakGflops, hw.peakBwGBs, inten),
+    });
+  }
+
+  return {
+    hw,
+    ridgePoint: ridge,
+    optimized: Boolean(optimized),
+    batchSize,
+    selected,
+    kernels,
+    ceilingPoints,
+  };
+}
+
+__exports.HARDWARE_PRESETS = HARDWARE_PRESETS;
+__exports.ROOFLINE_KERNELS = ROOFLINE_KERNELS;
+__exports.ridgePoint = ridgePoint;
+__exports.attainableGflops = attainableGflops;
+__exports.evaluateKernel = evaluateKernel;
+__exports.evaluateRooflineLab = evaluateRooflineLab;
+
+  };
+
+  __defs['./render-usl.js'] = function(__exports, __require) {
+// =========================================================================
+// Lab 01 Renderer — Universal Scalability Law (USL) & Retrograde Cliff SVG
+// =========================================================================
+
+function niceCeil(val) {
+  if (val <= 2) return 2;
+  const exp = Math.pow(10, Math.floor(Math.log10(val)));
+  const norm = val / exp;
+  let nice = 10;
+  if (norm <= 1.2) nice = 1.2;
+  else if (norm <= 1.5) nice = 1.5;
+  else if (norm <= 2) nice = 2;
+  else if (norm <= 2.5) nice = 2.5;
+  else if (norm <= 3) nice = 3;
+  else if (norm <= 4) nice = 4;
+  else if (norm <= 5) nice = 5;
+  else if (norm <= 6) nice = 6;
+  else if (norm <= 8) nice = 8;
+  return nice * exp;
+}
+function renderUslMainSvg(data, t) {
+  const W = 840;
+  const H = 350;
+  const pad = { l: 64, r: 24, t: 28, b: 46 };
+  const pw = W - pad.l - pad.r;
+  const ph = H - pad.t - pad.b;
+
+  const maxN = data.maxN;
+  const lastAmdahl = data.points[data.points.length - 1].amdahl;
+  const rawYMax = Math.max(data.discreteBestC * 1.48, lastAmdahl * 1.18, 6);
+  const yMax = Math.min(maxN * 1.05, niceCeil(rawYMax));
+
+  const xOf = (n) => pad.l + ((n - 1) / Math.max(1, maxN - 1)) * pw;
+  const yOf = (c) => pad.t + ph - (c / yMax) * ph;
+
+  // Grid ticks
+  let gridSvg = '';
+  const yTicks = 5;
+  for (let i = 0; i <= yTicks; i++) {
+    const val = (yMax * i) / yTicks;
+    const y = yOf(val);
+    gridSvg += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" stroke="var(--svg-grid)" stroke-width="1"/>`;
+    const lbl = val >= 10 ? val.toFixed(0) : val.toFixed(1);
+    gridSvg += `<text x="${pad.l - 9}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="11" fill="var(--svg-muted)">${lbl}×</text>`;
+  }
+
+  const xStep = maxN <= 16 ? 2 : maxN <= 32 ? 4 : maxN <= 64 ? 8 : 16;
+  const xTickVals = [1];
+  for (let n = xStep; n < maxN; n += xStep) xTickVals.push(n);
+  if (xTickVals[xTickVals.length - 1] !== maxN) xTickVals.push(maxN);
+  for (const n of xTickVals) {
+    const x = xOf(n);
+    gridSvg += `<line x1="${x.toFixed(1)}" y1="${pad.t}" x2="${x.toFixed(1)}" y2="${pad.t + ph}" stroke="var(--svg-grid)" stroke-width="1"/>`;
+    gridSvg += `<text x="${x.toFixed(1)}" y="${pad.t + ph + 18}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" fill="var(--svg-muted)">${n}</text>`;
+  }
+
+  // Retrograde zone shading (N > N*)
+  let retroSvg = '';
+  if (data.hasRetrogradeZone && data.peakN < maxN) {
+    const rx = Math.max(pad.l, xOf(data.peakN));
+    const rw = Math.max(0, W - pad.r - rx);
+    retroSvg += `<rect x="${rx.toFixed(1)}" y="${pad.t}" width="${rw.toFixed(1)}" height="${ph}" fill="var(--red-soft)" opacity="0.85"/>`;
+    retroSvg += `<line x1="${rx.toFixed(1)}" y1="${pad.t}" x2="${rx.toFixed(1)}" y2="${pad.t + ph}" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+    if (rw >= 150) {
+      const boxW = Math.min(204, rw - 16);
+      const bx = Math.min(W - pad.r - boxW - 10, rx + Math.max(10, (rw - boxW) * 0.62));
+      const cx = bx + boxW / 2;
+      retroSvg += `
+        <rect x="${bx.toFixed(1)}" y="${pad.t + 10}" width="${boxW.toFixed(1)}" height="36" rx="6" fill="var(--svg-bg)" stroke="var(--red-border)" stroke-width="1"/>
+        <text x="${cx.toFixed(1)}" y="${pad.t + 25}" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--red)">${t.retroBadge}</text>
+        <text x="${cx.toFixed(1)}" y="${pad.t + 39}" text-anchor="middle" font-size="10" fill="var(--svg-muted)">${t.retroSub}</text>
+      `;
+    }
+  }
+
+  // Linear ideal line (placed cleanly in left whitespace so it never touches the retrograde badge)
+  const linEndN = Math.min(maxN, yMax);
+  const linearPath = `M ${xOf(1).toFixed(1)} ${yOf(1).toFixed(1)} L ${xOf(linEndN).toFixed(1)} ${yOf(linEndN).toFixed(1)}`;
+  const linMarkN = Math.max(2, Math.min(linEndN * 0.55, data.peakInView ? data.peakN * 0.72 : linEndN * 0.65));
+  const linLblX = Math.max(pad.l + 10, xOf(linMarkN) - 10);
+  const linLblY = Math.max(pad.t + 18, yOf(linMarkN) - 10);
+
+  // Amdahl curve path (beta = 0)
+  const amdahlPath = data.points
+    .map((p, i) => `${i === 0 ? 'M' : 'L'} ${xOf(p.n).toFixed(1)} ${yOf(p.amdahl).toFixed(1)}`)
+    .join(' ');
+
+  // USL curve split into healthy segment (N <= N*) and retrograde segment (N >= N*)
+  const healthyPts = [];
+  const retroPts = [];
+  for (const p of data.points) {
+    if (!data.hasRetrogradeZone || p.n <= data.peakN) healthyPts.push([xOf(p.n), yOf(p.usl)]);
+    else retroPts.push([xOf(p.n), yOf(p.usl)]);
+  }
+  if (data.hasRetrogradeZone && data.peakN >= 1 && data.peakN <= maxN) {
+    const px = xOf(data.peakN);
+    const py = yOf(data.peakCapacity);
+    healthyPts.push([px, py]);
+    retroPts.unshift([px, py]);
+  }
+
+  const toPath = (arr) => arr.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ');
+  const uslHealthyPath = toPath(healthyPts);
+  const uslRetroPath = retroPts.length > 1 ? toPath(retroPts) : '';
+
+  const allUslPts = [...healthyPts, ...(retroPts.length > 1 ? retroPts.slice(1) : [])];
+  const baseLineY = (pad.t + ph).toFixed(1);
+  const areaPath = allUslPts.length
+    ? `${toPath(allUslPts)} L ${allUslPts[allUslPts.length - 1][0].toFixed(1)} ${baseLineY} L ${allUslPts[0][0].toFixed(1)} ${baseLineY} Z`
+    : '';
+
+  // Peak marker
+  let peakMarkerSvg = '';
+  if (data.peakInView && Number.isFinite(data.peakN)) {
+    const px = xOf(data.peakN);
+    const py = yOf(data.peakCapacity);
+    const badgeLeft = px > W - pad.r - 170;
+    const bx = badgeLeft ? px - 134 : px + 10;
+    const by = Math.max(pad.t + 6, Math.min(py - 28, pad.t + ph - 48));
+    peakMarkerSvg = `
+      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.5" fill="var(--svg-bg)" stroke="var(--red)" stroke-width="2.5"/>
+      <rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="124" height="34" rx="6" fill="var(--svg-bg)" stroke="var(--border-strong)" stroke-width="1"/>
+      <text x="${(bx + 8).toFixed(1)}" y="${(by + 14).toFixed(1)}" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--red)">${t.peakLabel} = ${data.peakN.toFixed(1)}</text>
+      <text x="${(bx + 8).toFixed(1)}" y="${(by + 27).toFixed(1)}" font-family="var(--font-mono)" font-size="10" fill="var(--svg-ink)">C(N*) = ${data.peakCapacity.toFixed(1)}×</text>
+    `;
+  }
+
+  // Interactive probe crosshair at probeN
+  const probeX = xOf(data.probeN);
+  const probeY = yOf(data.probe.capacity);
+  const probeColor = data.inRetrograde ? 'var(--red)' : 'var(--blue)';
+  const calloutW = 152;
+  const calloutH = 44;
+  let cxBox = probeX + 12;
+  if (cxBox + calloutW > W - pad.r - 4) cxBox = probeX - calloutW - 12;
+  let cyBox = probeY + 12;
+  if (cyBox + calloutH > pad.t + ph - 6) cyBox = probeY - calloutH - 12;
+  cyBox = Math.max(pad.t + 6, cyBox);
+
+  const probeSvg = `
+    <line x1="${probeX.toFixed(1)}" y1="${pad.t}" x2="${probeX.toFixed(1)}" y2="${pad.t + ph}" stroke="${probeColor}" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.7"/>
+    <circle cx="${probeX.toFixed(1)}" cy="${probeY.toFixed(1)}" r="6" fill="${probeColor}" stroke="var(--svg-bg)" stroke-width="2"/>
+    <rect x="${cxBox.toFixed(1)}" y="${cyBox.toFixed(1)}" width="${calloutW}" height="${calloutH}" rx="6" fill="var(--svg-bg)" stroke="${probeColor}" stroke-width="1.2"/>
+    <text x="${(cxBox + 8).toFixed(1)}" y="${(cyBox + 16).toFixed(1)}" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="${probeColor}">N = ${data.probeN} → ${data.probe.capacity.toFixed(2)}×</text>
+    <text x="${(cxBox + 8).toFixed(1)}" y="${(cyBox + 33).toFixed(1)}" font-family="var(--font-mono)" font-size="10" fill="var(--svg-muted)">Eff ${(data.probe.efficiency * 100).toFixed(1)}% · ΔC ${data.probe.marginalGain >= 0 ? '+' : ''}${data.probe.marginalGain.toFixed(2)}</text>
+  `;
+
+  return `
+    <svg viewBox="0 0 ${W} ${H}" data-plot-l="${pad.l}" data-plot-w="${pw}" data-max-n="${maxN}" role="img" aria-label="Universal Scalability Law Chart">
+      <defs>
+        <clipPath id="usl-clip"><rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}"/></clipPath>
+      </defs>
+      <rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="var(--svg-bg)"/>
+      <rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" stroke-width="1"/>
+      ${gridSvg}
+      <g clip-path="url(#usl-clip)">
+        ${retroSvg}
+        ${areaPath ? `<path d="${areaPath}" fill="var(--blue-soft)" opacity="0.45"/>` : ''}
+        <path d="${linearPath}" fill="none" stroke="var(--svg-muted)" stroke-width="1.4" stroke-dasharray="4 4" opacity="0.65"/>
+        <text x="${linLblX.toFixed(1)}" y="${linLblY.toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="10" fill="var(--svg-muted)">Linear (N)</text>
+        <path d="${amdahlPath}" fill="none" stroke="var(--amber)" stroke-width="2" stroke-dasharray="6 4"/>
+        ${uslHealthyPath ? `<path d="${uslHealthyPath}" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round"/>` : ''}
+        ${uslRetroPath ? `<path d="${uslRetroPath}" fill="none" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/>` : ''}
+        ${peakMarkerSvg}
+        ${probeSvg}
+      </g>
+      <text x="${(pad.l + pw / 2).toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--svg-muted)">${t.axisNodes}</text>
+      <text x="15" y="${(pad.t + ph / 2).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--svg-muted)" transform="rotate(-90 15 ${(pad.t + ph / 2).toFixed(1)})">${t.axisCap}</text>
+    </svg>
+  `;
+}
+function renderUslBreakdownSvg(data, t) {
+  const W = 540;
+  const H = 225;
+  const pad = { l: 54, r: 18, t: 30, b: 18 };
+  const pw = W - pad.l - pad.r;
+  const rows = data.breakdowns;
+  const rowH = Math.min(28, (H - pad.t - pad.b) / Math.max(1, rows.length) - 7);
+  const gap = 8;
+
+  let barsSvg = '';
+  rows.forEach((bd, idx) => {
+    const y = pad.t + idx * (rowH + gap);
+    const wWork = bd.workShare * pw;
+    const wCont = bd.contentionShare * pw;
+    const wCoh = Math.max(0, pw - wWork - wCont);
+    const isProbe = bd.n === data.probeN;
+
+    barsSvg += `<text x="${pad.l - 8}" y="${(y + rowH / 2 + 4).toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="11" font-weight="${isProbe ? '700' : '500'}" fill="${isProbe ? 'var(--blue)' : 'var(--svg-ink)'}">N=${bd.n}</text>`;
+    barsSvg += `<rect x="${pad.l}" y="${y.toFixed(1)}" width="${wWork.toFixed(1)}" height="${rowH.toFixed(1)}" rx="3" fill="var(--teal)"/>`;
+    if (wCont > 0.5) {
+      barsSvg += `<rect x="${(pad.l + wWork).toFixed(1)}" y="${y.toFixed(1)}" width="${wCont.toFixed(1)}" height="${rowH.toFixed(1)}" fill="var(--amber)"/>`;
+    }
+    if (wCoh > 0.5) {
+      barsSvg += `<rect x="${(pad.l + wWork + wCont).toFixed(1)}" y="${y.toFixed(1)}" width="${wCoh.toFixed(1)}" height="${rowH.toFixed(1)}" rx="3" fill="var(--red)"/>`;
+    }
+    if (wWork >= 40) {
+      barsSvg += `<text x="${(pad.l + wWork / 2).toFixed(1)}" y="${(y + rowH / 2 + 4).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="10" font-weight="700" fill="#fff">${(bd.workShare * 100).toFixed(0)}%</text>`;
+    }
+    if (wCont >= 40) {
+      barsSvg += `<text x="${(pad.l + wWork + wCont / 2).toFixed(1)}" y="${(y + rowH / 2 + 4).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="10" font-weight="700" fill="#fff">${(bd.contentionShare * 100).toFixed(0)}%</text>`;
+    }
+    if (wCoh >= 40) {
+      barsSvg += `<text x="${(pad.l + wWork + wCont + wCoh / 2).toFixed(1)}" y="${(y + rowH / 2 + 4).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="10" font-weight="700" fill="#fff">${(bd.coherencyShare * 100).toFixed(0)}%</text>`;
+    }
+  });
+
+  const legendSvg = `
+    <g font-size="10.5" fill="var(--svg-muted)">
+      <rect x="${pad.l}" y="8" width="10" height="10" rx="2" fill="var(--teal)"/>
+      <text x="${pad.l + 14}" y="17">${t.workLbl}</text>
+      <rect x="${pad.l + 140}" y="8" width="10" height="10" rx="2" fill="var(--amber)"/>
+      <text x="${pad.l + 154}" y="17">${t.contLbl}</text>
+      <rect x="${pad.l + 300}" y="8" width="10" height="10" rx="2" fill="var(--red)"/>
+      <text x="${pad.l + 314}" y="17">${t.cohLbl}</text>
+    </g>
+  `;
+
+  return `
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="USL Denominator Breakdown">
+      <rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="var(--svg-bg)"/>
+      ${legendSvg}
+      ${barsSvg}
+    </svg>
+  `;
+}
+function renderUslMarginalSvg(data) {
+  const W = 540;
+  const H = 225;
+  const pad = { l: 54, r: 18, t: 22, b: 30 };
+  const pw = W - pad.l - pad.r;
+  const ph = H - pad.t - pad.b;
+
+  const pts = data.points;
+  const minM = Math.min(-0.15, ...pts.map((p) => p.marginal));
+  const maxM = Math.max(1.05, ...pts.map((p) => p.marginal));
+  const range = maxM - minM;
+
+  const xOf = (n) => pad.l + ((n - 1) / Math.max(1, data.maxN - 1)) * pw;
+  const yOf = (v) => pad.t + ph - ((v - minM) / range) * ph;
+  const zeroY = yOf(0);
+
+  const barW = Math.max(2, pw / data.maxN - 1.5);
+  let bars = '';
+  for (const p of pts) {
+    const x = xOf(p.n) - barW / 2;
+    const y = p.marginal >= 0 ? yOf(p.marginal) : zeroY;
+    const h = Math.max(1, Math.abs(yOf(p.marginal) - zeroY));
+    const fill = p.marginal >= 0 ? 'var(--teal)' : 'var(--red)';
+    const op = p.n === data.probeN ? '1' : '0.72';
+    bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" opacity="${op}"/>`;
+  }
+
+  return `
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Marginal Gain Per Server">
+      <rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="var(--svg-bg)"/>
+      <rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" stroke-width="1"/>
+      <line x1="${pad.l}" y1="${zeroY.toFixed(1)}" x2="${W - pad.r}" y2="${zeroY.toFixed(1)}" stroke="var(--svg-ink)" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <text x="${pad.l - 7}" y="${(zeroY + 4).toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="10.5" fill="var(--svg-ink)">0.0</text>
+      <text x="${pad.l - 7}" y="${(pad.t + 10).toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="10" fill="var(--svg-muted)">+${maxM.toFixed(1)}</text>
+      <text x="${pad.l - 7}" y="${(pad.t + ph).toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="10" fill="var(--red)">${minM.toFixed(2)}</text>
+      ${bars}
+      <text x="${pad.l}" y="${H - 8}" font-family="var(--font-mono)" font-size="10.5" fill="var(--svg-muted)">N=1</text>
+      <text x="${W - pad.r}" y="${H - 8}" text-anchor="end" font-family="var(--font-mono)" font-size="10.5" fill="var(--svg-muted)">N=${data.maxN}</text>
+    </svg>
+  `;
+}
+
+__exports.renderUslMainSvg = renderUslMainSvg;
+__exports.renderUslBreakdownSvg = renderUslBreakdownSvg;
+__exports.renderUslMarginalSvg = renderUslMarginalSvg;
+
+  };
+
+  __defs['./render-kingman.js'] = function(__exports, __require) {
+// =========================================================================
+// Lab 02 Renderer — Queuing Theory Hockey Stick & Animated Live Queue SVG
+// =========================================================================
+const { formatMs } = __require('./i18n.js');
+function niceCeil(val) {
+  if (val <= 20) return 20;
+  const exp = Math.pow(10, Math.floor(Math.log10(val)));
+  const norm = val / exp;
+  let nice = 10;
+  if (norm <= 1.2) nice = 1.2;
+  else if (norm <= 1.5) nice = 1.5;
+  else if (norm <= 2) nice = 2;
+  else if (norm <= 2.5) nice = 2.5;
+  else if (norm <= 3) nice = 3;
+  else if (norm <= 4) nice = 4;
+  else if (norm <= 5) nice = 5;
+  else if (norm <= 6) nice = 6;
+  else if (norm <= 8) nice = 8;
+  return nice * exp;
+}
+function renderKingmanChartSvg(data, t) {
+  const W = 840;
+  const H = 355;
+  const pad = { l: 72, r: 24, t: 28, b: 46 };
+  const pw = W - pad.l - pad.r;
+  const ph = H - pad.t - pad.b;
+
+  const cur = data.current;
+  const pt90 = data.curve.find((p) => p.pct === 90) || data.curve[data.curve.length - 1];
+  const rawMax = Math.max(
+    cur.p99Ms * 1.18,
+    cur.totalMeanMs * 2.2,
+    pt90.meanMs * 1.6,
+    pt90.singleMeanMs * 0.9,
+    cur.serviceMs * 14
+  );
+  const yMax = niceCeil(Math.min(Math.max(rawMax, 80), Math.max(cur.p99Ms * 1.3, cur.serviceMs * 95)));
+
+  const xOf = (pct) => pad.l + (pct / 100) * pw;
+  const yOf = (ms) => pad.t + ph - (Math.min(ms, yMax * 1.15) / yMax) * ph;
+
+  // Grid lines
+  let gridSvg = '';
+  const yTicks = 5;
+  for (let i = 0; i <= yTicks; i++) {
+    const v = (yMax * i) / yTicks;
+    const y = yOf(v);
+    gridSvg += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" stroke="var(--svg-grid)" stroke-width="1"/>`;
+    gridSvg += `<text x="${pad.l - 9}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="11" fill="var(--svg-muted)">${v >= 1000 ? `${(v / 1000).toFixed(1)}s` : `${v.toFixed(0)}ms`}</text>`;
+  }
+  for (let pct = 0; pct <= 100; pct += 10) {
+    const x = xOf(pct);
+    gridSvg += `<line x1="${x.toFixed(1)}" y1="${pad.t}" x2="${x.toFixed(1)}" y2="${pad.t + ph}" stroke="var(--svg-grid)" stroke-width="1"/>`;
+    gridSvg += `<text x="${x.toFixed(1)}" y="${pad.t + ph + 18}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" fill="var(--svg-muted)">${pct}%</text>`;
+  }
+
+  // Danger cliff zone (rho > 80%): background behind curves, pill badge drawn on top after curves
+  const dx80 = xOf(80);
+  const dw = W - pad.r - dx80;
+  const pillW = Math.min(dw - 12, 118);
+  const pillX = W - pad.r - pillW - 6;
+  const dangerBgSvg = `
+    <rect x="${dx80.toFixed(1)}" y="${pad.t}" width="${dw.toFixed(1)}" height="${ph}" fill="var(--red-soft)" opacity="0.82"/>
+    <line x1="${dx80.toFixed(1)}" y1="${pad.t}" x2="${dx80.toFixed(1)}" y2="${pad.t + ph}" stroke="var(--red)" stroke-width="1.2" stroke-dasharray="4 4"/>
+  `;
+  const dangerBadgeSvg = `
+    <rect x="${pillX.toFixed(1)}" y="${pad.t + 7}" width="${pillW.toFixed(1)}" height="20" rx="5" fill="var(--svg-bg)" stroke="var(--red-border)" stroke-width="1"/>
+    <text x="${(pillX + pillW / 2).toFixed(1)}" y="${pad.t + 20.5}" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" font-weight="700" fill="var(--red)">${t.dangerZone}</text>
+  `;
+
+  const pathOf = (key) => data.curve
+    .map((p, i) => `${i === 0 ? 'M' : 'L'} ${xOf(p.pct).toFixed(1)} ${yOf(p[key]).toFixed(1)}`)
+    .join(' ');
+
+  const pSmooth = pathOf('smoothMeanMs');
+  const pHeavy = pathOf('heavyMeanMs');
+  const pSingle = pathOf('singleMeanMs');
+  const pMean = pathOf('meanMs');
+  const pP99 = pathOf('p99Ms');
+
+  // Probe line at current rho
+  const curPct = Math.round(cur.rho * 100);
+  const px = xOf(curPct);
+  const pyMean = yOf(Math.min(cur.totalMeanMs, yMax));
+  const pyP99 = yOf(Math.min(cur.p99Ms, yMax));
+  const probeColor = cur.rho >= 0.80 ? 'var(--red)' : 'var(--blue)';
+
+  // Smart non-overlapping floating callout box positioned safely left of 80% cliff
+  const boxW = 204;
+  const boxH = 74;
+  let bx = curPct >= 48 ? Math.min(px - boxW - 14, dx80 - boxW - 12) : px + 14;
+  bx = Math.max(pad.l + 10, Math.min(W - pad.r - boxW - 10, bx));
+  const by = pad.t + 12;
+
+  const calloutSvg = `
+    <line x1="${px.toFixed(1)}" y1="${pad.t}" x2="${px.toFixed(1)}" y2="${pad.t + ph}" stroke="${probeColor}" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <circle cx="${px.toFixed(1)}" cy="${pyMean.toFixed(1)}" r="5.5" fill="var(--blue)" stroke="var(--svg-bg)" stroke-width="2"/>
+    <circle cx="${px.toFixed(1)}" cy="${pyP99.toFixed(1)}" r="5" fill="var(--purple)" stroke="var(--svg-bg)" stroke-width="2"/>
+    <rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${boxW}" height="${boxH}" rx="7" fill="var(--svg-bg)" stroke="${probeColor}" stroke-width="1.3"/>
+    <text x="${(bx + 10).toFixed(1)}" y="${(by + 18).toFixed(1)}" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="${probeColor}">ρ = ${curPct}%  (c = ${cur.servers})</text>
+    <text x="${(bx + 10).toFixed(1)}" y="${(by + 35).toFixed(1)}" font-family="var(--font-mono)" font-size="10.5" fill="var(--blue)">Mean W: ${formatMs(cur.totalMeanMs)} (Wq ${formatMs(cur.wqMs)})</text>
+    <text x="${(bx + 10).toFixed(1)}" y="${(by + 51).toFixed(1)}" font-family="var(--font-mono)" font-size="10.5" fill="var(--purple)">Est. P99: ${formatMs(cur.p99Ms)}</text>
+    <text x="${(bx + 10).toFixed(1)}" y="${(by + 66).toFixed(1)}" font-family="var(--font-mono)" font-size="10" fill="var(--amber)">Single c=1 W: ${formatMs(data.singleBaseline.totalMeanMs)}</text>
+  `;
+
+  return `
+    <svg viewBox="0 0 ${W} ${H}" data-plot-l="${pad.l}" data-plot-w="${pw}" role="img" aria-label="Queuing Hockey-Stick Curve">
+      <defs>
+        <clipPath id="km-clip"><rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}"/></clipPath>
+      </defs>
+      <rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="var(--svg-bg)"/>
+      <rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" stroke-width="1"/>
+      ${gridSvg}
+      <g clip-path="url(#km-clip)">
+        ${dangerBgSvg}
+        <path d="${pSmooth}" fill="none" stroke="var(--teal)" stroke-width="1.6" opacity="0.78"/>
+        <path d="${pHeavy}" fill="none" stroke="var(--red)" stroke-width="1.8" stroke-dasharray="2 4" opacity="0.85"/>
+        <path d="${pSingle}" fill="none" stroke="var(--amber)" stroke-width="2" stroke-dasharray="6 4"/>
+        <path d="${pP99}" fill="none" stroke="var(--purple)" stroke-width="2.2" stroke-dasharray="5 3"/>
+        <path d="${pMean}" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round"/>
+        ${calloutSvg}
+        ${dangerBadgeSvg}
+      </g>
+      <text x="${(pad.l + pw / 2).toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--svg-muted)">${t.axisRho}</text>
+      <text x="15" y="${(pad.t + ph / 2).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--svg-muted)" transform="rotate(-90 15 ${(pad.t + ph / 2).toFixed(1)})">${t.axisLat}</text>
+    </svg>
+  `;
+}
+function renderLiveQueueSvg(sim, metrics, t) {
+  const W = 540;
+  const H = 290;
+  const qLen = sim.queue.length;
+  const visWorkers = sim.workers;
+  const busyCount = visWorkers.filter((w) => w.busy).length;
+
+  const boxTop = 18;
+  const boxH = 212;
+  const midY = boxTop + boxH / 2;
+
+  const arrColor = metrics.ca >= 1.5 ? 'var(--amber)' : 'var(--teal)';
+  const arrSvg = `
+    <rect x="10" y="${boxTop}" width="96" height="${boxH}" rx="8" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" stroke-width="1"/>
+    <text x="58" y="${boxTop + 22}" text-anchor="middle" font-family="var(--font-mono)" font-size="10" font-weight="700" fill="var(--svg-muted)">${t.arrivalsLbl}</text>
+    <circle cx="58" cy="${boxTop + 72}" r="24" fill="var(--blue-soft)" stroke="${arrColor}" stroke-width="2"/>
+    <text x="58" y="${boxTop + 76}" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="${arrColor}">ρ ${(metrics.rho * 100).toFixed(0)}%</text>
+    <text x="58" y="${boxTop + 124}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" fill="var(--svg-ink)">cₐ = ${metrics.ca.toFixed(2)}</text>
+    <text x="58" y="${boxTop + 144}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" fill="var(--svg-ink)">cₛ = ${metrics.cs.toFixed(2)}</text>
+    <text x="58" y="${boxTop + 174}" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--svg-muted)">${metrics.arrivalRatePerSec.toFixed(0)} req/s</text>
+    <text x="58" y="${boxTop + 194}" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--svg-muted)">S̄ = ${metrics.serviceMs} ms</text>
+  `;
+
+  const arrow1 = `<line x1="108" y1="${midY}" x2="126" y2="${midY}" stroke="var(--svg-muted)" stroke-width="1.8"/><polygon points="126,${midY - 4} 133,${midY} 126,${midY + 4}" fill="var(--svg-muted)"/>`;
+
+  const qx = 136;
+  const qw = 198;
+  const qBorder = qLen >= 16 ? 'var(--red)' : qLen >= 6 ? 'var(--amber)' : 'var(--svg-panel-stroke)';
+  let queuePills = '';
+  const maxCols = 9;
+  const cellW = 19.5;
+  const cellH = 30;
+  const startX = qx + 11;
+  const startY = boxTop + 42;
+  for (let i = 0; i < Math.min(36, qLen); i++) {
+    const col = maxCols - 1 - (i % maxCols);
+    const row = Math.floor(i / maxCols);
+    const pkt = sim.queue[i];
+    const px = startX + col * cellW;
+    const py = startY + row * (cellH + 5);
+    const fill = pkt.heavy
+      ? 'var(--purple)'
+      : pkt.age > 16
+        ? 'var(--red)'
+        : pkt.age > 7
+          ? 'var(--amber)'
+          : 'var(--blue)';
+    queuePills += `<rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="15.5" height="25" rx="3.5" fill="${fill}" opacity="0.92"/>`;
+  }
+  const queueSvg = `
+    <rect x="${qx}" y="${boxTop}" width="${qw}" height="${boxH}" rx="8" fill="var(--svg-panel)" stroke="${qBorder}" stroke-width="${qLen >= 12 ? 1.8 : 1}"/>
+    <text x="${qx + 10}" y="${boxTop + 22}" font-family="var(--font-mono)" font-size="10" font-weight="700" fill="var(--svg-muted)">${t.bufferLbl}</text>
+    <text x="${qx + qw - 10}" y="${boxTop + 22}" text-anchor="end" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="${qLen >= 12 ? 'var(--red)' : 'var(--svg-ink)'}">${qLen} ${t.queuedUnit}</text>
+    ${queuePills}
+    <text x="${qx + 10}" y="${boxTop + boxH - 12}" font-family="var(--font-mono)" font-size="10" fill="var(--svg-muted)">Little's Law Lq = ${metrics.lq.toFixed(1)}</text>
+  `;
+
+  const arrow2 = `<line x1="336" y1="${midY}" x2="354" y2="${midY}" stroke="var(--svg-muted)" stroke-width="1.8"/><polygon points="354,${midY - 4} 361,${midY} 354,${midY + 4}" fill="var(--svg-muted)"/>`;
+
+  const wx = 364;
+  const ww = 166;
+  const count = visWorkers.length;
+  const cols = count <= 2 ? 1 : count <= 8 ? 2 : 4;
+  const rows = Math.ceil(count / cols);
+  const slotGap = 5;
+  const innerW = ww - 20;
+  const innerH = boxH - 66;
+  const sw = (innerW - (cols - 1) * slotGap) / cols;
+  const sh = Math.min(38, (innerH - (rows - 1) * slotGap) / rows);
+
+  let workersSvg = '';
+  visWorkers.forEach((w, idx) => {
+    const cIdx = idx % cols;
+    const rIdx = Math.floor(idx / cols);
+    const sx = wx + 10 + cIdx * (sw + slotGap);
+    const sy = boxTop + 36 + rIdx * (sh + slotGap);
+    const fill = !w.busy ? 'var(--svg-bg)' : w.heavy ? 'var(--purple-soft)' : 'var(--teal-soft)';
+    const stroke = !w.busy ? 'var(--border)' : w.heavy ? 'var(--purple)' : 'var(--teal)';
+    const pct = w.busy && w.totalTicks > 0 ? Math.max(0.1, 1 - w.remTicks / w.totalTicks) : 0;
+    workersSvg += `<rect x="${sx.toFixed(1)}" y="${sy.toFixed(1)}" width="${sw.toFixed(1)}" height="${sh.toFixed(1)}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>`;
+    if (w.busy) {
+      const barColor = w.heavy ? 'var(--purple)' : 'var(--teal)';
+      workersSvg += `<rect x="${(sx + 2).toFixed(1)}" y="${(sy + sh - 5).toFixed(1)}" width="${((sw - 4) * pct).toFixed(1)}" height="3" rx="1.5" fill="${barColor}"/>`;
+    }
+    if (sw >= 30 && sh >= 18) {
+      workersSvg += `<text x="${(sx + sw / 2).toFixed(1)}" y="${(sy + sh / 2 + 3).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" font-weight="600" fill="${w.busy ? stroke : 'var(--svg-muted)'}">W${idx + 1}</text>`;
+    }
+  });
+
+  const extraNote = metrics.servers > 16 ? ` (+${metrics.servers - 16})` : '';
+  const workerBoxSvg = `
+    <rect x="${wx}" y="${boxTop}" width="${ww}" height="${boxH}" rx="8" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" stroke-width="1"/>
+    <text x="${wx + 10}" y="${boxTop + 22}" font-family="var(--font-mono)" font-size="10" font-weight="700" fill="var(--svg-muted)">${t.workersLbl}${extraNote}</text>
+    <text x="${wx + ww - 10}" y="${boxTop + 22}" text-anchor="end" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--teal)">${busyCount}/${count} ${t.busyUnit}</text>
+    ${workersSvg}
+    <text x="${wx + 10}" y="${boxTop + boxH - 12}" font-family="var(--font-mono)" font-size="10" fill="var(--svg-muted)">${t.doneLbl}: ${sim.completed} · tick ${sim.tick}</text>
+  `;
+
+  const lg = t.pktLegend;
+  const footerLegend = `
+    <g font-size="10.5" fill="var(--svg-muted)">
+      <rect x="12" y="254" width="10" height="10" rx="2" fill="var(--blue)"/><text x="26" y="263">${lg.fresh}</text>
+      <rect x="96" y="254" width="10" height="10" rx="2" fill="var(--amber)"/><text x="110" y="263">${lg.waiting}</text>
+      <rect x="184" y="254" width="10" height="10" rx="2" fill="var(--red)"/><text x="198" y="263">${lg.stalled}</text>
+      <rect x="274" y="254" width="10" height="10" rx="2" fill="var(--purple)"/><text x="288" y="263">${lg.heavy}</text>
+      <rect x="404" y="254" width="10" height="10" rx="2" fill="var(--teal)"/><text x="418" y="263">${lg.worker}</text>
+    </g>
+  `;
+
+  return `
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Animated Live Packet Queue">
+      <rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="var(--svg-bg)"/>
+      ${arrSvg}
+      ${arrow1}
+      ${queueSvg}
+      ${arrow2}
+      ${workerBoxSvg}
+      ${footerLegend}
+    </svg>
+  `;
+}
+
+__exports.renderKingmanChartSvg = renderKingmanChartSvg;
+__exports.renderLiveQueueSvg = renderLiveQueueSvg;
+
+  };
+
+  __defs['./render-roofline.js'] = function(__exports, __require) {
+// =========================================================================
+// Lab 03 Renderer — Log-Log Roofline Model SVG & Kernel Bottleneck Table
+// =========================================================================
+const { formatPerf } = __require('./i18n.js');
+const KERNEL_COLORS = {
+  blue: 'var(--blue)',
+  purple: 'var(--purple)',
+  red: 'var(--red)',
+  amber: 'var(--amber)',
+  teal: 'var(--teal)',
+  green: 'var(--green)',
+};
+
+function fmtAxisPerf(val) {
+  if (val >= 1e6) return `${(val / 1e6).toFixed(0)} PF/s`;
+  if (val >= 1e3) return `${(val / 1e3).toFixed(0)} TF/s`;
+  if (val >= 1) return `${val.toFixed(0)} GF/s`;
+  return `${val.toFixed(1)} GF/s`;
+}
+
+// Alternating above-left and below-right offsets along the rising diagonal & flat roof
+// so NO two kernel labels ever collide in either baseline or optimized mode.
+const LABEL_SLOTS = {
+  base: {
+    daxpy:      { dx: -10, dy: -16, anchor: 'end' },
+    spmv:       { dx: 12,  dy: 22,  anchor: 'start' },
+    llmDecode:  { dx: -10, dy: -16, anchor: 'end' },
+    stencil2d:  { dx: 12,  dy: 22,  anchor: 'start' },
+    flashAttn:  { dx: -12, dy: -16, anchor: 'end' },
+    llmPrefill: { dx: 12,  dy: 24,  anchor: 'start' },
+  },
+  opt: {
+    daxpy:      { dx: -10, dy: -18, anchor: 'end' },
+    spmv:       { dx: 12,  dy: 22,  anchor: 'start' },
+    stencil2d:  { dx: -12, dy: -18, anchor: 'end' },
+    llmDecode:  { dx: 14,  dy: 24,  anchor: 'start' },
+    flashAttn:  { dx: -10, dy: -18, anchor: 'end' },
+    llmPrefill: { dx: -8,  dy: 36,  anchor: 'end' },
+  },
+};
+function renderRooflineSvg(data, t) {
+  const W = 840;
+  const H = 380;
+  const pad = { l: 86, r: 28, t: 32, b: 48 };
+  const pw = W - pad.l - pad.r;
+  const ph = H - pad.t - pad.b;
+
+  const minI = 0.0625;
+  const maxI = 1024;
+  const logMinX = Math.log10(minI);
+  const logMaxX = Math.log10(maxI);
+
+  const peak = data.hw.peakGflops;
+  const bw = data.hw.peakBwGBs;
+  const ridge = data.ridgePoint;
+
+  const logMaxY = Math.ceil(Math.log10(peak * 2.6));
+  const lowestInteresting = Math.max(0.5, bw * minI);
+  const logMinY = Math.min(logMaxY - 4, Math.floor(Math.log10(lowestInteresting)));
+
+  const xOf = (inten) => {
+    const clamped = Math.max(minI, Math.min(maxI, inten));
+    return pad.l + ((Math.log10(clamped) - logMinX) / (logMaxX - logMinX)) * pw;
+  };
+  const yOf = (gf) => {
+    const clamped = Math.max(Math.pow(10, logMinY), Math.min(Math.pow(10, logMaxY), gf));
+    return pad.t + ph - ((Math.log10(clamped) - logMinY) / (logMaxY - logMinY)) * ph;
+  };
+
+  // Log gridlines
+  let gridSvg = '';
+  for (let exp = logMinY; exp <= logMaxY; exp++) {
+    const val = Math.pow(10, exp);
+    const y = yOf(val);
+    gridSvg += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" stroke="var(--svg-grid)" stroke-width="1"/>`;
+    gridSvg += `<text x="${pad.l - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-family="var(--font-mono)" font-size="10.5" fill="var(--svg-muted)">${fmtAxisPerf(val)}</text>`;
+  }
+
+  const xTicks = [0.125, 0.5, 1, 4, 16, 64, 256, 1024];
+  for (const xv of xTicks) {
+    const x = xOf(xv);
+    gridSvg += `<line x1="${x.toFixed(1)}" y1="${pad.t}" x2="${x.toFixed(1)}" y2="${pad.t + ph}" stroke="var(--svg-grid)" stroke-width="1"/>`;
+    gridSvg += `<text x="${x.toFixed(1)}" y="${pad.t + ph + 18}" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--svg-muted)">${xv}</text>`;
+  }
+
+  const ridgeClamped = Math.max(minI, Math.min(maxI, ridge));
+  const rx = xOf(ridgeClamped);
+  const ry = yOf(peak);
+  const lx = xOf(minI);
+  const ly = yOf(Math.min(peak, bw * minI));
+  const rightX = xOf(maxI);
+  const baseLineY = pad.t + ph;
+
+  const memArea = `M ${lx.toFixed(1)} ${baseLineY} L ${lx.toFixed(1)} ${ly.toFixed(1)} L ${rx.toFixed(1)} ${ry.toFixed(1)} L ${rx.toFixed(1)} ${baseLineY} Z`;
+  const compArea = `M ${rx.toFixed(1)} ${baseLineY} L ${rx.toFixed(1)} ${ry.toFixed(1)} L ${rightX.toFixed(1)} ${ry.toFixed(1)} L ${rightX.toFixed(1)} ${baseLineY} Z`;
+  const ceilingPath = `M ${lx.toFixed(1)} ${ly.toFixed(1)} L ${rx.toFixed(1)} ${ry.toFixed(1)} L ${rightX.toFixed(1)} ${ry.toFixed(1)}`;
+
+  // Ridge point vertical marker — place pill cleanly in open middle space below the ceiling
+  // so it NEVER collides with kernels sitting on the flat compute roof!
+  const badgeW = 152;
+  const rbx = Math.max(pad.l + 8, Math.min(W - pad.r - badgeW - 8, rx - badgeW / 2));
+  const rby = Math.min(baseLineY - 56, Math.max(ry + 54, pad.t + ph * 0.56));
+  const ridgeSvg = `
+    <line x1="${rx.toFixed(1)}" y1="${ry.toFixed(1)}" x2="${rx.toFixed(1)}" y2="${baseLineY}" stroke="var(--purple)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="5" fill="var(--purple)" stroke="var(--svg-bg)" stroke-width="2"/>
+    <rect x="${rbx.toFixed(1)}" y="${rby.toFixed(1)}" width="${badgeW}" height="22" rx="5" fill="var(--svg-bg)" stroke="var(--purple-border)" stroke-width="1.2"/>
+    <text x="${(rbx + badgeW / 2).toFixed(1)}" y="${(rby + 14.5).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="10" font-weight="700" fill="var(--purple)">Ridge I* = ${ridge.toFixed(1)} FLOP/B</text>
+  `;
+
+  // Zone headers at bottom of plot
+  let zoneLabelsSvg = '';
+  if (rx - pad.l > 150) {
+    zoneLabelsSvg += `<text x="${(pad.l + (rx - pad.l) * 0.5).toFixed(1)}" y="${baseLineY - 12}" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" font-weight="700" fill="var(--amber)">${t.memWallLbl}</text>`;
+  }
+  if (rightX - rx > 80) {
+    const compLbl = rightX - rx > 185 ? t.compRoofLbl : t.compRoofShort;
+    zoneLabelsSvg += `<text x="${(rx + (rightX - rx) * 0.5).toFixed(1)}" y="${baseLineY - 12}" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" font-weight="700" fill="var(--green)">${compLbl}</text>`;
+  }
+
+  const slotMap = data.optimized ? LABEL_SLOTS.opt : LABEL_SLOTS.base;
+  let kernelsSvg = '';
+  for (const k of data.kernels) {
+    const color = KERNEL_COLORS[k.colorKey] || 'var(--blue)';
+    const kText = t.kernels[k.id]?.name || k.id;
+    const x1 = xOf(k.before.intensity);
+    const y1 = yOf(k.before.attainableGflops);
+    const x2 = xOf(k.after.intensity);
+    const y2 = yOf(k.after.attainableGflops);
+
+    if (data.optimized) {
+      const trajPath = k.crossedRidge
+        ? `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${rx.toFixed(1)} ${ry.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`
+        : `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+      kernelsSvg += `<path d="${trajPath}" fill="none" stroke="${color}" stroke-width="${k.selected ? 2.6 : 1.4}" stroke-dasharray="4 3" opacity="${k.selected ? 0.95 : 0.42}"/>`;
+      kernelsSvg += `<circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="${k.selected ? 5 : 3.6}" fill="var(--svg-bg)" stroke="${color}" stroke-width="1.8" opacity="${k.selected ? 0.9 : 0.55}" data-kernel-id="${k.id}" style="cursor:pointer"/>`;
+    }
+
+    const ax = data.optimized ? x2 : x1;
+    const ay = data.optimized ? y2 : y1;
+    const radius = k.selected ? 7.5 : 5.5;
+
+    if (k.selected) {
+      kernelsSvg += `<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="12" fill="${color}" opacity="0.18"/>`;
+    }
+    kernelsSvg += `<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="${radius}" fill="${color}" stroke="var(--svg-bg)" stroke-width="2" data-kernel-id="${k.id}" style="cursor:pointer"/>`;
+
+    const off = slotMap[k.id] || { dx: 10, dy: -14, anchor: 'start' };
+    let lxPos = ax + off.dx;
+    let lyPos = ay + off.dy;
+    let anchor = off.anchor;
+    if (lxPos > W - pad.r - 125 && anchor === 'start') {
+      lxPos = ax - 12;
+      anchor = 'end';
+    }
+    if (lxPos < pad.l + 115 && anchor === 'end') {
+      lxPos = ax + 12;
+      anchor = 'start';
+    }
+    lyPos = Math.max(pad.t + 16, Math.min(baseLineY - 26, lyPos));
+
+    const shortName = kText.split(' (')[0];
+    const gainTag = data.optimized && k.selected ? ` (${k.speedup.toFixed(1)}×)` : '';
+    kernelsSvg += `
+      <line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${(lxPos + (anchor === 'start' ? -3 : 3)).toFixed(1)}" y2="${(lyPos - 3).toFixed(1)}" stroke="${color}" stroke-width="1" opacity="0.55"/>
+      <text x="${lxPos.toFixed(1)}" y="${lyPos.toFixed(1)}" text-anchor="${anchor}" font-family="var(--font-sans)" font-size="${k.selected ? 11.5 : 10}" font-weight="${k.selected ? 700 : 600}" fill="${k.selected ? color : 'var(--svg-ink)'}" paint-order="stroke" stroke="var(--svg-panel)" stroke-width="3.5" stroke-linejoin="round" data-kernel-id="${k.id}" style="cursor:pointer">${shortName}${gainTag}</text>
+    `;
+  }
+
+  return `
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Log-Log Roofline Performance Model">
+      <defs>
+        <clipPath id="rf-clip"><rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}"/></clipPath>
+      </defs>
+      <rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="var(--svg-bg)"/>
+      <rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" stroke-width="1"/>
+      ${gridSvg}
+      <g clip-path="url(#rf-clip)">
+        <path d="${memArea}" fill="var(--amber-soft)" opacity="0.65"/>
+        <path d="${compArea}" fill="var(--green-soft)" opacity="0.65"/>
+        <path d="${ceilingPath}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+        ${zoneLabelsSvg}
+        ${ridgeSvg}
+        ${kernelsSvg}
+      </g>
+      <text x="${(pad.l + pw / 2).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--svg-muted)">${t.axisIntensity}</text>
+      <text x="14" y="${(pad.t + ph / 2).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--svg-muted)" transform="rotate(-90 14 ${(pad.t + ph / 2).toFixed(1)})">${t.axisPerf}</text>
+    </svg>
+  `;
+}
+function renderKernelTableHtml(data, t) {
+  const fmtBase = (v) => (Number.isInteger(v) ? String(v) : v < 1 ? v.toFixed(2) : v.toFixed(1));
+  const rows = data.kernels.map((k) => {
+    const color = KERNEL_COLORS[k.colorKey] || 'var(--blue)';
+    const meta = t.kernels[k.id] || { name: k.id, opt: k.optFactorLabel };
+    const regimeClass = k.active.bound === 'compute' ? 'pill-comp' : k.active.bound === 'ridge' ? 'pill-ridge' : 'pill-mem';
+    const regimeLbl = k.active.bound === 'compute' ? t.boundComp : k.active.bound === 'ridge' ? t.boundRidge : t.boundMem;
+    const gainAccent = k.speedup > 1.05 ? 'accent-green' : '';
+
+    return `
+      <tr class="k-row${k.selected ? ' is-selected' : ''}" data-kernel-id="${k.id}">
+        <td><span class="k-dot" style="background:${color}"></span><strong>${meta.name}</strong></td>
+        <td class="mono">${fmtBase(k.before.intensity)}</td>
+        <td class="mono" style="font-weight:700">${fmtBase(k.active.intensity)}</td>
+        <td><span class="pill ${regimeClass}">${regimeLbl}</span></td>
+        <td class="mono" style="font-weight:700">${formatPerf(k.active.attainableGflops)}</td>
+        <td class="mono">${k.active.utilComputePct.toFixed(0)}% / ${k.active.utilBwPct.toFixed(0)}%</td>
+        <td class="mono ${gainAccent}" style="font-weight:700">${k.speedup.toFixed(1)}×</td>
+      </tr>
+    `;
+  }).join('');
+
+  return `
+    <div style="overflow-x:auto">
+      <table class="kernel-table">
+        <thead>
+          <tr>
+            <th>${t.colKernel}</th>
+            <th>${t.colBaseI}</th>
+            <th>${t.colActiveI}</th>
+            <th>${t.colRegime}</th>
+            <th>${t.colPerf}</th>
+            <th>${t.colUtil}</th>
+            <th>${t.colGain}</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+__exports.renderRooflineSvg = renderRooflineSvg;
+__exports.renderKernelTableHtml = renderKernelTableHtml;
+
+  };
+
+  __defs['./app.js'] = function(__exports, __require) {
+// =========================================================================
+// PerfQueueLab — Interactive Controller & State Orchestration
+// =========================================================================
+const { DICT, formatPerf, formatMs } = __require('./i18n.js');
+const { USL_PRESETS, evaluateUsl } = __require('./sim-usl.js');
+const { KINGMAN_PRESETS, evaluateKingmanLab, createQueueSim, stepQueueSim } = __require('./sim-kingman.js');
+const { HARDWARE_PRESETS, evaluateRooflineLab } = __require('./sim-roofline.js');
+const { renderUslMainSvg, renderUslBreakdownSvg, renderUslMarginalSvg } = __require('./render-usl.js');
+const { renderKingmanChartSvg, renderLiveQueueSvg } = __require('./render-kingman.js');
+const { renderRooflineSvg, renderKernelTableHtml } = __require('./render-roofline.js');
+const qs = new URLSearchParams(window.location.search);
+const $ = (id) => document.getElementById(id);
+
+const state = {
+  lang: qs.get('lang') === 'zh' ? 'zh' : 'en',
+  theme: qs.get('theme') === 'dark' ? 'dark' : 'light',
+  activeTab: ['usl', 'kingman', 'roofline'].includes(qs.get('lab')) ? qs.get('lab') : 'usl',
+  usl: { ...USL_PRESETS.coherentDb, preset: 'coherentDb' },
+  kingman: { ...KINGMAN_PRESETS.poolVictory, preset: 'poolVictory', playing: false },
+  roofline: {
+    hardwareId: 'dcGpu',
+    peakGflops: HARDWARE_PRESETS.dcGpu.peakGflops,
+    peakBwGBs: HARDWARE_PRESETS.dcGpu.peakBwGBs,
+    selectedKernelId: 'llmDecode',
+    optimized: qs.get('opt') === '1',
+    batchSize: 64,
+  },
+};
+
+let queueSim = createQueueSim(state.kingman);
+let queueTimer = null;
+
+function lookupKey(obj, path) {
+  return path.split('.').reduce((acc, k) => (acc && acc[k] !== undefined ? acc[k] : undefined), obj);
+}
+
+function setBanner(prefix, tone, title, body) {
+  $(`${prefix}-alert`).className = `alert-banner is-${tone}`;
+  $(`${prefix}-alert-title`).textContent = title;
+  $(`${prefix}-alert-body`).textContent = body;
+}
+
+function applyI18nStatic() {
+  const dict = DICT[state.lang];
+  document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const val = lookupKey(dict, el.getAttribute('data-i18n'));
+    if (typeof val === 'string') el.textContent = val;
+  });
+  $('lang-en').classList.toggle('active', state.lang === 'en');
+  $('lang-zh').classList.toggle('active', state.lang === 'zh');
+  $('theme-label').textContent = state.theme === 'dark' ? dict.common.themeLight : dict.common.themeDark;
+}
+
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', state.theme);
+  const dict = DICT[state.lang];
+  $('theme-label').textContent = state.theme === 'dark' ? dict.common.themeLight : dict.common.themeDark;
+}
+
+function setTab(tab) {
+  state.activeTab = tab;
+  document.querySelectorAll('.lab-tab').forEach((btn) => {
+    const active = btn.dataset.tab === tab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('.lab-panel').forEach((p) => p.classList.toggle('active', p.dataset.panel === tab));
+  if (tab !== 'kingman' && state.kingman.playing) stopQueueAnim();
+  renderActive();
+}
+
+// =========================================================================
+// LAB 01 — USL
+// =========================================================================
+
+function renderUsl() {
+  const u = state.usl;
+  const t = DICT[state.lang].usl;
+  $('usl-sl-alpha').value = (u.alpha * 100).toFixed(1);
+  $('usl-val-alpha').textContent = `${(u.alpha * 100).toFixed(1)}%`;
+  $('usl-sl-beta').value = (u.beta * 100).toFixed(2);
+  $('usl-val-beta').textContent = `${(u.beta * 100).toFixed(2)}%`;
+  $('usl-sl-maxn').value = String(u.maxN);
+  $('usl-val-maxn').textContent = String(u.maxN);
+  $('usl-sl-proben').max = String(u.maxN);
+  if (u.probeN > u.maxN) u.probeN = u.maxN;
+  $('usl-sl-proben').value = String(u.probeN);
+  $('usl-val-proben').textContent = String(u.probeN);
+  document.querySelectorAll('[data-usl-preset]').forEach((b) => b.classList.toggle('active', b.dataset.uslPreset === u.preset));
+
+  const data = evaluateUsl(u);
+  $('usl-kpi-peakn').textContent = Number.isFinite(data.peakN) ? data.peakN.toFixed(1) : t.noPeak;
+  $('usl-kpi-peakc').textContent = Number.isFinite(data.peakCapacity) ? `${data.peakCapacity.toFixed(1)}×` : `${data.maxN}×`;
+  $('usl-kpi-probec').textContent = `${data.probe.capacity.toFixed(2)}×`;
+  $('usl-kpi-eff').textContent = `${(data.probe.efficiency * 100).toFixed(1)}%`;
+
+  const margSign = data.probe.marginalGain >= 0 ? '+' : '';
+  $('usl-kpi-marg').textContent = `${margSign}${data.probe.marginalGain.toFixed(2)}×`;
+  $('usl-kpi-marg').className = `kpi-value ${data.probe.marginalGain < 0 ? 'accent-red' : 'accent-green'}`;
+
+  const reg = data.inRetrograde
+    ? [t.regimeRetro, 'accent-red']
+    : Number.isFinite(data.peakN) && Math.abs(data.probeN - data.peakN) <= 2
+      ? [t.regimePeak, 'accent-amber']
+      : data.probe.efficiency > 0.8 ? [t.regimeLinear, 'accent-green'] : [t.regimeHealthy, 'accent-blue'];
+  $('usl-kpi-regime').textContent = reg[0];
+  $('usl-kpi-regime').className = `kpi-value ${reg[1]}`;
+
+  if (data.inRetrograde) {
+    setBanner('usl', 'danger', t.alertRetroTitle,
+      t.alertRetroBody(data.probeN, data.peakN.toFixed(1), data.probe.capacity.toFixed(2), data.peakCapacity.toFixed(2), data.throughputDropPct.toFixed(1)));
+  } else {
+    const peakStr = Number.isFinite(data.peakN) ? `N* = ${data.peakN.toFixed(1)} (${data.peakCapacity.toFixed(1)}×)` : t.noPeak;
+    setBanner('usl', 'safe', t.alertHealthyTitle,
+      t.alertHealthyBody(data.probeN, peakStr, data.probe.capacity.toFixed(2), (data.probe.efficiency * 100).toFixed(1)));
+  }
+
+  $('usl-main-host').innerHTML = renderUslMainSvg(data, t);
+  $('usl-breakdown-host').innerHTML = renderUslBreakdownSvg(data, t);
+  $('usl-marginal-host').innerHTML = renderUslMarginalSvg(data);
+  $('usl-status').textContent = t.statusTpl(
+    data.probeN, data.probe.capacity.toFixed(2), data.probePoint.amdahl.toFixed(2),
+    (data.probe.efficiency * 100).toFixed(1), `${margSign}${data.probe.marginalGain.toFixed(3)}`
+  );
+}
+
+// =========================================================================
+// LAB 02 — KINGMAN / ERLANG-C
+// =========================================================================
+
+function renderKingman() {
+  const k = state.kingman;
+  const dict = DICT[state.lang];
+  const t = dict.kingman;
+  $('km-sl-rho').value = String(Math.round(k.rho * 100));
+  $('km-val-rho').textContent = `${Math.round(k.rho * 100)}%`;
+  $('km-sl-c').value = String(k.servers);
+  $('km-val-c').textContent = String(k.servers);
+  $('km-sl-ca').value = k.ca.toFixed(2);
+  $('km-val-ca').textContent = k.ca.toFixed(2);
+  $('km-sl-cs').value = k.cs.toFixed(2);
+  $('km-val-cs').textContent = k.cs.toFixed(2);
+  $('km-sl-s').value = String(k.serviceMs);
+  $('km-val-s').textContent = `${k.serviceMs} ms`;
+  $('km-play').textContent = k.playing ? dict.common.pause : dict.common.play;
+  document.querySelectorAll('[data-km-preset]').forEach((b) => b.classList.toggle('active', b.dataset.kmPreset === k.preset));
+
+  const data = evaluateKingmanLab(k);
+  const c = data.current;
+  $('km-kpi-mean').textContent = formatMs(c.totalMeanMs);
+  $('km-kpi-wq').textContent = formatMs(c.wqMs);
+  $('km-kpi-p99').textContent = formatMs(c.p99Ms);
+  $('km-kpi-pwait').textContent = `${(c.pWait * 100).toFixed(1)}%`;
+  $('km-kpi-lq').textContent = c.lq.toFixed(1);
+  $('km-kpi-pool').textContent = c.servers > 1 ? `${data.poolingSpeedup.toFixed(1)}×` : '1.0×';
+
+  const isDanger = c.rho >= 0.80 || c.wqMs > c.serviceMs * 2.5;
+  if (isDanger) {
+    setBanner('km', 'danger', t.alertDangerTitle,
+      t.alertDangerBody(Math.round(c.rho * 100), c.wqMs.toFixed(1), c.p99Ms.toFixed(0), c.lq.toFixed(1), c.servers, data.singleBaseline.wqMs.toFixed(1)));
+  } else {
+    setBanner('km', 'safe', t.alertSafeTitle,
+      t.alertSafeBody(Math.round(c.rho * 100), c.wqMs.toFixed(1), c.amplification.toFixed(2), c.servers, data.poolingSpeedup.toFixed(1)));
+  }
+
+  $('km-chart-host').innerHTML = renderKingmanChartSvg(data, t);
+  $('km-queue-host').innerHTML = renderLiveQueueSvg(queueSim, c, t);
+  $('km-status').textContent = t.statusTpl(
+    Math.round(c.rho * 100), c.servers, c.ca.toFixed(2), c.cs.toFixed(2),
+    c.vFactor.toFixed(2), c.wqMs.toFixed(1), c.totalMeanMs.toFixed(1), c.p99Ms.toFixed(0)
+  );
+}
+
+function startQueueAnim() {
+  if (queueTimer) return;
+  state.kingman.playing = true;
+  $('km-play').textContent = DICT[state.lang].common.pause;
+  queueTimer = window.setInterval(() => {
+    stepQueueSim(queueSim, state.kingman);
+    $('km-queue-host').innerHTML = renderLiveQueueSvg(queueSim, evaluateKingmanLab(state.kingman).current, DICT[state.lang].kingman);
+  }, 180);
+}
+
+function stopQueueAnim() {
+  if (queueTimer) { window.clearInterval(queueTimer); queueTimer = null; }
+  state.kingman.playing = false;
+  $('km-play').textContent = DICT[state.lang].common.play;
+}
+
+// =========================================================================
+// LAB 03 — ROOFLINE
+// =========================================================================
+
+function renderRoofline() {
+  const r = state.roofline;
+  const t = DICT[state.lang].roofline;
+  $('rf-sl-flop').value = Math.log10(Math.max(30, r.peakGflops)).toFixed(3);
+  $('rf-val-flop').textContent = formatPerf(r.peakGflops);
+  $('rf-sl-bw').value = Math.log10(Math.max(20, r.peakBwGBs)).toFixed(3);
+  $('rf-val-bw').textContent = `${r.peakBwGBs.toFixed(0)} GB/s`;
+  $('rf-sl-batch').value = String(r.batchSize);
+  $('rf-val-batch').textContent = `${r.batchSize}×`;
+
+  const optBtn = $('rf-opt-toggle');
+  optBtn.textContent = r.optimized ? t.btnOptimizeOff : t.btnOptimizeOn;
+  optBtn.className = r.optimized ? 'btn btn-amber' : 'btn btn-green';
+  document.querySelectorAll('[data-rf-hw]').forEach((b) => b.classList.toggle('active', b.dataset.rfHw === r.hardwareId));
+
+  const data = evaluateRooflineLab(r);
+  const sel = data.selected;
+  const selName = t.kernels[sel.id]?.name || sel.id;
+  const fmtI = (v) => (v < 1 ? v.toFixed(2) : v.toFixed(1));
+
+  $('rf-kpi-ridge').textContent = `${data.ridgePoint.toFixed(1)} FLOP/B`;
+  $('rf-kpi-flop').textContent = formatPerf(data.hw.peakGflops);
+  $('rf-kpi-bw').textContent = `${data.hw.peakBwGBs.toFixed(0)} GB/s`;
+  $('rf-kpi-inten').textContent = `${fmtI(sel.active.intensity)} FLOP/B`;
+  $('rf-kpi-attain').textContent = formatPerf(sel.active.attainableGflops);
+  $('rf-kpi-speedup').textContent = `${sel.speedup.toFixed(1)}×`;
+
+  if (data.optimized && sel.crossedRidge) {
+    setBanner('rf', 'safe', t.alertCrossTitle,
+      t.alertCrossBody(selName, fmtI(sel.before.intensity), sel.after.intensity.toFixed(1), data.ridgePoint.toFixed(1), sel.speedup.toFixed(1), formatPerf(sel.after.attainableGflops)));
+  } else if (sel.active.bound === 'memory') {
+    setBanner('rf', 'danger', t.alertMemTitle,
+      t.alertMemBody(selName, fmtI(sel.active.intensity), data.ridgePoint.toFixed(1), sel.active.utilBwPct.toFixed(0), sel.active.utilComputePct.toFixed(1), formatPerf(sel.active.attainableGflops)));
+  } else {
+    setBanner('rf', 'safe', t.alertCompTitle,
+      t.alertCompBody(selName, sel.active.intensity.toFixed(1), data.ridgePoint.toFixed(1), formatPerf(sel.active.attainableGflops), sel.active.utilBwPct.toFixed(1)));
+  }
+
+  $('rf-chart-host').innerHTML = renderRooflineSvg(data, t);
+  $('rf-table-host').innerHTML = renderKernelTableHtml(data, t);
+  const boundLbl = sel.active.bound === 'compute' ? t.boundComp : sel.active.bound === 'ridge' ? t.boundRidge : t.boundMem;
+  $('rf-status').textContent = t.statusTpl(selName, fmtI(sel.active.intensity), data.ridgePoint.toFixed(1), formatPerf(sel.active.attainableGflops), boundLbl, sel.speedup.toFixed(1));
+}
+
+function renderActive() {
+  if (state.activeTab === 'usl') renderUsl();
+  else if (state.activeTab === 'kingman') renderKingman();
+  else renderRoofline();
+}
+
+// =========================================================================
+// EVENT BINDINGS & INIT
+// =========================================================================
+
+function bindEvents() {
+  document.querySelectorAll('.lab-tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+  $('lang-en').addEventListener('click', () => { state.lang = 'en'; applyI18nStatic(); renderActive(); });
+  $('lang-zh').addEventListener('click', () => { state.lang = 'zh'; applyI18nStatic(); renderActive(); });
+  $('theme-toggle').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); });
+
+  // Lab 1
+  document.querySelectorAll('[data-usl-preset]').forEach((b) => b.addEventListener('click', () => {
+    state.usl = { ...USL_PRESETS[b.dataset.uslPreset], preset: b.dataset.uslPreset };
+    renderUsl();
+  }));
+  $('usl-sl-alpha').addEventListener('input', (e) => { state.usl.alpha = parseFloat(e.target.value) / 100; state.usl.preset = ''; renderUsl(); });
+  $('usl-sl-beta').addEventListener('input', (e) => { state.usl.beta = parseFloat(e.target.value) / 100; state.usl.preset = ''; renderUsl(); });
+  $('usl-sl-maxn').addEventListener('input', (e) => { state.usl.maxN = parseInt(e.target.value, 10); state.usl.preset = ''; renderUsl(); });
+  $('usl-sl-proben').addEventListener('input', (e) => { state.usl.probeN = parseInt(e.target.value, 10); renderUsl(); });
+  $('usl-reset').addEventListener('click', () => { state.usl = { ...USL_PRESETS.coherentDb, preset: 'coherentDb' }; renderUsl(); });
+  $('usl-main-host').addEventListener('click', (e) => {
+    const svg = e.currentTarget.querySelector('svg');
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (((e.clientX - rect.left) / rect.width) * 840 - parseFloat(svg.dataset.plotL)) / parseFloat(svg.dataset.plotW)));
+    const maxN = parseInt(svg.dataset.maxN, 10);
+    state.usl.probeN = Math.max(1, Math.min(maxN, Math.round(1 + frac * (maxN - 1))));
+    renderUsl();
+  });
+
+  // Lab 2
+  document.querySelectorAll('[data-km-preset]').forEach((b) => b.addEventListener('click', () => {
+    state.kingman = { ...KINGMAN_PRESETS[b.dataset.kmPreset], preset: b.dataset.kmPreset, playing: state.kingman.playing };
+    queueSim = createQueueSim(state.kingman);
+    renderKingman();
+  }));
+  const onKm = () => { state.kingman.preset = ''; stepQueueSim(queueSim, state.kingman); renderKingman(); };
+  $('km-sl-rho').addEventListener('input', (e) => { state.kingman.rho = parseInt(e.target.value, 10) / 100; onKm(); });
+  $('km-sl-c').addEventListener('input', (e) => { state.kingman.servers = parseInt(e.target.value, 10); onKm(); });
+  $('km-sl-ca').addEventListener('input', (e) => { state.kingman.ca = parseFloat(e.target.value); onKm(); });
+  $('km-sl-cs').addEventListener('input', (e) => { state.kingman.cs = parseFloat(e.target.value); onKm(); });
+  $('km-sl-s').addEventListener('input', (e) => { state.kingman.serviceMs = parseInt(e.target.value, 10); onKm(); });
+  $('km-play').addEventListener('click', () => (state.kingman.playing ? stopQueueAnim() : startQueueAnim()));
+  $('km-step').addEventListener('click', () => { stepQueueSim(queueSim, state.kingman); renderKingman(); });
+  $('km-burst').addEventListener('click', () => { for (let i = 0; i < 25; i++) stepQueueSim(queueSim, state.kingman); renderKingman(); });
+  $('km-reset').addEventListener('click', () => {
+    stopQueueAnim();
+    state.kingman = { ...KINGMAN_PRESETS.poolVictory, preset: 'poolVictory', playing: false };
+    queueSim = createQueueSim(state.kingman);
+    renderKingman();
+  });
+  $('km-chart-host').addEventListener('click', (e) => {
+    const svg = e.currentTarget.querySelector('svg');
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    const frac = (((e.clientX - rect.left) / rect.width) * 840 - parseFloat(svg.dataset.plotL)) / parseFloat(svg.dataset.plotW);
+    state.kingman.rho = Math.max(10, Math.min(98, Math.round(frac * 100))) / 100;
+    onKm();
+  });
+
+  // Lab 3
+  document.querySelectorAll('[data-rf-hw]').forEach((b) => b.addEventListener('click', () => {
+    const hw = HARDWARE_PRESETS[b.dataset.rfHw];
+    state.roofline.hardwareId = hw.id;
+    state.roofline.peakGflops = hw.peakGflops;
+    state.roofline.peakBwGBs = hw.peakBwGBs;
+    renderRoofline();
+  }));
+  $('rf-opt-toggle').addEventListener('click', () => { state.roofline.optimized = !state.roofline.optimized; renderRoofline(); });
+  $('rf-sl-flop').addEventListener('input', (e) => { state.roofline.hardwareId = 'custom'; state.roofline.peakGflops = Math.round(Math.pow(10, parseFloat(e.target.value))); renderRoofline(); });
+  $('rf-sl-bw').addEventListener('input', (e) => { state.roofline.hardwareId = 'custom'; state.roofline.peakBwGBs = Math.round(Math.pow(10, parseFloat(e.target.value))); renderRoofline(); });
+  $('rf-sl-batch').addEventListener('input', (e) => { state.roofline.batchSize = parseInt(e.target.value, 10); state.roofline.optimized = true; renderRoofline(); });
+  $('rf-reset').addEventListener('click', () => {
+    state.roofline = { hardwareId: 'dcGpu', peakGflops: HARDWARE_PRESETS.dcGpu.peakGflops, peakBwGBs: HARDWARE_PRESETS.dcGpu.peakBwGBs, selectedKernelId: 'llmDecode', optimized: false, batchSize: 64 };
+    renderRoofline();
+  });
+  const onKernelClick = (e) => {
+    const hit = e.target.closest('[data-kernel-id]');
+    if (hit) { state.roofline.selectedKernelId = hit.dataset.kernelId; renderRoofline(); }
+  };
+  $('rf-chart-host').addEventListener('click', onKernelClick);
+  $('rf-table-host').addEventListener('click', onKernelClick);
+
+  window.addEventListener('keydown', (e) => {
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+    if (e.key === '1') setTab('usl');
+    else if (e.key === '2') setTab('kingman');
+    else if (e.key === '3') setTab('roofline');
+    else if (e.key === ' ') {
+      e.preventDefault();
+      if (state.activeTab === 'kingman') (state.kingman.playing ? stopQueueAnim() : startQueueAnim());
+      else if (state.activeTab === 'roofline') { state.roofline.optimized = !state.roofline.optimized; renderRoofline(); }
+    } else if (e.key.toLowerCase() === 'r') {
+      $(state.activeTab === 'usl' ? 'usl-reset' : state.activeTab === 'kingman' ? 'km-reset' : 'rf-reset').click();
+    }
+  });
+}
+
+applyTheme();
+applyI18nStatic();
+bindEvents();
+setTab(state.activeTab);
+
+  };
+
+  __require('./app.js');
+})();
+
+  </script>
+</body>
+</html>

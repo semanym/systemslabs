@@ -1,0 +1,4952 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DistSysLab — Interactive Distributed Systems &amp; Storage Engine Playground</title>
+  <style>
+/* =========================================================================
+ * DistSysLab — Editorial Daylight Paper + Ink Dark Design System
+ * Matching GoRuntimeLab aesthetic: zero external CDN, crisp tabular metrics.
+ * ========================================================================= */
+
+:root {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --surface-alt: #f4f3ee;
+  --surface-subtle: #eeede7;
+  --ink: #111318;
+  --ink-secondary: #3f4552;
+  --ink-muted: #676e7c;
+  --border: #dfddd4;
+  --border-strong: #c8c5b9;
+
+  --blue: #1d4ed8;
+  --blue-solid: #1d4ed8;
+  --blue-soft: #eff4ff;
+  --blue-border: #bfdbfe;
+
+  --teal: #0f766e;
+  --teal-soft: #ecfdf8;
+  --teal-border: #99f6e4;
+
+  --green: #15803d;
+  --green-soft: #f0fdf4;
+  --green-border: #bbf7d0;
+
+  --amber: #b45309;
+  --amber-soft: #fffbeb;
+  --amber-border: #fde68a;
+
+  --red: #dc2626;
+  --red-solid: #dc2626;
+  --red-soft: #fef2f2;
+  --red-border: #fecaca;
+
+  --purple: #6d28d9;
+  --purple-soft: #f5f3ff;
+  --purple-border: #ddd6fe;
+
+  --shadow-card: 0 1px 2px rgba(17, 19, 24, 0.04), 0 4px 12px rgba(17, 19, 24, 0.03);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+
+  /* SVG semantic variables */
+  --svg-bg: #ffffff;
+  --svg-panel: #f8f7f3;
+  --svg-panel-stroke: #dad8ce;
+  --svg-grid: #eceae2;
+  --svg-ink: #111318;
+  --svg-muted: #676e7c;
+  --svg-bit-off: #eae8df;
+  --svg-bit-on: #1d4ed8;
+  --svg-minority-bg: #fef5f5;
+  --svg-minority-stroke: #f5c2c2;
+  --svg-majority-bg: #f3fbf8;
+  --svg-majority-stroke: #a7e4d4;
+}
+
+[data-theme="dark"] {
+  --bg: #111318;
+  --surface: #181b22;
+  --surface-alt: #1f232c;
+  --surface-subtle: #262b36;
+  --ink: #f3f2ed;
+  --ink-secondary: #c5c9d4;
+  --ink-muted: #8b93a6;
+  --border: #2a303d;
+  --border-strong: #3d4556;
+
+  --blue: #60a5fa;
+  --blue-solid: #2563eb;
+  --blue-soft: rgba(59, 130, 246, 0.14);
+  --blue-border: rgba(96, 165, 250, 0.35);
+
+  --teal: #2dd4bf;
+  --teal-soft: rgba(20, 184, 166, 0.14);
+  --teal-border: rgba(45, 212, 191, 0.35);
+
+  --green: #4ade80;
+  --green-soft: rgba(34, 197, 94, 0.14);
+  --green-border: rgba(74, 222, 128, 0.35);
+
+  --amber: #fbbf24;
+  --amber-soft: rgba(245, 158, 11, 0.15);
+  --amber-border: rgba(251, 191, 36, 0.35);
+
+  --red: #f87171;
+  --red-solid: #dc2626;
+  --red-soft: rgba(239, 68, 68, 0.16);
+  --red-border: rgba(248, 113, 113, 0.42);
+
+  --purple: #a78bfa;
+  --purple-soft: rgba(139, 92, 246, 0.16);
+  --purple-border: rgba(167, 139, 250, 0.38);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+
+  --svg-bg: #181b22;
+  --svg-panel: #1f232c;
+  --svg-panel-stroke: #313847;
+  --svg-grid: #272c38;
+  --svg-ink: #f3f2ed;
+  --svg-muted: #8b93a6;
+  --svg-bit-off: #2a303d;
+  --svg-bit-on: #60a5fa;
+  --svg-minority-bg: rgba(220, 38, 38, 0.08);
+  --svg-minority-stroke: rgba(248, 113, 113, 0.35);
+  --svg-majority-bg: rgba(20, 184, 166, 0.07);
+  --svg-majority-stroke: rgba(45, 212, 191, 0.32);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Top Navigation Bar */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-inner {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 0 24px;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--bg);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: -0.04em;
+}
+
+.brand-name {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.brand-sub {
+  font-size: 11px;
+  color: var(--ink-muted);
+  line-height: 1.2;
+}
+
+.lab-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lab-tab {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 7px 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.lab-tab:hover {
+  background: var(--surface-alt);
+  color: var(--ink);
+}
+
+.lab-tab.active {
+  background: var(--surface-alt);
+  border-color: var(--border-strong);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tab-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.lab-tab.active .tab-num {
+  color: var(--blue);
+  font-weight: 700;
+}
+
+.topbar-utils {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.segmented {
+  display: inline-flex;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.seg-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 4px 9px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.util-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.util-btn:hover {
+  background: var(--surface-alt);
+}
+
+.theme-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+/* Main Container */
+.container {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 22px 24px 48px;
+}
+
+.lab-panel {
+  display: none;
+}
+
+.lab-panel.active {
+  display: block;
+}
+
+/* Editorial Header */
+.lab-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.lab-title {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.lab-lead {
+  margin: 0;
+  max-width: 88ch;
+  color: var(--ink-secondary);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.kbd-hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 9px;
+  white-space: nowrap;
+}
+
+/* KPI Strip */
+.kpi-grid {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.kpi-grid-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.kpi-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kpi-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.accent-blue { color: var(--blue); }
+.accent-teal { color: var(--teal); }
+.accent-green { color: var(--green); }
+.accent-amber { color: var(--amber); }
+.accent-red { color: var(--red); }
+
+/* Toolbars & Controls */
+.toolbar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-card);
+}
+
+.toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.toolbar-actions {
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+}
+
+.btn-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 110ms ease, border-color 110ms ease, opacity 110ms ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--surface-alt);
+}
+
+.btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.btn-primary:hover:not(:disabled) {
+  opacity: 0.9;
+  background: var(--ink);
+}
+
+.btn-accent {
+  background: var(--blue-solid);
+  color: #ffffff;
+  border-color: var(--blue-solid);
+}
+
+.btn-accent:hover:not(:disabled) {
+  filter: brightness(1.08);
+  background: var(--blue-solid);
+}
+
+.btn-danger {
+  background: var(--red-solid);
+  color: #ffffff;
+  border-color: var(--red-solid);
+}
+
+.btn-danger:hover:not(:disabled) {
+  filter: brightness(1.08);
+  background: var(--red-solid);
+}
+
+.btn-action-blue {
+  background: var(--blue-soft);
+  border-color: var(--blue-border);
+  color: var(--blue);
+}
+
+.btn-action-teal {
+  background: var(--teal-soft);
+  border-color: var(--teal-border);
+  color: var(--teal);
+}
+
+.btn-action-amber {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber);
+}
+
+.slider-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  padding: 5px 10px;
+  border-radius: 6px;
+}
+
+.slider-inline strong {
+  font-family: var(--font-mono);
+  color: var(--ink);
+  min-width: 34px;
+  display: inline-block;
+  text-align: right;
+}
+
+.slider-inline input[type="range"] {
+  width: 96px;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+/* Toggle Switch Pill */
+.toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  cursor: pointer;
+  user-select: none;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.toggle-pill input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-track {
+  width: 34px;
+  height: 19px;
+  border-radius: 99px;
+  background: var(--border-strong);
+  position: relative;
+  flex-shrink: 0;
+  transition: background 140ms ease;
+}
+
+.toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 140ms ease;
+}
+
+.toggle-pill input:checked + .toggle-track {
+  background: var(--green);
+}
+
+.toggle-pill input:checked + .toggle-track .toggle-thumb {
+  transform: translateX(15px);
+}
+
+.toggle-pill.is-off-warn {
+  border-color: var(--red-border);
+  background: var(--red-soft);
+}
+
+.toggle-pill.is-on-safe {
+  border-color: var(--green-border);
+  background: var(--green-soft);
+}
+
+.toggle-pill.is-on-amber {
+  border-color: var(--amber-border);
+  background: var(--amber-soft);
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+/* Status Badges & Callouts */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 5px 11px;
+  border-radius: 99px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.status-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge-healthy {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  color: var(--green);
+}
+
+.badge-warn {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber);
+}
+
+.badge-danger {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  color: var(--red);
+}
+
+.badge-info {
+  background: var(--blue-soft);
+  border-color: var(--blue-border);
+  color: var(--blue);
+}
+
+.callout {
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+  line-height: 1.45;
+}
+
+.callout-info {
+  background: var(--blue-soft);
+  border-color: var(--blue-border);
+  color: var(--ink);
+}
+
+.callout-warn {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.callout-danger {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  color: var(--red);
+  font-weight: 600;
+}
+
+.callout-safe {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  color: var(--green);
+  font-weight: 600;
+}
+
+/* Stage Cards & SVG */
+.stage-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+
+.stage-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-alt);
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+  border: 1px solid transparent;
+}
+
+.swatch-blue { background: var(--blue); }
+.swatch-teal { background: var(--teal); }
+.swatch-green { background: var(--green); }
+.swatch-amber { background: var(--amber); }
+.swatch-red { background: var(--red); }
+.swatch-muted { background: var(--surface-subtle); border-color: var(--border-strong); }
+.swatch-dashed-amber { background: var(--amber-soft); border: 1.5px dashed var(--amber); }
+.swatch-dashed-red { background: var(--red-soft); border: 1.5px dashed var(--red); }
+
+.stage-tick {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.svg-stage {
+  padding: 10px 12px;
+  background: var(--svg-bg);
+}
+
+.svg-stage svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Raft Replicated Log Matrix */
+.log-matrix-wrap {
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+}
+
+.log-matrix {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.log-matrix th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.log-matrix td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.log-matrix tr:last-child td {
+  border-bottom: none;
+}
+
+.node-role-cell {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.role-pill {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.role-leader { background: var(--blue-soft); color: var(--blue); border: 1px solid var(--blue-border); }
+.role-candidate { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+.role-follower { background: var(--surface-alt); color: var(--ink-secondary); border: 1px solid var(--border); }
+.role-crashed { background: var(--red-soft); color: var(--red); border: 1px dashed var(--red-border); }
+
+.part-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.part-min { background: var(--red-soft); color: var(--red); border: 1px solid var(--red-border); }
+.part-maj { background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal-border); }
+
+.log-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.log-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.log-entry-committed {
+  background: var(--green-soft);
+  border: 1px solid var(--green-border);
+  color: var(--ink);
+}
+
+.log-entry-uncommitted {
+  background: var(--amber-soft);
+  border: 1.5px dashed var(--amber);
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.log-entry-rollback {
+  background: var(--red-soft);
+  border: 1px dashed var(--red-border);
+  color: var(--red);
+  text-decoration: line-through;
+  opacity: 0.85;
+}
+
+.log-entry-meta {
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.log-entry-uncommitted .log-entry-meta {
+  color: var(--amber);
+}
+
+.log-empty {
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+/* Lab 3 HashRing 2-column layout */
+.hashring-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.migration-card-body {
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mig-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mig-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12.5px;
+}
+
+.mig-bar-track {
+  height: 16px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.mig-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 220ms ease;
+}
+
+.mig-fill-consistent {
+  background: var(--teal);
+}
+
+.mig-fill-modulo {
+  background: var(--red);
+}
+
+/* Runtime Trace Log */
+.trace-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.trace-head {
+  padding: 7px 14px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+}
+
+.trace-list {
+  padding: 8px 14px;
+  max-height: 145px;
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.trace-empty {
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-style: italic;
+}
+
+.trace-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 2px 0;
+  border-bottom: 1px dashed var(--border);
+}
+
+.trace-item:last-child {
+  border-bottom: none;
+}
+
+.trace-tick {
+  color: var(--ink-muted);
+  min-width: 44px;
+  font-size: 11px;
+}
+
+.trace-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--ink-secondary);
+  min-width: 68px;
+  text-align: center;
+}
+
+.trace-tag-STALL, .trace-tag-CRASH, .trace-tag-PARTITION, .trace-tag-HOTKEY, .trace-tag-KILL {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  color: var(--red);
+}
+
+.trace-tag-ROLLBACK, .trace-tag-FP, .trace-tag-UNCOMMIT, .trace-tag-WARN {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber);
+}
+
+.trace-tag-COMMIT, .trace-tag-HEAL, .trace-tag-LEADER, .trace-tag-SALT {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  color: var(--green);
+}
+
+.trace-tag-COMPACT, .trace-tag-FLUSH, .trace-tag-ADD, .trace-tag-VNODES {
+  background: var(--blue-soft);
+  border-color: var(--blue-border);
+  color: var(--blue);
+}
+
+.footer {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 0 24px 28px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 980px) {
+  .kpi-grid-6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hashring-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .kpi-grid-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+  
+/* SystemsLabs Portal Breadcrumb */
+.sl-portal-bar{background:var(--surface-alt,#f4f3ee);border-bottom:1px solid var(--border,#dfddd4);font-size:11px;line-height:1.25}
+.sl-portal-bar-inner{max-width:1320px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.sl-portal-back{display:inline-flex;align-items:center;gap:6px;color:var(--ink,#111318);text-decoration:none;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;flex-shrink:0}
+.sl-portal-back:hover{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-portal-siblings a{color:var(--ink-muted,var(--ink-2,var(--muted,#676e7c)));text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-portal-siblings a:hover,.sl-portal-siblings a.sl-cur{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings a.sl-cur{font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html" class="sl-cur">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">DS</div>
+        <div class="brand-text">
+          <div class="brand-name">DistSysLab</div>
+          <div class="brand-sub" data-i18n="brandSubtitle">Interactive Distributed Systems &amp; Storage Engine Playground</div>
+        </div>
+      </div>
+
+      <nav class="lab-tabs" role="tablist" aria-label="Labs">
+        <button class="lab-tab active" role="tab" aria-selected="true" data-tab="lsm" id="tab-lsm">
+          <span class="tab-num">01</span>
+          <span class="tab-label" data-i18n="tabs.lsm">LSM-Tree &amp; Bloom</span>
+        </button>
+        <button class="lab-tab" role="tab" aria-selected="false" data-tab="raft" id="tab-raft">
+          <span class="tab-num">02</span>
+          <span class="tab-label" data-i18n="tabs.raft">Raft Consensus</span>
+        </button>
+        <button class="lab-tab" role="tab" aria-selected="false" data-tab="hashring" id="tab-hashring">
+          <span class="tab-num">03</span>
+          <span class="tab-label" data-i18n="tabs.hashring">Consistent Hashing</span>
+        </button>
+      </nav>
+
+      <div class="topbar-utils">
+        <div class="segmented" role="group" aria-label="Language">
+          <button class="seg-btn active" id="lang-en" data-lang="en" type="button">EN</button>
+          <button class="seg-btn" id="lang-zh" data-lang="zh" type="button">中文</button>
+        </div>
+        <button class="util-btn" id="theme-toggle" type="button" title="Toggle theme">
+          <span class="theme-dot" aria-hidden="true"></span>
+          <span id="theme-label" data-i18n="common.themeDark">Ink Dark</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- =================================================================== -->
+    <!-- LAB 01: LSM-TREE, BLOOM FILTERS & COMPACTION WRITE-AMPLIFICATION    -->
+    <!-- =================================================================== -->
+    <section class="lab-panel active" id="panel-lsm" data-panel="lsm">
+      <div class="lab-header">
+        <div class="lab-header-text">
+          <div class="eyebrow" data-i18n="lsm.eyebrow">LAB 01 · ROCKSDB / LEVELDB LEVELED COMPACTION</div>
+          <h1 class="lab-title" data-i18n="lsm.title">LSM-Tree, Bloom Filters &amp; Write Amplification</h1>
+          <p class="lab-lead" data-i18n="lsm.lead"></p>
+        </div>
+        <div class="kbd-hint" data-i18n="common.kbdHint">Space: Play/Pause · . : Step</div>
+      </div>
+
+      <div class="kpi-grid kpi-grid-6">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="lsm.kpiWA">Write Amp (WA)</div>
+          <div class="kpi-value accent-blue" id="lsm-kpi-wa">1.00×</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="lsm.kpiRA">Read Amp (RA)</div>
+          <div class="kpi-value accent-amber" id="lsm-kpi-ra">0.00</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="lsm.kpiSA">Space Amp (SA)</div>
+          <div class="kpi-value" id="lsm-kpi-sa">1.00×</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="lsm.kpiBloomSkip">Bloom Skip Rate</div>
+          <div class="kpi-value accent-teal" id="lsm-kpi-bloom">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="lsm.kpiL0">L0 Files / Limit</div>
+          <div class="kpi-value" id="lsm-kpi-l0">0 / 6</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="lsm.kpiStalls">L0 Write Stalls</div>
+          <div class="kpi-value accent-red" id="lsm-kpi-stalls">0</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="btn-group">
+            <button class="btn btn-primary" id="lsm-play" type="button" data-i18n="common.play">Play</button>
+            <button class="btn" id="lsm-step" type="button" data-i18n="common.step">Step</button>
+            <button class="btn" id="lsm-reset" type="button" data-i18n="common.reset">Reset</button>
+          </div>
+
+          <div class="slider-inline">
+            <label for="lsm-speed"><span data-i18n="common.speed">Speed</span> <strong id="lsm-speed-val">1.0×</strong></label>
+            <input type="range" id="lsm-speed" min="0.5" max="4" step="0.5" value="1" />
+          </div>
+
+          <label class="toggle-pill is-on-safe" id="lsm-bloom-pill">
+            <input type="checkbox" id="lsm-bloom-toggle" checked />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span>
+              <span data-i18n="lsm.bloomLabel">Bloom Filter (16-bit, k=2)</span>:
+              <strong id="lsm-bloom-state" data-i18n="common.on">ON</strong>
+            </span>
+          </label>
+
+          <span class="spacer"></span>
+          <span class="status-badge badge-healthy" id="lsm-status-badge" data-i18n="lsm.statusHealthy">HEALTHY · DRAINING</span>
+        </div>
+
+        <div class="toolbar-row toolbar-actions">
+          <button class="btn btn-action-blue" id="lsm-write-random" type="button" data-i18n="lsm.btnWriteRandom">+ Random Batch</button>
+          <button class="btn btn-action-amber" id="lsm-write-hot" type="button" data-i18n="lsm.btnWriteHot">+ Hot-Key Batch</button>
+          <button class="btn" id="lsm-write-seq" type="button" data-i18n="lsm.btnWriteSeq">+ Sequential Batch</button>
+          <button class="btn btn-action-teal" id="lsm-lookup-hit" type="button" data-i18n="lsm.btnLookupHit">Lookup Existing Key</button>
+          <button class="btn btn-accent" id="lsm-lookup-miss" type="button" data-i18n="lsm.btnLookupMiss">Lookup Missing Key</button>
+          <button class="btn" id="lsm-compact" type="button" data-i18n="lsm.btnCompact">Run Compaction</button>
+          <button class="btn btn-danger" id="lsm-stall" type="button" data-i18n="lsm.btnTriggerStall">Trigger Write Stall</button>
+        </div>
+      </div>
+
+      <div class="callout callout-info" id="lsm-callout"></div>
+
+      <div class="stage-card">
+        <div class="stage-card-head">
+          <span class="chart-title" data-i18n="lsm.stageTitle">Storage Engine Hierarchy &amp; Live Probe Path</span>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch swatch-blue"></span><span data-i18n="lsm.legendHit">Disk Hit</span></span>
+            <span class="legend-item"><span class="swatch swatch-green"></span><span data-i18n="lsm.legendSkip">Bloom Skip (True Neg)</span></span>
+            <span class="legend-item"><span class="swatch swatch-amber"></span><span data-i18n="lsm.legendFP">False Positive (Wasted I/O)</span></span>
+            <span class="legend-item"><span class="swatch swatch-red"></span><span data-i18n="lsm.legendStall">L0 Stall Threshold</span></span>
+          </div>
+          <div class="stage-tick mono">tick <span id="lsm-tick">0</span></div>
+        </div>
+        <div class="svg-stage" id="lsm-svg-stage"></div>
+      </div>
+
+      <div class="stage-card">
+        <div class="stage-card-head">
+          <span class="chart-title" data-i18n="lsm.chartTitle">Amplification &amp; L0 Pressure Over Time</span>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch swatch-blue"></span><span data-i18n="lsm.chartWA">Write Amp (×)</span></span>
+            <span class="legend-item"><span class="swatch swatch-amber"></span><span data-i18n="lsm.chartRA">Read Amp (probes/read)</span></span>
+            <span class="legend-item"><span class="swatch swatch-muted"></span><span data-i18n="lsm.chartL0">L0 File Count</span></span>
+          </div>
+        </div>
+        <div class="svg-stage" id="lsm-chart-stage"></div>
+      </div>
+
+      <div class="trace-card">
+        <div class="trace-head" data-i18n="common.traceTitle">Engine Event Trace</div>
+        <div class="trace-list mono" id="lsm-trace"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LAB 02: RAFT CONSENSUS, NETWORK PARTITION & SPLIT-BRAIN PREVENTION  -->
+    <!-- =================================================================== -->
+    <section class="lab-panel" id="panel-raft" data-panel="raft">
+      <div class="lab-header">
+        <div class="lab-header-text">
+          <div class="eyebrow" data-i18n="raft.eyebrow">LAB 02 · RAFT CONSENSUS &amp; SPLIT-BRAIN SAFETY</div>
+          <h1 class="lab-title" data-i18n="raft.title">Raft Leader Election, Network Partition &amp; Log Convergence</h1>
+          <p class="lab-lead" data-i18n="raft.lead"></p>
+        </div>
+        <div class="kbd-hint" data-i18n="common.kbdHint">Space: Play/Pause · . : Step</div>
+      </div>
+
+      <div class="kpi-grid kpi-grid-6">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="raft.kpiTerm">Highest Term</div>
+          <div class="kpi-value accent-blue" id="raft-kpi-term">T1</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="raft.kpiLeader">Active Leader</div>
+          <div class="kpi-value accent-teal" id="raft-kpi-leader">N1</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="raft.kpiQuorum">Quorum Health</div>
+          <div class="kpi-value accent-green" id="raft-kpi-quorum">5 / 5</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="raft.kpiCommitted">Committed Entries</div>
+          <div class="kpi-value" id="raft-kpi-committed">2</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="raft.kpiUncommitted">Uncommitted Divergent</div>
+          <div class="kpi-value accent-amber" id="raft-kpi-uncommitted">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="raft.kpiRollbacks">Rolled-Back Entries</div>
+          <div class="kpi-value accent-red" id="raft-kpi-rollbacks">0</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="btn-group">
+            <button class="btn btn-primary" id="raft-play" type="button" data-i18n="common.play">Play</button>
+            <button class="btn" id="raft-step" type="button" data-i18n="common.step">Step</button>
+            <button class="btn" id="raft-reset" type="button" data-i18n="common.reset">Reset</button>
+          </div>
+
+          <div class="slider-inline">
+            <label for="raft-speed"><span data-i18n="common.speed">Speed</span> <strong id="raft-speed-val">1.0×</strong></label>
+            <input type="range" id="raft-speed" min="0.5" max="4" step="0.5" value="1" />
+          </div>
+
+          <span class="spacer"></span>
+          <span class="status-badge badge-healthy" id="raft-status-badge" data-i18n="raft.statusHealthy">HEALTHY QUORUM</span>
+        </div>
+
+        <div class="toolbar-row toolbar-actions">
+          <button class="btn btn-accent" id="raft-write-maj" type="button" data-i18n="raft.btnWriteMajority">Client Write</button>
+          <button class="btn btn-action-amber" id="raft-write-iso" type="button" data-i18n="raft.btnWriteIsolated" disabled>Write to Isolated Old Leader</button>
+          <button class="btn btn-danger" id="raft-partition" type="button" data-i18n="raft.btnPartition">Isolate Leader [2 | 3]</button>
+          <button class="btn btn-action-teal" id="raft-heal" type="button" data-i18n="raft.btnHeal" disabled>Heal Partition</button>
+          <button class="btn" id="raft-crash-leader" type="button" data-i18n="raft.btnCrashLeader">Crash / Restart Leader</button>
+        </div>
+      </div>
+
+      <div class="callout callout-info" id="raft-callout"></div>
+
+      <div class="stage-card">
+        <div class="stage-card-head">
+          <span class="chart-title" data-i18n="raft.stageTitle">5-Node Cluster Topology &amp; In-Flight RPCs</span>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch swatch-blue"></span><span data-i18n="raft.legendLeader">Leader</span></span>
+            <span class="legend-item"><span class="swatch swatch-amber"></span><span data-i18n="raft.legendCandidate">Candidate</span></span>
+            <span class="legend-item"><span class="swatch swatch-muted"></span><span data-i18n="raft.legendFollower">Follower</span></span>
+            <span class="legend-item"><span class="swatch swatch-dashed-red"></span><span data-i18n="raft.legendDropped">Blocked by Partition</span></span>
+          </div>
+          <div class="stage-tick mono">tick <span id="raft-tick">0</span></div>
+        </div>
+        <div class="svg-stage" id="raft-svg-stage"></div>
+      </div>
+
+      <div class="stage-card">
+        <div class="stage-card-head">
+          <span class="chart-title" data-i18n="raft.logTableTitle">Per-Node Replicated Log Matrix</span>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch swatch-green"></span><span data-i18n="raft.legendCommitted">Committed Log</span></span>
+            <span class="legend-item"><span class="swatch swatch-dashed-amber"></span><span data-i18n="raft.legendUncommitted">Uncommitted (No Quorum)</span></span>
+          </div>
+        </div>
+        <div class="log-matrix-wrap" id="raft-log-matrix"></div>
+      </div>
+
+      <div class="trace-card">
+        <div class="trace-head" data-i18n="common.traceTitle">Engine Event Trace</div>
+        <div class="trace-list mono" id="raft-trace"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LAB 03: CONSISTENT HASHING, VIRTUAL NODES & HOT-SHARD CASCADE       -->
+    <!-- =================================================================== -->
+    <section class="lab-panel" id="panel-hashring" data-panel="hashring">
+      <div class="lab-header">
+        <div class="lab-header-text">
+          <div class="eyebrow" data-i18n="hashring.eyebrow">LAB 03 · 32-BIT CONSISTENT HASHING &amp; HOT-SHARD MITIGATION</div>
+          <h1 class="lab-title" data-i18n="hashring.title">Consistent Hashing, Virtual Nodes &amp; Hot-Shard Cascade</h1>
+          <p class="lab-lead" data-i18n="hashring.lead"></p>
+        </div>
+      </div>
+
+      <div class="kpi-grid kpi-grid-6">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="hashring.kpiNodes">Physical Nodes</div>
+          <div class="kpi-value" id="hr-kpi-nodes">5</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="hashring.kpiVnodes">Total Vnodes</div>
+          <div class="kpi-value accent-blue" id="hr-kpi-vnodes">80</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="hashring.kpiStdDev">Load Std-Dev</div>
+          <div class="kpi-value accent-teal" id="hr-kpi-stddev">0.0%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="hashring.kpiConsistentMig">Consistent Migrated</div>
+          <div class="kpi-value accent-green" id="hr-kpi-cmig">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="hashring.kpiModuloMig">Modulo (%N) Migrated</div>
+          <div class="kpi-value accent-red" id="hr-kpi-mmig">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="hashring.kpiMaxNodeLoad">Hottest Node Share</div>
+          <div class="kpi-value accent-amber" id="hr-kpi-hot">20.0%</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="slider-inline">
+            <label for="hr-vnodes"><span data-i18n="hashring.ctrlVnodes">Vnodes / Node</span> <strong id="hr-vnodes-val">16</strong></label>
+            <input type="range" id="hr-vnodes" min="1" max="100" step="1" value="16" />
+          </div>
+
+          <div class="btn-group">
+            <button class="btn" id="hr-preset-1" type="button" data-i18n="hashring.btnPreset1">1 Vnode (Skewed)</button>
+            <button class="btn" id="hr-preset-64" type="button" data-i18n="hashring.btnPreset64">64 Vnodes (Balanced)</button>
+          </div>
+
+          <span class="spacer"></span>
+
+          <div class="btn-group">
+            <button class="btn btn-action-teal" id="hr-add-node" type="button" data-i18n="hashring.btnAddNode">+ Add Node</button>
+            <button class="btn btn-danger" id="hr-kill-node" type="button" data-i18n="hashring.btnKillNode">Kill Node</button>
+            <button class="btn" id="hr-reset" type="button" data-i18n="common.reset">Reset</button>
+          </div>
+        </div>
+
+        <div class="toolbar-row toolbar-actions">
+          <label class="toggle-pill" id="hr-hotkey-pill">
+            <input type="checkbox" id="hr-hotkey-toggle" />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span>
+              <span data-i18n="hashring.hotKeyLabel">Inject Hot Key Skew (Zipf)</span>:
+              <strong id="hr-hotkey-state" data-i18n="common.off">OFF</strong>
+            </span>
+          </label>
+
+          <label class="toggle-pill" id="hr-salt-pill">
+            <input type="checkbox" id="hr-salt-toggle" />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span>
+              <span data-i18n="hashring.saltLabel">Key Salting (key#0..k)</span>:
+              <strong id="hr-salt-state" data-i18n="common.off">OFF</strong>
+            </span>
+          </label>
+
+          <div class="slider-inline">
+            <label for="hr-salt-k"><span data-i18n="hashring.ctrlSalt">Salt Shards (k)</span> <strong id="hr-salt-k-val">8</strong></label>
+            <input type="range" id="hr-salt-k" min="2" max="16" step="1" value="8" />
+          </div>
+        </div>
+      </div>
+
+      <div class="callout callout-info" id="hr-callout"></div>
+
+      <div class="hashring-grid">
+        <div class="stage-card">
+          <div class="stage-card-head">
+            <span class="chart-title" data-i18n="hashring.ringTitle">32-Bit Hash Ring (0 .. 2³²−1)</span>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch swatch-blue"></span><span data-i18n="hashring.legendVnode">Vnode</span></span>
+              <span class="legend-item"><span class="swatch swatch-red"></span><span data-i18n="hashring.legendHotKey">Hot Key</span></span>
+              <span class="legend-item"><span class="swatch swatch-amber"></span><span data-i18n="hashring.legendArc">Migrated Arc</span></span>
+            </div>
+          </div>
+          <div class="svg-stage" id="hr-ring-stage"></div>
+        </div>
+
+        <div class="hashring-right">
+          <div class="stage-card">
+            <div class="stage-card-head">
+              <span class="chart-title" data-i18n="hashring.distTitle">Per-Node Load Distribution</span>
+              <span class="stage-tick mono" id="hr-ideal-label">Ideal: 20.0%</span>
+            </div>
+            <div class="svg-stage" id="hr-dist-stage"></div>
+          </div>
+
+          <div class="stage-card">
+            <div class="stage-card-head">
+              <span class="chart-title" data-i18n="hashring.migrationBoxTitle">Last Topology Change: Exact Key Migration</span>
+              <span class="stage-tick mono" id="hr-mig-action-badge">—</span>
+            </div>
+            <div class="migration-card-body" id="hr-migration-box"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="trace-card">
+        <div class="trace-head" data-i18n="common.traceTitle">Engine Event Trace</div>
+        <div class="trace-list mono" id="hr-trace"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span data-i18n="common.footerNote">100% offline deterministic simulation · Zero external CDN · DistSysLab</span>
+  </footer>
+
+  <script>
+(function() {
+  'use strict';
+  const __defs = Object.create(null);
+  const __cache = Object.create(null);
+  function __require(id) {
+    if (__cache[id]) return __cache[id];
+    const fn = __defs[id];
+    if (!fn) throw new Error('Missing bundled module: ' + id);
+    const exp = {};
+    __cache[id] = exp;
+    fn(exp, __require);
+    return exp;
+  }
+
+  __defs['./i18n.js'] = function(__exports, __require) {
+// Bilingual dictionary (English + Chinese) for DistSysLab
+const DICT = {
+  en: {
+    brandSubtitle: 'Interactive Distributed Systems & Storage Engine Playground',
+    tabs: {
+      lsm: 'LSM-Tree & Bloom',
+      raft: 'Raft Consensus',
+      hashring: 'Consistent Hashing',
+    },
+    common: {
+      play: 'Play',
+      pause: 'Pause',
+      step: 'Step',
+      reset: 'Reset',
+      speed: 'Speed',
+      on: 'ON',
+      off: 'OFF',
+      themeDark: 'Ink Dark',
+      themeLight: 'Daylight Paper',
+      kbdHint: 'Space: Play/Pause · . : Step',
+      traceTitle: 'Engine Event Trace',
+      traceEmpty: 'Trigger an action or press Play to observe deterministic state transitions.',
+      footerNote: '100% offline deterministic simulation · Zero external CDN · DistSysLab',
+    },
+    lsm: {
+      eyebrow: 'LAB 01 · ROCKSDB / LEVELDB LEVELED COMPACTION',
+      title: 'LSM-Tree, Bloom Filters & Write Amplification',
+      lead: 'Writes land sequentially in the mutable MemTable, freeze into an Immutable MemTable, flush to overlapping L0 SSTables, and compact down L1 → L2 → L3 (10× size multiplier per level). Toggle Bloom Filters OFF to watch Read Amplification spike, or flood writes to hit L0 Write Stalls.',
+      kpiWA: 'Write Amp (WA)',
+      kpiRA: 'Read Amp (RA)',
+      kpiSA: 'Space Amp (SA)',
+      kpiBloomSkip: 'Bloom Skip Rate',
+      kpiL0: 'L0 Files / Limit',
+      kpiStalls: 'L0 Write Stalls',
+      btnWriteRandom: '+ Random Batch',
+      btnWriteHot: '+ Hot-Key Batch',
+      btnWriteSeq: '+ Sequential Batch',
+      btnLookupHit: 'Lookup Existing Key',
+      btnLookupMiss: 'Lookup Missing Key',
+      btnTriggerStall: 'Trigger Write Stall',
+      btnCompact: 'Run Compaction',
+      bloomLabel: 'Bloom Filter (16-bit, k=2)',
+      legendMem: 'MemTable / Imm',
+      legendSST: 'SSTable [min..max]',
+      legendHit: 'Disk Hit',
+      legendSkip: 'Bloom Skip (True Neg)',
+      legendFP: 'False Positive (Wasted I/O)',
+      legendStall: 'L0 Stall Threshold',
+      stageTitle: 'Storage Engine Hierarchy & Live Probe Path',
+      chartTitle: 'Amplification & L0 Pressure Over Time',
+      chartWA: 'Write Amp (×)',
+      chartRA: 'Read Amp (probes/read)',
+      chartL0: 'L0 File Count',
+      statusHealthy: 'HEALTHY · DRAINING',
+      statusSlowdown: 'L0 SOFT LIMIT · SLOWDOWN',
+      statusStalled: 'L0 WRITE STALL · BLOCKING WRITES',
+      calloutInit: 'Write batches to fill MemTable → flush to L0 → trigger Leveled Compaction. Run Lookup Missing Key with Bloom ON vs OFF to compare disk I/O.',
+      calloutStall: 'WRITE STALL ACTIVE: L0 reached hard limit ({l0}/{limit}). Incoming writes are blocked until L0→L1 compaction drains overlapping files.',
+      calloutLookupHit: 'Lookup "{key}": FOUND ({state}) in {target} · {probes} disk I/O(s), {skips} Bloom skip(s), {fps} false positive(s).',
+      calloutLookupMiss: 'Lookup "{key}": NOT FOUND · {probes} disk I/O(s), {skips} Bloom true-negative skip(s), {fps} false positive wasted I/O(s).',
+      calloutBloomOff: 'Bloom Filter is OFF: every overlapping L0 SSTable must be read from disk on missing-key lookups, spiking Read Amplification.',
+      calloutBloomOn: 'Bloom Filter is ON: 16-bit k=2 bit-arrays filter out most missing keys before touching SSTable data blocks.',
+      memTitle: 'Active MemTable',
+      immTitle: 'Immutable MemTable',
+      immIdleHint: 'Ready for next freeze → L0 flush',
+      lookupInspectorTitle: 'Point Lookup & Bloom Bit Inspector',
+      lookupInspectorHint1: 'Click "Lookup Missing Key" or "Lookup Existing Key" to animate the MemTable → L0 → L1/L2',
+      lookupInspectorHint2: 'probe path and compare Bloom True-Negative Skips vs False-Positive Disk I/Os.',
+      levelCap: 'cap',
+      entries: 'keys',
+      tombstones: 'del',
+      bloomBits: 'Bloom',
+      emptyLevel: 'Empty',
+    },
+    raft: {
+      eyebrow: 'LAB 02 · RAFT CONSENSUS & SPLIT-BRAIN SAFETY',
+      title: 'Raft Leader Election, Network Partition & Log Convergence',
+      lead: 'A 5-node Raft cluster requires a strict majority quorum (3/5) to elect a leader and commit log entries. Isolate the Leader into a 2-node minority partition, try writing to it, watch the 3-node majority elect a higher-term leader, then Heal Partition to watch the old leader step down and roll back uncommitted divergent logs.',
+      kpiTerm: 'Highest Term',
+      kpiLeader: 'Active Leader',
+      kpiQuorum: 'Quorum Health',
+      kpiCommitted: 'Committed Entries',
+      kpiUncommitted: 'Uncommitted Divergent',
+      kpiRollbacks: 'Rolled-Back Entries',
+      btnWriteMajority: 'Client Write',
+      btnWriteIsolated: 'Write to Isolated Old Leader',
+      btnPartition: 'Isolate Leader [2 | 3]',
+      btnHeal: 'Heal Partition',
+      btnCrashLeader: 'Crash / Restart Leader',
+      legendLeader: 'Leader',
+      legendCandidate: 'Candidate',
+      legendFollower: 'Follower',
+      legendCrashed: 'Crashed',
+      legendCommitted: 'Committed Log',
+      legendUncommitted: 'Uncommitted (No Quorum)',
+      legendDropped: 'Blocked by Partition',
+      stageTitle: '5-Node Cluster Topology & In-Flight RPCs',
+      logTableTitle: 'Per-Node Replicated Log Matrix (Click any node above to Crash / Restart)',
+      partitionWall: 'NETWORK PARTITION',
+      minorityLabel: 'MINORITY (2/5 · NO QUORUM)',
+      majorityLabel: 'MAJORITY (3/5 · QUORUM)',
+      statusHealthy: 'HEALTHY QUORUM',
+      statusElection: 'ELECTION IN PROGRESS',
+      statusPartitioned: 'PARTITIONED · SPLIT-BRAIN BLOCKED',
+      statusNoQuorum: 'NO QUORUM (<3 LIVE)',
+      calloutHealthy: 'Cluster healthy in Term {term}. Leader {leader} replicates writes to a 3/5 majority before advancing commitIndex.',
+      calloutPartitioned: 'PARTITION ACTIVE: Minority [{min}] cannot reach 3/5 quorum—writes to old leader stay UNCOMMITTED. Majority [{maj}] elects a higher-term leader and commits safely.',
+      calloutHealed: 'PARTITION HEALED: Higher-term AppendEntries forced old leader to step down, truncate uncommitted divergent entries, and converge all 5 logs.',
+      calloutNoLeader: 'No active leader yet. Followers are counting down randomized election timeouts to start Term {nextTerm}.',
+      colNode: 'Node / Role',
+      colTerm: 'Term',
+      colCommit: 'Commit',
+      colLog: 'Replicated Log Entries [index:term cmd]',
+      clickToToggle: 'Click node to Crash/Restart',
+    },
+    hashring: {
+      eyebrow: 'LAB 03 · 32-BIT CONSISTENT HASHING & HOT-SHARD MITIGATION',
+      title: 'Consistent Hashing, Virtual Nodes & Hot-Shard Cascade',
+      lead: 'Compare 32-bit Consistent Hashing with Virtual Nodes against naive hash(key) % N modulo hashing. Slide Virtual Nodes from 1 → 100 to watch load standard deviation plummet, Add/Kill nodes to measure exact key migration (~1/N vs ~80%+ cache stampede), and inject a Zipf Hot Key to see why Key Salting is still required.',
+      kpiNodes: 'Physical Nodes',
+      kpiVnodes: 'Total Vnodes',
+      kpiStdDev: 'Load Std-Dev',
+      kpiConsistentMig: 'Consistent Migrated',
+      kpiModuloMig: 'Modulo (%N) Migrated',
+      kpiMaxNodeLoad: 'Hottest Node Share',
+      ctrlVnodes: 'Vnodes / Node',
+      ctrlSalt: 'Salt Shards (k)',
+      btnAddNode: '+ Add Node',
+      btnKillNode: 'Kill Node',
+      btnPreset1: '1 Vnode (Skewed)',
+      btnPreset64: '64 Vnodes (Balanced)',
+      hotKeyLabel: 'Inject Hot Key Skew (Zipf)',
+      saltLabel: 'Key Salting (key#0..k)',
+      ringTitle: '32-Bit Hash Ring (0 .. 2³²−1)',
+      distTitle: 'Per-Node Load Distribution & Migration Comparison',
+      legendVnode: 'Virtual Node Token',
+      legendKey: 'Mapped Key',
+      legendHotKey: 'Hot Key (Zipf)',
+      legendArc: 'Migrated Ring Arc',
+      calloutInit: 'Adjust Vnodes/Node or click Add/Kill Node to compare exact key migration between Consistent Hashing (~1/N) and Modulo Hashing (~(N-1)/N).',
+      calloutMigration: 'Topology {action} ({node}): Consistent Hashing migrated {cCount}/{total} keys ({cPct}%) vs Modulo hash(k)%N would migrate {mCount}/{total} keys ({mPct}% — Cache Stampede!).',
+      calloutHotSkew: 'HOT-SHARD CASCADE: Single viral key "hot:item:8842" drives {pct}% of cluster traffic onto {node} even with {vnodes} vnodes! Enable Key Salting to spread reads/writes across {k} shards.',
+      calloutSalted: 'KEY SALTING ACTIVE: "hot:item:8842" split into {k} salted sub-keys (key#0..#{k1}), dropping hottest node load from {before}% down to {after}%.',
+      idealLine: 'Ideal Avg',
+      migrationBoxTitle: 'Last Topology Change: Exact Key Migration',
+      consistentLabel: 'Consistent Hashing',
+      moduloLabel: 'Naive hash(k) % N',
+      keysUnit: 'keys',
+      qpsUnit: 'load',
+    },
+  },
+  zh: {
+    brandSubtitle: '交互式分布式系统与存储引擎可视化实验室',
+    tabs: {
+      lsm: 'LSM-Tree 与布隆过滤器',
+      raft: 'Raft 共识与脑裂防护',
+      hashring: '一致性哈希与热点分片',
+    },
+    common: {
+      play: '运行',
+      pause: '暂停',
+      step: '单步',
+      reset: '重置',
+      speed: '倍速',
+      on: '开启',
+      off: '关闭',
+      themeDark: '深墨模式',
+      themeLight: '纸张亮色',
+      kbdHint: 'Space: 运行/暂停 · . : 单步',
+      traceTitle: '引擎事件轨迹',
+      traceEmpty: '点击操作按钮或按“运行”，观察确定性状态机演化过程。',
+      footerNote: '100% 离线确定性仿真 · 零外部 CDN · DistSysLab',
+    },
+    lsm: {
+      eyebrow: '实验 01 · ROCKSDB / LEVELDB 分层压实',
+      title: 'LSM-Tree、布隆过滤器与写放大 / 写停顿',
+      lead: '写入先顺序落入活跃 MemTable，写满冻结为 Immutable MemTable，刷盘生成键范围重叠的 L0 SSTable，再按每层 10× 容量倍率逐层压实到 L1 → L2 → L3。关闭布隆过滤器可直观看到读放大飙升；持续灌入写入可触发真实 L0 写停顿（Write Stall）。',
+      kpiWA: '写放大 (WA)',
+      kpiRA: '读放大 (RA)',
+      kpiSA: '空间放大 (SA)',
+      kpiBloomSkip: '布隆跳过率',
+      kpiL0: 'L0 文件 / 上限',
+      kpiStalls: 'L0 写停顿次数',
+      btnWriteRandom: '+ 随机写入批次',
+      btnWriteHot: '+ 热点更新批次',
+      btnWriteSeq: '+ 顺序写入批次',
+      btnLookupHit: '点查已存在 Key',
+      btnLookupMiss: '点查不存在 Key',
+      btnTriggerStall: '触发 L0 写停顿',
+      btnCompact: '执行一次压实',
+      bloomLabel: '布隆过滤器 (16-bit, k=2)',
+      legendMem: 'MemTable / 不可变层',
+      legendSST: 'SSTable [最小..最大]',
+      legendHit: '磁盘命中',
+      legendSkip: '布隆跳过 (真阴性)',
+      legendFP: '假阳性 (无效磁盘 I/O)',
+      legendStall: 'L0 停顿阈值',
+      stageTitle: '存储引擎分层视图与实时点查路径',
+      chartTitle: '写放大 / 读放大与 L0 堆积趋势',
+      chartWA: '写放大 (×)',
+      chartRA: '读放大 (次/读)',
+      chartL0: 'L0 文件数',
+      statusHealthy: '健康 · 正常消费',
+      statusSlowdown: 'L0 软阈值 · 写入降速',
+      statusStalled: 'L0 写停顿 · 阻塞新写入',
+      calloutInit: '写入批次填满 MemTable 并刷盘至 L0，观察分层压实合并重复键与墓碑；对比开关布隆过滤器时的“点查不存在 Key”磁盘 I/O 次数。',
+      calloutStall: '触发写停顿 (WRITE STALL)：L0 文件数达到硬上限 ({l0}/{limit})，新写入被阻塞，直到 L0→L1 压实排空重叠文件。',
+      calloutLookupHit: '点查 "{key}"：命中 ({state}) 于 {target} · 磁盘 I/O {probes} 次，布隆跳过 {skips} 次，假阳性 {fps} 次。',
+      calloutLookupMiss: '点查 "{key}"：未命中 · 磁盘 I/O {probes} 次，布隆真阴性跳过 {skips} 次，假阳性无效磁盘 I/O {fps} 次。',
+      calloutBloomOff: '布隆过滤器已关闭：查询不存在的 Key 时必须逐个读取键范围覆盖的 L0 SSTable，读放大显著飙升。',
+      calloutBloomOn: '布隆过滤器已开启：每个 SSTable 附带 16-bit k=2 位数组，在读磁盘块前直接过滤掉绝大多数不存在的 Key。',
+      memTitle: '活跃 MemTable',
+      immTitle: '不可变 MemTable',
+      immIdleHint: '等待下一次冻结并刷盘至 L0',
+      lookupInspectorTitle: '点查路径与布隆位数组透视',
+      lookupInspectorHint1: '点击“点查不存在 Key”或“点查已存在 Key”，观察 MemTable → L0 → L1/L2',
+      lookupInspectorHint2: '完整探测链路，对比布隆真阴性跳过与假阳性无效磁盘 I/O。',
+      levelCap: '预算',
+      entries: '键',
+      tombstones: '墓碑',
+      bloomBits: '布隆',
+      emptyLevel: '空层',
+    },
+    raft: {
+      eyebrow: '实验 02 · RAFT 共识、网络分区与脑裂防护',
+      title: 'Raft 选主、网络分区与日志收敛',
+      lead: '5 节点 Raft 集群必须获得严格多数派（3/5）才能选主并提交日志。点击“隔离 Leader”切出 [2 | 3] 网络分区，尝试向被隔离的旧 Leader 写入（永远无法提交），观察右侧 3 节点多数派递增 Term 选出新主并正常提交，再点击“恢复分区”看旧主自动退位并回滚分叉日志。',
+      kpiTerm: '当前最高 Term',
+      kpiLeader: '活跃 Leader',
+      kpiQuorum: '多数派健康度',
+      kpiCommitted: '已提交日志数',
+      kpiUncommitted: '未提交分叉数',
+      kpiRollbacks: '已回滚条目数',
+      btnWriteMajority: '客户端写入',
+      btnWriteIsolated: '向隔离旧 Leader 写入',
+      btnPartition: '隔离 Leader [2 | 3]',
+      btnHeal: '恢复网络分区',
+      btnCrashLeader: '宕机 / 重启 Leader',
+      legendLeader: 'Leader 主节点',
+      legendCandidate: 'Candidate 候选',
+      legendFollower: 'Follower 从节点',
+      legendCrashed: '已宕机',
+      legendCommitted: '已提交日志',
+      legendUncommitted: '未提交 (无多数派)',
+      legendDropped: '被分区墙拦截',
+      stageTitle: '5 节点拓扑与在途 RPC 报文动画',
+      logTableTitle: '各节点复制日志矩阵（点击上方任意节点可切换宕机 / 重启）',
+      partitionWall: '网络分区墙',
+      minorityLabel: '少数派 (2/5 · 无 Quorum)',
+      majorityLabel: '多数派 (3/5 · 具备 Quorum)',
+      statusHealthy: '多数派健康',
+      statusElection: '正在选主',
+      statusPartitioned: '网络分区 · 已阻断脑裂',
+      statusNoQuorum: '无多数派 (<3 存活)',
+      calloutHealthy: '集群健康运行于 Term {term}。Leader {leader} 将写入复制到 3/5 多数派后推进 commitIndex。',
+      calloutPartitioned: '网络分区生效：左侧少数派 [{min}] 无法凑齐 3/5 多数派，旧主写入只能停留在“未提交”；右侧多数派 [{maj}] 超时递增 Term 选出新主并安全提交。',
+      calloutHealed: '分区已恢复：高 Term 的 AppendEntries 迫使旧主立即退位为 Follower，截断回滚未提交的分叉条目，5 节点日志收敛至 100% 一致。',
+      calloutNoLeader: '当前暂无 Leader，Follower 正在等待随机选举超时以发起 Term {nextTerm} 选举。',
+      colNode: '节点 / 角色',
+      colTerm: 'Term',
+      colCommit: 'Commit',
+      colLog: '复制日志条目 [index:term cmd]',
+      clickToToggle: '点击节点切换宕机/重启',
+    },
+    hashring: {
+      eyebrow: '实验 03 · 32 位一致性哈希、虚拟节点与热点雪崩',
+      title: '一致性哈希、虚拟节点与热点分片治理',
+      lead: '将带虚拟节点（Vnodes）的 32 位一致性哈希环与朴素取模 hash(key) % N 实时对比。拖动虚拟节点数 1 → 100 观察负载标准差骤降；增删节点对比精确迁移比例（~1/N 对比 ~80%+ 缓存雪崩）；注入 Zipf 热点 Key 演示为何仍需 Key Salting（加盐打散）。',
+      kpiNodes: '物理节点数',
+      kpiVnodes: '虚拟节点总数',
+      kpiStdDev: '负载标准差',
+      kpiConsistentMig: '一致性哈希迁移',
+      kpiModuloMig: '取模 (%N) 迁移',
+      kpiMaxNodeLoad: '最热节点占比',
+      ctrlVnodes: '每节点虚拟数',
+      ctrlSalt: '加盐分片数 (k)',
+      btnAddNode: '+ 扩容节点',
+      btnKillNode: '下线 / 故障节点',
+      btnPreset1: '1 虚拟节点 (严重倾斜)',
+      btnPreset64: '64 虚拟节点 (均衡)',
+      hotKeyLabel: '注入热点 Key 倾斜 (Zipf)',
+      saltLabel: '开启 Key 加盐 (key#0..k)',
+      ringTitle: '32 位一致性哈希环 (0 .. 2³²−1)',
+      distTitle: '节点负载分布与迁移比例对比',
+      legendVnode: '虚拟节点槽位',
+      legendKey: '普通样本 Key',
+      legendHotKey: '热点 Key (Zipf)',
+      legendArc: '本次迁移环段',
+      calloutInit: '拖动虚拟节点滑块或点击“扩容/下线节点”，直观对比一致性哈希 (~1/N) 与朴素取模 (~(N-1)/N) 的精确 Key 迁移差异。',
+      calloutMigration: '拓扑变更 {action} ({node})：一致性哈希仅迁移 {cCount}/{total} 个 Key ({cPct}%)；而朴素 hash(k)%N 会迁移 {mCount}/{total} 个 Key ({mPct}% — 缓存雪崩！)。',
+      calloutHotSkew: '热点分片雪崩：单个爆款键 "hot:item:8842" 把全集群 {pct}% 流量打爆到 {node}（即使开了 {vnodes} 个虚拟节点也无解）！请开启 Key 加盐将其打散到 {k} 个分片。',
+      calloutSalted: 'Key 加盐生效："hot:item:8842" 被拆分为 {k} 个子键 (key#0..#{k1}) 均匀路由到多台节点，最热节点流量占比从 {before}% 降至 {after}%。',
+      idealLine: '理想均值',
+      migrationBoxTitle: '最近一次拓扑变更：精确 Key 迁移对比',
+      consistentLabel: '一致性哈希',
+      moduloLabel: '朴素 hash(k) % N',
+      keysUnit: '键',
+      qpsUnit: '负载',
+    },
+  },
+};
+function createI18n(initialLang = 'en') {
+  let lang = initialLang === 'zh' ? 'zh' : 'en';
+
+  function getLang() {
+    return lang;
+  }
+
+  function setLang(next) {
+    lang = next === 'zh' ? 'zh' : 'en';
+  }
+
+  function t(path, vars = null) {
+    const parts = path.split('.');
+    let node = DICT[lang];
+    for (const p of parts) {
+      if (node && Object.prototype.hasOwnProperty.call(node, p)) {
+        node = node[p];
+      } else {
+        node = null;
+        break;
+      }
+    }
+    if (typeof node !== 'string') {
+      // fallback to en
+      node = DICT.en;
+      for (const p of parts) {
+        if (node && Object.prototype.hasOwnProperty.call(node, p)) {
+          node = node[p];
+        } else {
+          return path;
+        }
+      }
+    }
+    if (typeof node !== 'string') return path;
+    if (!vars) return node;
+    return node.replace(/\{(\w+)\}/g, (_, k) =>
+      Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : `{${k}}`
+    );
+  }
+
+  return { getLang, setLang, t };
+}
+
+__exports.DICT = DICT;
+__exports.createI18n = createI18n;
+
+  };
+
+  __defs['./sim-lsm.js'] = function(__exports, __require) {
+// Deterministic RocksDB/LevelDB Leveled Compaction + Bloom Filter Simulator
+const MEMTABLE_CAPACITY = 6;
+const MAX_SST_ENTRIES = 6;
+const BLOOM_BITS = 16;
+const BLOOM_HASHES = 2;
+const L0_COMPACTION_TRIGGER = 4;
+const L0_SOFT_STOP = 5;
+const L0_HARD_STOP = 6;
+const ENTRY_SIZE_MB = 0.5;
+const LEVEL_BUDGET_MB = [0, 10, 100, 1000]; // L1=10MB, L2=100MB, L3=1000MB (10x multiplier)
+const MAX_KEY_SPACE = 200;
+const HISTORY_LIMIT = 48;
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function formatKey(num) {
+  const clamped = Math.max(0, Math.min(999, Math.floor(num)));
+  return 'k' + String(clamped).padStart(3, '0');
+}
+
+function hashString32(str, seed) {
+  let h = (2166136261 ^ seed) >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b) >>> 0;
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35) >>> 0;
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+function bloomBitPositions(key) {
+  const h1 = hashString32(key, 0x9e3779b9) % BLOOM_BITS;
+  let h2 = hashString32(key, 0x517cc1b7) % BLOOM_BITS;
+  if (h2 === h1) h2 = (h2 + 5) % BLOOM_BITS;
+  return [h1, h2];
+}
+function buildBloomBits(entries) {
+  const bits = new Array(BLOOM_BITS).fill(0);
+  for (const e of entries) {
+    const [b1, b2] = bloomBitPositions(e.key);
+    bits[b1] = 1;
+    bits[b2] = 1;
+  }
+  return bits;
+}
+function bloomMightContain(bits, key) {
+  const [b1, b2] = bloomBitPositions(key);
+  return bits[b1] === 1 && bits[b2] === 1;
+}
+
+function rangesOverlap(aMin, aMax, bMin, bMax) {
+  return aMin <= bMax && bMin <= aMax;
+}
+
+function makeSSTable(id, level, sortedEntries) {
+  const entries = sortedEntries.map((e) => ({ ...e }));
+  const tombstoneCount = entries.reduce((acc, e) => acc + (e.tombstone ? 1 : 0), 0);
+  return {
+    id,
+    level,
+    entries,
+    minKey: entries[0].key,
+    maxKey: entries[entries.length - 1].key,
+    sizeMB: Number((entries.length * ENTRY_SIZE_MB).toFixed(1)),
+    tombstoneCount,
+    bloomBits: buildBloomBits(entries),
+    lastProbe: null, // { outcome, bitsChecked }
+  };
+}
+class LSMSimulator {
+  constructor(opts = {}) {
+    this.seed = opts.seed ?? 20261128;
+    this.preseed = opts.preseed ?? true;
+    this.reset();
+  }
+
+  reset() {
+    this.rng = mulberry32(this.seed);
+    this.tick = 0;
+    this.seq = 0;
+    this.nextSstId = 1;
+    this.seqCursor = 0;
+
+    this.bloomEnabled = true;
+    this.memtable = new Map(); // key -> { key, val, seq, tombstone }
+    this.immMemtable = null; // null | Array<entry>
+    this.levels = [[], [], [], []]; // L0, L1, L2, L3
+
+    this.logicalWrittenMB = 0;
+    this.physicalWrittenMB = 0;
+    this.totalLookups = 0;
+    this.totalDiskProbes = 0;
+    this.recentProbes = [];
+    this.bloomChecks = 0;
+    this.bloomSkips = 0;
+    this.bloomFalsePositives = 0;
+    this.compactionCount = 0;
+    this.tombstonesDropped = 0;
+    this.duplicatesMerged = 0;
+    this.stallCount = 0;
+    this.stalled = false;
+    this.stallDrainPauseTicks = 0;
+
+    this.lastLookup = null;
+    this.lastCompaction = null;
+    this.history = [];
+    this.trace = [];
+
+    if (this.preseed) {
+      this._preseedState();
+    } else {
+      this._recordHistory();
+    }
+  }
+
+  _preseedState() {
+    // Build a realistic initial state: 2 L1 SSTables, 2 overlapping L0 SSTables, 3 entries in MemTable
+    this.writeBatch('random', 6);
+    this.flushImmutable();
+    this.writeBatch('random', 6);
+    this.flushImmutable();
+    this.writeBatch('hotkey', 6);
+    this.flushImmutable();
+    this.writeBatch('random', 6);
+    this.flushImmutable();
+    this.compactOnce(true); // creates clean L1 SSTables
+    this.writeBatch('random', 6);
+    this.flushImmutable();
+    this.writeBatch('hotkey', 6);
+    this.flushImmutable();
+    this.writeBatch('random', 3); // leave 3 live entries in active MemTable
+    this.lastCompaction = null;
+    this.lastLookup = null;
+    this.trace = [];
+    this._log('INFO', 'Seeded LSM-Tree: MemTable (3/6), L0 (2 overlapping), L1 (sorted non-overlapping)');
+    this._recordHistory();
+  }
+
+  _log(tag, msg) {
+    this.trace.unshift({ tick: this.tick, tag, msg });
+    if (this.trace.length > 60) this.trace.length = 60;
+  }
+
+  _clearProbeHighlights() {
+    for (const lvl of this.levels) {
+      for (const sst of lvl) sst.lastProbe = null;
+    }
+  }
+
+  setBloomEnabled(enabled) {
+    this.bloomEnabled = Boolean(enabled);
+    this._log(
+      'CONFIG',
+      `Bloom Filter ${this.bloomEnabled ? 'ENABLED (16-bit, k=2)' : 'DISABLED — missing keys scan overlapping SSTables'}`
+    );
+  }
+
+  isStalled() {
+    return this.levels[0].length >= L0_HARD_STOP;
+  }
+
+  isSlowdown() {
+    return !this.isStalled() && this.levels[0].length >= L0_SOFT_STOP;
+  }
+
+  writeKey(key, val, tombstone = false) {
+    if (this.isStalled()) {
+      this.stalled = true;
+      this.stallCount++;
+      this._log('STALL', `WRITE STALLED on ${key}: L0 at hard limit (${this.levels[0].length}/${L0_HARD_STOP})`);
+      this._recordHistory();
+      return { ok: false, stalled: true };
+    }
+
+    this.seq++;
+    this.memtable.set(key, {
+      key,
+      val: tombstone ? 'TOMBSTONE' : val,
+      seq: this.seq,
+      tombstone,
+    });
+    this.logicalWrittenMB += ENTRY_SIZE_MB;
+
+    if (this.memtable.size >= MEMTABLE_CAPACITY) {
+      this._freezeMemtable();
+    }
+    return { ok: true, stalled: false };
+  }
+
+  _freezeMemtable() {
+    if (this.immMemtable !== null) {
+      const flushed = this.flushImmutable();
+      if (!flushed) {
+        this.stalled = true;
+        this.stallCount++;
+        this._log('STALL', `Freeze blocked: Immutable MemTable waiting on L0 (${this.levels[0].length}/${L0_HARD_STOP})`);
+        return false;
+      }
+    }
+    const sorted = Array.from(this.memtable.values()).sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+    this.immMemtable = sorted;
+    this.memtable.clear();
+    this._log('MEM', `Active MemTable full (${sorted.length} keys) → frozen to Immutable MemTable`);
+    return true;
+  }
+
+  flushImmutable() {
+    if (!this.immMemtable) return false;
+    if (this.levels[0].length >= L0_HARD_STOP) {
+      this.stalled = true;
+      this.stallCount++;
+      this._log('STALL', `Flush stalled: L0 reached hard stop (${this.levels[0].length}/${L0_HARD_STOP})`);
+      return false;
+    }
+    const sst = makeSSTable(this.nextSstId++, 0, this.immMemtable);
+    this.immMemtable = null;
+    // L0 newest first at end (append) — lookup scans newest to oldest
+    this.levels[0].push(sst);
+    this.physicalWrittenMB += sst.sizeMB;
+    this.stalled = this.levels[0].length >= L0_HARD_STOP;
+    this._log('FLUSH', `Flushed Immutable → L0 SST#${sst.id} [${sst.minKey}..${sst.maxKey}] (${sst.sizeMB}MB)`);
+    return true;
+  }
+
+  writeBatch(mode = 'random', count = MEMTABLE_CAPACITY) {
+    this.tick++;
+    this._clearProbeHighlights();
+    let written = 0;
+
+    for (let i = 0; i < count; i++) {
+      let keyNum;
+      let tombstone = false;
+      if (mode === 'hotkey') {
+        keyNum = 40 + Math.floor(this.rng() * 16); // k040..k055
+        tombstone = this.rng() < 0.22;
+      } else if (mode === 'sequential') {
+        keyNum = this.seqCursor % MAX_KEY_SPACE;
+        this.seqCursor = (this.seqCursor + 1) % MAX_KEY_SPACE;
+        tombstone = false;
+      } else {
+        keyNum = Math.floor(this.rng() * MAX_KEY_SPACE);
+        tombstone = this.rng() < 0.12;
+      }
+
+      const key = formatKey(keyNum);
+      const val = `v${this.seq + 1}`;
+      const res = this.writeKey(key, val, tombstone);
+      if (res.stalled) {
+        this._recordHistory();
+        return { written, stalled: true };
+      }
+      written++;
+
+      // Auto-flush immutable immediately when writing batches so user sees SSTables appear
+      if (this.immMemtable && this.levels[0].length < L0_HARD_STOP) {
+        this.flushImmutable();
+      }
+    }
+
+    // Trigger compaction if not paused by write-stall flood
+    if (this.stallDrainPauseTicks === 0 && this.levels[0].length >= L0_COMPACTION_TRIGGER) {
+      this.compactOnce(false);
+    }
+
+    this.stalled = this.levels[0].length >= L0_HARD_STOP;
+    this._recordHistory();
+    return { written, stalled: this.stalled };
+  }
+
+  triggerWriteStall() {
+    this.tick++;
+    this._clearProbeHighlights();
+    // Pause background compaction briefly while flooding writes to exceed L0_HARD_STOP
+    this.stallDrainPauseTicks = 4;
+    let safety = 0;
+    while (this.levels[0].length < L0_HARD_STOP && safety < 12) {
+      safety++;
+      for (let i = 0; i < MEMTABLE_CAPACITY; i++) {
+        const key = formatKey(Math.floor(this.rng() * MAX_KEY_SPACE));
+        this.writeKey(key, `burst${this.seq + 1}`, this.rng() < 0.1);
+        if (this.immMemtable && this.levels[0].length < L0_HARD_STOP) {
+          this.flushImmutable();
+        }
+      }
+    }
+    // Attempt one more write while at L0_HARD_STOP so stallCount increments deterministically
+    const res = this.writeKey(formatKey(Math.floor(this.rng() * MAX_KEY_SPACE)), 'stalled_val', false);
+    this.stalled = true;
+    this._recordHistory();
+    return { stalled: res.stalled, l0Count: this.levels[0].length, stallCount: this.stallCount };
+  }
+
+  _levelSizeMB(levelIdx) {
+    return this.levels[levelIdx].reduce((sum, s) => sum + s.sizeMB, 0);
+  }
+
+  compactOnce(forceL0 = false) {
+    this._clearProbeHighlights();
+    this.lastCompaction = null;
+
+    // 1. L0 -> L1 compaction
+    const l0Threshold = forceL0 ? 1 : L0_COMPACTION_TRIGGER;
+    if (this.levels[0].length >= l0Threshold) {
+      const l0Files = this.levels[0].splice(0, this.levels[0].length);
+      let minKey = l0Files[0].minKey;
+      let maxKey = l0Files[0].maxKey;
+      for (const f of l0Files) {
+        if (f.minKey < minKey) minKey = f.minKey;
+        if (f.maxKey > maxKey) maxKey = f.maxKey;
+      }
+
+      const l1Overlap = [];
+      const l1Keep = [];
+      for (const f of this.levels[1]) {
+        if (rangesOverlap(minKey, maxKey, f.minKey, f.maxKey)) l1Overlap.push(f);
+        else l1Keep.push(f);
+      }
+
+      const isBottommost = this.levels[2].length === 0 && this.levels[3].length === 0;
+      const { outTables, droppedDupes, droppedTombs, bytesWritten } = this._mergeAndSplit(
+        [...l0Files, ...l1Overlap],
+        1,
+        isBottommost
+      );
+
+      this.levels[1] = [...l1Keep, ...outTables].sort((a, b) => (a.minKey < b.minKey ? -1 : 1));
+      this.physicalWrittenMB += bytesWritten;
+      this.compactionCount++;
+      this.duplicatesMerged += droppedDupes;
+      this.tombstonesDropped += droppedTombs;
+      this.stalled = this.levels[0].length >= L0_HARD_STOP;
+
+      this.lastCompaction = {
+        fromLevel: 0,
+        toLevel: 1,
+        inputCount: l0Files.length + l1Overlap.length,
+        outputIds: outTables.map((t) => t.id),
+        droppedDupes,
+        droppedTombs,
+        bytesWritten,
+      };
+      this._log(
+        'COMPACT',
+        `L0→L1 merged ${l0Files.length} L0 + ${l1Overlap.length} L1 → ${outTables.length} SSTs (dedup ${droppedDupes}, tombs -${droppedTombs}, wrote ${bytesWritten.toFixed(1)}MB)`
+      );
+      return this.lastCompaction;
+    }
+
+    // 2. L1 -> L2 or L2 -> L3 leveled compaction when over 10x budget
+    for (let src = 1; src <= 2; src++) {
+      if (this._levelSizeMB(src) > LEVEL_BUDGET_MB[src]) {
+        const dst = src + 1;
+        // Pick first SSTable from src (oldest/leftmost)
+        const picked = this.levels[src].shift();
+        const dstOverlap = [];
+        const dstKeep = [];
+        for (const f of this.levels[dst]) {
+          if (rangesOverlap(picked.minKey, picked.maxKey, f.minKey, f.maxKey)) dstOverlap.push(f);
+          else dstKeep.push(f);
+        }
+
+        const isBottommost = dst === 3 || this.levels[dst + 1].length === 0;
+        const { outTables, droppedDupes, droppedTombs, bytesWritten } = this._mergeAndSplit(
+          [picked, ...dstOverlap],
+          dst,
+          isBottommost
+        );
+
+        this.levels[dst] = [...dstKeep, ...outTables].sort((a, b) => (a.minKey < b.minKey ? -1 : 1));
+        this.physicalWrittenMB += bytesWritten;
+        this.compactionCount++;
+        this.duplicatesMerged += droppedDupes;
+        this.tombstonesDropped += droppedTombs;
+
+        this.lastCompaction = {
+          fromLevel: src,
+          toLevel: dst,
+          inputCount: 1 + dstOverlap.length,
+          outputIds: outTables.map((t) => t.id),
+          droppedDupes,
+          droppedTombs,
+          bytesWritten,
+        };
+        this._log(
+          'COMPACT',
+          `L${src}→L${dst} compacted SST#${picked.id} + ${dstOverlap.length} L${dst} → ${outTables.length} SSTs (wrote ${bytesWritten.toFixed(1)}MB)`
+        );
+        return this.lastCompaction;
+      }
+    }
+
+    return null;
+  }
+
+  _mergeAndSplit(inputTables, targetLevel, dropTombstones) {
+    const allEntries = [];
+    for (const sst of inputTables) {
+      for (const e of sst.entries) allEntries.push(e);
+    }
+    // Sort by key ASC, seq DESC (newest version wins)
+    allEntries.sort((a, b) => {
+      if (a.key !== b.key) return a.key < b.key ? -1 : 1;
+      return b.seq - a.seq;
+    });
+
+    const deduped = [];
+    let droppedDupes = 0;
+    let droppedTombs = 0;
+    let lastKey = null;
+
+    for (const e of allEntries) {
+      if (e.key === lastKey) {
+        droppedDupes++;
+        continue;
+      }
+      lastKey = e.key;
+      if (e.tombstone && dropTombstones) {
+        droppedTombs++;
+        continue;
+      }
+      deduped.push(e);
+    }
+
+    const outTables = [];
+    let bytesWritten = 0;
+    for (let i = 0; i < deduped.length; i += MAX_SST_ENTRIES) {
+      const slice = deduped.slice(i, i + MAX_SST_ENTRIES);
+      const sst = makeSSTable(this.nextSstId++, targetLevel, slice);
+      outTables.push(sst);
+      bytesWritten += sst.sizeMB;
+    }
+
+    return { outTables, droppedDupes, droppedTombs, bytesWritten };
+  }
+
+  _allLiveDiskKeys() {
+    // Return keys that exist on disk (L0..L3) and are not shadowed by MemTable
+    const latest = new Map();
+    for (let l = 3; l >= 0; l--) {
+      for (const sst of this.levels[l]) {
+        for (const e of sst.entries) {
+          const prev = latest.get(e.key);
+          if (!prev || e.seq > prev.seq) latest.set(e.key, { ...e, level: l });
+        }
+      }
+    }
+    const res = [];
+    for (const [k, v] of latest.entries()) {
+      if (!v.tombstone && !this.memtable.has(k)) res.push(k);
+    }
+    return res;
+  }
+
+  _pickMissingKeyInRange() {
+    const existing = new Set(this.memtable.keys());
+    if (this.immMemtable) for (const e of this.immMemtable) existing.add(e.key);
+    let minN = MAX_KEY_SPACE - 1;
+    let maxN = 0;
+    for (let l = 0; l < 4; l++) {
+      for (const sst of this.levels[l]) {
+        for (const e of sst.entries) existing.add(e.key);
+        const lo = parseInt(sst.minKey.slice(1), 10);
+        const hi = parseInt(sst.maxKey.slice(1), 10);
+        if (lo < minN) minN = lo;
+        if (hi > maxN) maxN = hi;
+      }
+    }
+    if (minN > maxN) return formatKey(77);
+    // Try random candidates within [minN..maxN] so SSTable range checks overlap and Bloom filter gets exercised!
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const n = minN + Math.floor(this.rng() * (maxN - minN + 1));
+      const k = formatKey(n);
+      if (!existing.has(k)) return k;
+    }
+    for (let n = minN; n <= maxN; n++) {
+      const k = formatKey(n);
+      if (!existing.has(k)) return k;
+    }
+    return formatKey(999);
+  }
+
+  pointLookup(kindOrKey = 'missing') {
+    this.tick++;
+    this._clearProbeHighlights();
+
+    let key = kindOrKey;
+    if (kindOrKey === 'existing') {
+      const diskKeys = this._allLiveDiskKeys();
+      if (diskKeys.length > 0) {
+        key = diskKeys[Math.floor(this.rng() * diskKeys.length)];
+      } else if (this.memtable.size > 0) {
+        key = Array.from(this.memtable.keys())[0];
+      } else {
+        key = formatKey(42);
+      }
+    } else if (kindOrKey === 'missing') {
+      key = this._pickMissingKeyInRange();
+    }
+
+    const steps = [];
+    let diskProbes = 0;
+    let bloomSkips = 0;
+    let falsePositives = 0;
+    let found = false;
+    let tombstone = false;
+    let foundTarget = null;
+    const bitsChecked = bloomBitPositions(key);
+
+    // 1. Check Active MemTable
+    if (this.memtable.has(key)) {
+      const e = this.memtable.get(key);
+      found = !e.tombstone;
+      tombstone = e.tombstone;
+      foundTarget = 'MemTable';
+      steps.push({ target: 'MemTable', level: -2, sstId: null, outcome: e.tombstone ? 'tombstone' : 'hit', bitsChecked });
+    }
+
+    // 2. Check Immutable MemTable
+    if (!foundTarget && this.immMemtable) {
+      const e = this.immMemtable.find((x) => x.key === key);
+      if (e) {
+        found = !e.tombstone;
+        tombstone = e.tombstone;
+        foundTarget = 'ImmMemTable';
+        steps.push({ target: 'ImmMemTable', level: -1, sstId: null, outcome: e.tombstone ? 'tombstone' : 'hit', bitsChecked });
+      }
+    }
+
+    // 3. Check L0 (newest to oldest, overlapping ranges!)
+    if (!foundTarget) {
+      for (let i = this.levels[0].length - 1; i >= 0; i--) {
+        const sst = this.levels[0][i];
+        if (key < sst.minKey || key > sst.maxKey) {
+          sst.lastProbe = { outcome: 'range_skip', bitsChecked };
+          continue;
+        }
+        const outcome = this._probeSSTable(sst, key, bitsChecked);
+        steps.push({ target: `L0 SST#${sst.id}`, level: 0, sstId: sst.id, outcome, bitsChecked });
+        if (outcome === 'bloom_skip') {
+          bloomSkips++;
+        } else {
+          diskProbes++;
+          if (outcome === 'false_positive') falsePositives++;
+          if (outcome === 'hit' || outcome === 'tombstone') {
+            found = outcome === 'hit';
+            tombstone = outcome === 'tombstone';
+            foundTarget = `L0 SST#${sst.id}`;
+            break;
+          }
+        }
+      }
+    }
+
+    // 4. Check L1, L2, L3 (binary search on non-overlapping ranges!)
+    if (!foundTarget) {
+      for (let lvl = 1; lvl <= 3; lvl++) {
+        const sst = this._binarySearchLevel(this.levels[lvl], key);
+        if (!sst) continue;
+        const outcome = this._probeSSTable(sst, key, bitsChecked);
+        steps.push({ target: `L${lvl} SST#${sst.id}`, level: lvl, sstId: sst.id, outcome, bitsChecked });
+        if (outcome === 'bloom_skip') {
+          bloomSkips++;
+        } else {
+          diskProbes++;
+          if (outcome === 'false_positive') falsePositives++;
+          if (outcome === 'hit' || outcome === 'tombstone') {
+            found = outcome === 'hit';
+            tombstone = outcome === 'tombstone';
+            foundTarget = `L${lvl} SST#${sst.id}`;
+            break;
+          }
+        }
+      }
+    }
+
+    this.totalLookups++;
+    this.totalDiskProbes += diskProbes;
+    this.recentProbes.push(diskProbes);
+    if (this.recentProbes.length > 12) this.recentProbes.shift();
+
+    this.lastLookup = {
+      key,
+      found,
+      tombstone,
+      foundTarget,
+      diskProbes,
+      bloomSkips,
+      falsePositives,
+      bloomEnabled: this.bloomEnabled,
+      bitsChecked,
+      steps,
+    };
+
+    const statusStr = found ? `HIT in ${foundTarget}` : tombstone ? `TOMBSTONE in ${foundTarget}` : 'NOT FOUND';
+    this._log(
+      found ? 'LOOKUP' : falsePositives > 0 ? 'FP' : 'LOOKUP',
+      `Get(${key}) → ${statusStr} | disk I/O: ${diskProbes}, bloom skip: ${bloomSkips}, FP: ${falsePositives}`
+    );
+    this._recordHistory();
+    return this.lastLookup;
+  }
+
+  _binarySearchLevel(sstables, key) {
+    let lo = 0;
+    let hi = sstables.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const sst = sstables[mid];
+      if (key < sst.minKey) hi = mid - 1;
+      else if (key > sst.maxKey) lo = mid + 1;
+      else return sst;
+    }
+    return null;
+  }
+
+  _probeSSTable(sst, key, bitsChecked) {
+    if (this.bloomEnabled) {
+      this.bloomChecks++;
+      const might = bloomMightContain(sst.bloomBits, key);
+      if (!might) {
+        this.bloomSkips++;
+        sst.lastProbe = { outcome: 'bloom_skip', bitsChecked };
+        return 'bloom_skip';
+      }
+      const entry = sst.entries.find((e) => e.key === key);
+      if (entry) {
+        const outcome = entry.tombstone ? 'tombstone' : 'hit';
+        sst.lastProbe = { outcome, bitsChecked };
+        return outcome;
+      }
+      // Bloom said YES, disk block said NO -> True False Positive!
+      this.bloomFalsePositives++;
+      sst.lastProbe = { outcome: 'false_positive', bitsChecked };
+      return 'false_positive';
+    } else {
+      // Bloom OFF: always hits disk
+      const entry = sst.entries.find((e) => e.key === key);
+      if (entry) {
+        const outcome = entry.tombstone ? 'tombstone' : 'hit';
+        sst.lastProbe = { outcome, bitsChecked };
+        return outcome;
+      }
+      sst.lastProbe = { outcome: 'miss_disk', bitsChecked };
+      return 'miss_disk';
+    }
+  }
+
+  step() {
+    this.tick++;
+    this._clearProbeHighlights();
+
+    // If stall drain pause is counting down, tick it down and drain L0 via compaction
+    if (this.stallDrainPauseTicks > 0) {
+      this.stallDrainPauseTicks--;
+      if (this.stallDrainPauseTicks === 0 && this.levels[0].length >= L0_COMPACTION_TRIGGER) {
+        this.compactOnce(false);
+        if (this.immMemtable && this.levels[0].length < L0_HARD_STOP) {
+          this.flushImmutable();
+        }
+        this._recordHistory();
+        return;
+      }
+    }
+
+    // Priority 1: drain pending Immutable MemTable if L0 has room
+    if (this.immMemtable && this.levels[0].length < L0_HARD_STOP) {
+      this.flushImmutable();
+      this._recordHistory();
+      return;
+    }
+
+    // Priority 2: run background compaction if L0 or L1/L2 over threshold
+    if (this.stallDrainPauseTicks === 0) {
+      const compacted = this.compactOnce(false);
+      if (compacted) {
+        this._recordHistory();
+        return;
+      }
+    }
+
+    // Priority 3: steady background workload (2 writes + periodic missing lookup)
+    for (let i = 0; i < 2; i++) {
+      const key = formatKey(Math.floor(this.rng() * MAX_KEY_SPACE));
+      const res = this.writeKey(key, `bg${this.seq + 1}`, this.rng() < 0.1);
+      if (res.stalled) break;
+    }
+    if (this.tick % 3 === 0) {
+      this.pointLookup('missing');
+      return;
+    }
+
+    this._recordHistory();
+  }
+
+  getMetrics() {
+    const wa =
+      this.logicalWrittenMB > 0
+        ? this.physicalWrittenMB / this.logicalWrittenMB
+        : 1.0;
+
+    const ra =
+      this.recentProbes.length > 0
+        ? this.recentProbes.reduce((a, b) => a + b, 0) / this.recentProbes.length
+        : this.totalLookups > 0
+        ? this.totalDiskProbes / this.totalLookups
+        : 0;
+
+    // Space Amplification: total disk bytes / live unique non-tombstone bytes
+    let totalDiskMB = 0;
+    const latest = new Map();
+    for (let l = 3; l >= 0; l--) {
+      for (const sst of this.levels[l]) {
+        totalDiskMB += sst.sizeMB;
+        for (const e of sst.entries) {
+          const prev = latest.get(e.key);
+          if (!prev || e.seq > prev.seq) latest.set(e.key, e);
+        }
+      }
+    }
+    let liveUnique = 0;
+    for (const e of latest.values()) {
+      if (!e.tombstone) liveUnique++;
+    }
+    const liveMB = liveUnique * ENTRY_SIZE_MB;
+    const sa = liveMB > 0 ? totalDiskMB / liveMB : 1.0;
+
+    const bloomSkipRate =
+      this.bloomChecks > 0 ? (this.bloomSkips / this.bloomChecks) * 100 : 0;
+
+    return {
+      wa: Number(wa.toFixed(2)),
+      ra: Number(ra.toFixed(2)),
+      sa: Number(sa.toFixed(2)),
+      bloomSkipRate: Number(bloomSkipRate.toFixed(1)),
+      l0Count: this.levels[0].length,
+      l0Limit: L0_HARD_STOP,
+      stallCount: this.stallCount,
+      stalled: this.isStalled(),
+      slowdown: this.isSlowdown(),
+      levelSizesMB: [
+        Number(this._levelSizeMB(0).toFixed(1)),
+        Number(this._levelSizeMB(1).toFixed(1)),
+        Number(this._levelSizeMB(2).toFixed(1)),
+        Number(this._levelSizeMB(3).toFixed(1)),
+      ],
+    };
+  }
+
+  _recordHistory() {
+    const m = this.getMetrics();
+    this.history.push({
+      tick: this.tick,
+      wa: m.wa,
+      ra: m.ra,
+      sa: m.sa,
+      l0Count: m.l0Count,
+      stalled: m.stalled,
+    });
+    if (this.history.length > HISTORY_LIMIT) this.history.shift();
+  }
+}
+
+__exports.MEMTABLE_CAPACITY = MEMTABLE_CAPACITY;
+__exports.MAX_SST_ENTRIES = MAX_SST_ENTRIES;
+__exports.BLOOM_BITS = BLOOM_BITS;
+__exports.BLOOM_HASHES = BLOOM_HASHES;
+__exports.L0_COMPACTION_TRIGGER = L0_COMPACTION_TRIGGER;
+__exports.L0_SOFT_STOP = L0_SOFT_STOP;
+__exports.L0_HARD_STOP = L0_HARD_STOP;
+__exports.ENTRY_SIZE_MB = ENTRY_SIZE_MB;
+__exports.LEVEL_BUDGET_MB = LEVEL_BUDGET_MB;
+__exports.MAX_KEY_SPACE = MAX_KEY_SPACE;
+__exports.HISTORY_LIMIT = HISTORY_LIMIT;
+__exports.formatKey = formatKey;
+__exports.bloomBitPositions = bloomBitPositions;
+__exports.buildBloomBits = buildBloomBits;
+__exports.bloomMightContain = bloomMightContain;
+__exports.LSMSimulator = LSMSimulator;
+
+  };
+
+  __defs['./sim-raft.js'] = function(__exports, __require) {
+// Deterministic 5-Node Raft Consensus Engine (Leader Election, Partition, Log Convergence)
+const RAFT_NODE_IDS = ['N1', 'N2', 'N3', 'N4', 'N5'];
+const QUORUM_SIZE = 3;
+const HEARTBEAT_INTERVAL = 6;
+const RPC_TRAVEL_TICKS = 4;
+const ELECTION_MIN_TICKS = 18;
+const ELECTION_MAX_TICKS = 42;
+
+const SAMPLE_COMMANDS = [
+  'SET cfg=v2',
+  'SET rate=500',
+  'INC seq',
+  'SET mode=ro',
+  'SET ttl=30s',
+  'PUT k=91',
+  'SET shard=4',
+  'DEL tmp',
+  'SET quota=9k',
+  'PUT usr=7',
+];
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+class RaftSimulator {
+  constructor(opts = {}) {
+    this.seed = opts.seed ?? 90210;
+    this.preseed = opts.preseed ?? true;
+    this.reset();
+  }
+
+  reset() {
+    this.rng = mulberry32(this.seed);
+    this.tick = 0;
+    this.nextPacketId = 1;
+    this.cmdSeq = 0;
+    this.partition = null; // null | { minority: [id, id], majority: [id, id, id] }
+    this.packets = [];
+    this.trace = [];
+    this.rolledBackCount = 0;
+    this.justHealed = false;
+    this.lastLeaderTermSeen = 0;
+
+    this.nodes = RAFT_NODE_IDS.map((id, idx) => ({
+      id,
+      idx,
+      state: 'follower', // 'follower' | 'candidate' | 'leader'
+      currentTerm: 0,
+      votedFor: null,
+      // 1-indexed log: slot 0 is sentinel
+      log: [{ index: 0, term: 0, cmd: '' }],
+      commitIndex: 0,
+      nextIndex: {},
+      matchIndex: {},
+      votesReceived: new Set(),
+      electionTimer: 0,
+      electionTimeout: this._nextElectionTimeout(idx),
+      heartbeatTimer: 0,
+      crashed: false,
+      lastRolledBack: [],
+      rollbackFlashTicks: 0,
+    }));
+
+    if (this.preseed) {
+      this._bootstrapHealthy();
+    }
+  }
+
+  _nextElectionTimeout(biasIdx = null) {
+    if (biasIdx !== null) {
+      // Stagger initial timeouts deterministically so N1 wins cleanly without initial split vote
+      return ELECTION_MIN_TICKS + biasIdx * 3 + Math.floor(this.rng() * 3);
+    }
+    return ELECTION_MIN_TICKS + Math.floor(this.rng() * (ELECTION_MAX_TICKS - ELECTION_MIN_TICKS + 1));
+  }
+
+  _bootstrapHealthy() {
+    // Run deterministic steps until a leader is elected and 2 baseline entries are committed
+    for (let i = 0; i < 60 && !this.getPrimaryLeader(); i++) {
+      this.step();
+    }
+    this.clientWrite('SET x=1', 'majority');
+    for (let i = 0; i < 18; i++) this.step();
+    this.clientWrite('SET y=2', 'majority');
+    for (let i = 0; i < 24; i++) this.step();
+    this.packets = [];
+    this.trace = [];
+    const leader = this.getPrimaryLeader();
+    this._log(
+      'INFO',
+      `5-node cluster bootstrapped in Term ${leader ? leader.currentTerm : 1} · Leader ${leader ? leader.id : 'none'} · 2 committed entries`
+    );
+  }
+
+  _log(tag, msg) {
+    this.trace.unshift({ tick: this.tick, tag, msg });
+    if (this.trace.length > 70) this.trace.length = 70;
+  }
+
+  getNode(id) {
+    return this.nodes.find((n) => n.id === id) || null;
+  }
+
+  canCommunicate(fromId, toId) {
+    if (!this.partition) return true;
+    const fromMin = this.partition.minority.includes(fromId);
+    const toMin = this.partition.minority.includes(toId);
+    return fromMin === toMin;
+  }
+
+  getLeaders() {
+    return this.nodes.filter((n) => !n.crashed && n.state === 'leader');
+  }
+
+  getPrimaryLeader() {
+    const leaders = this.getLeaders();
+    if (leaders.length === 0) return null;
+    if (this.partition) {
+      const majLeader = leaders.find((n) => this.partition.majority.includes(n.id));
+      if (majLeader) return majLeader;
+    }
+    return leaders.slice().sort((a, b) => b.currentTerm - a.currentTerm)[0];
+  }
+
+  getIsolatedLeader() {
+    if (!this.partition) return null;
+    return (
+      this.nodes.find(
+        (n) => !n.crashed && n.state === 'leader' && this.partition.minority.includes(n.id)
+      ) || null
+    );
+  }
+
+  getHighestTerm() {
+    return this.nodes.reduce((m, n) => Math.max(m, n.currentTerm), 0);
+  }
+
+  _sendRpc(type, from, to, term, payload = {}) {
+    const blocked = !this.canCommunicate(from, to);
+    this.packets.push({
+      id: this.nextPacketId++,
+      type,
+      from,
+      to,
+      term,
+      payload,
+      progress: 0,
+      blocked,
+      dropHoldTicks: blocked ? 3 : 0,
+    });
+  }
+
+  _lastLogInfo(node) {
+    const last = node.log[node.log.length - 1];
+    return { lastLogIndex: last.index, lastLogTerm: last.term };
+  }
+
+  _becomeFollower(node, newTerm, reason = '') {
+    const wasLeader = node.state === 'leader';
+    node.state = 'follower';
+    if (newTerm > node.currentTerm) {
+      node.currentTerm = newTerm;
+      node.votedFor = null;
+    }
+    node.votesReceived.clear();
+    node.electionTimer = 0;
+    if (wasLeader) {
+      this._log('STEPDOWN', `${node.id} stepped down from Leader → Follower (Term ${node.currentTerm})${reason ? ' · ' + reason : ''}`);
+    }
+  }
+
+  _startElection(node) {
+    node.currentTerm += 1;
+    node.state = 'candidate';
+    node.votedFor = node.id;
+    node.votesReceived = new Set([node.id]);
+    node.electionTimer = 0;
+    node.electionTimeout = this._nextElectionTimeout();
+
+    const { lastLogIndex, lastLogTerm } = this._lastLogInfo(node);
+    this._log('ELECT', `${node.id} started election for Term ${node.currentTerm} (lastLog=${lastLogIndex}:T${lastLogTerm})`);
+
+    for (const peer of this.nodes) {
+      if (peer.id === node.id) continue;
+      this._sendRpc('RequestVote', node.id, peer.id, node.currentTerm, {
+        lastLogIndex,
+        lastLogTerm,
+      });
+    }
+  }
+
+  _becomeLeader(node) {
+    node.state = 'leader';
+    node.heartbeatTimer = 0;
+    const prevLen = node.log.length;
+    // Raft paper §8: newly elected leader appends a no-op entry in its current term
+    // when taking over a non-empty log so prior-term entries commit and divergent minority logs roll back on heal.
+    if (prevLen > 1) {
+      node.log.push({
+        index: prevLen,
+        term: node.currentTerm,
+        cmd: 'NOOP',
+      });
+    }
+    for (const peer of this.nodes) {
+      if (peer.id === node.id) continue;
+      node.nextIndex[peer.id] = prevLen;
+      node.matchIndex[peer.id] = 0;
+    }
+    this._log('LEADER', `${node.id} elected LEADER for Term ${node.currentTerm} (votes ${node.votesReceived.size}/${RAFT_NODE_IDS.length})`);
+    this._broadcastAppendEntries(node);
+  }
+
+  _broadcastAppendEntries(leader) {
+    for (const peer of this.nodes) {
+      if (peer.id === leader.id) continue;
+      const nextIdx = Math.max(1, Math.min(leader.nextIndex[peer.id] || leader.log.length, leader.log.length));
+      const prevLogIndex = nextIdx - 1;
+      const prevLogTerm = leader.log[prevLogIndex].term;
+      const entries = leader.log.slice(nextIdx).map((e) => ({ ...e }));
+
+      this._sendRpc('AppendEntries', leader.id, peer.id, leader.currentTerm, {
+        prevLogIndex,
+        prevLogTerm,
+        entries,
+        leaderCommit: leader.commitIndex,
+      });
+    }
+  }
+
+  _deliverPacket(pkt) {
+    const target = this.getNode(pkt.to);
+    if (!target || target.crashed) return;
+
+    if (pkt.type === 'RequestVote') {
+      if (pkt.term > target.currentTerm) {
+        this._becomeFollower(target, pkt.term, `saw RequestVote T${pkt.term}`);
+      }
+      const { lastLogIndex, lastLogTerm } = this._lastLogInfo(target);
+      const upToDate =
+        pkt.payload.lastLogTerm > lastLogTerm ||
+        (pkt.payload.lastLogTerm === lastLogTerm && pkt.payload.lastLogIndex >= lastLogIndex);
+
+      const grant =
+        pkt.term === target.currentTerm &&
+        (target.votedFor === null || target.votedFor === pkt.from) &&
+        upToDate;
+
+      if (grant) {
+        target.votedFor = pkt.from;
+        target.electionTimer = 0;
+        this._sendRpc('VoteGranted', target.id, pkt.from, target.currentTerm, {});
+      } else {
+        this._sendRpc('VoteDenied', target.id, pkt.from, target.currentTerm, {});
+      }
+      return;
+    }
+
+    if (pkt.type === 'VoteGranted' || pkt.type === 'VoteDenied') {
+      if (pkt.term > target.currentTerm) {
+        this._becomeFollower(target, pkt.term, `saw vote reply T${pkt.term}`);
+        return;
+      }
+      if (pkt.type === 'VoteGranted' && target.state === 'candidate' && pkt.term === target.currentTerm) {
+        target.votesReceived.add(pkt.from);
+        if (target.votesReceived.size >= QUORUM_SIZE) {
+          this._becomeLeader(target);
+        }
+      }
+      return;
+    }
+
+    if (pkt.type === 'AppendEntries') {
+      if (pkt.term < target.currentTerm) {
+        this._sendRpc('AppendReject', target.id, pkt.from, target.currentTerm, { staleTerm: true });
+        return;
+      }
+      if (pkt.term > target.currentTerm || target.state !== 'follower') {
+        this._becomeFollower(target, pkt.term, `received AppendEntries from ${pkt.from} T${pkt.term}`);
+      }
+      target.electionTimer = 0;
+
+      const { prevLogIndex, prevLogTerm, entries, leaderCommit } = pkt.payload;
+      if (prevLogIndex >= target.log.length || target.log[prevLogIndex].term !== prevLogTerm) {
+        this._sendRpc('AppendReject', target.id, pkt.from, target.currentTerm, { staleTerm: false });
+        return;
+      }
+
+      // Consistency matched at prevLogIndex: check for divergent uncommitted entries & truncate
+      let insertAt = prevLogIndex + 1;
+      for (let i = 0; i < entries.length; i++) {
+        const idx = insertAt + i;
+        const incoming = entries[i];
+        if (idx < target.log.length) {
+          if (target.log[idx].term !== incoming.term) {
+            const removed = target.log.splice(idx);
+            this.rolledBackCount += removed.length;
+            target.lastRolledBack = removed;
+            target.rollbackFlashTicks = 14;
+            this._log(
+              'ROLLBACK',
+              `${target.id} truncated ${removed.length} uncommitted divergent entr${removed.length === 1 ? 'y' : 'ies'} (${removed.map((r) => `${r.index}:T${r.term}`).join(', ')})`
+            );
+            target.log.push({ ...incoming });
+          }
+        } else {
+          target.log.push({ ...incoming });
+        }
+      }
+
+      // If leader has no entries beyond prevLogIndex AND target has extra uncommitted entries from an older term,
+      // Wait: standard Raft only truncates when a conflicting entry arrives, OR when leader sends entries.
+      // When a new leader commits new entries at those indices, the conflict triggers truncation above.
+      // What if the new leader had NO new writes, while old leader had uncommitted writes?
+      // To handle that cleanly too: if leader's log is strictly shorter with higher term? Actually in Raft paper §5.3,
+      // old uncommitted entries stay until overwritten by a future entry (or no-op barrier entry on leader election!).
+      // Real Raft implementations (etcd/HashiCorp Raft) append a no-op or wait for next entry; let's keep strict Raft §5.3!
+
+      if (leaderCommit > target.commitIndex) {
+        target.commitIndex = Math.min(leaderCommit, target.log.length - 1);
+      }
+
+      this._sendRpc('AppendAck', target.id, pkt.from, target.currentTerm, {
+        matchIndex: target.log.length - 1,
+      });
+      return;
+    }
+
+    if (pkt.type === 'AppendAck') {
+      if (pkt.term > target.currentTerm) {
+        this._becomeFollower(target, pkt.term, `saw AppendAck T${pkt.term}`);
+        return;
+      }
+      if (target.state !== 'leader' || pkt.term !== target.currentTerm) return;
+
+      const mIdx = pkt.payload.matchIndex;
+      if (mIdx > (target.matchIndex[pkt.from] || 0)) {
+        target.matchIndex[pkt.from] = mIdx;
+      }
+      target.nextIndex[pkt.from] = Math.max(1, mIdx + 1);
+
+      // Advance commitIndex per Raft §5.4.2 (only entries from currentTerm)
+      const lastIdx = target.log.length - 1;
+      for (let N = lastIdx; N > target.commitIndex; N--) {
+        if (target.log[N].term !== target.currentTerm) continue;
+        let replicatedCount = 1; // leader itself
+        for (const peer of this.nodes) {
+          if (peer.id === target.id) continue;
+          if ((target.matchIndex[peer.id] || 0) >= N) replicatedCount++;
+        }
+        if (replicatedCount >= QUORUM_SIZE) {
+          target.commitIndex = N;
+          this._log(
+            'COMMIT',
+            `Leader ${target.id} committed index ${N} (${target.log[N].cmd}) in Term ${target.currentTerm} (${replicatedCount}/5 quorum)`
+          );
+          break;
+        }
+      }
+      return;
+    }
+
+    if (pkt.type === 'AppendReject') {
+      if (pkt.term > target.currentTerm) {
+        this._becomeFollower(target, pkt.term, `rejected by higher Term ${pkt.term}`);
+        return;
+      }
+      if (target.state !== 'leader' || pkt.term !== target.currentTerm) return;
+      target.nextIndex[pkt.from] = Math.max(1, (target.nextIndex[pkt.from] || 2) - 1);
+    }
+  }
+
+  clientWrite(customCmd = null, targetMode = 'majority') {
+    let target = null;
+    if (targetMode === 'isolated') {
+      target = this.getIsolatedLeader();
+    } else if (targetMode === 'majority') {
+      target = this.getPrimaryLeader();
+      // If partitioned and majority hasn't elected yet, do NOT accidentally route to isolated leader
+      if (this.partition && target && this.partition.minority.includes(target.id)) {
+        target = null;
+      }
+    } else {
+      const candidate = this.getNode(targetMode);
+      if (candidate && !candidate.crashed && candidate.state === 'leader') target = candidate;
+    }
+
+    if (!target) {
+      this._log('WARN', `Client write rejected: no eligible Leader available (${targetMode})`);
+      return { ok: false, reason: 'no_leader' };
+    }
+
+    const cmd = customCmd || SAMPLE_COMMANDS[this.cmdSeq++ % SAMPLE_COMMANDS.length];
+    const entry = {
+      index: target.log.length,
+      term: target.currentTerm,
+      cmd,
+    };
+    target.log.push(entry);
+    const inMin = this.partition && this.partition.minority.includes(target.id);
+    this._log(
+      inMin ? 'UNCOMMIT' : 'WRITE',
+      `Client → ${target.id} appended [${entry.index}:T${entry.term} ${entry.cmd}]${inMin ? ' (MINORITY · cannot reach quorum)' : ''}`
+    );
+    this._broadcastAppendEntries(target);
+    return { ok: true, nodeId: target.id, entry };
+  }
+
+  isolateLeader() {
+    if (this.partition) return { ok: false, reason: 'already_partitioned' };
+    const leader = this.getPrimaryLeader() || this.nodes.find((n) => !n.crashed) || this.nodes[0];
+    // Pick 1 live follower to join leader in minority [Leader, 1 Follower] | [3-Node Majority]
+    const otherNodes = this.nodes.filter((n) => n.id !== leader.id);
+    const partner = otherNodes.find((n) => !n.crashed) || otherNodes[0];
+    const minority = [leader.id, partner.id];
+    const majority = this.nodes.filter((n) => !minority.includes(n.id)).map((n) => n.id);
+
+    this.partition = { minority, majority };
+    this.justHealed = false;
+
+    // Keep majority followers cleanly staggered so one majority node wins the next Term decisively
+    majority.forEach((id, idx) => {
+      const n = this.getNode(id);
+      if (n && !n.crashed && n.state === 'follower') {
+        n.electionTimeout = ELECTION_MIN_TICKS + idx * 10;
+        n.electionTimer = Math.max(0, n.electionTimeout - (8 + idx * 10));
+      }
+    });
+
+    this._log(
+      'PARTITION',
+      `Network split! Minority [${minority.join(', ')}] (2/5, NO quorum) | Majority [${majority.join(', ')}] (3/5, QUORUM)`
+    );
+    return { ok: true, minority, majority };
+  }
+
+  healPartition() {
+    if (!this.partition) return { ok: false, reason: 'not_partitioned' };
+    this.partition = null;
+    this.justHealed = true;
+    this._log('HEAL', 'Network partition HEALED — all 5 nodes can communicate again');
+
+    // Immediately have the highest-term leader broadcast AppendEntries so step-down & rollback happen swiftly
+    const highest = this.getPrimaryLeader();
+    if (highest) {
+      this._broadcastAppendEntries(highest);
+    }
+    return { ok: true };
+  }
+
+  toggleCrash(nodeId) {
+    const node = this.getNode(nodeId);
+    if (!node) return false;
+    node.crashed = !node.crashed;
+    if (node.crashed) {
+      node.state = 'follower';
+      node.votesReceived.clear();
+      this._log('CRASH', `${node.id} CRASHED`);
+    } else {
+      node.state = 'follower';
+      node.electionTimer = 0;
+      node.electionTimeout = this._nextElectionTimeout();
+      this._log('RESTART', `${node.id} RESTARTED as Follower (Term ${node.currentTerm})`);
+    }
+    return node.crashed;
+  }
+
+  toggleCrashLeader() {
+    const leader = this.getPrimaryLeader();
+    if (leader) {
+      this.toggleCrash(leader.id);
+      return { id: leader.id, crashed: true };
+    }
+    const crashed = this.nodes.find((n) => n.crashed);
+    if (crashed) {
+      this.toggleCrash(crashed.id);
+      return { id: crashed.id, crashed: false };
+    }
+    return null;
+  }
+
+  step() {
+    this.tick++;
+
+    // 1. Advance in-flight RPC packets
+    const nextPackets = [];
+    const toDeliver = [];
+    for (const pkt of this.packets) {
+      if (pkt.blocked) {
+        if (pkt.progress < 0.48) {
+          pkt.progress = Math.min(0.48, pkt.progress + 1 / RPC_TRAVEL_TICKS);
+          nextPackets.push(pkt);
+        } else if (pkt.dropHoldTicks > 0) {
+          pkt.dropHoldTicks--;
+          nextPackets.push(pkt);
+        }
+        continue;
+      }
+
+      // If partition activated while packet was mid-flight, block it!
+      if (!this.canCommunicate(pkt.from, pkt.to)) {
+        pkt.blocked = true;
+        pkt.dropHoldTicks = 2;
+        nextPackets.push(pkt);
+        continue;
+      }
+
+      pkt.progress += 1 / RPC_TRAVEL_TICKS;
+      if (pkt.progress >= 1) {
+        toDeliver.push(pkt);
+      } else {
+        nextPackets.push(pkt);
+      }
+    }
+    this.packets = nextPackets;
+
+    for (const pkt of toDeliver) {
+      this._deliverPacket(pkt);
+    }
+
+    // 2. Advance node timers
+    for (const node of this.nodes) {
+      if (node.rollbackFlashTicks > 0) node.rollbackFlashTicks--;
+      if (node.crashed) continue;
+
+      if (node.state === 'leader') {
+        node.heartbeatTimer++;
+        if (node.heartbeatTimer >= HEARTBEAT_INTERVAL) {
+          node.heartbeatTimer = 0;
+          this._broadcastAppendEntries(node);
+        }
+      } else {
+        node.electionTimer++;
+        if (node.electionTimer >= node.electionTimeout) {
+          this._startElection(node);
+        }
+      }
+    }
+  }
+
+  getMetrics() {
+    const liveNodes = this.nodes.filter((n) => !n.crashed);
+    const leaders = this.getLeaders();
+    const primary = this.getPrimaryLeader();
+    const isolated = this.getIsolatedLeader();
+    const highestTerm = this.getHighestTerm();
+    const maxCommitted = this.nodes.reduce((m, n) => Math.max(m, n.commitIndex), 0);
+
+    // Count total uncommitted entries across live nodes
+    let uncommittedCount = 0;
+    for (const n of liveNodes) {
+      uncommittedCount += Math.max(0, n.log.length - 1 - n.commitIndex);
+    }
+
+    let status = 'healthy';
+    if (liveNodes.length < QUORUM_SIZE) status = 'no_quorum';
+    else if (this.partition) status = 'partitioned';
+    else if (leaders.length === 0) status = 'election';
+
+    return {
+      highestTerm,
+      primaryLeader: primary ? primary.id : null,
+      isolatedLeader: isolated ? isolated.id : null,
+      leadersCount: leaders.length,
+      liveCount: liveNodes.length,
+      maxCommitted,
+      uncommittedCount,
+      rolledBackCount: this.rolledBackCount,
+      status,
+      partitioned: Boolean(this.partition),
+    };
+  }
+}
+
+__exports.RAFT_NODE_IDS = RAFT_NODE_IDS;
+__exports.QUORUM_SIZE = QUORUM_SIZE;
+__exports.HEARTBEAT_INTERVAL = HEARTBEAT_INTERVAL;
+__exports.RPC_TRAVEL_TICKS = RPC_TRAVEL_TICKS;
+__exports.ELECTION_MIN_TICKS = ELECTION_MIN_TICKS;
+__exports.ELECTION_MAX_TICKS = ELECTION_MAX_TICKS;
+__exports.RaftSimulator = RaftSimulator;
+
+  };
+
+  __defs['./sim-hashring.js'] = function(__exports, __require) {
+// Deterministic 32-Bit Consistent Hashing, Virtual Nodes & Hot-Shard Simulator
+const RING_SPACE = 4294967296; // 2^32
+const TOTAL_KEYS = 500;
+const DISPLAY_KEY_COUNT = 48;
+const MIN_NODES = 2;
+const MAX_NODES = 9;
+const HOT_KEY_NAME = 'hot:item:8842';
+const HOT_KEY_LOAD_UNITS = 450; // ~47% of total cluster QPS when Zipf skew is active
+const NODE_CATALOG = [
+  { id: 'Node-A', short: 'A', colorLight: '#1d4ed8', colorDark: '#60a5fa' },
+  { id: 'Node-B', short: 'B', colorLight: '#0f766e', colorDark: '#2dd4bf' },
+  { id: 'Node-C', short: 'C', colorLight: '#b45309', colorDark: '#fbbf24' },
+  { id: 'Node-D', short: 'D', colorLight: '#15803d', colorDark: '#4ade80' },
+  { id: 'Node-E', short: 'E', colorLight: '#6d28d9', colorDark: '#a78bfa' },
+  { id: 'Node-F', short: 'F', colorLight: '#be185d', colorDark: '#f472b6' },
+  { id: 'Node-G', short: 'G', colorLight: '#0369a1', colorDark: '#38bdf8' },
+  { id: 'Node-H', short: 'H', colorLight: '#a16207', colorDark: '#facc15' },
+  { id: 'Node-I', short: 'I', colorLight: '#475569', colorDark: '#94a3b8' },
+];
+function hash32(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  // Murmur3 fmix32 avalanche for uniform 32-bit distribution
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b) >>> 0;
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35) >>> 0;
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+class HashRingSimulator {
+  constructor(opts = {}) {
+    this.initialNodes = opts.initialNodes ?? 5;
+    this.initialVnodes = opts.vnodesPerNode ?? 16;
+    this.reset();
+  }
+
+  reset() {
+    this.vnodesPerNode = this.initialVnodes;
+    this.hotKeyEnabled = false;
+    this.saltingEnabled = false;
+    this.saltShards = 8;
+    this.tick = 0;
+
+    this.nodes = NODE_CATALOG.slice(0, this.initialNodes).map((n) => ({ ...n }));
+    this.keys = [];
+    for (let i = 0; i < TOTAL_KEYS; i++) {
+      const name = `key:${String(i).padStart(4, '0')}`;
+      this.keys.push({ name, hash: hash32(name) });
+    }
+
+    this.ring = [];
+    this.affectedArcs = [];
+    this.lastMigration = null;
+    this.trace = [];
+
+    this._rebuildRing();
+    this._log(
+      'INFO',
+      `Initialized 32-bit ring: ${this.nodes.length} nodes × ${this.vnodesPerNode} vnodes (${this.ring.length} tokens), ${TOTAL_KEYS} keys`
+    );
+  }
+
+  _log(tag, msg) {
+    this.trace.unshift({ tick: this.tick, tag, msg });
+    if (this.trace.length > 50) this.trace.length = 50;
+  }
+
+  _rebuildRing() {
+    const tokens = [];
+    for (const node of this.nodes) {
+      for (let v = 0; v < this.vnodesPerNode; v++) {
+        // Use distinct multi-salt string so consecutive vnodes spread uniformly around 2^32
+        const pos = hash32(`${node.id}::vnode::${v}::ring`);
+        tokens.push({
+          pos,
+          frac: pos / RING_SPACE,
+          nodeId: node.id,
+          vnodeIdx: v,
+        });
+      }
+    }
+    tokens.sort((a, b) => a.pos - b.pos);
+    this.ring = tokens;
+  }
+
+  locateNodeInRing(ring, hashVal) {
+    if (ring.length === 0) return null;
+    let lo = 0;
+    let hi = ring.length - 1;
+    let ans = 0;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (ring[mid].pos >= hashVal) {
+        ans = mid;
+        hi = mid - 1;
+      } else {
+        lo = mid + 1;
+      }
+    }
+    return ring[ans].nodeId;
+  }
+
+  locateKey(keyName) {
+    return this.locateNodeInRing(this.ring, hash32(keyName));
+  }
+
+  _snapshotOwners() {
+    const n = this.nodes.length;
+    const consistent = new Array(this.keys.length);
+    const modulo = new Array(this.keys.length);
+    for (let i = 0; i < this.keys.length; i++) {
+      const h = this.keys[i].hash;
+      consistent[i] = this.locateNodeInRing(this.ring, h);
+      modulo[i] = this.nodes[h % n].id;
+    }
+    return { consistent, modulo };
+  }
+
+  _computeAffectedArcs(prevRing, nextRing, changedNodeId, action) {
+    // Compute exact ring arcs whose clockwise owner changed
+    const arcs = [];
+    if (action === 'add') {
+      // Every token belonging to changedNodeId in nextRing took ownership from its predecessor to itself
+      for (let i = 0; i < nextRing.length; i++) {
+        const cur = nextRing[i];
+        if (cur.nodeId !== changedNodeId) continue;
+        const prev = nextRing[(i - 1 + nextRing.length) % nextRing.length];
+        if (prev.nodeId === changedNodeId) continue;
+        // Find old owner of midpoint in prevRing
+        const oldOwner = this.locateNodeInRing(prevRing, cur.pos);
+        if (oldOwner && oldOwner !== changedNodeId) {
+          arcs.push({
+            startFrac: prev.frac,
+            endFrac: cur.frac,
+            fromNode: oldOwner,
+            toNode: changedNodeId,
+          });
+        }
+      }
+    } else if (action === 'kill') {
+      // Every token belonging to changedNodeId in prevRing gave ownership from its predecessor to itself -> next live node
+      for (let i = 0; i < prevRing.length; i++) {
+        const cur = prevRing[i];
+        if (cur.nodeId !== changedNodeId) continue;
+        const prev = prevRing[(i - 1 + prevRing.length) % prevRing.length];
+        const newOwner = this.locateNodeInRing(nextRing, cur.pos);
+        if (newOwner && newOwner !== changedNodeId) {
+          arcs.push({
+            startFrac: prev.frac,
+            endFrac: cur.frac,
+            fromNode: changedNodeId,
+            toNode: newOwner,
+          });
+        }
+      }
+    }
+    return arcs;
+  }
+
+  setVnodesPerNode(vnodes) {
+    const clamped = Math.max(1, Math.min(100, Math.round(vnodes)));
+    if (clamped === this.vnodesPerNode) return;
+    this.tick++;
+    this.vnodesPerNode = clamped;
+    this.affectedArcs = [];
+    this._rebuildRing();
+    const m = this.getMetrics();
+    this._log('VNODES', `Set Vnodes/Node = ${clamped} (${this.ring.length} total tokens) → Load Std-Dev = ${m.stdDevPct}%`);
+  }
+
+  setHotKeySkew(enabled) {
+    this.tick++;
+    this.hotKeyEnabled = Boolean(enabled);
+    if (!this.hotKeyEnabled) this.saltingEnabled = false;
+    const m = this.getMetrics();
+    this._log(
+      this.hotKeyEnabled ? 'HOTKEY' : 'INFO',
+      this.hotKeyEnabled
+        ? `Injected Zipf Hot Key "${HOT_KEY_NAME}" → ${m.hottestNodeId} jumped to ${m.hottestSharePct}% cluster load`
+        : 'Cleared Zipf Hot Key skew (uniform key traffic restored)'
+    );
+  }
+
+  setKeySalting(enabled, shards = this.saltShards) {
+    this.tick++;
+    this.saltingEnabled = Boolean(enabled);
+    this.saltShards = Math.max(2, Math.min(16, Math.round(shards)));
+    if (this.saltingEnabled && !this.hotKeyEnabled) {
+      this.hotKeyEnabled = true;
+    }
+    const m = this.getMetrics();
+    this._log(
+      'SALT',
+      this.saltingEnabled
+        ? `Key Salting ON (${HOT_KEY_NAME}#0..#${this.saltShards - 1}) → hottest node dropped to ${m.hottestSharePct}%`
+        : `Key Salting OFF → hottest node ${m.hottestNodeId} back to ${m.hottestSharePct}%`
+    );
+  }
+
+  addNode() {
+    if (this.nodes.length >= MAX_NODES) return { ok: false, reason: 'max_nodes' };
+    this.tick++;
+    const present = new Set(this.nodes.map((n) => n.id));
+    const nextMeta = NODE_CATALOG.find((c) => !present.has(c.id));
+    if (!nextMeta) return { ok: false, reason: 'max_nodes' };
+
+    const before = this._snapshotOwners();
+    const prevRing = this.ring.slice();
+
+    this.nodes.push({ ...nextMeta });
+    this._rebuildRing();
+
+    const after = this._snapshotOwners();
+    let consistentMigrated = 0;
+    let moduloMigrated = 0;
+    for (let i = 0; i < this.keys.length; i++) {
+      if (before.consistent[i] !== after.consistent[i]) consistentMigrated++;
+      if (before.modulo[i] !== after.modulo[i]) moduloMigrated++;
+    }
+
+    this.affectedArcs = this._computeAffectedArcs(prevRing, this.ring, nextMeta.id, 'add');
+    this.lastMigration = {
+      action: 'ADD',
+      nodeId: nextMeta.id,
+      totalKeys: this.keys.length,
+      consistentCount: consistentMigrated,
+      consistentPct: Number(((consistentMigrated / this.keys.length) * 100).toFixed(1)),
+      moduloCount: moduloMigrated,
+      moduloPct: Number(((moduloMigrated / this.keys.length) * 100).toFixed(1)),
+    };
+
+    this._log(
+      'ADD',
+      `Added ${nextMeta.id} (N=${this.nodes.length}): Consistent migrated ${consistentMigrated}/${this.keys.length} (${this.lastMigration.consistentPct}%) vs Modulo %N ${moduloMigrated}/${this.keys.length} (${this.lastMigration.moduloPct}%)`
+    );
+    return { ok: true, migration: this.lastMigration };
+  }
+
+  killNode(targetId = null) {
+    if (this.nodes.length <= MIN_NODES) return { ok: false, reason: 'min_nodes' };
+    this.tick++;
+    const idx = targetId
+      ? this.nodes.findIndex((n) => n.id === targetId)
+      : this.nodes.length - 1;
+    if (idx < 0) return { ok: false, reason: 'not_found' };
+
+    const before = this._snapshotOwners();
+    const prevRing = this.ring.slice();
+    const removed = this.nodes.splice(idx, 1)[0];
+
+    this._rebuildRing();
+
+    const after = this._snapshotOwners();
+    let consistentMigrated = 0;
+    let moduloMigrated = 0;
+    for (let i = 0; i < this.keys.length; i++) {
+      if (before.consistent[i] !== after.consistent[i]) consistentMigrated++;
+      if (before.modulo[i] !== after.modulo[i]) moduloMigrated++;
+    }
+
+    this.affectedArcs = this._computeAffectedArcs(prevRing, this.ring, removed.id, 'kill');
+    this.lastMigration = {
+      action: 'KILL',
+      nodeId: removed.id,
+      totalKeys: this.keys.length,
+      consistentCount: consistentMigrated,
+      consistentPct: Number(((consistentMigrated / this.keys.length) * 100).toFixed(1)),
+      moduloCount: moduloMigrated,
+      moduloPct: Number(((moduloMigrated / this.keys.length) * 100).toFixed(1)),
+    };
+
+    this._log(
+      'KILL',
+      `Killed ${removed.id} (N=${this.nodes.length}): Consistent migrated ${consistentMigrated}/${this.keys.length} (${this.lastMigration.consistentPct}%) vs Modulo %N ${moduloMigrated}/${this.keys.length} (${this.lastMigration.moduloPct}%)`
+    );
+    return { ok: true, migration: this.lastMigration };
+  }
+
+  getHotKeyTargets() {
+    if (!this.hotKeyEnabled) return [];
+    if (!this.saltingEnabled) {
+      const h = hash32(HOT_KEY_NAME);
+      return [
+        {
+          key: HOT_KEY_NAME,
+          hash: h,
+          frac: h / RING_SPACE,
+          nodeId: this.locateNodeInRing(this.ring, h),
+          load: HOT_KEY_LOAD_UNITS,
+        },
+      ];
+    }
+    const perSalt = HOT_KEY_LOAD_UNITS / this.saltShards;
+    const targets = [];
+    for (let s = 0; s < this.saltShards; s++) {
+      const key = `${HOT_KEY_NAME}#${s}`;
+      const h = hash32(key);
+      targets.push({
+        key,
+        hash: h,
+        frac: h / RING_SPACE,
+        nodeId: this.locateNodeInRing(this.ring, h),
+        load: perSalt,
+      });
+    }
+    return targets;
+  }
+
+  getDisplayKeys() {
+    const stride = Math.max(1, Math.floor(this.keys.length / DISPLAY_KEY_COUNT));
+    const sample = [];
+    for (let i = 0; i < this.keys.length && sample.length < DISPLAY_KEY_COUNT; i += stride) {
+      const k = this.keys[i];
+      sample.push({
+        name: k.name,
+        hash: k.hash,
+        frac: k.hash / RING_SPACE,
+        nodeId: this.locateNodeInRing(this.ring, k.hash),
+      });
+    }
+    return sample;
+  }
+
+  getMetrics() {
+    const keyCounts = Object.create(null);
+    const loadUnits = Object.create(null);
+    for (const node of this.nodes) {
+      keyCounts[node.id] = 0;
+      loadUnits[node.id] = 0;
+    }
+
+    for (const k of this.keys) {
+      const owner = this.locateNodeInRing(this.ring, k.hash);
+      keyCounts[owner]++;
+      loadUnits[owner] += 1;
+    }
+
+    // Compute what hottest node share WOULD be with hot key unsalted (for clear before/after comparison)
+    const hotRawOwner = this.locateNodeInRing(this.ring, hash32(HOT_KEY_NAME));
+    const totalWithHot = TOTAL_KEYS + HOT_KEY_LOAD_UNITS;
+    const unsaltedHotSharePct = Number(
+      (((loadUnits[hotRawOwner] + HOT_KEY_LOAD_UNITS) / totalWithHot) * 100).toFixed(1)
+    );
+
+    const hotTargets = this.getHotKeyTargets();
+    for (const ht of hotTargets) {
+      loadUnits[ht.nodeId] += ht.load;
+    }
+
+    const totalLoad = Object.values(loadUnits).reduce((a, b) => a + b, 0);
+    const loads = this.nodes.map((n) => loadUnits[n.id]);
+    const mean = totalLoad / this.nodes.length;
+    const variance =
+      loads.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / this.nodes.length;
+    const stdDev = Math.sqrt(variance);
+    const stdDevPct = mean > 0 ? Number(((stdDev / mean) * 100).toFixed(1)) : 0;
+
+    // Also pure key-placement stdDevPct (useful even when hot key is off/on)
+    const kMean = TOTAL_KEYS / this.nodes.length;
+    const kVar =
+      this.nodes.reduce((acc, n) => acc + Math.pow(keyCounts[n.id] - kMean, 2), 0) /
+      this.nodes.length;
+    const keyStdDevPct = kMean > 0 ? Number(((Math.sqrt(kVar) / kMean) * 100).toFixed(1)) : 0;
+
+    let hottestNodeId = this.nodes[0].id;
+    let hottestLoad = -1;
+    const perNode = this.nodes.map((n) => {
+      const ld = loadUnits[n.id];
+      const sharePct = totalLoad > 0 ? Number(((ld / totalLoad) * 100).toFixed(1)) : 0;
+      if (ld > hottestLoad) {
+        hottestLoad = ld;
+        hottestNodeId = n.id;
+      }
+      return {
+        ...n,
+        keyCount: keyCounts[n.id],
+        load: Number(ld.toFixed(1)),
+        sharePct,
+      };
+    });
+
+    const hottestSharePct =
+      totalLoad > 0 ? Number(((hottestLoad / totalLoad) * 100).toFixed(1)) : 0;
+
+    return {
+      nodeCount: this.nodes.length,
+      vnodesPerNode: this.vnodesPerNode,
+      totalVnodes: this.ring.length,
+      stdDevPct,
+      keyStdDevPct,
+      hottestNodeId,
+      hottestSharePct,
+      unsaltedHotSharePct,
+      idealSharePct: Number((100 / this.nodes.length).toFixed(1)),
+      perNode,
+      hotTargets,
+      lastMigration: this.lastMigration,
+    };
+  }
+}
+
+__exports.RING_SPACE = RING_SPACE;
+__exports.TOTAL_KEYS = TOTAL_KEYS;
+__exports.DISPLAY_KEY_COUNT = DISPLAY_KEY_COUNT;
+__exports.MIN_NODES = MIN_NODES;
+__exports.MAX_NODES = MAX_NODES;
+__exports.HOT_KEY_NAME = HOT_KEY_NAME;
+__exports.HOT_KEY_LOAD_UNITS = HOT_KEY_LOAD_UNITS;
+__exports.NODE_CATALOG = NODE_CATALOG;
+__exports.hash32 = hash32;
+__exports.HashRingSimulator = HashRingSimulator;
+
+  };
+
+  __defs['./app.js'] = function(__exports, __require) {
+const { createI18n } = __require('./i18n.js');
+const { LSMSimulator, MEMTABLE_CAPACITY, L0_SOFT_STOP, L0_HARD_STOP, LEVEL_BUDGET_MB, BLOOM_BITS, } = __require('./sim-lsm.js');
+const { RaftSimulator, QUORUM_SIZE } = __require('./sim-raft.js');
+const { HashRingSimulator, HOT_KEY_NAME } = __require('./sim-hashring.js');
+const i18n = createI18n('en');
+let activeTab = 'lsm';
+let theme = 'light';
+
+// Engine instances
+const lsmSim = new LSMSimulator({ seed: 20261128, preseed: true });
+const raftSim = new RaftSimulator({ seed: 90210, preseed: true });
+const hrSim = new HashRingSimulator({ initialNodes: 5, vnodesPerNode: 16 });
+
+// Playback state for Lab 1 & Lab 2
+const loops = {
+  lsm: { playing: false, speed: 1, timer: null, baseMs: 650 },
+  raft: { playing: false, speed: 1, timer: null, baseMs: 360 },
+};
+
+const $ = (id) => document.getElementById(id);
+
+function esc(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function isDark() {
+  return theme === 'dark';
+}
+
+function applyStaticI18n() {
+  document.documentElement.lang = i18n.getLang() === 'zh' ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    if (key) el.textContent = i18n.t(key);
+  });
+  $('theme-label').textContent = isDark()
+    ? i18n.t('common.themeLight')
+    : i18n.t('common.themeDark');
+  $('lsm-play').textContent = loops.lsm.playing ? i18n.t('common.pause') : i18n.t('common.play');
+  $('raft-play').textContent = loops.raft.playing ? i18n.t('common.pause') : i18n.t('common.play');
+  $('lang-en').classList.toggle('active', i18n.getLang() === 'en');
+  $('lang-zh').classList.toggle('active', i18n.getLang() === 'zh');
+}
+
+function renderTrace(containerId, traceArr) {
+  const el = $(containerId);
+  if (!el) return;
+  if (!traceArr || traceArr.length === 0) {
+    el.innerHTML = `<div class="trace-empty">${esc(i18n.t('common.traceEmpty'))}</div>`;
+    return;
+  }
+  el.innerHTML = traceArr
+    .slice(0, 30)
+    .map(
+      (item) =>
+        `<div class="trace-item"><span class="trace-tick">t=${item.tick}</span><span class="trace-tag trace-tag-${esc(item.tag)}">${esc(item.tag)}</span><span>${esc(item.msg)}</span></div>`
+    )
+    .join('');
+}
+
+// =========================================================================
+// LAB 1 RENDERING: LSM-TREE, BLOOM FILTERS & COMPACTION
+// =========================================================================
+
+function renderLsmStage() {
+  const m = lsmSim.getMetrics();
+  const W = 1160;
+  const H = 515;
+  const parts = [];
+
+  parts.push(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="LSM-Tree storage hierarchy">`);
+  parts.push(`<defs>
+    <marker id="lsm-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-muted)" />
+    </marker>
+  </defs>`);
+
+  // --- ROW 0: MEMORY TIER + LOOKUP INSPECTOR ---
+  const memEntries = Array.from(lsmSim.memtable.values()).sort((a, b) => (a.key < b.key ? -1 : 1));
+  const memRatio = memEntries.length / MEMTABLE_CAPACITY;
+
+  // Active MemTable box
+  parts.push(`<rect x="14" y="14" width="256" height="90" rx="8" fill="var(--svg-panel)" stroke="var(--blue-border)" stroke-width="1.5" />`);
+  parts.push(`<text x="26" y="33" font-size="12" font-weight="700" fill="var(--svg-ink)">${esc(i18n.t('lsm.memTitle'))}</text>`);
+  parts.push(`<text x="258" y="33" text-anchor="end" font-size="11" class="mono" font-weight="700" fill="var(--blue)">${memEntries.length}/${MEMTABLE_CAPACITY}</text>`);
+  // Capacity bar
+  parts.push(`<rect x="26" y="40" width="232" height="5" rx="2.5" fill="var(--svg-grid)" />`);
+  parts.push(`<rect x="26" y="40" width="${Math.round(232 * memRatio)}" height="5" rx="2.5" fill="var(--blue)" />`);
+  // Key chips (2 rows x 3 cols)
+  memEntries.forEach((e, idx) => {
+    const col = idx % 3;
+    const row = Math.floor(idx / 3);
+    const cx = 26 + col * 78;
+    const cy = 52 + row * 23;
+    const fill = e.tombstone ? 'var(--red-soft)' : 'var(--surface)';
+    const stroke = e.tombstone ? 'var(--red-border)' : 'var(--border-strong)';
+    const txtColor = e.tombstone ? 'var(--red)' : 'var(--svg-ink)';
+    parts.push(`<rect x="${cx}" y="${cy}" width="72" height="19" rx="4" fill="${fill}" stroke="${stroke}" />`);
+    parts.push(`<text x="${cx + 36}" y="${cy + 13}" text-anchor="middle" font-size="10.5" class="mono" font-weight="600" fill="${txtColor}">${esc(e.key)}${e.tombstone ? '×' : ''}</text>`);
+  });
+
+  // Freeze arrow
+  parts.push(`<line x1="274" y1="59" x2="309" y2="59" stroke="var(--svg-muted)" stroke-width="1.6" marker-end="url(#lsm-arrow)" />`);
+  parts.push(`<text x="292" y="51" text-anchor="middle" font-size="9.5" class="mono" fill="var(--svg-muted)">freeze</text>`);
+
+  // Immutable MemTable box
+  const imm = lsmSim.immMemtable;
+  const immStroke = imm ? 'var(--amber-border)' : 'var(--svg-panel-stroke)';
+  parts.push(`<rect x="315" y="14" width="230" height="90" rx="8" fill="var(--svg-panel)" stroke="${immStroke}" stroke-width="1.5" ${imm ? '' : 'stroke-dasharray="4 3"'} />`);
+  parts.push(`<text x="327" y="33" font-size="12" font-weight="700" fill="var(--svg-ink)">${esc(i18n.t('lsm.immTitle'))}</text>`);
+  parts.push(`<text x="533" y="33" text-anchor="end" font-size="10.5" class="mono" fill="${imm ? 'var(--amber)' : 'var(--svg-muted)'}">${imm ? `${imm.length} ${esc(i18n.t('lsm.entries'))}` : 'idle'}</text>`);
+  if (imm) {
+    imm.slice(0, 6).forEach((e, idx) => {
+      const col = idx % 3;
+      const row = Math.floor(idx / 3);
+      const cx = 327 + col * 69;
+      const cy = 48 + row * 24;
+      parts.push(`<rect x="${cx}" y="${cy}" width="64" height="19" rx="4" fill="var(--amber-soft)" stroke="var(--amber-border)" />`);
+      parts.push(`<text x="${cx + 32}" y="${cy + 13}" text-anchor="middle" font-size="10" class="mono" font-weight="600" fill="var(--amber)">${esc(e.key)}</text>`);
+    });
+  } else {
+    parts.push(`<text x="430" y="68" text-anchor="middle" font-size="11.5" fill="var(--svg-muted)">${esc(i18n.t('lsm.immIdleHint'))}</text>`);
+  }
+
+  // Flush arrow
+  parts.push(`<line x1="549" y1="59" x2="583" y2="59" stroke="var(--svg-muted)" stroke-width="1.6" marker-end="url(#lsm-arrow)" />`);
+  parts.push(`<text x="566" y="51" text-anchor="middle" font-size="9.5" class="mono" fill="var(--svg-muted)">flush</text>`);
+
+  // Point Lookup & Bloom Inspector Panel
+  const lk = lsmSim.lastLookup;
+  parts.push(`<rect x="589" y="14" width="557" height="90" rx="8" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" stroke-width="1.3" />`);
+  if (!lk) {
+    parts.push(`<text x="604" y="34" font-size="12" font-weight="700" fill="var(--svg-ink)">${esc(i18n.t('lsm.lookupInspectorTitle'))}</text>`);
+    parts.push(`<text x="604" y="56" font-size="11.5" fill="var(--svg-muted)">${esc(i18n.t('lsm.lookupInspectorHint1'))}</text>`);
+    parts.push(`<text x="604" y="75" font-size="11.5" fill="var(--svg-muted)">${esc(i18n.t('lsm.lookupInspectorHint2'))}</text>`);
+  } else {
+    const badgeColor = lk.found ? 'var(--blue)' : lk.falsePositives > 0 ? 'var(--amber)' : 'var(--green)';
+    const resLabel = lk.found ? `FOUND (${lk.foundTarget})` : lk.tombstone ? `TOMBSTONE (${lk.foundTarget})` : 'NOT FOUND';
+    parts.push(`<text x="604" y="33" font-size="12" font-weight="700" class="mono" fill="var(--svg-ink)">Get(${esc(lk.key)}) → <tspan fill="${badgeColor}">${esc(resLabel)}</tspan></text>`);
+    parts.push(`<text x="1132" y="33" text-anchor="end" font-size="11" class="mono" fill="var(--svg-muted)">bits=[${lk.bitsChecked[0]}, ${lk.bitsChecked[1]}] · disk=${lk.diskProbes} · skip=${lk.bloomSkips} · fp=${lk.falsePositives}</text>`);
+    // Step pills
+    const visibleSteps = lk.steps.slice(0, 5);
+    visibleSteps.forEach((st, idx) => {
+      const sx = 604 + idx * 107;
+      const sy = 48;
+      let sFill = 'var(--surface)';
+      let sStroke = 'var(--border-strong)';
+      let sText = 'var(--svg-ink)';
+      let tag = 'DISK';
+      if (st.outcome === 'hit') {
+        sFill = 'var(--blue-soft)'; sStroke = 'var(--blue-border)'; sText = 'var(--blue)'; tag = 'HIT';
+      } else if (st.outcome === 'bloom_skip') {
+        sFill = 'var(--green-soft)'; sStroke = 'var(--green-border)'; sText = 'var(--green)'; tag = 'SKIP';
+      } else if (st.outcome === 'false_positive') {
+        sFill = 'var(--amber-soft)'; sStroke = 'var(--amber-border)'; sText = 'var(--amber)'; tag = 'FP! I/O';
+      } else if (st.outcome === 'miss_disk') {
+        sFill = 'var(--red-soft)'; sStroke = 'var(--red-border)'; sText = 'var(--red)'; tag = 'DISK MISS';
+      } else if (st.outcome === 'tombstone') {
+        sFill = 'var(--red-soft)'; sStroke = 'var(--red-border)'; sText = 'var(--red)'; tag = 'DEL';
+      }
+      parts.push(`<rect x="${sx}" y="${sy}" width="100" height="42" rx="6" fill="${sFill}" stroke="${sStroke}" stroke-width="1.2" />`);
+      parts.push(`<text x="${sx + 50}" y="${sy + 17}" text-anchor="middle" font-size="10.5" class="mono" font-weight="700" fill="${sText}">${esc(st.target)}</text>`);
+      parts.push(`<text x="${sx + 50}" y="${sy + 33}" text-anchor="middle" font-size="10" class="mono" font-weight="700" fill="${sText}">${tag}</text>`);
+    });
+    if (lk.steps.length === 0) {
+      parts.push(`<text x="604" y="72" font-size="11.5" fill="var(--svg-muted)">Key outside all SSTable [min..max] fence ranges — 0 disk I/Os required.</text>`);
+    }
+  }
+
+  // --- ROWS 1..4: DISK LEVELS L0, L1, L2, L3 ---
+  const levelMeta = [
+    { idx: 0, title: 'L0 · Overlap', budgetLabel: `limit ${L0_HARD_STOP} files`, cap: L0_HARD_STOP, isL0: true },
+    { idx: 1, title: 'L1 · 10 MB', budgetLabel: `10 MB (1×)`, cap: LEVEL_BUDGET_MB[1], isL0: false },
+    { idx: 2, title: 'L2 · 100 MB', budgetLabel: `100 MB (10×)`, cap: LEVEL_BUDGET_MB[2], isL0: false },
+    { idx: 3, title: 'L3 · 1.0 GB', budgetLabel: `1000 MB (100×)`, cap: LEVEL_BUDGET_MB[3], isL0: false },
+  ];
+
+  levelMeta.forEach((lm, rowIdx) => {
+    const y = 118 + rowIdx * 97;
+    const files = lsmSim.levels[lm.idx];
+    const sizeMB = m.levelSizesMB[lm.idx];
+
+    const railStroke =
+      lm.isL0 && m.stalled
+        ? 'var(--red)'
+        : lm.isL0 && m.slowdown
+        ? 'var(--amber)'
+        : 'var(--svg-panel-stroke)';
+    const railFill =
+      lm.isL0 && m.stalled
+        ? 'var(--red-soft)'
+        : lm.isL0 && m.slowdown
+        ? 'var(--amber-soft)'
+        : 'var(--svg-panel)';
+
+    // Left Rail
+    parts.push(`<rect x="14" y="${y}" width="146" height="87" rx="8" fill="${railFill}" stroke="${railStroke}" stroke-width="${lm.isL0 && m.stalled ? 2 : 1.2}" />`);
+    parts.push(`<text x="26" y="${y + 22}" font-size="12.5" font-weight="700" class="mono" fill="${lm.isL0 && m.stalled ? 'var(--red)' : 'var(--svg-ink)'}">${lm.title}</text>`);
+    const subMetric = lm.isL0
+      ? `${files.length} / ${L0_HARD_STOP} files`
+      : `${sizeMB.toFixed(1)} / ${lm.cap} MB`;
+    parts.push(`<text x="26" y="${y + 41}" font-size="11" class="mono" fill="var(--svg-muted)">${subMetric}</text>`);
+    parts.push(`<text x="26" y="${y + 56}" font-size="10" class="mono" fill="var(--svg-muted)">${lm.budgetLabel}</text>`);
+
+    // Meter bar
+    const ratio = lm.isL0
+      ? Math.min(1, files.length / L0_HARD_STOP)
+      : Math.min(1, sizeMB / lm.cap);
+    const barColor =
+      lm.isL0 && m.stalled
+        ? 'var(--red)'
+        : lm.isL0 && files.length >= L0_SOFT_STOP
+        ? 'var(--amber)'
+        : 'var(--blue)';
+    parts.push(`<rect x="26" y="${y + 66}" width="122" height="7" rx="3.5" fill="var(--svg-grid)" />`);
+    parts.push(`<rect x="26" y="${y + 66}" width="${Math.round(122 * ratio)}" height="7" rx="3.5" fill="${barColor}" />`);
+    if (lm.isL0) {
+      // Soft stop tick at 5/6
+      const softX = 26 + Math.round(122 * (L0_SOFT_STOP / L0_HARD_STOP));
+      parts.push(`<line x1="${softX}" y1="${y + 64}" x2="${softX}" y2="${y + 75}" stroke="var(--red)" stroke-width="1.5" />`);
+    }
+
+    // SSTable track container
+    parts.push(`<rect x="168" y="${y}" width="978" height="87" rx="8" fill="var(--surface)" stroke="var(--svg-panel-stroke)" stroke-width="1.2" />`);
+
+    if (files.length === 0) {
+      parts.push(`<text x="657" y="${y + 48}" text-anchor="middle" font-size="12" fill="var(--svg-muted)">${esc(i18n.t('lsm.emptyLevel'))}</text>`);
+      return;
+    }
+
+    const maxVis = 6;
+    const shown = files.slice(0, maxVis);
+    shown.forEach((sst, sIdx) => {
+      const sx = 176 + sIdx * 161;
+      const sy = y + 7;
+      const sw = 154;
+      const sh = 73;
+
+      let cardStroke = 'var(--border-strong)';
+      let cardFill = 'var(--svg-panel)';
+      let badge = null;
+
+      if (sst.lastProbe) {
+        const oc = sst.lastProbe.outcome;
+        if (oc === 'hit') {
+          cardStroke = 'var(--blue)'; cardFill = 'var(--blue-soft)'; badge = { text: 'HIT', color: 'var(--blue)' };
+        } else if (oc === 'bloom_skip') {
+          cardStroke = 'var(--green)'; cardFill = 'var(--green-soft)'; badge = { text: 'SKIP', color: 'var(--green)' };
+        } else if (oc === 'false_positive') {
+          cardStroke = 'var(--amber)'; cardFill = 'var(--amber-soft)'; badge = { text: 'FP!', color: 'var(--amber)' };
+        } else if (oc === 'miss_disk') {
+          cardStroke = 'var(--red)'; cardFill = 'var(--red-soft)'; badge = { text: 'DISK', color: 'var(--red)' };
+        } else if (oc === 'tombstone') {
+          cardStroke = 'var(--red)'; cardFill = 'var(--red-soft)'; badge = { text: 'DEL', color: 'var(--red)' };
+        }
+      }
+
+      parts.push(`<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="6" fill="${cardFill}" stroke="${cardStroke}" stroke-width="${badge ? 1.8 : 1.1}" />`);
+      parts.push(`<text x="${sx + 8}" y="${sy + 16}" font-size="10.5" font-weight="700" class="mono" fill="var(--svg-ink)">SST#${sst.id}</text>`);
+      parts.push(`<text x="${sx + (badge ? 104 : 146)}" y="${sy + 16}" text-anchor="end" font-size="10" class="mono" fill="var(--svg-muted)">${sst.sizeMB.toFixed(1)}MB</text>`);
+
+      if (badge) {
+        parts.push(`<rect x="${sx + 109}" y="${sy + 5}" width="39" height="15" rx="3" fill="${badge.color}" />`);
+        parts.push(`<text x="${sx + 128.5}" y="${sy + 15.5}" text-anchor="middle" font-size="9" font-weight="700" class="mono" fill="#ffffff">${badge.text}</text>`);
+      }
+
+      // Key range + tombstones
+      parts.push(`<text x="${sx + 8}" y="${sy + 35}" font-size="11" font-weight="600" class="mono" fill="var(--svg-ink)">[${sst.minKey}..${sst.maxKey}]</text>`);
+      if (sst.tombstoneCount > 0) {
+        parts.push(`<text x="${sx + 146}" y="${sy + 35}" text-anchor="end" font-size="9.5" font-weight="700" class="mono" fill="var(--red)">${sst.tombstoneCount}d</text>`);
+      }
+
+      // 16-bit Bloom Filter visual array
+      const bStartX = sx + 8;
+      const bY = sy + 52;
+      const cellW = 7.6;
+      const cellGap = 1.1;
+      const checked = sst.lastProbe ? sst.lastProbe.bitsChecked : null;
+
+      parts.push(`<text x="${bStartX}" y="${bY - 4}" font-size="8.5" class="mono" fill="var(--svg-muted)">${esc(i18n.t('lsm.bloomBits'))}${lsmSim.bloomEnabled ? '' : ' (OFF)'}</text>`);
+      for (let b = 0; b < BLOOM_BITS; b++) {
+        const bx = bStartX + b * (cellW + cellGap);
+        const bitOn = sst.bloomBits[b] === 1;
+        const isChecked = lsmSim.bloomEnabled && checked && (checked[0] === b || checked[1] === b);
+        let fill = bitOn ? 'var(--svg-bit-on)' : 'var(--svg-bit-off)';
+        let stroke = 'none';
+        if (isChecked) {
+          if (sst.lastProbe.outcome === 'bloom_skip') {
+            fill = bitOn ? 'var(--green)' : 'var(--green-soft)';
+            stroke = 'var(--green)';
+          } else if (sst.lastProbe.outcome === 'false_positive') {
+            fill = 'var(--amber)';
+            stroke = 'var(--amber)';
+          } else {
+            fill = 'var(--blue)';
+            stroke = 'var(--ink)';
+          }
+        }
+        parts.push(
+          `<rect x="${bx.toFixed(1)}" y="${bY}" width="${cellW}" height="12" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="${isChecked ? 1.2 : 0}" opacity="${lsmSim.bloomEnabled ? 1 : 0.25}" />`
+        );
+      }
+    });
+
+    if (files.length > maxVis) {
+      parts.push(`<text x="1138" y="${y + 82}" text-anchor="end" font-size="10" class="mono" font-weight="700" fill="var(--svg-muted)">+${files.length - maxVis} more</text>`);
+    }
+  });
+
+  parts.push('</svg>');
+  $('lsm-svg-stage').innerHTML = parts.join('');
+}
+
+function renderLsmChart() {
+  const hist = lsmSim.history;
+  const W = 1160;
+  const H = 165;
+  const padL = 46;
+  const padR = 52;
+  const padT = 18;
+  const padB = 26;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const maxY = Math.max(4, ...hist.map((h) => Math.max(h.wa, h.ra)));
+  const yMax = Math.ceil(maxY);
+
+  const parts = [];
+  parts.push(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="LSM Amplification Chart">`);
+
+  // Horizontal grid
+  for (let g = 0; g <= 4; g++) {
+    const val = (yMax * g) / 4;
+    const py = padT + plotH - (g / 4) * plotH;
+    parts.push(`<line x1="${padL}" y1="${py.toFixed(1)}" x2="${W - padR}" y2="${py.toFixed(1)}" stroke="var(--svg-grid)" stroke-width="1" />`);
+    parts.push(`<text x="${padL - 8}" y="${(py + 3.5).toFixed(1)}" text-anchor="end" font-size="10" class="mono" fill="var(--svg-muted)">${val.toFixed(1)}</text>`);
+  }
+
+  // Right axis label for L0
+  parts.push(`<text x="${W - padR + 8}" y="${padT + 4}" font-size="10" class="mono" fill="var(--red)">L0=${L0_HARD_STOP}</text>`);
+  parts.push(`<text x="${W - padR + 8}" y="${padT + plotH + 3}" font-size="10" class="mono" fill="var(--svg-muted)">L0=0</text>`);
+
+  const n = Math.max(2, hist.length);
+  const stepX = plotW / Math.max(1, n - 1);
+
+  // L0 count subtle background bars
+  const barW = Math.max(6, Math.min(18, stepX * 0.55));
+  hist.forEach((pt, idx) => {
+    const cx = hist.length === 1 ? padL + plotW / 2 : padL + idx * stepX;
+    const bh = (pt.l0Count / L0_HARD_STOP) * plotH;
+    const by = padT + plotH - bh;
+    const fill = pt.stalled ? 'var(--red-soft)' : 'var(--svg-grid)';
+    const stroke = pt.stalled ? 'var(--red-border)' : 'none';
+    parts.push(`<rect x="${(cx - barW / 2).toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${fill}" stroke="${stroke}" />`);
+  });
+
+  if (hist.length >= 2) {
+    const waPts = hist
+      .map((pt, idx) => {
+        const x = padL + idx * stepX;
+        const y = padT + plotH - (pt.wa / yMax) * plotH;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(' ');
+    const raPts = hist
+      .map((pt, idx) => {
+        const x = padL + idx * stepX;
+        const y = padT + plotH - (pt.ra / yMax) * plotH;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(' ');
+
+    parts.push(`<polyline points="${waPts}" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linejoin="round" />`);
+    parts.push(`<polyline points="${raPts}" fill="none" stroke="var(--amber)" stroke-width="2.2" stroke-dasharray="5 3" stroke-linejoin="round" />`);
+
+    const last = hist[hist.length - 1];
+    const lx = padL + (hist.length - 1) * stepX;
+    const wy = padT + plotH - (last.wa / yMax) * plotH;
+    const ry = padT + plotH - (last.ra / yMax) * plotH;
+    parts.push(`<circle cx="${lx.toFixed(1)}" cy="${wy.toFixed(1)}" r="3.5" fill="var(--blue)" />`);
+    parts.push(`<circle cx="${lx.toFixed(1)}" cy="${ry.toFixed(1)}" r="3.5" fill="var(--amber)" />`);
+  }
+
+  parts.push(`<text x="${padL}" y="${H - 6}" font-size="10" class="mono" fill="var(--svg-muted)">t=${hist[0]?.tick ?? 0}</text>`);
+  parts.push(`<text x="${W - padR}" y="${H - 6}" text-anchor="end" font-size="10" class="mono" fill="var(--svg-muted)">t=${hist[hist.length - 1]?.tick ?? 0}</text>`);
+  parts.push('</svg>');
+  $('lsm-chart-stage').innerHTML = parts.join('');
+}
+
+function renderLsm() {
+  const m = lsmSim.getMetrics();
+  $('lsm-kpi-wa').textContent = `${m.wa.toFixed(2)}×`;
+  $('lsm-kpi-ra').textContent = m.ra.toFixed(2);
+  $('lsm-kpi-sa').textContent = `${m.sa.toFixed(2)}×`;
+  $('lsm-kpi-bloom').textContent = lsmSim.bloomChecks > 0 ? `${m.bloomSkipRate.toFixed(0)}%` : '—';
+  $('lsm-kpi-l0').textContent = `${m.l0Count} / ${m.l0Limit}`;
+  $('lsm-kpi-l0').className = `kpi-value ${m.stalled ? 'accent-red' : m.slowdown ? 'accent-amber' : ''}`;
+  $('lsm-kpi-stalls').textContent = String(m.stallCount);
+  $('lsm-tick').textContent = String(lsmSim.tick);
+
+  // Bloom toggle pill
+  $('lsm-bloom-toggle').checked = lsmSim.bloomEnabled;
+  $('lsm-bloom-state').textContent = lsmSim.bloomEnabled ? i18n.t('common.on') : i18n.t('common.off');
+  $('lsm-bloom-pill').className = `toggle-pill ${lsmSim.bloomEnabled ? 'is-on-safe' : 'is-off-warn'}`;
+
+  // Status badge
+  const badge = $('lsm-status-badge');
+  if (m.stalled) {
+    badge.className = 'status-badge badge-danger';
+    badge.textContent = i18n.t('lsm.statusStalled');
+  } else if (m.slowdown) {
+    badge.className = 'status-badge badge-warn';
+    badge.textContent = i18n.t('lsm.statusSlowdown');
+  } else {
+    badge.className = 'status-badge badge-healthy';
+    badge.textContent = i18n.t('lsm.statusHealthy');
+  }
+
+  // Callout
+  const callout = $('lsm-callout');
+  if (m.stalled) {
+    callout.className = 'callout callout-danger';
+    callout.textContent = i18n.t('lsm.calloutStall', { l0: m.l0Count, limit: m.l0Limit });
+  } else if (lsmSim.lastLookup) {
+    const lk = lsmSim.lastLookup;
+    if (lk.found || lk.tombstone) {
+      callout.className = 'callout callout-safe';
+      callout.textContent = i18n.t('lsm.calloutLookupHit', {
+        key: lk.key,
+        state: lk.tombstone ? 'TOMBSTONE' : 'LIVE',
+        target: lk.foundTarget,
+        probes: lk.diskProbes,
+        skips: lk.bloomSkips,
+        fps: lk.falsePositives,
+      });
+    } else {
+      callout.className = lk.falsePositives > 0 || !lk.bloomEnabled ? 'callout callout-warn' : 'callout callout-info';
+      callout.textContent = i18n.t('lsm.calloutLookupMiss', {
+        key: lk.key,
+        probes: lk.diskProbes,
+        skips: lk.bloomSkips,
+        fps: lk.falsePositives,
+      });
+    }
+  } else if (!lsmSim.bloomEnabled) {
+    callout.className = 'callout callout-warn';
+    callout.textContent = i18n.t('lsm.calloutBloomOff');
+  } else {
+    callout.className = 'callout callout-info';
+    callout.textContent = i18n.t('lsm.calloutInit');
+  }
+
+  renderLsmStage();
+  renderLsmChart();
+  renderTrace('lsm-trace', lsmSim.trace);
+}
+
+// =========================================================================
+// LAB 2 RENDERING: RAFT CONSENSUS, PARTITION WALL & LOG MATRIX
+// =========================================================================
+
+function getRaftNodePositions() {
+  const pos = Object.create(null);
+  if (!raftSim.partition) {
+    // Balanced 5-node pentagon with generous spacing
+    const coords = [
+      { x: 580, y: 68 },  // N1
+      { x: 270, y: 152 }, // N2
+      { x: 890, y: 152 }, // N3
+      { x: 380, y: 288 }, // N4
+      { x: 780, y: 288 }, // N5
+    ];
+    raftSim.nodes.forEach((n, idx) => {
+      pos[n.id] = coords[idx];
+    });
+  } else {
+    // Minority (2 nodes) cleanly on left of partition wall (x=485); Majority (3 nodes) on right
+    const minCoords = [
+      { x: 238, y: 118 },
+      { x: 238, y: 262 },
+    ];
+    const majCoords = [
+      { x: 826, y: 102 },
+      { x: 672, y: 256 },
+      { x: 980, y: 256 },
+    ];
+    raftSim.partition.minority.forEach((id, i) => {
+      pos[id] = minCoords[i];
+    });
+    raftSim.partition.majority.forEach((id, i) => {
+      pos[id] = majCoords[i];
+    });
+  }
+  return pos;
+}
+
+function renderRaftStage() {
+  const W = 1160;
+  const H = 358;
+  const WALL_X = 485;
+  const pos = getRaftNodePositions();
+  const parts = [];
+
+  parts.push(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Raft 5-node cluster topology">`);
+
+  // Partition zones + crisp red dashed PARTITION WALL
+  if (raftSim.partition) {
+    parts.push(`<rect x="20" y="18" width="438" height="322" rx="10" fill="var(--svg-minority-bg)" stroke="var(--svg-minority-stroke)" stroke-width="1.3" />`);
+    parts.push(`<text x="36" y="40" font-size="11" font-weight="700" class="mono" fill="var(--red)">${esc(i18n.t('raft.minorityLabel'))}</text>`);
+
+    parts.push(`<rect x="514" y="18" width="626" height="322" rx="10" fill="var(--svg-majority-bg)" stroke="var(--svg-majority-stroke)" stroke-width="1.3" />`);
+    parts.push(`<text x="530" y="40" font-size="11" font-weight="700" class="mono" fill="var(--teal)">${esc(i18n.t('raft.majorityLabel'))}</text>`);
+
+    // Bold vertical red dashed partition wall with top pill so cross-wall packets never overlap it
+    parts.push(`<rect x="${WALL_X - 74}" y="8" width="148" height="24" rx="12" fill="var(--red-solid)" />`);
+    parts.push(`<text x="${WALL_X}" y="23.5" text-anchor="middle" font-size="10" font-weight="700" class="mono" fill="#ffffff">${esc(i18n.t('raft.partitionWall'))}</text>`);
+    parts.push(`<line x1="${WALL_X}" y1="36" x2="${WALL_X}" y2="${H - 12}" stroke="var(--red)" stroke-width="3" stroke-dasharray="8 6" />`);
+  }
+
+  // Inter-node mesh links
+  for (let i = 0; i < raftSim.nodes.length; i++) {
+    for (let j = i + 1; j < raftSim.nodes.length; j++) {
+      const a = raftSim.nodes[i];
+      const b = raftSim.nodes[j];
+      const pa = pos[a.id];
+      const pb = pos[b.id];
+      const reachable = raftSim.canCommunicate(a.id, b.id);
+      if (reachable) {
+        parts.push(`<line x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}" stroke="var(--svg-grid)" stroke-width="1.5" />`);
+      } else {
+        parts.push(`<line x1="${pa.x}" y1="${pa.y}" x2="${pb.x}" y2="${pb.y}" stroke="var(--red-border)" stroke-width="1" stroke-dasharray="3 5" opacity="0.45" />`);
+      }
+    }
+  }
+
+  // Animated in-flight RPC packets
+  for (const pkt of raftSim.packets) {
+    const pFrom = pos[pkt.from];
+    const pTo = pos[pkt.to];
+    if (!pFrom || !pTo) continue;
+
+    let px, py;
+    if (pkt.blocked && raftSim.partition) {
+      // Stop right at the partition wall!
+      const tWall = Math.max(0.05, Math.min(0.95, (WALL_X - pFrom.x) / (pTo.x - pFrom.x || 1)));
+      const frac = Math.min(tWall, pkt.progress * 1.4);
+      px = pFrom.x + (pTo.x - pFrom.x) * frac;
+      py = pFrom.y + (pTo.y - pFrom.y) * frac;
+    } else {
+      px = pFrom.x + (pTo.x - pFrom.x) * pkt.progress;
+      py = pFrom.y + (pTo.y - pFrom.y) * pkt.progress;
+    }
+
+    let label = 'RPC';
+    let fill = 'var(--blue)';
+    if (pkt.type === 'RequestVote') { label = 'RV'; fill = 'var(--amber)'; }
+    else if (pkt.type === 'VoteGranted') { label = 'VG'; fill = 'var(--teal)'; }
+    else if (pkt.type === 'VoteDenied') { label = 'VD'; fill = 'var(--red)'; }
+    else if (pkt.type === 'AppendEntries') {
+      label = pkt.payload.entries && pkt.payload.entries.length > 0 ? 'AE+' : 'AE';
+      fill = 'var(--blue)';
+    } else if (pkt.type === 'AppendAck') { label = 'OK'; fill = 'var(--green)'; }
+    else if (pkt.type === 'AppendReject') { label = 'RJ'; fill = 'var(--red)'; }
+
+    if (pkt.blocked) {
+      parts.push(`<rect x="${(px - 22).toFixed(1)}" y="${(py - 10).toFixed(1)}" width="44" height="20" rx="10" fill="var(--red-soft)" stroke="var(--red)" stroke-width="1.3" />`);
+      parts.push(`<text x="${px.toFixed(1)}" y="${(py + 3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" class="mono" fill="var(--red)">× ${label}</text>`);
+    } else {
+      parts.push(`<rect x="${(px - 17).toFixed(1)}" y="${(py - 9.5).toFixed(1)}" width="34" height="19" rx="9.5" fill="${fill}" />`);
+      parts.push(`<text x="${px.toFixed(1)}" y="${(py + 3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" class="mono" fill="#ffffff">${label}</text>`);
+    }
+  }
+
+  // Render the 5 Raft Nodes
+  const R = 40;
+  for (const n of raftSim.nodes) {
+    const p = pos[n.id];
+    const inMinority = raftSim.partition && raftSim.partition.minority.includes(n.id);
+    const isLeader = !n.crashed && n.state === 'leader';
+    const isCandidate = !n.crashed && n.state === 'candidate';
+
+    let fill = 'var(--surface)';
+    let stroke = 'var(--border-strong)';
+    let strokeW = 2;
+    let roleLabel = 'FOLLOWER';
+    let roleColor = 'var(--svg-muted)';
+
+    if (n.crashed) {
+      fill = 'var(--red-soft)';
+      stroke = 'var(--red)';
+      roleLabel = 'CRASHED';
+      roleColor = 'var(--red)';
+    } else if (isLeader) {
+      fill = inMinority ? 'var(--amber-soft)' : 'var(--blue-soft)';
+      stroke = inMinority ? 'var(--amber)' : 'var(--blue)';
+      strokeW = 3;
+      roleLabel = inMinority ? 'OLD LDR' : 'LEADER';
+      roleColor = inMinority ? 'var(--amber)' : 'var(--blue)';
+    } else if (isCandidate) {
+      fill = 'var(--amber-soft)';
+      stroke = 'var(--amber)';
+      strokeW = 2.5;
+      roleLabel = `CAND (${n.votesReceived.size}/${QUORUM_SIZE})`;
+      roleColor = 'var(--amber)';
+    }
+
+    parts.push(`<g class="raft-node-click" data-raft-node="${n.id}" style="cursor:pointer">`);
+
+    // Leader halo or rollback flash halo
+    if (isLeader) {
+      parts.push(`<circle cx="${p.x}" cy="${p.y}" r="${R + 7}" fill="none" stroke="${stroke}" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.7" />`);
+    } else if (!n.crashed) {
+      // Election timeout progress arc
+      const frac = Math.min(1, n.electionTimer / Math.max(1, n.electionTimeout));
+      if (frac > 0.04) {
+        const arcR = R + 5;
+        const startA = -Math.PI / 2;
+        const endA = startA + frac * Math.PI * 2;
+        const sx = p.x + arcR * Math.cos(startA);
+        const sy = p.y + arcR * Math.sin(startA);
+        const ex = p.x + arcR * Math.cos(endA);
+        const ey = p.y + arcR * Math.sin(endA);
+        const large = frac > 0.5 ? 1 : 0;
+        parts.push(`<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${arcR} ${arcR} 0 ${large} 1 ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="var(--amber)" stroke-width="2.4" opacity="0.8" />`);
+      }
+    }
+
+    parts.push(`<circle cx="${p.x}" cy="${p.y}" r="${R}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}" ${n.crashed ? 'stroke-dasharray="5 3"' : ''} />`);
+    parts.push(`<text x="${p.x}" y="${p.y - 10}" text-anchor="middle" font-size="15" font-weight="700" class="mono" fill="var(--svg-ink)">${n.id}</text>`);
+    parts.push(`<text x="${p.x}" y="${p.y + 6}" text-anchor="middle" font-size="9.5" font-weight="700" class="mono" fill="${roleColor}">${roleLabel}</text>`);
+    parts.push(`<text x="${p.x}" y="${p.y + 22}" text-anchor="middle" font-size="10.5" class="mono" fill="var(--svg-muted)">T${n.currentTerm} · C:${n.commitIndex}</text>`);
+
+    // Uncommitted badge floating above node if it has uncommitted log entries
+    const uncomm = n.log.length - 1 - n.commitIndex;
+    if (!n.crashed && uncomm > 0) {
+      parts.push(`<rect x="${p.x + 24}" y="${p.y - 44}" width="44" height="17" rx="8.5" fill="var(--amber)" />`);
+      parts.push(`<text x="${p.x + 46}" y="${p.y - 32.5}" text-anchor="middle" font-size="9.5" font-weight="700" class="mono" fill="#ffffff">+${uncomm} unc</text>`);
+    }
+    if (!n.crashed && n.rollbackFlashTicks > 0) {
+      parts.push(`<rect x="${p.x - 42}" y="${p.y + 45}" width="84" height="17" rx="8.5" fill="var(--red-solid)" />`);
+      parts.push(`<text x="${p.x}" y="${p.y + 56.5}" text-anchor="middle" font-size="9" font-weight="700" class="mono" fill="#ffffff">ROLLED BACK</text>`);
+    }
+
+    parts.push('</g>');
+  }
+
+  parts.push('</svg>');
+  $('raft-svg-stage').innerHTML = parts.join('');
+
+  // Wire click-to-crash/restart on SVG node groups
+  $('raft-svg-stage').querySelectorAll('[data-raft-node]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const id = el.getAttribute('data-raft-node');
+      raftSim.toggleCrash(id);
+      renderRaft();
+    });
+  });
+}
+
+function renderRaftLogMatrix() {
+  const rows = raftSim.nodes
+    .map((n) => {
+      const roleClass = n.crashed
+        ? 'role-crashed'
+        : n.state === 'leader'
+        ? 'role-leader'
+        : n.state === 'candidate'
+        ? 'role-candidate'
+        : 'role-follower';
+      const roleText = n.crashed ? 'CRASHED' : n.state.toUpperCase();
+
+      let partHtml = '';
+      if (raftSim.partition) {
+        const isMin = raftSim.partition.minority.includes(n.id);
+        partHtml = `<span class="part-tag ${isMin ? 'part-min' : 'part-maj'}">${isMin ? 'MIN' : 'MAJ'}</span>`;
+      }
+
+      const realEntries = n.log.slice(1);
+      let entriesHtml = '';
+      if (realEntries.length === 0) {
+        entriesHtml = `<span class="log-empty">[]</span>`;
+      } else {
+        entriesHtml = realEntries
+          .map((e) => {
+            const committed = e.index <= n.commitIndex;
+            const cls = committed ? 'log-entry-committed' : 'log-entry-uncommitted';
+            return `<span class="log-entry ${cls}"><span class="log-entry-meta">${e.index}:T${e.term}</span><span>${esc(e.cmd)}</span></span>`;
+          })
+          .join('');
+      }
+
+      if (n.rollbackFlashTicks > 0 && n.lastRolledBack.length > 0) {
+        entriesHtml += n.lastRolledBack
+          .map(
+            (r) =>
+              `<span class="log-entry log-entry-rollback">${r.index}:T${r.term} ${esc(r.cmd)}</span>`
+          )
+          .join('');
+      }
+
+      return `<tr>
+        <td><div class="node-role-cell"><strong class="mono">${n.id}</strong><span class="role-pill ${roleClass}">${roleText}</span>${partHtml}</div></td>
+        <td class="mono">T${n.currentTerm}</td>
+        <td class="mono">${n.commitIndex}</td>
+        <td><div class="log-strip">${entriesHtml}</div></td>
+      </tr>`;
+    })
+    .join('');
+
+  $('raft-log-matrix').innerHTML = `<table class="log-matrix">
+    <thead><tr>
+      <th style="width:190px">${esc(i18n.t('raft.colNode'))}</th>
+      <th style="width:68px">${esc(i18n.t('raft.colTerm'))}</th>
+      <th style="width:74px">${esc(i18n.t('raft.colCommit'))}</th>
+      <th>${esc(i18n.t('raft.colLog'))}</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+function renderRaft() {
+  const m = raftSim.getMetrics();
+  $('raft-kpi-term').textContent = `T${m.highestTerm}`;
+  $('raft-kpi-leader').textContent = m.primaryLeader || '—';
+  $('raft-kpi-quorum').textContent = `${m.liveCount} / 5`;
+  $('raft-kpi-quorum').className = `kpi-value ${m.liveCount >= QUORUM_SIZE ? 'accent-green' : 'accent-red'}`;
+  $('raft-kpi-committed').textContent = String(m.maxCommitted);
+  $('raft-kpi-uncommitted').textContent = String(m.uncommittedCount);
+  $('raft-kpi-rollbacks').textContent = String(m.rolledBackCount);
+  $('raft-tick').textContent = String(raftSim.tick);
+
+  // Enable/disable partition-sensitive buttons
+  $('raft-partition').disabled = m.partitioned;
+  $('raft-heal').disabled = !m.partitioned;
+  $('raft-write-iso').disabled = !m.isolatedLeader;
+  const majLeaderReady = m.primaryLeader && (!raftSim.partition || raftSim.partition.majority.includes(m.primaryLeader));
+  $('raft-write-maj').disabled = !majLeaderReady;
+
+  // Status badge
+  const badge = $('raft-status-badge');
+  if (m.status === 'no_quorum') {
+    badge.className = 'status-badge badge-danger';
+    badge.textContent = i18n.t('raft.statusNoQuorum');
+  } else if (m.status === 'partitioned') {
+    badge.className = 'status-badge badge-warn';
+    badge.textContent = i18n.t('raft.statusPartitioned');
+  } else if (m.status === 'election') {
+    badge.className = 'status-badge badge-info';
+    badge.textContent = i18n.t('raft.statusElection');
+  } else {
+    badge.className = 'status-badge badge-healthy';
+    badge.textContent = i18n.t('raft.statusHealthy');
+  }
+
+  // Callout
+  const callout = $('raft-callout');
+  if (raftSim.partition) {
+    callout.className = 'callout callout-danger';
+    callout.textContent = i18n.t('raft.calloutPartitioned', {
+      min: raftSim.partition.minority.join(', '),
+      maj: raftSim.partition.majority.join(', '),
+    });
+  } else if (raftSim.justHealed && m.rolledBackCount > 0) {
+    callout.className = 'callout callout-safe';
+    callout.textContent = i18n.t('raft.calloutHealed');
+  } else if (m.primaryLeader) {
+    callout.className = 'callout callout-info';
+    callout.textContent = i18n.t('raft.calloutHealthy', {
+      term: m.highestTerm,
+      leader: m.primaryLeader,
+    });
+  } else {
+    callout.className = 'callout callout-warn';
+    callout.textContent = i18n.t('raft.calloutNoLeader', { nextTerm: m.highestTerm + 1 });
+  }
+
+  renderRaftStage();
+  renderRaftLogMatrix();
+  renderTrace('raft-trace', raftSim.trace);
+}
+
+// =========================================================================
+// LAB 3 RENDERING: 32-BIT CONSISTENT HASH RING, LOAD DIST & MIGRATION
+// =========================================================================
+
+function nodeColor(nodeObj) {
+  return isDark() ? nodeObj.colorDark : nodeObj.colorLight;
+}
+
+function fracToXY(cx, cy, r, frac) {
+  const angle = frac * Math.PI * 2 - Math.PI / 2;
+  return {
+    x: cx + r * Math.cos(angle),
+    y: cy + r * Math.sin(angle),
+  };
+}
+
+function arcPath(cx, cy, r, startFrac, endFrac) {
+  let delta = endFrac - startFrac;
+  if (delta <= 0) delta += 1;
+  if (delta >= 0.999) delta = 0.999;
+  const p1 = fracToXY(cx, cy, r, startFrac);
+  const p2 = fracToXY(cx, cy, r, (startFrac + delta) % 1);
+  const largeArc = delta > 0.5 ? 1 : 0;
+  return `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} A ${r} ${r} 0 ${largeArc} 1 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+}
+
+function renderHashRingSvg() {
+  const m = hrSim.getMetrics();
+  const W = 540;
+  const H = 474;
+  const cx = 270;
+  const cy = 218;
+  const R = 144;
+  const colorById = Object.create(null);
+  const shortById = Object.create(null);
+  for (const n of hrSim.nodes) {
+    colorById[n.id] = nodeColor(n);
+    shortById[n.id] = n.short;
+  }
+
+  const parts = [];
+  parts.push(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="32-bit Consistent Hash Ring">`);
+
+  // Subtle compass crosshairs
+  parts.push(`<line x1="${cx}" y1="${cy - R - 30}" x2="${cx}" y2="${cy + R + 30}" stroke="var(--svg-grid)" stroke-width="1" stroke-dasharray="3 4" />`);
+  parts.push(`<line x1="${cx - R - 34}" y1="${cy}" x2="${cx + R + 34}" y2="${cy}" stroke="var(--svg-grid)" stroke-width="1" stroke-dasharray="3 4" />`);
+
+  // 32-bit hex compass labels
+  parts.push(`<text x="${cx}" y="22" text-anchor="middle" font-size="10.5" class="mono" fill="var(--svg-muted)">0x00000000 (0)</text>`);
+  parts.push(`<text x="${cx}" y="${cy + R + 54}" text-anchor="middle" font-size="10.5" class="mono" fill="var(--svg-muted)">0x80000000 (2³¹)</text>`);
+  parts.push(`<text x="${W - 8}" y="${cy - 8}" text-anchor="end" font-size="10" class="mono" fill="var(--svg-muted)">0x40000000</text>`);
+  parts.push(`<text x="8" y="${cy - 8}" text-anchor="start" font-size="10" class="mono" fill="var(--svg-muted)">0xC0000000</text>`);
+
+  // Base hash ring circle
+  parts.push(`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--border-strong)" stroke-width="5" />`);
+
+  // Highlighted affected/migrated arcs from last Add/Kill Node!
+  for (const arc of hrSim.affectedArcs) {
+    const d = arcPath(cx, cy, R, arc.startFrac, arc.endFrac);
+    parts.push(`<path d="${d}" fill="none" stroke="var(--amber)" stroke-width="11" opacity="0.45" stroke-linecap="butt" />`);
+  }
+
+  // Sample keys mapped clockwise around outer ring
+  const displayKeys = hrSim.getDisplayKeys();
+  for (const dk of displayKeys) {
+    const pInner = fracToXY(cx, cy, R + 8, dk.frac);
+    const pOuter = fracToXY(cx, cy, R + 21, dk.frac);
+    const col = colorById[dk.nodeId] || 'var(--svg-muted)';
+    parts.push(`<line x1="${pInner.x.toFixed(1)}" y1="${pInner.y.toFixed(1)}" x2="${pOuter.x.toFixed(1)}" y2="${pOuter.y.toFixed(1)}" stroke="${col}" stroke-width="1" opacity="0.55" />`);
+    parts.push(`<circle cx="${pOuter.x.toFixed(1)}" cy="${pOuter.y.toFixed(1)}" r="3.4" fill="${col}" />`);
+  }
+
+  // Virtual node ticks on the ring
+  const vDensity = hrSim.ring.length;
+  const tickStroke = vDensity <= 25 ? 3.5 : vDensity <= 120 ? 2.2 : 1.3;
+  const tickLen = vDensity <= 25 ? 12 : 9;
+  for (const tok of hrSim.ring) {
+    const col = colorById[tok.nodeId] || 'var(--blue)';
+    const p1 = fracToXY(cx, cy, R - tickLen, tok.frac);
+    const p2 = fracToXY(cx, cy, R + tickLen, tok.frac);
+    parts.push(`<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${col}" stroke-width="${tickStroke}" stroke-linecap="round" />`);
+    // Show crisp owner badge when vnodes <= 4 so sparse skew is super readable
+    if (hrSim.vnodesPerNode <= 4) {
+      const pl = fracToXY(cx, cy, R - 23, tok.frac);
+      parts.push(`<circle cx="${pl.x.toFixed(1)}" cy="${pl.y.toFixed(1)}" r="9" fill="${col}" />`);
+      parts.push(`<text x="${pl.x.toFixed(1)}" y="${(pl.y + 3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" class="mono" fill="#ffffff">${shortById[tok.nodeId]}</text>`);
+    }
+  }
+
+  // Hot Key (or Salted Hot Sub-Keys) markers
+  const hotTargets = m.hotTargets;
+  hotTargets.forEach((ht, idx) => {
+    const pRing = fracToXY(cx, cy, R + 6, ht.frac);
+    const pDot = fracToXY(cx, cy, R + 30, ht.frac);
+    const col = hrSim.saltingEnabled ? 'var(--amber)' : 'var(--red)';
+    parts.push(`<line x1="${pRing.x.toFixed(1)}" y1="${pRing.y.toFixed(1)}" x2="${pDot.x.toFixed(1)}" y2="${pDot.y.toFixed(1)}" stroke="${col}" stroke-width="2" />`);
+    parts.push(`<circle cx="${pDot.x.toFixed(1)}" cy="${pDot.y.toFixed(1)}" r="${hrSim.saltingEnabled ? 7 : 10}" fill="${col}" stroke="var(--surface)" stroke-width="2" />`);
+    const tag = hrSim.saltingEnabled ? `#${idx}` : 'HOT';
+    parts.push(`<text x="${pDot.x.toFixed(1)}" y="${(pDot.y + 3).toFixed(1)}" text-anchor="middle" font-size="${hrSim.saltingEnabled ? 8 : 8.5}" font-weight="700" class="mono" fill="#ffffff">${tag}</text>`);
+  });
+
+  // Center Hub summary
+  const stdColor = m.stdDevPct <= 10 ? 'var(--green)' : m.stdDevPct <= 25 ? 'var(--amber)' : 'var(--red)';
+  parts.push(`<circle cx="${cx}" cy="${cy}" r="66" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" stroke-width="1.4" />`);
+  parts.push(`<text x="${cx}" y="${cy - 18}" text-anchor="middle" font-size="11" class="mono" fill="var(--svg-muted)">${m.nodeCount} nodes · ${m.totalVnodes} vn</text>`);
+  parts.push(`<text x="${cx}" y="${cy + 6}" text-anchor="middle" font-size="20" font-weight="700" class="mono" fill="${stdColor}">σ ${m.stdDevPct}%</text>`);
+  parts.push(`<text x="${cx}" y="${cy + 25}" text-anchor="middle" font-size="10" class="mono" fill="var(--svg-muted)">clockwise →</text>`);
+
+  // Node color legend pills along bottom with generous clearance below 0x80000000
+  const legendY = H - 18;
+  const totalLegW = m.perNode.length * 56;
+  const legStartX = (W - totalLegW) / 2;
+  m.perNode.forEach((pn, idx) => {
+    const lx = legStartX + idx * 56;
+    const col = nodeColor(pn);
+    parts.push(`<circle cx="${lx + 8}" cy="${legendY}" r="5" fill="${col}" />`);
+    parts.push(`<text x="${lx + 17}" y="${legendY + 3.5}" font-size="10.5" font-weight="600" class="mono" fill="var(--svg-ink)">${pn.id.replace('Node-', 'N-')}</text>`);
+  });
+
+  parts.push('</svg>');
+  $('hr-ring-stage').innerHTML = parts.join('');
+}
+
+function renderHashDistSvg() {
+  const m = hrSim.getMetrics();
+  const W = 540;
+  const H = 238;
+  const padL = 44;
+  const padR = 72;
+  const padT = 24;
+  const padB = 42;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const maxPct = Math.max(40, Math.ceil((Math.max(...m.perNode.map((n) => n.sharePct)) + 8) / 10) * 10);
+  const parts = [];
+  parts.push(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Per-node load distribution">`);
+
+  // Horizontal grid
+  for (let g = 0; g <= 4; g++) {
+    const pct = (maxPct * g) / 4;
+    const py = padT + plotH - (g / 4) * plotH;
+    parts.push(`<line x1="${padL}" y1="${py.toFixed(1)}" x2="${W - padR}" y2="${py.toFixed(1)}" stroke="var(--svg-grid)" stroke-width="1" />`);
+    parts.push(`<text x="${padL - 7}" y="${(py + 3.5).toFixed(1)}" text-anchor="end" font-size="10" class="mono" fill="var(--svg-muted)">${Math.round(pct)}%</text>`);
+  }
+
+  // Ideal average dashed line + clean right-gutter pill (zero overlap with bars!)
+  const idealY = padT + plotH - (m.idealSharePct / maxPct) * plotH;
+  parts.push(`<line x1="${padL}" y1="${idealY.toFixed(1)}" x2="${W - padR}" y2="${idealY.toFixed(1)}" stroke="var(--teal)" stroke-width="1.5" stroke-dasharray="5 4" />`);
+  parts.push(`<rect x="${W - padR + 5}" y="${(idealY - 9).toFixed(1)}" width="62" height="18" rx="4" fill="var(--teal-soft)" stroke="var(--teal-border)" stroke-width="1" />`);
+  parts.push(`<text x="${W - padR + 36}" y="${(idealY + 3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" class="mono" fill="var(--teal)">avg ${m.idealSharePct}%</text>`);
+
+  // Per-node bars
+  const count = m.perNode.length;
+  const slotW = plotW / count;
+  const barW = Math.min(48, slotW * 0.62);
+
+  m.perNode.forEach((pn, idx) => {
+    const cx = padL + slotW * idx + slotW / 2;
+    const bh = Math.max(2, (pn.sharePct / maxPct) * plotH);
+    const by = padT + plotH - bh;
+    const overloaded = hrSim.hotKeyEnabled && pn.sharePct > Math.max(36, m.idealSharePct * 1.8);
+    const fill = overloaded ? 'var(--red)' : nodeColor(pn);
+
+    parts.push(`<rect x="${(cx - barW / 2).toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${fill}" opacity="0.88" />`);
+    parts.push(`<text x="${cx.toFixed(1)}" y="${(by - 7).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" class="mono" fill="${overloaded ? 'var(--red)' : 'var(--svg-ink)'}" style="paint-order:stroke;stroke:var(--svg-bg);stroke-width:4px;stroke-linejoin:round">${pn.sharePct}%</text>`);
+    parts.push(`<text x="${cx.toFixed(1)}" y="${padT + plotH + 16}" text-anchor="middle" font-size="11" font-weight="700" class="mono" fill="var(--svg-ink)">${pn.id.replace('Node-', 'N-')}</text>`);
+    parts.push(`<text x="${cx.toFixed(1)}" y="${padT + plotH + 31}" text-anchor="middle" font-size="9.5" class="mono" fill="var(--svg-muted)">${pn.keyCount}k</text>`);
+  });
+
+  parts.push('</svg>');
+  $('hr-dist-stage').innerHTML = parts.join('');
+}
+
+function renderHashMigrationBox() {
+  const mig = hrSim.lastMigration;
+  const badge = $('hr-mig-action-badge');
+  const box = $('hr-migration-box');
+
+  if (!mig) {
+    badge.textContent = '—';
+    box.innerHTML = `<div class="trace-empty" style="padding:8px 0">${esc(i18n.t('hashring.calloutInit'))}</div>`;
+    return;
+  }
+
+  badge.textContent = `${mig.action} ${mig.nodeId}`;
+  box.innerHTML = `
+    <div class="mig-row">
+      <div class="mig-row-top">
+        <strong>${esc(i18n.t('hashring.consistentLabel'))}</strong>
+        <span class="mono accent-green"><strong>${mig.consistentPct}%</strong> (${mig.consistentCount}/${mig.totalKeys} ${esc(i18n.t('hashring.keysUnit'))})</span>
+      </div>
+      <div class="mig-bar-track">
+        <div class="mig-bar-fill mig-fill-consistent" style="width:${Math.min(100, mig.consistentPct)}%"></div>
+      </div>
+    </div>
+    <div class="mig-row">
+      <div class="mig-row-top">
+        <strong>${esc(i18n.t('hashring.moduloLabel'))}</strong>
+        <span class="mono accent-red"><strong>${mig.moduloPct}%</strong> (${mig.moduloCount}/${mig.totalKeys} ${esc(i18n.t('hashring.keysUnit'))})</span>
+      </div>
+      <div class="mig-bar-track">
+        <div class="mig-bar-fill mig-fill-modulo" style="width:${Math.min(100, mig.moduloPct)}%"></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderHashRing() {
+  const m = hrSim.getMetrics();
+  $('hr-kpi-nodes').textContent = String(m.nodeCount);
+  $('hr-kpi-vnodes').textContent = String(m.totalVnodes);
+  $('hr-kpi-stddev').textContent = `${m.stdDevPct}%`;
+  $('hr-kpi-stddev').className = `kpi-value ${m.stdDevPct <= 10 ? 'accent-green' : m.stdDevPct <= 25 ? 'accent-amber' : 'accent-red'}`;
+  $('hr-kpi-cmig').textContent = m.lastMigration ? `${m.lastMigration.consistentPct}%` : '—';
+  $('hr-kpi-mmig').textContent = m.lastMigration ? `${m.lastMigration.moduloPct}%` : '—';
+  $('hr-kpi-hot').textContent = `${m.hottestSharePct}%`;
+  $('hr-kpi-hot').className = `kpi-value ${m.hottestSharePct > 38 ? 'accent-red' : 'accent-amber'}`;
+  $('hr-ideal-label').textContent = `${i18n.t('hashring.idealLine')}: ${m.idealSharePct}%`;
+
+  // Controls sync
+  $('hr-vnodes').value = String(hrSim.vnodesPerNode);
+  $('hr-vnodes-val').textContent = String(hrSim.vnodesPerNode);
+  $('hr-salt-k').value = String(hrSim.saltShards);
+  $('hr-salt-k-val').textContent = String(hrSim.saltShards);
+
+  $('hr-hotkey-toggle').checked = hrSim.hotKeyEnabled;
+  $('hr-hotkey-state').textContent = hrSim.hotKeyEnabled ? i18n.t('common.on') : i18n.t('common.off');
+  $('hr-hotkey-pill').className = `toggle-pill ${hrSim.hotKeyEnabled ? 'is-off-warn' : ''}`;
+
+  $('hr-salt-toggle').checked = hrSim.saltingEnabled;
+  $('hr-salt-state').textContent = hrSim.saltingEnabled ? i18n.t('common.on') : i18n.t('common.off');
+  $('hr-salt-pill').className = `toggle-pill ${hrSim.saltingEnabled ? 'is-on-safe' : ''}`;
+
+  $('hr-add-node').disabled = m.nodeCount >= 9;
+  $('hr-kill-node').disabled = m.nodeCount <= 2;
+
+  // Callout priority: Hot-Key Salting / Hot-Key Cascade > Last Migration > Init
+  const callout = $('hr-callout');
+  if (hrSim.hotKeyEnabled && hrSim.saltingEnabled) {
+    callout.className = 'callout callout-safe';
+    callout.textContent = i18n.t('hashring.calloutSalted', {
+      k: hrSim.saltShards,
+      k1: hrSim.saltShards - 1,
+      before: m.unsaltedHotSharePct,
+      after: m.hottestSharePct,
+    });
+  } else if (hrSim.hotKeyEnabled) {
+    callout.className = 'callout callout-danger';
+    callout.textContent = i18n.t('hashring.calloutHotSkew', {
+      pct: m.hottestSharePct,
+      node: m.hottestNodeId,
+      vnodes: hrSim.vnodesPerNode,
+      k: hrSim.saltShards,
+    });
+  } else if (m.lastMigration) {
+    callout.className = 'callout callout-info';
+    callout.textContent = i18n.t('hashring.calloutMigration', {
+      action: m.lastMigration.action,
+      node: m.lastMigration.nodeId,
+      cCount: m.lastMigration.consistentCount,
+      total: m.lastMigration.totalKeys,
+      cPct: m.lastMigration.consistentPct,
+      mCount: m.lastMigration.moduloCount,
+      mPct: m.lastMigration.moduloPct,
+    });
+  } else {
+    callout.className = 'callout callout-info';
+    callout.textContent = i18n.t('hashring.calloutInit');
+  }
+
+  renderHashRingSvg();
+  renderHashDistSvg();
+  renderHashMigrationBox();
+  renderTrace('hr-trace', hrSim.trace);
+}
+
+// =========================================================================
+// PLAYBACK & NAVIGATION WIRING
+// =========================================================================
+
+function stopLoop(name) {
+  const lp = loops[name];
+  if (!lp) return;
+  lp.playing = false;
+  if (lp.timer) {
+    clearInterval(lp.timer);
+    lp.timer = null;
+  }
+  const btn = $(`${name}-play`);
+  if (btn) btn.textContent = i18n.t('common.play');
+}
+
+function startLoop(name) {
+  const lp = loops[name];
+  if (!lp) return;
+  if (lp.timer) clearInterval(lp.timer);
+  lp.playing = true;
+  const btn = $(`${name}-play`);
+  if (btn) btn.textContent = i18n.t('common.pause');
+  const interval = Math.max(80, Math.round(lp.baseMs / lp.speed));
+  lp.timer = setInterval(() => {
+    if (name === 'lsm') {
+      lsmSim.step();
+      renderLsm();
+    } else if (name === 'raft') {
+      raftSim.step();
+      renderRaft();
+    }
+  }, interval);
+}
+
+function toggleLoop(name) {
+  if (loops[name].playing) stopLoop(name);
+  else startLoop(name);
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.lab-tab').forEach((btn) => {
+    const isAct = btn.getAttribute('data-tab') === tab;
+    btn.classList.toggle('active', isAct);
+    btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+  });
+  document.querySelectorAll('.lab-panel').forEach((panel) => {
+    panel.classList.toggle('active', panel.getAttribute('data-panel') === tab);
+  });
+  // Pause non-active loops to keep CPU quiet
+  if (tab !== 'lsm') stopLoop('lsm');
+  if (tab !== 'raft') stopLoop('raft');
+  renderActive();
+}
+
+function renderActive() {
+  if (activeTab === 'lsm') renderLsm();
+  else if (activeTab === 'raft') renderRaft();
+  else renderHashRing();
+}
+
+function renderAll() {
+  renderLsm();
+  renderRaft();
+  renderHashRing();
+}
+
+function bindEvents() {
+  // Tabs
+  document.querySelectorAll('.lab-tab').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+  });
+
+  // Language switch
+  $('lang-en').addEventListener('click', () => {
+    i18n.setLang('en');
+    applyStaticI18n();
+    renderAll();
+  });
+  $('lang-zh').addEventListener('click', () => {
+    i18n.setLang('zh');
+    applyStaticI18n();
+    renderAll();
+  });
+
+  // Theme toggle
+  $('theme-toggle').addEventListener('click', () => {
+    theme = theme === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+    applyStaticI18n();
+    renderAll();
+  });
+
+  // --- Lab 1 Controls ---
+  $('lsm-play').addEventListener('click', () => toggleLoop('lsm'));
+  $('lsm-step').addEventListener('click', () => {
+    lsmSim.step();
+    renderLsm();
+  });
+  $('lsm-reset').addEventListener('click', () => {
+    stopLoop('lsm');
+    lsmSim.reset();
+    renderLsm();
+  });
+  $('lsm-speed').addEventListener('input', (e) => {
+    loops.lsm.speed = parseFloat(e.target.value);
+    $('lsm-speed-val').textContent = `${loops.lsm.speed.toFixed(1)}×`;
+    if (loops.lsm.playing) startLoop('lsm');
+  });
+  $('lsm-bloom-toggle').addEventListener('change', (e) => {
+    lsmSim.setBloomEnabled(e.target.checked);
+    renderLsm();
+  });
+  $('lsm-write-random').addEventListener('click', () => {
+    lsmSim.writeBatch('random');
+    renderLsm();
+  });
+  $('lsm-write-hot').addEventListener('click', () => {
+    lsmSim.writeBatch('hotkey');
+    renderLsm();
+  });
+  $('lsm-write-seq').addEventListener('click', () => {
+    lsmSim.writeBatch('sequential');
+    renderLsm();
+  });
+  $('lsm-lookup-hit').addEventListener('click', () => {
+    lsmSim.pointLookup('existing');
+    renderLsm();
+  });
+  $('lsm-lookup-miss').addEventListener('click', () => {
+    lsmSim.pointLookup('missing');
+    renderLsm();
+  });
+  $('lsm-compact').addEventListener('click', () => {
+    lsmSim.compactOnce(true);
+    renderLsm();
+  });
+  $('lsm-stall').addEventListener('click', () => {
+    lsmSim.triggerWriteStall();
+    renderLsm();
+  });
+
+  // --- Lab 2 Controls ---
+  $('raft-play').addEventListener('click', () => toggleLoop('raft'));
+  $('raft-step').addEventListener('click', () => {
+    raftSim.step();
+    renderRaft();
+  });
+  $('raft-reset').addEventListener('click', () => {
+    stopLoop('raft');
+    raftSim.reset();
+    renderRaft();
+  });
+  $('raft-speed').addEventListener('input', (e) => {
+    loops.raft.speed = parseFloat(e.target.value);
+    $('raft-speed-val').textContent = `${loops.raft.speed.toFixed(1)}×`;
+    if (loops.raft.playing) startLoop('raft');
+  });
+  $('raft-write-maj').addEventListener('click', () => {
+    raftSim.clientWrite(null, 'majority');
+    renderRaft();
+  });
+  $('raft-write-iso').addEventListener('click', () => {
+    raftSim.clientWrite(null, 'isolated');
+    renderRaft();
+  });
+  $('raft-partition').addEventListener('click', () => {
+    raftSim.isolateLeader();
+    if (!loops.raft.playing) startLoop('raft');
+    renderRaft();
+  });
+  $('raft-heal').addEventListener('click', () => {
+    raftSim.healPartition();
+    if (!loops.raft.playing) startLoop('raft');
+    renderRaft();
+  });
+  $('raft-crash-leader').addEventListener('click', () => {
+    raftSim.toggleCrashLeader();
+    renderRaft();
+  });
+
+  // --- Lab 3 Controls ---
+  $('hr-vnodes').addEventListener('input', (e) => {
+    hrSim.setVnodesPerNode(parseInt(e.target.value, 10));
+    renderHashRing();
+  });
+  $('hr-preset-1').addEventListener('click', () => {
+    hrSim.setVnodesPerNode(1);
+    renderHashRing();
+  });
+  $('hr-preset-64').addEventListener('click', () => {
+    hrSim.setVnodesPerNode(64);
+    renderHashRing();
+  });
+  $('hr-add-node').addEventListener('click', () => {
+    hrSim.addNode();
+    renderHashRing();
+  });
+  $('hr-kill-node').addEventListener('click', () => {
+    hrSim.killNode();
+    renderHashRing();
+  });
+  $('hr-reset').addEventListener('click', () => {
+    hrSim.reset();
+    renderHashRing();
+  });
+  $('hr-hotkey-toggle').addEventListener('change', (e) => {
+    hrSim.setHotKeySkew(e.target.checked);
+    renderHashRing();
+  });
+  $('hr-salt-toggle').addEventListener('change', (e) => {
+    hrSim.setKeySalting(e.target.checked, parseInt($('hr-salt-k').value, 10));
+    renderHashRing();
+  });
+  $('hr-salt-k').addEventListener('input', (e) => {
+    const k = parseInt(e.target.value, 10);
+    if (hrSim.saltingEnabled) hrSim.setKeySalting(true, k);
+    else hrSim.saltShards = k;
+    renderHashRing();
+  });
+
+  // Keyboard shortcuts (Space = Play/Pause, . = Step)
+  document.addEventListener('keydown', (e) => {
+    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    if (e.code === 'Space' && (activeTab === 'lsm' || activeTab === 'raft')) {
+      e.preventDefault();
+      toggleLoop(activeTab);
+    } else if (e.key === '.' && (activeTab === 'lsm' || activeTab === 'raft')) {
+      e.preventDefault();
+      if (activeTab === 'lsm') {
+        lsmSim.step();
+        renderLsm();
+      } else {
+        raftSim.step();
+        renderRaft();
+      }
+    }
+  });
+}
+
+// Expose deterministic testing/automation hook on window for headless screenshot verification
+window.__DistSysLab = {
+  lsmSim,
+  raftSim,
+  hrSim,
+  switchTab,
+  setLang(lang) {
+    i18n.setLang(lang);
+    applyStaticI18n();
+    renderAll();
+  },
+  setTheme(t) {
+    theme = t === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+    applyStaticI18n();
+    renderAll();
+  },
+  renderAll,
+  stopAll() {
+    stopLoop('lsm');
+    stopLoop('raft');
+  },
+};
+
+applyStaticI18n();
+bindEvents();
+renderAll();
+
+  };
+
+  __require('./app.js');
+})();
+
+  </script>
+</body>
+</html>

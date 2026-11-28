@@ -1,0 +1,5376 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LLMEngineLab — Interactive LLM Inference Engine &amp; Serving Lab</title>
+  <style>
+/* =========================================================================
+ * LLMEngineLab — Editorial Daylight Paper + Ink Dark Design System
+ * Seamless visual harmony with GoRuntimeLab & DistSysLab. Zero external CDN.
+ * ========================================================================= */
+
+:root {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --surface-alt: #f4f3ee;
+  --surface-subtle: #eeede7;
+  --ink: #111318;
+  --ink-secondary: #3f4552;
+  --ink-muted: #676e7c;
+  --border: #dfddd4;
+  --border-strong: #c8c5b9;
+
+  --blue: #1d4ed8;
+  --blue-solid: #1d4ed8;
+  --blue-soft: #eff4ff;
+  --blue-border: #bfdbfe;
+
+  --teal: #0f766e;
+  --teal-soft: #ecfdf8;
+  --teal-border: #99f6e4;
+
+  --green: #15803d;
+  --green-soft: #f0fdf4;
+  --green-border: #bbf7d0;
+
+  --amber: #b45309;
+  --amber-soft: #fffbeb;
+  --amber-border: #fde68a;
+
+  --red: #dc2626;
+  --red-solid: #dc2626;
+  --red-soft: #fef2f2;
+  --red-border: #fecaca;
+
+  --purple: #6d28d9;
+  --purple-soft: #f5f3ff;
+  --purple-border: #ddd6fe;
+
+  --shadow-card: 0 1px 2px rgba(17, 19, 24, 0.04), 0 4px 12px rgba(17, 19, 24, 0.03);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+
+  /* SVG semantic variables */
+  --svg-bg: #ffffff;
+  --svg-panel: #f8f7f3;
+  --svg-panel-stroke: #dad8ce;
+  --svg-grid: #eceae2;
+  --svg-ink: #111318;
+  --svg-muted: #676e7c;
+  --svg-free: #efeee8;
+  --svg-free-stroke: #dad8ce;
+  --svg-hatch-bg: #f1f0ea;
+  --svg-hatch-line: #b9b5a7;
+}
+
+[data-theme="dark"] {
+  --bg: #111318;
+  --surface: #181b22;
+  --surface-alt: #1f232c;
+  --surface-subtle: #262b36;
+  --ink: #f3f2ed;
+  --ink-secondary: #c5c9d4;
+  --ink-muted: #8b93a6;
+  --border: #2a303d;
+  --border-strong: #3d4556;
+
+  --blue: #60a5fa;
+  --blue-solid: #2563eb;
+  --blue-soft: rgba(59, 130, 246, 0.15);
+  --blue-border: rgba(96, 165, 250, 0.35);
+
+  --teal: #2dd4bf;
+  --teal-soft: rgba(20, 184, 166, 0.15);
+  --teal-border: rgba(45, 212, 191, 0.36);
+
+  --green: #4ade80;
+  --green-soft: rgba(34, 197, 94, 0.15);
+  --green-border: rgba(74, 222, 128, 0.35);
+
+  --amber: #fbbf24;
+  --amber-soft: rgba(245, 158, 11, 0.16);
+  --amber-border: rgba(251, 191, 36, 0.36);
+
+  --red: #f87171;
+  --red-solid: #dc2626;
+  --red-soft: rgba(239, 68, 68, 0.17);
+  --red-border: rgba(248, 113, 113, 0.42);
+
+  --purple: #a78bfa;
+  --purple-soft: rgba(139, 92, 246, 0.17);
+  --purple-border: rgba(167, 139, 250, 0.38);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+
+  --svg-bg: #181b22;
+  --svg-panel: #1f232c;
+  --svg-panel-stroke: #313847;
+  --svg-grid: #272c38;
+  --svg-ink: #f3f2ed;
+  --svg-muted: #8b93a6;
+  --svg-free: #232833;
+  --svg-free-stroke: #343c4d;
+  --svg-hatch-bg: #222631;
+  --svg-hatch-line: #4d5669;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Top Navigation Bar */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--bg);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: -0.04em;
+}
+
+.brand-name {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.brand-sub {
+  font-size: 11px;
+  color: var(--ink-muted);
+  line-height: 1.2;
+}
+
+.lab-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lab-tab {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 7px 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.lab-tab:hover {
+  background: var(--surface-alt);
+  color: var(--ink);
+}
+
+.lab-tab.active {
+  background: var(--surface-alt);
+  border-color: var(--border-strong);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tab-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.lab-tab.active .tab-num {
+  color: var(--blue);
+  font-weight: 700;
+}
+
+.topbar-utils {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.segmented {
+  display: inline-flex;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.seg-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 4px 10px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.util-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.util-btn:hover {
+  background: var(--surface-alt);
+}
+
+.theme-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+/* Main Container */
+.container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 22px 24px 48px;
+}
+
+.lab-panel {
+  display: none;
+}
+
+.lab-panel.active {
+  display: block;
+}
+
+/* Editorial Header */
+.lab-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.lab-title {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.lab-lead {
+  margin: 0;
+  max-width: 88ch;
+  color: var(--ink-secondary);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.kbd-hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 9px;
+  white-space: nowrap;
+}
+
+/* Subview Tabs (Lab 1A / 1B) */
+.subview-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.subview-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+
+.subview-btn:hover {
+  background: var(--surface-alt);
+  color: var(--ink);
+}
+
+.subview-btn.active {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.subview-pane {
+  display: none;
+}
+
+.subview-pane.active {
+  display: block;
+}
+
+/* KPI Strip */
+.kpi-grid {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.kpi-grid-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.kpi-grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.kpi-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kpi-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.accent-blue { color: var(--blue); }
+.accent-teal { color: var(--teal); }
+.accent-green { color: var(--green); }
+.accent-amber { color: var(--amber); }
+.accent-red { color: var(--red); }
+.accent-purple { color: var(--purple); }
+
+/* Toolbars & Controls */
+.toolbar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-card);
+}
+
+.toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.toolbar-actions {
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+}
+
+.btn-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 110ms ease, border-color 110ms ease, opacity 110ms ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--surface-alt);
+}
+
+.btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.btn-primary:hover:not(:disabled) {
+  opacity: 0.9;
+  background: var(--ink);
+}
+
+.btn-accent {
+  background: var(--blue-solid);
+  color: #ffffff;
+  border-color: var(--blue-solid);
+}
+
+.btn-accent:hover:not(:disabled) {
+  filter: brightness(1.08);
+  background: var(--blue-solid);
+}
+
+.btn-danger {
+  background: var(--red-solid);
+  color: #ffffff;
+  border-color: var(--red-solid);
+}
+
+.btn-danger:hover:not(:disabled) {
+  filter: brightness(1.08);
+  background: var(--red-solid);
+}
+
+.btn-action-blue {
+  background: var(--blue-soft);
+  border-color: var(--blue-border);
+  color: var(--blue);
+}
+
+.btn-action-teal {
+  background: var(--teal-soft);
+  border-color: var(--teal-border);
+  color: var(--teal);
+}
+
+.btn-action-amber {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber);
+}
+
+.btn-action-green {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  color: var(--green);
+}
+
+.btn-action-purple {
+  background: var(--purple-soft);
+  border-color: var(--purple-border);
+  color: var(--purple);
+}
+
+.slider-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  padding: 5px 10px;
+  border-radius: 6px;
+}
+
+.slider-inline strong {
+  font-family: var(--font-mono);
+  color: var(--ink);
+  min-width: 24px;
+  display: inline-block;
+  text-align: right;
+}
+
+.slider-inline input[type="range"] {
+  width: 84px;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+/* Toggle Switch Pill */
+.toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  cursor: pointer;
+  user-select: none;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.toggle-pill input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-track {
+  width: 34px;
+  height: 19px;
+  border-radius: 99px;
+  background: var(--border-strong);
+  position: relative;
+  flex-shrink: 0;
+  transition: background 140ms ease;
+}
+
+.toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 140ms ease;
+}
+
+.toggle-pill input:checked + .toggle-track {
+  background: var(--teal);
+}
+
+.toggle-pill input:checked + .toggle-track .toggle-thumb {
+  transform: translateX(15px);
+}
+
+.toggle-pill.is-on-safe {
+  border-color: var(--teal-border);
+  background: var(--teal-soft);
+}
+
+.toggle-pill.is-off-warn {
+  border-color: var(--amber-border);
+  background: var(--amber-soft);
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+/* Status Badges & Callouts */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 5px 11px;
+  border-radius: 99px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.status-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge-healthy {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  color: var(--green);
+}
+
+.badge-warn {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber);
+}
+
+.badge-danger {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  color: var(--red);
+}
+
+.badge-info {
+  background: var(--blue-soft);
+  border-color: var(--blue-border);
+  color: var(--blue);
+}
+
+.callout {
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+  line-height: 1.48;
+}
+
+.callout-info {
+  background: var(--blue-soft);
+  border-color: var(--blue-border);
+  color: var(--ink);
+}
+
+.callout-warn {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--ink);
+}
+
+.callout-danger {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  color: var(--red);
+  font-weight: 600;
+}
+
+.callout-safe {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  color: var(--green);
+  font-weight: 600;
+}
+
+/* Stage Cards & SVG */
+.stage-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+
+.stage-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-alt);
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.chart-sub {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+  border: 1px solid transparent;
+}
+
+.swatch-blue { background: var(--blue); }
+.swatch-teal { background: var(--teal); }
+.swatch-green { background: var(--green); }
+.swatch-amber { background: var(--amber); }
+.swatch-red { background: var(--red); }
+.swatch-purple { background: var(--purple); }
+.swatch-free { background: var(--svg-free); border-color: var(--border-strong); }
+.swatch-hatched {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--svg-hatch-bg),
+    var(--svg-hatch-bg) 3px,
+    var(--svg-hatch-line) 3px,
+    var(--svg-hatch-line) 5px
+  );
+  border-color: var(--border-strong);
+}
+.swatch-reserved {
+  background: var(--amber-soft);
+  border: 1.5px dashed var(--amber);
+}
+.swatch-bust {
+  background: var(--red-soft);
+  border: 1.5px solid var(--red-border);
+}
+
+.stage-tick {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.svg-stage {
+  padding: 10px 12px;
+  background: var(--svg-bg);
+}
+
+.svg-stage svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Two-column layouts */
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.two-col-weighted {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 14px;
+  margin-bottom: 14px;
+  align-items: start;
+}
+
+/* Lab 1A: HBM 64-block Visual Grid */
+.hbm-card-body {
+  padding: 12px 14px 14px;
+}
+
+.hbm-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.hbm-cell {
+  border-radius: 5px;
+  padding: 5px 4px;
+  min-height: 38px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.2;
+  border: 1px solid var(--border);
+  position: relative;
+  transition: transform 90ms ease;
+}
+
+.hbm-cell .cell-id {
+  font-size: 9px;
+  opacity: 0.72;
+}
+
+.hbm-cell .cell-tag {
+  font-weight: 700;
+  font-size: 10px;
+}
+
+.hbm-free {
+  background: var(--svg-free);
+  color: var(--ink-muted);
+  border-color: var(--svg-free-stroke);
+}
+
+.hbm-used {
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.hbm-reserved {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--amber-soft),
+    var(--amber-soft) 4px,
+    rgba(180, 83, 9, 0.14) 4px,
+    rgba(180, 83, 9, 0.14) 8px
+  );
+  border: 1px dashed var(--amber);
+  color: var(--amber);
+}
+
+.hbm-extfrag {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--red-soft),
+    var(--red-soft) 4px,
+    rgba(220, 38, 38, 0.14) 4px,
+    rgba(220, 38, 38, 0.14) 8px
+  );
+  border: 1px dashed var(--red);
+  color: var(--red);
+}
+
+.hbm-shared {
+  background: var(--teal);
+  color: #ffffff;
+  border-color: var(--teal);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+}
+
+.hbm-private {
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.hbm-meter-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Block Table Strip */
+.bt-wrap {
+  padding: 10px 14px 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.bt-req-card {
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+}
+
+.bt-req-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.bt-mappings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.bt-chip {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.bt-chip-shared {
+  background: var(--teal-soft);
+  border-color: var(--teal-border);
+  color: var(--teal);
+  font-weight: 700;
+}
+
+/* Lab 1B: Radix Segment Strip */
+.radix-zones {
+  display: grid;
+  grid-template-columns: 4fr 4fr 6fr 2fr;
+  gap: 6px;
+  padding: 12px 14px 4px;
+}
+
+.zone-hdr {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  border-bottom: 2px solid var(--border-strong);
+  padding-bottom: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.radix-strip {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 5px;
+  padding: 8px 14px 14px;
+}
+
+.seg-tile {
+  appearance: none;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  background: var(--surface-alt);
+  color: var(--ink);
+  transition: transform 90ms ease, box-shadow 90ms ease;
+  min-width: 0;
+}
+
+.seg-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+}
+
+.seg-idx {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+.seg-lbl {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  text-align: center;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seg-badge {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.seg-hit {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  color: var(--green);
+}
+
+.seg-mutated {
+  background: var(--red-solid);
+  border-color: var(--red-solid);
+  color: #ffffff;
+  box-shadow: 0 0 0 2px var(--red-border);
+}
+
+.seg-bust {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  color: var(--red);
+}
+
+.seg-tail {
+  background: var(--blue-soft);
+  border-color: var(--blue-border);
+  color: var(--blue);
+}
+
+/* Lab 2: Comparison Table */
+.cmp-table-wrap {
+  padding: 10px 14px 14px;
+  overflow-x: auto;
+}
+
+.cmp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.cmp-table th {
+  text-align: right;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cmp-table th:first-child {
+  text-align: left;
+}
+
+.cmp-table td {
+  text-align: right;
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp-table td:first-child {
+  text-align: left;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  color: var(--ink-secondary);
+}
+
+.cmp-table tr:last-child td {
+  border-bottom: none;
+}
+
+.cell-good { color: var(--green); font-weight: 700; }
+.cell-warn { color: var(--amber); font-weight: 700; }
+.cell-bad { color: var(--red); font-weight: 700; }
+
+/* Lab 3: Speculative Verification Strip & Token Stream */
+.spec-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 14px;
+  overflow-x: auto;
+}
+
+.spec-pos-card {
+  flex: 1 1 110px;
+  min-width: 108px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 10px;
+  background: var(--surface-alt);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: transform 90ms ease, box-shadow 90ms ease;
+}
+
+.spec-pos-card:hover {
+  transform: translateY(-2px);
+}
+
+.spec-pos-card.is-selected {
+  box-shadow: 0 0 0 2.5px var(--blue);
+}
+
+.spec-pos-accepted {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+}
+
+.spec-pos-rejected {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+}
+
+.spec-pos-discarded {
+  background: var(--surface-subtle);
+  border-style: dashed;
+  border-color: var(--border-strong);
+  opacity: 0.65;
+}
+
+.spec-pos-bonus {
+  background: var(--purple-soft);
+  border-color: var(--purple-border);
+}
+
+.spec-pos-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.spec-tok-main {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.spec-tok-strike {
+  text-decoration: line-through;
+  color: var(--red);
+  font-size: 12px;
+  font-family: var(--font-mono);
+}
+
+.spec-tok-resampled {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--blue);
+}
+
+.spec-prob-line {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+}
+
+.spec-verdict {
+  margin-top: auto;
+  padding-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.token-stream {
+  padding: 12px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-height: 54px;
+  align-items: center;
+}
+
+.stream-tok {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+}
+
+.stream-accepted {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  color: var(--green);
+}
+
+.stream-resampled {
+  background: var(--blue-soft);
+  border-color: var(--blue-border);
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.stream-bonus {
+  background: var(--purple-soft);
+  border-color: var(--purple-border);
+  color: var(--purple);
+  font-weight: 600;
+}
+
+/* Insights & Event Log */
+.insights-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.insight-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 13px 15px;
+  box-shadow: var(--shadow-card);
+}
+
+.insight-title {
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0 0 6px;
+  color: var(--ink);
+}
+
+.insight-body {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.event-log-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.event-log-list {
+  max-height: 170px;
+  overflow-y: auto;
+  padding: 8px 14px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.event-item {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.event-item:last-child {
+  border-bottom: none;
+}
+
+.event-tick {
+  color: var(--ink-muted);
+  flex-shrink: 0;
+  min-width: 44px;
+}
+
+.event-text {
+  color: var(--ink-secondary);
+}
+
+.event-oom .event-text,
+.event-stall .event-text,
+.event-reject .event-text {
+  color: var(--red);
+}
+
+.event-cow .event-text,
+.event-bonus .event-text {
+  color: var(--teal);
+}
+
+.event-long_prompt .event-text {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+/* Footer */
+.footer {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 14px 24px 36px;
+  border-top: 1px solid var(--border);
+  color: var(--ink-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 1024px) {
+  .kpi-grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .two-col, .two-col-weighted, .insights-grid { grid-template-columns: 1fr; }
+  .radix-strip { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .radix-zones { display: none; }
+}
+
+  
+/* SystemsLabs Portal Breadcrumb */
+.sl-portal-bar{background:var(--surface-alt,#f4f3ee);border-bottom:1px solid var(--border,#dfddd4);font-size:11px;line-height:1.25}
+.sl-portal-bar-inner{max-width:1320px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.sl-portal-back{display:inline-flex;align-items:center;gap:6px;color:var(--ink,#111318);text-decoration:none;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;flex-shrink:0}
+.sl-portal-back:hover{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-portal-siblings a{color:var(--ink-muted,var(--ink-2,var(--muted,#676e7c)));text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-portal-siblings a:hover,.sl-portal-siblings a.sl-cur{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings a.sl-cur{font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html" class="sl-cur">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">LE</div>
+        <div class="brand-text">
+          <div class="brand-name">LLMEngineLab</div>
+          <div class="brand-sub" data-i18n="brandSubtitle">Interactive LLM Inference Engine &amp; Serving Mechanics Lab</div>
+        </div>
+      </div>
+
+      <nav class="lab-tabs" role="tablist" aria-label="Labs">
+        <button class="lab-tab active" role="tab" aria-selected="true" data-tab="kvcache" id="tab-kvcache">
+          <span class="tab-num">01</span>
+          <span class="tab-label" data-i18n="tabs.kvcache">KV Cache &amp; Radix</span>
+        </button>
+        <button class="lab-tab" role="tab" aria-selected="false" data-tab="batching" id="tab-batching">
+          <span class="tab-num">02</span>
+          <span class="tab-label" data-i18n="tabs.batching">Batching &amp; Prefill</span>
+        </button>
+        <button class="lab-tab" role="tab" aria-selected="false" data-tab="specdec" id="tab-specdec">
+          <span class="tab-num">03</span>
+          <span class="tab-label" data-i18n="tabs.specdec">Speculative Decoding</span>
+        </button>
+      </nav>
+
+      <div class="topbar-utils">
+        <div class="segmented" role="group" aria-label="Language">
+          <button class="seg-btn active" id="lang-en" data-lang="en" type="button">EN</button>
+          <button class="seg-btn" id="lang-zh" data-lang="zh" type="button">中文</button>
+        </div>
+        <button class="util-btn" id="theme-toggle" type="button" title="Toggle theme">
+          <span class="theme-dot" aria-hidden="true"></span>
+          <span id="theme-label" data-i18n="common.themeDark">Ink Dark</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- =================================================================== -->
+    <!-- LAB 01: KV CACHE, PAGEDATTENTION & RADIXATTENTION PREFIX CACHE BUST -->
+    <!-- =================================================================== -->
+    <section class="lab-panel active" id="panel-kvcache" data-panel="kvcache">
+      <div class="lab-header">
+        <div class="lab-header-text">
+          <div class="eyebrow" data-i18n="kv.eyebrow">LAB 01 · VLLM PAGEDATTENTION &amp; SGLANG RADIXATTENTION</div>
+          <h1 class="lab-title" data-i18n="kv.title">KV Cache, PagedAttention &amp; Radix Prefix Cache Bust</h1>
+          <p class="lab-lead" data-i18n="kv.lead"></p>
+        </div>
+        <div class="kbd-hint" data-i18n="common.kbdHint">Space: Play/Pause · . : Step</div>
+      </div>
+
+      <div class="kpi-grid kpi-grid-6">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="kv.kpiContigWaste">Contiguous Waste</div>
+          <div class="kpi-value accent-red" id="kv-kpi-contig-waste">0.0%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="kv.kpiPagedWaste">Paged Waste</div>
+          <div class="kpi-value accent-green" id="kv-kpi-paged-waste">0.0%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="kv.kpiContigConc">Contig Active / OOM</div>
+          <div class="kpi-value accent-amber" id="kv-kpi-contig-conc">0 / 0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="kv.kpiPagedConc">Paged Active (Gain)</div>
+          <div class="kpi-value accent-blue" id="kv-kpi-paged-conc">0 (1.0×)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="kv.kpiSharedSaved">Shared Blocks Saved</div>
+          <div class="kpi-value accent-teal" id="kv-kpi-shared-saved">0 blk</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="kv.kpiRadixHit">Radix Cache Hit</div>
+          <div class="kpi-value accent-green" id="kv-kpi-radix-hit">93.8%</div>
+        </div>
+      </div>
+
+      <div class="subview-bar" role="tablist" aria-label="KV Subviews">
+        <button class="subview-btn active" id="kv-subbtn-a" data-subview="a" type="button" data-i18n="kv.subViewA">A · Contiguous vs PagedAttention VRAM</button>
+        <button class="subview-btn" id="kv-subbtn-b" data-subview="b" type="button" data-i18n="kv.subViewB">B · RadixAttention "Mutate 1 Token" Cache Bust</button>
+      </div>
+
+      <!-- SUB-VIEW A: CONTIGUOUS VS PAGEDATTENTION -->
+      <div class="subview-pane active" id="kv-subview-a">
+        <div class="toolbar">
+          <div class="toolbar-row">
+            <label class="toggle-pill is-on-safe" id="kv-share-pill">
+              <input type="checkbox" id="kv-share-toggle" checked />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span>
+                <span data-i18n="kv.prefixToggleLabel">CoW Prefix Sharing</span>:
+                <strong id="kv-share-state" data-i18n="common.on">ON</strong>
+              </span>
+            </label>
+            <button class="btn" id="kv-reset" type="button" data-i18n="common.reset">Reset</button>
+            <span class="spacer"></span>
+            <span class="status-badge badge-healthy" id="kv-status-badge" data-i18n="kv.statusHealthy">PAGED · &lt;4% WASTE</span>
+          </div>
+          <div class="toolbar-row toolbar-actions">
+            <div class="btn-group">
+              <button class="btn btn-action-blue" id="kv-spawn" type="button" data-i18n="kv.btnSpawn">+ Spawn Request</button>
+              <button class="btn btn-accent" id="kv-burst6" type="button" data-i18n="kv.btnBurst6">Burst 6 Requests (Shared Sys)</button>
+              <button class="btn btn-action-teal" id="kv-decode" type="button" data-i18n="kv.btnDecode">Advance Decode (+8 tok)</button>
+              <button class="btn btn-action-purple" id="kv-cow" type="button" data-i18n="kv.btnCow">Trigger CoW Fork</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout callout-info" id="kv-callout-a"></div>
+
+        <div class="two-col">
+          <!-- Left: Contiguous Static -->
+          <div class="stage-card">
+            <div class="stage-card-head">
+              <div>
+                <div class="chart-title" data-i18n="kv.contigTitle">Contiguous Static Allocation (64 HBM Blocks)</div>
+                <div class="chart-sub" data-i18n="kv.contigSub">Reserves max_seq_len (14 blk = 224 tok) upfront per request</div>
+              </div>
+              <div class="legend-row">
+                <span class="legend-item"><span class="swatch swatch-blue"></span><span data-i18n="kv.legendUsed">Active KV</span></span>
+                <span class="legend-item"><span class="swatch swatch-reserved"></span><span data-i18n="kv.legendReserved">Internal Waste</span></span>
+                <span class="legend-item"><span class="swatch swatch-hatched"></span><span data-i18n="kv.legendExtFrag">External Frag</span></span>
+              </div>
+            </div>
+            <div class="hbm-card-body">
+              <div class="hbm-grid" id="kv-grid-contig"></div>
+              <div class="hbm-meter-row mono" id="kv-meter-contig"></div>
+            </div>
+          </div>
+
+          <!-- Right: PagedAttention -->
+          <div class="stage-card">
+            <div class="stage-card-head">
+              <div>
+                <div class="chart-title" data-i18n="kv.pagedTitle">PagedAttention Virtual → Physical Table (64 HBM Blocks)</div>
+                <div class="chart-sub" data-i18n="kv.pagedSub">On-demand 16-tok blocks + refCount CoW prefix sharing</div>
+              </div>
+              <div class="legend-row">
+                <span class="legend-item"><span class="swatch swatch-teal"></span><span data-i18n="kv.legendShared">Shared Prefix (CoW)</span></span>
+                <span class="legend-item"><span class="swatch swatch-blue"></span><span data-i18n="kv.legendPrivate">Paged Private</span></span>
+                <span class="legend-item"><span class="swatch swatch-free"></span><span data-i18n="kv.legendFree">Free HBM</span></span>
+              </div>
+            </div>
+            <div class="hbm-card-body">
+              <div class="hbm-grid" id="kv-grid-paged"></div>
+              <div class="hbm-meter-row mono" id="kv-meter-paged"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-card">
+          <div class="stage-card-head">
+            <span class="chart-title" data-i18n="kv.blockTableTitle">Virtual → Physical Block Tables (Sample Active Requests)</span>
+            <span class="stage-tick mono" id="kv-bt-summary"></span>
+          </div>
+          <div class="bt-wrap" id="kv-block-tables"></div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW B: RADIXATTENTION PREFIX CACHE BUST -->
+      <div class="subview-pane" id="kv-subview-b">
+        <div class="toolbar">
+          <div class="toolbar-row">
+            <button class="btn btn-action-green" id="radix-clean" type="button" data-i18n="kv.btnCleanAppend">Append New Turn (Prefix Intact)</button>
+            <button class="btn btn-danger" id="radix-ts" type="button" data-i18n="kv.btnMutateTs">Mutate Timestamp @ Token #1 (System)</button>
+            <button class="btn btn-action-amber" id="radix-tool" type="button" data-i18n="kv.btnReorderTool">Reorder Tool #5 (Schema Shuffle)</button>
+            <button class="btn btn-action-purple" id="radix-hist" type="button" data-i18n="kv.btnMutateHist">Edit History @ Token #9</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid kpi-grid-4">
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kv.radixKpiHit">KV Cache Hit Rate</div>
+            <div class="kpi-value accent-green" id="radix-kpi-hit">93.8%</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kv.radixKpiTtft">Simulated TTFT</div>
+            <div class="kpi-value accent-blue" id="radix-kpi-ttft">45 ms</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kv.radixKpiFlops">Prefill Compute</div>
+            <div class="kpi-value accent-amber" id="radix-kpi-flops">35.8 TFLOPs (1.0×)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kv.radixKpiRecompute">Recomputed Tokens</div>
+            <div class="kpi-value" id="radix-kpi-recompute">256 / 4096</div>
+          </div>
+        </div>
+
+        <div class="callout callout-safe" id="kv-callout-b"></div>
+
+        <div class="stage-card">
+          <div class="stage-card-head">
+            <div>
+              <div class="chart-title" data-i18n="kv.radixTitle">RadixAttention Prefix Tree &amp; Prompt Token Sequence (4,096 tok)</div>
+              <div class="chart-sub" data-i18n="kv.radixLead">Click any preset or click directly on any token segment (0..15) below to mutate it.</div>
+            </div>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch swatch-green"></span><span data-i18n="kv.legendRadixHit">KV Hit</span></span>
+              <span class="legend-item"><span class="swatch swatch-red"></span><span data-i18n="kv.legendRadixMut">Mutated Token</span></span>
+              <span class="legend-item"><span class="swatch swatch-bust"></span><span data-i18n="kv.legendRadixBust">Red Cascade Bust</span></span>
+              <span class="legend-item"><span class="swatch swatch-blue"></span><span data-i18n="kv.legendRadixTail">New Tail</span></span>
+            </div>
+          </div>
+          <div class="radix-zones">
+            <div class="zone-hdr" data-i18n="kv.zoneSystem">System Prompt (0..3)</div>
+            <div class="zone-hdr" data-i18n="kv.zoneTools">Tool Schemas (4..7)</div>
+            <div class="zone-hdr" data-i18n="kv.zoneHistory">History Turns (8..13)</div>
+            <div class="zone-hdr" data-i18n="kv.zoneUser">Current Turn (14..15)</div>
+          </div>
+          <div class="radix-strip" id="radix-strip"></div>
+          <div class="svg-stage" id="radix-tree-svg"></div>
+        </div>
+      </div>
+
+      <div class="insights-grid">
+        <div class="insight-card">
+          <h3 class="insight-title" data-i18n="kv.insight1Title">Why Contiguous Allocation OOMs at 50–70% Waste</h3>
+          <p class="insight-body" data-i18n="kv.insight1Body"></p>
+        </div>
+        <div class="insight-card">
+          <h3 class="insight-title" data-i18n="kv.insight2Title">Why 1 Mutated System Token Destroys Prefix Cache</h3>
+          <p class="insight-body" data-i18n="kv.insight2Body"></p>
+        </div>
+      </div>
+
+      <div class="event-log-card">
+        <div class="stage-card-head">
+          <span class="chart-title" data-i18n="common.eventLog">Live Engine Trace</span>
+          <span class="stage-tick mono">tick <span id="kv-tick">0</span></span>
+        </div>
+        <div class="event-log-list" id="kv-event-log"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LAB 02: STATIC vs CONTINUOUS BATCHING vs CHUNKED PREFILL            -->
+    <!-- =================================================================== -->
+    <section class="lab-panel" id="panel-batching" data-panel="batching">
+      <div class="lab-header">
+        <div class="lab-header-text">
+          <div class="eyebrow" data-i18n="batch.eyebrow">LAB 02 · ORCA CONTINUOUS BATCHING &amp; SARATHI CHUNKED PREFILL</div>
+          <h1 class="lab-title" data-i18n="batch.title">Static Batching vs Continuous Batching vs Chunked Prefill</h1>
+          <p class="lab-lead" data-i18n="batch.lead"></p>
+        </div>
+        <div class="kbd-hint" data-i18n="common.kbdHint">Space: Play/Pause · . : Step</div>
+      </div>
+
+      <div class="kpi-grid kpi-grid-6">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="batch.kpiStaticTput">Static Throughput</div>
+          <div class="kpi-value" id="b-kpi-static-tput">0 tok/s</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="batch.kpiContTput">Continuous Throughput</div>
+          <div class="kpi-value accent-blue" id="b-kpi-cont-tput">0 tok/s</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="batch.kpiChunkTput">Chunked Throughput</div>
+          <div class="kpi-value accent-teal" id="b-kpi-chunk-tput">0 tok/s</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="batch.kpiStaticBubble">Static Bubble Waste</div>
+          <div class="kpi-value accent-amber" id="b-kpi-static-bubble">0%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="batch.kpiContItl">Continuous Max ITL</div>
+          <div class="kpi-value accent-red" id="b-kpi-cont-itl">0 ms</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="batch.kpiChunkItl">Chunked Max ITL</div>
+          <div class="kpi-value accent-green" id="b-kpi-chunk-itl">0 ms</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="btn-group">
+            <button class="btn btn-primary" id="b-play" type="button" data-i18n="common.play">Play</button>
+            <button class="btn" id="b-step" type="button" data-i18n="common.step">Step</button>
+            <button class="btn" id="b-reset" type="button" data-i18n="common.reset">Reset</button>
+          </div>
+
+          <div class="slider-inline">
+            <label for="b-chunk"><span data-i18n="batch.chunkSlider">Chunk Size</span> <strong id="b-chunk-val">512</strong></label>
+            <input type="range" id="b-chunk" min="256" max="2048" step="256" value="512" />
+          </div>
+
+          <div class="slider-inline">
+            <label for="b-speed"><span data-i18n="common.speed">Speed</span> <strong id="b-speed-val">1.0×</strong></label>
+            <input type="range" id="b-speed" min="0.5" max="4" step="0.5" value="1" />
+          </div>
+
+          <span class="spacer"></span>
+          <span class="status-badge badge-healthy" id="b-status-badge" data-i18n="batch.statusBalanced">CHUNKED · LOW ITL JITTER</span>
+        </div>
+
+        <div class="toolbar-row toolbar-actions">
+          <button class="btn btn-danger" id="b-inject-16k" type="button" data-i18n="batch.btnInject16k">Inject 16k Long Prompt</button>
+          <button class="btn btn-action-blue" id="b-burst-mixed" type="button" data-i18n="batch.btnBurstMixed">Burst Mixed Short+Long</button>
+        </div>
+      </div>
+
+      <div class="callout callout-info" id="b-callout"></div>
+
+      <div class="stage-card">
+        <div class="stage-card-head">
+          <span class="chart-title" data-i18n="batch.timelineTitle">Live 6-Slot GPU Compute Timeline (Last 28 Iterations)</span>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch swatch-amber"></span><span data-i18n="batch.legendPrefill">Prefill Compute</span></span>
+            <span class="legend-item"><span class="swatch swatch-teal"></span><span data-i18n="batch.legendDecode">Decode Token</span></span>
+            <span class="legend-item"><span class="swatch swatch-hatched"></span><span data-i18n="batch.legendBubble">Idle / EOS Bubble</span></span>
+            <span class="legend-item"><span class="swatch swatch-red"></span><span data-i18n="batch.legendStalled">Decode Stalled by Prefill</span></span>
+          </div>
+          <div class="stage-tick mono">iter <span id="b-tick">0</span></div>
+        </div>
+        <div class="svg-stage" id="b-timeline-svg"></div>
+      </div>
+
+      <div class="two-col-weighted">
+        <div class="stage-card">
+          <div class="stage-card-head">
+            <span class="chart-title" data-i18n="batch.chartItlTitle">Iteration Latency / Decode ITL (ms) Over Time</span>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch swatch-red"></span>Continuous</span>
+              <span class="legend-item"><span class="swatch swatch-teal"></span>Chunked</span>
+              <span class="legend-item"><span class="swatch swatch-amber"></span>Static</span>
+            </div>
+          </div>
+          <div class="svg-stage" id="b-itl-chart-svg"></div>
+        </div>
+
+        <div class="stage-card">
+          <div class="stage-card-head">
+            <span class="chart-title" data-i18n="batch.chartMetricsTitle">Live Scheduler Comparison</span>
+          </div>
+          <div class="cmp-table-wrap">
+            <table class="cmp-table">
+              <thead>
+                <tr>
+                  <th data-i18n="batch.colMetric">Metric</th>
+                  <th data-i18n="batch.colStatic">Static</th>
+                  <th data-i18n="batch.colCont">Continuous</th>
+                  <th data-i18n="batch.colChunk">Chunked</th>
+                </tr>
+              </thead>
+              <tbody id="b-metrics-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="insights-grid">
+        <div class="insight-card">
+          <h3 class="insight-title" data-i18n="batch.insight1Title">The Static Batching EOS Tail Bubble</h3>
+          <p class="insight-body" data-i18n="batch.insight1Body"></p>
+        </div>
+        <div class="insight-card">
+          <h3 class="insight-title" data-i18n="batch.insight2Title">Prefill-Decode Interference &amp; Chunked Piggybacking</h3>
+          <p class="insight-body" data-i18n="batch.insight2Body"></p>
+        </div>
+      </div>
+
+      <div class="event-log-card">
+        <div class="stage-card-head">
+          <span class="chart-title" data-i18n="common.eventLog">Live Engine Trace</span>
+        </div>
+        <div class="event-log-list" id="b-event-log"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LAB 03: SPECULATIVE DECODING & LOSSLESS PARALLEL VERIFICATION       -->
+    <!-- =================================================================== -->
+    <section class="lab-panel" id="panel-specdec" data-panel="specdec">
+      <div class="lab-header">
+        <div class="lab-header-text">
+          <div class="eyebrow" data-i18n="spec.eyebrow">LAB 03 · LEVIATHAN ET AL. SPECULATIVE DECODING &amp; RESIDUAL RESAMPLING</div>
+          <h1 class="lab-title" data-i18n="spec.title">Speculative Decoding &amp; Lossless Parallel Verification</h1>
+          <p class="lab-lead" data-i18n="spec.lead"></p>
+        </div>
+        <div class="kbd-hint" data-i18n="common.kbdHint">Space: Play/Pause · . : Step</div>
+      </div>
+
+      <div class="kpi-grid kpi-grid-6">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="spec.kpiTheoSpeedup">Theoretical Speedup</div>
+          <div class="kpi-value accent-blue" id="s-kpi-theo-speedup">2.60×</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="spec.kpiEmpSpeedup">Observed Speedup</div>
+          <div class="kpi-value accent-teal" id="s-kpi-emp-speedup">2.60×</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="spec.kpiTheoTok">E[tok/step] Theory</div>
+          <div class="kpi-value" id="s-kpi-theo-tok">3.69</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="spec.kpiEmpTok">Observed tok/step</div>
+          <div class="kpi-value" id="s-kpi-emp-tok">3.69</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="spec.kpiOptK">Optimal Lookahead K*</div>
+          <div class="kpi-value accent-purple" id="s-kpi-opt-k">K=5</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="spec.kpiQuality">Distribution Drift</div>
+          <div class="kpi-value accent-green" id="s-kpi-drift">0.000 (Exact p)</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="btn-group">
+            <button class="btn btn-primary" id="s-play" type="button" data-i18n="common.play">Play</button>
+            <button class="btn btn-accent" id="s-step" type="button" data-i18n="spec.btnStep1">Verify 1 Pass</button>
+            <button class="btn btn-action-teal" id="s-run20" type="button" data-i18n="spec.btnRun20">Run 20 Passes (Converge)</button>
+            <button class="btn" id="s-reset" type="button" data-i18n="common.reset">Reset</button>
+          </div>
+          <span class="spacer"></span>
+          <span class="status-badge badge-healthy" id="s-status-badge" data-i18n="spec.statusFast">ACCELERATING</span>
+        </div>
+
+        <div class="toolbar-row toolbar-actions">
+          <div class="slider-inline">
+            <label for="s-k"><span data-i18n="spec.sliderK">Lookahead K</span> <strong id="s-k-val">5</strong></label>
+            <input type="range" id="s-k" min="1" max="8" step="1" value="5" />
+          </div>
+
+          <div class="slider-inline">
+            <label for="s-alpha"><span data-i18n="spec.sliderAlpha">Acceptance α</span> <strong id="s-alpha-val">0.80</strong></label>
+            <input type="range" id="s-alpha" min="0.30" max="0.95" step="0.01" value="0.80" />
+          </div>
+
+          <div class="slider-inline">
+            <label for="s-cost"><span data-i18n="spec.sliderCost">Draft Cost c</span> <strong id="s-cost-val">0.08×</strong></label>
+            <input type="range" id="s-cost" min="0.02" max="0.25" step="0.01" value="0.08" />
+          </div>
+
+          <span class="spacer"></span>
+          <div class="btn-group">
+            <button class="btn btn-action-green" id="s-preset-code" type="button" data-i18n="spec.presetCode">Code Boilerplate (α=0.88)</button>
+            <button class="btn btn-action-blue" id="s-preset-chat" type="button" data-i18n="spec.presetChat">General Chat (α=0.68)</button>
+            <button class="btn btn-action-amber" id="s-preset-poetry" type="button" data-i18n="spec.presetPoetry">Creative Poetry (α=0.45)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout callout-info" id="s-callout"></div>
+
+      <div class="stage-card">
+        <div class="stage-card-head">
+          <span class="chart-title" data-i18n="spec.stripTitle">Latest Parallel Verification Pass (Click Any Position to Inspect q vs p vs p')</span>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch swatch-green"></span><span data-i18n="spec.legendAccepted">Accepted</span></span>
+            <span class="legend-item"><span class="swatch swatch-red"></span><span data-i18n="spec.legendRejected">Rejected -> p'</span></span>
+            <span class="legend-item"><span class="swatch swatch-free"></span><span data-i18n="spec.legendDiscarded">Discarded</span></span>
+            <span class="legend-item"><span class="swatch swatch-purple"></span><span data-i18n="spec.legendBonus">Bonus Token</span></span>
+          </div>
+          <div class="stage-tick mono">pass #<span id="s-pass-num">1</span></div>
+        </div>
+        <div class="spec-strip" id="s-verify-strip"></div>
+      </div>
+
+      <div class="two-col">
+        <div class="stage-card">
+          <div class="stage-card-head">
+            <span class="chart-title" data-i18n="spec.inspectorTitle">Lossless Rejection &amp; Residual Resampling Inspector</span>
+            <span class="stage-tick mono" id="s-inspect-meta">pos #0</span>
+          </div>
+          <div class="svg-stage" id="s-residual-svg"></div>
+        </div>
+
+        <div class="stage-card">
+          <div class="stage-card-head">
+            <span class="chart-title" data-i18n="spec.curveTitle">Theoretical vs Observed Speedup Curve S(K, α, c)</span>
+            <span class="stage-tick mono" id="s-curve-meta"></span>
+          </div>
+          <div class="svg-stage" id="s-curve-svg"></div>
+        </div>
+      </div>
+
+      <div class="stage-card">
+        <div class="stage-card-head">
+          <span class="chart-title" data-i18n="spec.streamTitle">Verified Output Token Stream (Exact Target Distribution p)</span>
+          <span class="stage-tick mono" id="s-stream-count">0 tokens</span>
+        </div>
+        <div class="token-stream" id="s-token-stream"></div>
+      </div>
+
+      <div class="insights-grid">
+        <div class="insight-card">
+          <h3 class="insight-title" data-i18n="spec.insight1Title">Why Parallel Target Verification Is "Free"</h3>
+          <p class="insight-body" data-i18n="spec.insight1Body"></p>
+        </div>
+        <div class="insight-card">
+          <h3 class="insight-title" data-i18n="spec.insight2Title">Proof of Zero Quality Loss</h3>
+          <p class="insight-body" data-i18n="spec.insight2Body"></p>
+        </div>
+      </div>
+
+      <div class="event-log-card">
+        <div class="stage-card-head">
+          <span class="chart-title" data-i18n="common.eventLog">Live Engine Trace</span>
+        </div>
+        <div class="event-log-list" id="s-event-log"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer" data-i18n="common.footerNote">
+    LLMEngineLab — 100% offline deterministic simulation · Zero external CDN · Pure HTML/CSS/SVG/ES Modules
+  </footer>
+
+  <script>
+(function() {
+  'use strict';
+  const __defs = Object.create(null);
+  const __cache = Object.create(null);
+  function __require(id) {
+    if (__cache[id]) return __cache[id];
+    const fn = __defs[id];
+    if (!fn) throw new Error('Missing bundled module: ' + id);
+    const exp = {};
+    __cache[id] = exp;
+    fn(exp, __require);
+    return exp;
+  }
+
+  __defs['./i18n.js'] = function(__exports, __require) {
+/**
+ * LLMEngineLab — Bilingual Dictionary (EN / 中文)
+ * 100% clean-room public terminology for LLM inference engines.
+ */
+const I18N = {
+  en: {
+    brandSubtitle: 'Interactive LLM Inference Engine & Serving Mechanics Lab',
+    tabs: {
+      kvcache: 'KV Cache & Radix',
+      batching: 'Batching & Prefill',
+      specdec: 'Speculative Decoding',
+    },
+    common: {
+      themeDark: 'Ink Dark',
+      themeLight: 'Daylight Paper',
+      play: 'Play',
+      pause: 'Pause',
+      step: 'Step',
+      reset: 'Reset',
+      speed: 'Speed',
+      on: 'ON',
+      off: 'OFF',
+      kbdHint: 'Space: Play/Pause · . : Step',
+      eventLog: 'Live Engine Trace',
+      clear: 'Clear',
+      footerNote: 'LLMEngineLab — 100% offline deterministic simulation · Zero external CDN · Pure HTML/CSS/SVG/ES Modules',
+    },
+    kv: {
+      eyebrow: 'LAB 01 · VLLM PAGEDATTENTION & SGLANG RADIXATTENTION',
+      title: 'KV Cache, PagedAttention & Radix Prefix Cache Bust',
+      lead: 'Compare static contiguous VRAM reservation against virtual-to-physical PagedAttention with Copy-on-Write prefix sharing, then test how mutating a single early token triggers a red cascade invalidation across a Radix Prefix Tree.',
+      subViewA: 'A · Contiguous vs PagedAttention VRAM',
+      subViewB: 'B · RadixAttention "Mutate 1 Token" Cache Bust',
+      kpiContigWaste: 'Contiguous Waste',
+      kpiPagedWaste: 'Paged Waste',
+      kpiContigConc: 'Contig Active / OOM',
+      kpiPagedConc: 'Paged Active (Gain)',
+      kpiSharedSaved: 'Shared Blocks Saved',
+      kpiRadixHit: 'Radix Cache Hit',
+      btnSpawn: '+ Spawn Request',
+      btnBurst6: 'Burst 6 Requests (Shared Sys)',
+      btnDecode: 'Advance Decode (+8 tok)',
+      btnCow: 'Trigger CoW Fork',
+      prefixToggleLabel: 'CoW Prefix Sharing',
+      statusHealthy: 'PAGED · <4% WASTE',
+      statusOom: 'CONTIGUOUS OOM · PAGED PACKING',
+      contigTitle: 'Contiguous Static Allocation (64 HBM Blocks)',
+      contigSub: 'Reserves max_seq_len (14 blk = 224 tok) upfront per request',
+      pagedTitle: 'PagedAttention Virtual → Physical Table (64 HBM Blocks)',
+      pagedSub: 'On-demand 16-tok blocks + refCount CoW prefix sharing',
+      legendUsed: 'Active KV',
+      legendReserved: 'Internal Waste (Reserved)',
+      legendExtFrag: 'External Frag Gap',
+      legendShared: 'Shared Prefix (CoW)',
+      legendPrivate: 'Paged Private Block',
+      legendFree: 'Free HBM',
+      blockTableTitle: 'Virtual → Physical Block Tables (Sample Active Requests)',
+      radixTitle: 'RadixAttention Prefix Tree & Prompt Token Sequence (4,096 tok)',
+      radixLead: 'Click any preset or click directly on any token segment (0..15) below to mutate it and watch exact prefix-match divergence.',
+      btnCleanAppend: 'Append New Turn (Prefix Intact)',
+      btnMutateTs: 'Mutate Timestamp @ Token #1 (System)',
+      btnReorderTool: 'Reorder Tool #5 (Schema Shuffle)',
+      btnMutateHist: 'Edit History @ Token #9',
+      radixKpiHit: 'KV Cache Hit Rate',
+      radixKpiTtft: 'Simulated TTFT',
+      radixKpiFlops: 'Prefill Compute',
+      radixKpiRecompute: 'Recomputed Tokens',
+      zoneSystem: 'System Prompt (0..3)',
+      zoneTools: 'Tool Schemas (4..7)',
+      zoneHistory: 'History Turns (8..13)',
+      zoneUser: 'Current Turn (14..15)',
+      legendRadixHit: 'KV Cache Hit (Reused)',
+      legendRadixMut: 'Mutated Token (Divergence)',
+      legendRadixBust: 'Red Cascade Invalidation',
+      legendRadixTail: 'New Turn Tail (Normal)',
+      calloutA: (m) =>
+        `Contiguous static allocation wastes <strong>${m.contiguous.wastePct}%</strong> of HBM (${m.contiguous.oomRejected} OOM rejected) while PagedAttention holds <strong>${m.paged.activeCount}</strong> active requests (${m.concurrencyGain}× concurrency) with only <strong>${m.paged.wastePct}%</strong> tail waste and <strong>${m.paged.sharedBlocksSaved}</strong> physical blocks saved via CoW sharing.`,
+      calloutBClean: (r) =>
+        `<strong>PREFIX INTACT:</strong> ${r.matchedSegments}/${r.totalSegments} segments (${r.hitRatePct}%) hit warm Radix KV cache. Only the new user tail (${r.recomputedTokens} tok) runs prefill -> <strong>TTFT ${r.ttftMs} ms</strong> (1.0× FLOPs).`,
+      calloutBBust: (r) =>
+        `<strong>CACHE BUST CASCADE @ SEGMENT #${r.firstMismatch}:</strong> Mutating 1 token invalidates all ${r.recomputedSegments} downstream segments (${r.recomputedTokens} tok recomputed)! KV hit rate plunges to <strong>${r.hitRatePct}%</strong>, TTFT spikes <strong>${r.ttftMultiplier}× (${r.ttftMs} ms)</strong>, wasting <strong>${r.flopsMultiplier}×</strong> prefill FLOPs!`,
+      insight1Title: 'Why Contiguous Allocation OOMs at 50–70% Waste',
+      insight1Body: 'Before PagedAttention, engines had to pre-allocate contiguous HBM up to max_seq_len because output length is unknown upfront. Both unused reserved slots (internal fragmentation) and unallocatable holes between requests (external fragmentation) cap batch size.',
+      insight2Title: 'Why 1 Mutated System Token Destroys Prefix Cache',
+      insight2Body: 'Causal self-attention makes every token\'s K/V tensors depend on ALL preceding tokens. Injecting a per-second timestamp at Token #1 or serializing JSON tool schemas in non-deterministic key order forces full KV recomputation from that index to the end.',
+    },
+    batch: {
+      eyebrow: 'LAB 02 · ORCA CONTINUOUS BATCHING & SARATHI CHUNKED PREFILL',
+      title: 'Static Batching vs Continuous Batching vs Chunked Prefill',
+      lead: 'Watch three schedulers process the exact same mixed short/long request stream on a 6-slot GPU. Inject a 16k-token Long Prompt to witness Continuous Batching\'s decode ITL stall — and how Chunked Prefill slices it away.',
+      kpiStaticTput: 'Static Throughput',
+      kpiContTput: 'Continuous Throughput',
+      kpiChunkTput: 'Chunked Throughput',
+      kpiStaticBubble: 'Static Bubble Waste',
+      kpiContItl: 'Continuous Max ITL',
+      kpiChunkItl: 'Chunked Max ITL',
+      btnInject16k: 'Inject 16k Long Prompt',
+      btnBurstMixed: 'Burst Mixed Short+Long',
+      chunkSlider: 'Chunk Size',
+      statusBalanced: 'CHUNKED · LOW ITL JITTER',
+      statusStall: 'CONTINUOUS ITL STALL DETECTED',
+      timelineTitle: 'Live 6-Slot GPU Compute Timeline (Last 28 Iterations)',
+      legendPrefill: 'Prefill Compute',
+      legendDecode: 'Decode Token',
+      legendBubble: 'Idle / EOS Bubble',
+      legendStalled: 'Decode Stalled by Prefill',
+      modeStatic: 'Static Batching',
+      modeCont: 'Continuous Batching (Unchunked)',
+      modeChunk: 'Chunked Prefill (Piggybacked)',
+      chartItlTitle: 'Iteration Latency / Decode ITL (ms) Over Time',
+      chartMetricsTitle: 'Live Scheduler Comparison (Throughput · Util · TTFT · ITL P99)',
+      colMetric: 'Metric',
+      colStatic: 'Static',
+      colCont: 'Continuous',
+      colChunk: 'Chunked',
+      mThroughput: 'Throughput (tok/s)',
+      mUtil: 'GPU Utilization',
+      mBubble: 'Bubble Waste',
+      mTtft: 'Avg TTFT',
+      mItlP99: 'Decode ITL P99',
+      mMaxItl: 'Max ITL Spike',
+      callout: (s) => {
+        const contMax = s.metrics.continuous.maxItlMs;
+        const chMax = s.metrics.chunked.maxItlMs;
+        if (contMax >= 150) {
+          return `<strong>16K PREFILL STALL ISOLATED:</strong> Unchunked Continuous Batching froze active decode slots for <strong>${contMax} ms</strong>, while Chunked Prefill (chunk=${s.chunkSize} tok) capped max ITL at <strong>${chMax} ms</strong> (<strong>-${s.itlSpikeReductionPct}%</strong> spike) at <strong>${s.metrics.chunked.gpuUtilPct}%</strong> GPU utilization.`;
+        }
+        return `Continuous Batching cuts Static Batching's EOS bubble waste from <strong>${s.metrics.static.bubblePct}%</strong> down to <strong>${s.metrics.continuous.bubblePct}%</strong>. Click <strong>"Inject 16k Long Prompt"</strong> to trigger Continuous Batching's prefill-induced decode stall!`;
+      },
+      insight1Title: 'The Static Batching EOS Tail Bubble',
+      insight1Body: 'In static batching, a 4-token reply shares a batch with a 24-token reply and holds its GPU slot idle for 20 iterations after hitting <EOS>. Iteration-level continuous batching immediately swaps finished slots on the next step.',
+      insight2Title: 'Prefill-Decode Interference & Chunked Piggybacking',
+      insight2Body: 'Unchunked continuous batching prioritizes incoming prefill, so a 16k prompt monopolizes SMs for ~400ms and causes visible token stutter (ITL P99 spike). Chunked prefill caps prefill tokens per step and piggybacks decode tokens into the same GPU kernel launch.',
+    },
+    spec: {
+      eyebrow: 'LAB 03 · LEVIATHAN ET AL. SPECULATIVE DECODING & RESIDUAL RESAMPLING',
+      title: 'Speculative Decoding & Lossless Parallel Verification',
+      lead: 'A fast Draft Model proposes K tokens autoregressively, then the large Target Model verifies all K+1 positions in ONE memory-bandwidth-bound parallel pass. Rejected tokens resample from p\'(x) = norm(max(0, p - q)) — mathematically guaranteeing zero quality loss.',
+      kpiTheoSpeedup: 'Theoretical Speedup',
+      kpiEmpSpeedup: 'Observed Speedup',
+      kpiTheoTok: 'E[tok/step] Theory',
+      kpiEmpTok: 'Observed tok/step',
+      kpiOptK: 'Optimal Lookahead K*',
+      kpiQuality: 'Distribution Drift',
+      presetCode: 'Code Boilerplate (α=0.88)',
+      presetChat: 'General Chat (α=0.68)',
+      presetPoetry: 'Creative Poetry (α=0.45)',
+      sliderK: 'Lookahead K',
+      sliderAlpha: 'Acceptance α',
+      sliderCost: 'Draft Cost c',
+      btnStep1: 'Verify 1 Pass',
+      btnRun20: 'Run 20 Passes (Converge)',
+      statusFast: 'ACCELERATING (>1.5×)',
+      statusModerate: 'MODEST GAIN',
+      statusSlowdown: 'SLOWDOWN ZONE (<1.0×!)',
+      stripTitle: 'Latest Parallel Verification Pass (Click Any Position to Inspect q vs p vs p\')',
+      legendAccepted: 'Accepted Draft',
+      legendRejected: 'Rejected -> Resampled p\'',
+      legendDiscarded: 'Discarded Draft',
+      legendBonus: 'Bonus Token (All K Hit)',
+      inspectorTitle: 'Lossless Rejection & Residual Resampling Inspector',
+      curveTitle: 'Theoretical vs Observed Speedup Curve S(K, α, c)',
+      streamTitle: 'Verified Output Token Stream (Exact Target Distribution p)',
+      calloutFast: (m) =>
+        `<strong>ACCELERATING (${m.theoreticalSpeedup}× theory · ${m.empiricalSpeedup}× observed):</strong> Expected <strong>${m.theoreticalTokensPerStep}</strong> tokens per target forward pass (cost ${(m.K * m.costRatio + 1).toFixed(2)}×). Optimal lookahead at α=${m.alpha.toFixed(2)}, c=${m.costRatio.toFixed(2)} is <strong>K*=${m.optimalK}</strong> (${m.optimalSpeedup}×).`,
+      calloutSlow: (m) =>
+        `<strong>TIPPING POINT CROSSED — NET SLOWDOWN (${m.theoreticalSpeedup}× < 1.0×):</strong> At low alignment α=${m.alpha.toFixed(2)} and K=${m.K}, drafting spends ${(m.K * m.costRatio).toFixed(2)}× overhead on tokens that get rejected early. Reduce K toward <strong>K*=${m.optimalK}</strong> (${m.optimalSpeedup}×) or improve draft alignment!`,
+      insight1Title: 'Why Parallel Target Verification Is "Free"',
+      insight1Body: 'Autoregressive decoding at batch size 1 is bottlenecked by loading model weights from HBM (memory-bandwidth bound), not FLOPs. Verifying K+1 tokens in parallel loads weights once, taking nearly identical wall time as generating 1 token.',
+      insight2Title: 'Proof of Zero Quality Loss (Exact Distribution Equivalence)',
+      insight2Body: 'Accepting draft x with probability min(1, p(x)/q(x)) and resampling rejections from p\'(x) = norm(max(0, p(x) - q(x))) cancels q(x) identically: P(emit = v) = min(p(v), q(v)) + max(0, p(v) - q(v)) = p(v).',
+    },
+  },
+
+  zh: {
+    brandSubtitle: '大语言模型推理引擎与调度机制交互实验室',
+    tabs: {
+      kvcache: 'KV 缓存与 Radix',
+      batching: '连续批处理与分块',
+      specdec: '投机解码',
+    },
+    common: {
+      themeDark: '墨夜深色',
+      themeLight: '纸感浅色',
+      play: '运行',
+      pause: '暂停',
+      step: '单步',
+      reset: '重置',
+      speed: '速度',
+      on: '开启',
+      off: '关闭',
+      kbdHint: 'Space：运行/暂停 · . ：单步',
+      eventLog: '引擎实时事件轨迹',
+      clear: '清空',
+      footerNote: 'LLMEngineLab — 100% 离线确定性仿真 · 零外部 CDN · 纯 HTML/CSS/SVG/ES Modules',
+    },
+    kv: {
+      eyebrow: '实验 01 · PAGEDATTENTION 显存分页与 RADIXATTENTION 前缀缓存',
+      title: 'KV Cache、PagedAttention 与 Radix 前缀缓存雪崩',
+      lead: '同屏对比连续静态显存预留与 PagedAttention 虚拟→物理块表（支持写时复制 CoW 前缀共享），并交互式验证：仅仅修改开头 1 个 Token（如动态时间戳），如何在 Radix 前缀树上引发全段红色级联失效。',
+      subViewA: 'A · 连续静态分配 vs PagedAttention 显存网格',
+      subViewB: 'B · RadixAttention「改 1 个 Token」缓存雪崩模拟器',
+      kpiContigWaste: '连续分配显存浪费',
+      kpiPagedWaste: 'Paged 显存浪费',
+      kpiContigConc: '连续并发 / OOM',
+      kpiPagedConc: 'Paged 并发 (倍率)',
+      kpiSharedSaved: '共享前缀省下块数',
+      kpiRadixHit: 'Radix 前缀命中率',
+      btnSpawn: '+ 新建请求',
+      btnBurst6: '突发 6 个请求 (共享系统提示词)',
+      btnDecode: '推进解码 (+8 tok)',
+      btnCow: '触发 CoW 写时复制',
+      prefixToggleLabel: 'CoW 前缀共享',
+      statusHealthy: 'PAGED · <4% 碎片浪费',
+      statusOom: '连续分配已 OOM · PAGED 持续承载',
+      contigTitle: '连续静态预留分配 (64 块 GPU HBM)',
+      contigSub: '每个请求启动时按 max_seq_len (14 块 = 224 tok) 一次性划走连续块',
+      pagedTitle: 'PagedAttention 虚拟→物理块表 (64 块 GPU HBM)',
+      pagedSub: '按需分配 16-tok 物理块 + 引用计数 CoW 前缀共享',
+      legendUsed: '已用 KV 块',
+      legendReserved: '内部浪费 (预留空洞)',
+      legendExtFrag: '外部碎片缝隙',
+      legendShared: '共享前缀块 (CoW)',
+      legendPrivate: 'Paged 私有块',
+      legendFree: '空闲 HBM',
+      blockTableTitle: '虚拟块 → 物理块映射表 (活跃请求抽样)',
+      radixTitle: 'RadixAttention 前缀树与 Prompt 分段序列 (4,096 tok)',
+      radixLead: '点击下方按钮或直接点击任意 Token 分段 (0..15) 修改它，实时观察 Radix 前缀树分叉与红色级联重算。',
+      btnCleanAppend: '追加新一轮对话 (前缀完整)',
+      btnMutateTs: '修改 Token #1 时间戳 (System)',
+      btnReorderTool: '调换 Tool #5 顺序 (Schema 抖动)',
+      btnMutateHist: '编辑历史对话 #9',
+      radixKpiHit: 'KV 缓存命中率',
+      radixKpiTtft: '模拟首字延迟 TTFT',
+      radixKpiFlops: 'Prefill 计算量',
+      radixKpiRecompute: '需重算 Token 数',
+      zoneSystem: '系统提示词 (0..3)',
+      zoneTools: '工具声明 (4..7)',
+      zoneHistory: '历史多轮对话 (8..13)',
+      zoneUser: '本轮用户输入 (14..15)',
+      legendRadixHit: 'KV 命中 (直接复用)',
+      legendRadixMut: '被改动 Token (分叉点)',
+      legendRadixBust: '红色级联失效 (全量重算)',
+      legendRadixTail: '新增尾部对话 (正常)',
+      calloutA: (m) =>
+        `连续静态分配浪费了 <strong>${m.contiguous.wastePct}%</strong> 显存（已触发 <strong>${m.contiguous.oomRejected}</strong> 次 OOM 拒流）；同负载下 PagedAttention 承载 <strong>${m.paged.activeCount}</strong> 个并发请求（<strong>${m.concurrencyGain}×</strong> 并发），尾部碎片仅 <strong>${m.paged.wastePct}%</strong>，CoW 前缀共享节省 <strong>${m.paged.sharedBlocksSaved}</strong> 块物理显存。`,
+      calloutBClean: (r) =>
+        `<strong>前缀完好命中：</strong>${r.matchedSegments}/${r.totalSegments} 个分段（<strong>${r.hitRatePct}%</strong>）直接复用 Radix KV 缓存，仅本轮新增尾部（${r.recomputedTokens} tok）执行 Prefill -> <strong>TTFT ${r.ttftMs} ms</strong>（1.0× 算力）。`,
+      calloutBBust: (r) =>
+        `<strong>分段 #${r.firstMismatch} 触发红色级联雪崩：</strong>仅改动 1 个 Token 导致后续全部 ${r.recomputedSegments} 个分段（${r.recomputedTokens} tok）失效重算！缓存命中率暴跌至 <strong>${r.hitRatePct}%</strong>，TTFT 飙升 <strong>${r.ttftMultiplier}×（${r.ttftMs} ms）</strong>，额外浪费 <strong>${r.flopsMultiplier}×</strong> Prefill 算力！`,
+      insight1Title: '为什么连续静态分配会有 50–70% 显存浪费',
+      insight1Body: '由于无法提前预知模型何时输出 <EOS>，传统引擎只能按 max_seq_len 预留整段连续显存。未使用的预留区形成内部碎片，请求释放后留下的小空洞形成外部碎片，极快触达 OOM。',
+      insight2Title: '为什么改 1 个系统提示词 Token 会击穿整条前缀缓存',
+      insight2Body: '因果自注意力要求每个 Token 的 K/V 张量依赖此前所有 Token。若在 System Prompt 开头塞入秒级时间戳，或工具 JSON Schema 字段顺序不稳定，Radix 树在该位置即分叉，后续全部 KV 必须从头重算。',
+    },
+    batch: {
+      eyebrow: '实验 02 · CONTINUOUS BATCHING 连续批处理与 CHUNKED PREFILL 分块预填充',
+      title: '静态批处理 vs 连续批处理 vs 分块预填充',
+      lead: '在 6 槽位 GPU 上同帧对比三种调度器处理混合长短请求流。点击「注入 16k 长文本请求」，直观看到连续批处理被长 Prefill 阻塞导致的 ITL 尖刺，以及分块预填充如何平滑消除卡顿。',
+      kpiStaticTput: '静态批吞吐',
+      kpiContTput: '连续批吞吐',
+      kpiChunkTput: '分块预填充吞吐',
+      kpiStaticBubble: '静态批气泡浪费',
+      kpiContItl: '连续批峰值 ITL',
+      kpiChunkItl: '分块峰值 ITL',
+      btnInject16k: '注入 16k 长文本请求',
+      btnBurstMixed: '突发混合长短请求',
+      chunkSlider: '分块大小 Chunk',
+      statusBalanced: '分块预填充 · ITL 丝滑稳定',
+      statusStall: '检测到连续批处理 ITL 尖刺卡顿',
+      timelineTitle: '实时 6 槽位 GPU 计算时间轴 (最近 28 个迭代步)',
+      legendPrefill: 'Prefill 预填充',
+      legendDecode: 'Decode 逐字解码',
+      legendBubble: '空闲 / EOS 气泡',
+      legendStalled: '被长 Prefill 阻塞',
+      modeStatic: '静态批处理 Static Batching',
+      modeCont: '连续批处理 Continuous (未分块)',
+      modeChunk: '分块预填充 Chunked Prefill (搭便车)',
+      chartItlTitle: '迭代步耗时 / 解码间隔 ITL (ms) 实时曲线',
+      chartMetricsTitle: '三调度器实时指标对比 (吞吐 · 利用率 · TTFT · ITL P99)',
+      colMetric: '核心指标',
+      colStatic: '静态批',
+      colCont: '连续批',
+      colChunk: '分块预填充',
+      mThroughput: '吞吐 (tok/s)',
+      mUtil: 'GPU 利用率',
+      mBubble: '气泡浪费率',
+      mTtft: '平均 TTFT',
+      mItlP99: '解码 ITL P99',
+      mMaxItl: '峰值 ITL 尖刺',
+      callout: (s) => {
+        const contMax = s.metrics.continuous.maxItlMs;
+        const chMax = s.metrics.chunked.maxItlMs;
+        if (contMax >= 150) {
+          return `<strong>捕获 16k 长 Prefill 阻塞：</strong>未分块的连续批处理让所有解码槽位卡死 <strong>${contMax} ms</strong>；分块预填充（chunk=${s.chunkSize} tok）将峰值 ITL 压低至 <strong>${chMax} ms</strong>（尖刺降低 <strong>${s.itlSpikeReductionPct}%</strong>），同时维持 <strong>${s.metrics.chunked.gpuUtilPct}%</strong> GPU 利用率。`;
+        }
+        return `连续批处理已将静态批的 EOS 气泡浪费从 <strong>${s.metrics.static.bubblePct}%</strong> 降至 <strong>${s.metrics.continuous.bubblePct}%</strong>。点击<strong>「注入 16k 长文本请求」</strong>观察未分块 Prefill 引发的解码卡顿！`;
+      },
+      insight1Title: '静态批处理的 EOS 长尾气泡陷阱',
+      insight1Body: '静态批必须等整批中最长序列吐出 <EOS> 才能释放槽位。短请求早早结束后只能空占显存与计算槽位，造成大面积灰白斜纹气泡。迭代级连续批处理在下一步立即换入新请求。',
+      insight2Title: 'Prefill-Decode 干扰与分块搭便车机制',
+      insight2Body: '未分块连续批优先执行整段长 Prefill，16k Prompt 会独占 GPU ~400ms，导致正在流式输出的用户集体卡顿。Chunked Prefill 将长 Prompt 切成固定块并与活跃 Decode 合并进同一次前向传播，兼顾高吞吐与低 ITL。',
+    },
+    spec: {
+      eyebrow: '实验 03 · 投机解码与无损并行验证 (LEVIATHAN / CHEN ET AL.)',
+      title: '投机解码与无损残差重采样验证',
+      lead: '轻量 Draft 模型先串行草拟 K 个 Token，随后大 Target 模型在单次显存带宽受限的前向传播中并行校验全部 K+1 个位置。拒绝位置按残差分布 p\'(x) = norm(max(0, p - q)) 重采样，数学严格等价于原始目标分布（零质量损失）。',
+      kpiTheoSpeedup: '理论加速比',
+      kpiEmpSpeedup: '实测观测加速比',
+      kpiTheoTok: '理论单步产出',
+      kpiEmpTok: '实测单步产出',
+      kpiOptK: '最优前瞻 K*',
+      kpiQuality: '输出分布偏移',
+      presetCode: '代码模板 (α=0.88)',
+      presetChat: '日常对话 (α=0.68)',
+      presetPoetry: '创意诗歌 (α=0.45)',
+      sliderK: '前瞻步数 K',
+      sliderAlpha: '接受率 α',
+      sliderCost: '草稿开销比 c',
+      btnStep1: '执行 1 次并行验证',
+      btnRun20: '连跑 20 步 (看收敛)',
+      statusFast: '显著加速 (>1.5×)',
+      statusModerate: '温和加速',
+      statusSlowdown: '负加速减速区 (<1.0×!)',
+      stripTitle: '最新一次并行验证链 (点击任意槽位查看 q / p / 残差分布 p\')',
+      legendAccepted: '校验通过 (Accept)',
+      legendRejected: '首拒 -> 残差重采样 p\'',
+      legendDiscarded: '级联丢弃草稿',
+      legendBonus: '全中奖励 Token',
+      inspectorTitle: '无损拒绝采样与残差分布 p\'(x) = norm(max(0, p-q)) 剖析',
+      curveTitle: '理论 vs 实测加速比曲线 S(K, α, c) 与减速拐点',
+      streamTitle: '已验证输出 Token 流 (严格服从目标分布 p)',
+      calloutFast: (m) =>
+        `<strong>正向加速中（理论 ${m.theoreticalSpeedup}× · 实测 ${m.empiricalSpeedup}×）：</strong>单次 Target 前向传播（总耗时 ${(m.K * m.costRatio + 1).toFixed(2)}×）平均吐出 <strong>${m.theoreticalTokensPerStep}</strong> 个无损 Token。当前 α=${m.alpha.toFixed(2)}、c=${m.costRatio.toFixed(2)} 下最优前瞻为 <strong>K*=${m.optimalK}</strong>（${m.optimalSpeedup}×）。`,
+      calloutSlow: (m) =>
+        `<strong>跌破拐点 — 进入减速区（${m.theoreticalSpeedup}× < 1.0×）：</strong>当领域对齐度 α=${m.alpha.toFixed(2)} 偏低且 K=${m.K} 过大时，Draft 花了 ${(m.K * m.costRatio).toFixed(2)}× 额外开销草拟却在开头即被拒绝。请将 K 回调至 <strong>K*=${m.optimalK}</strong>（${m.optimalSpeedup}×）或提升草稿对齐度！`,
+      insight1Title: '为什么 Target 并行校验 K+1 个 Token 几乎「免费」',
+      insight1Body: '低批量自回归解码受限于 HBM 显存带宽（搬运权重耗时远大于矩阵乘）。将 K 个草稿 Token 拼成一小批并行送入 Target，只需搬运一次模型权重，延迟几乎等于原本生成 1 个 Token。',
+      insight2Title: '零质量损失的数学证明（分布严格等价）',
+      insight2Body: '以概率 min(1, p(x)/q(x)) 接受草稿，拒绝时从残差分布 p\'(x) = norm(max(0, p(x)-q(x))) 重采样，边缘输出概率恒等于 min(p(v), q(v)) + max(0, p(v)-q(v)) = p(v)，与直接采样大模型完全一致。',
+    },
+  },
+};
+function getDict(lang) {
+  return I18N[lang] || I18N.en;
+}
+
+__exports.I18N = I18N;
+__exports.getDict = getDict;
+
+  };
+
+  __defs['./sim-kvcache.js'] = function(__exports, __require) {
+/**
+ * LLMEngineLab — Lab 1 Deterministic Engine
+ * Part A: Contiguous Static vs PagedAttention (Virtual->Physical Block Table + CoW Prefix Sharing)
+ * Part B: RadixAttention Prefix Cache Tree & "Mutate 1 Token" Red Cascade Invalidation
+ */
+function createRng(seed = 1337) {
+  let s = seed >>> 0;
+  return function next() {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const TOTAL_HBM_BLOCKS = 64;
+const BLOCK_TOKENS = 16; // Canonical vLLM KV block size
+const SHARED_PREFIX_BLOCKS = 3; // 48-token shared system prompt
+const DEFAULT_MAX_SEQ_BLOCKS = 14; // 224-token static reservation per request
+const REQUEST_COLORS = [
+  '#1d4ed8', // blue
+  '#0f766e', // teal
+  '#b45309', // amber
+  '#6d28d9', // purple
+  '#0369a1', // sky
+  '#15803d', // green
+  '#be123c', // rose
+  '#c2410c', // orange
+  '#4338ca', // indigo
+  '#0e7490', // cyan
+  '#a16207', // ochre
+  '#7e22ce', // violet
+];
+
+/**
+ * Side-by-side Contiguous Static vs PagedAttention HBM KV Cache Simulator.
+ */
+class KVCacheAllocatorSim {
+  constructor(opts = {}) {
+    this.totalBlocks = opts.totalBlocks ?? TOTAL_HBM_BLOCKS;
+    this.blockTokens = opts.blockTokens ?? BLOCK_TOKENS;
+    this.sharedPrefixBlocks = opts.sharedPrefixBlocks ?? SHARED_PREFIX_BLOCKS;
+    this.prefixSharing = opts.prefixSharing ?? true;
+    this.seed = opts.seed ?? 20261128;
+    this.reset();
+  }
+
+  reset(keepSettings = true) {
+    const prevSharing = this.prefixSharing;
+    this.rng = createRng(this.seed);
+    this.tick = 0;
+    this.nextReqId = 1;
+    this.events = [];
+    this.prefixSharing = keepSettings ? prevSharing : true;
+
+    // Contiguous Static Allocator state
+    this.contig = {
+      // Each block: { state: 'free' | 'used' | 'reserved', reqId: number|null, color: string|null }
+      blocks: Array.from({ length: this.totalBlocks }, (_, id) => ({
+        id,
+        state: 'free',
+        reqId: null,
+        color: null,
+      })),
+      requests: [], // { id, color, startBlock, maxSeqBlocks, actualTokens, targetTokens, sharedPrefix, status }
+      oomRejected: 0,
+      completed: 0,
+      peakConcurrent: 0,
+    };
+
+    // PagedAttention Virtual->Physical Allocator state
+    this.paged = {
+      // Each physical block: { id, state: 'free' | 'shared' | 'private', refCount, ownerIds: number[], color, usedTokens }
+      blocks: Array.from({ length: this.totalBlocks }, (_, id) => ({
+        id,
+        state: 'free',
+        refCount: 0,
+        ownerIds: [],
+        color: null,
+        usedTokens: 0,
+        sharedKey: null,
+      })),
+      sharedPool: new Map(), // prefixKey -> physicalBlockIds[]
+      requests: [], // { id, color, prefixKey, blockTable: number[], actualTokens, targetTokens, maxSeqBlocks, cowClones, status }
+      oomRejected: 0,
+      completed: 0,
+      peakConcurrent: 0,
+      cowClonesTotal: 0,
+    };
+
+    // Seed initial realistic baseline (3 active requests sharing system prompt)
+    this._seedBaseline();
+  }
+
+  _seedBaseline() {
+    this.spawnRequest({ sharedPrefix: true, userTokens: 32, decodeTarget: 40, maxSeqBlocks: 14, silent: true });
+    this.spawnRequest({ sharedPrefix: true, userTokens: 30, decodeTarget: 48, maxSeqBlocks: 14, silent: true });
+    this.spawnRequest({ sharedPrefix: true, userTokens: 32, decodeTarget: 32, maxSeqBlocks: 12, silent: true });
+    this._log('init', 'Baseline: 3 concurrent requests loaded (shared 48-tok system prompt).');
+  }
+
+  _log(type, text) {
+    this.events.unshift({ tick: this.tick, type, text });
+    if (this.events.length > 40) this.events.length = 40;
+  }
+
+  setPrefixSharing(enabled) {
+    const nextVal = Boolean(enabled);
+    if (this.prefixSharing === nextVal) return;
+    this.prefixSharing = nextVal;
+    this._log(
+      'config',
+      nextVal
+        ? 'CoW Prefix Sharing ENABLED: new requests share physical system-prefix blocks (refCount++).'
+        : 'CoW Prefix Sharing DISABLED: new requests allocate private copies of system-prefix blocks.'
+    );
+  }
+
+  /**
+   * Spawn one incoming request into BOTH allocators simultaneously.
+   */
+  spawnRequest(opts = {}) {
+    const reqId = this.nextReqId++;
+    const color = REQUEST_COLORS[(reqId - 1) % REQUEST_COLORS.length];
+    const sharedPrefix = opts.sharedPrefix ?? true;
+    const prefixKey = sharedPrefix ? 'sys:v1' : `custom:${reqId}`;
+    const prefixTokens = this.sharedPrefixBlocks * this.blockTokens; // 48
+    const userTokens = opts.userTokens ?? (this.rng() < 0.5 ? 32 : 30); // ~2 blocks with <=2 tok tail
+    const decodeTarget = opts.decodeTarget ?? (32 + Math.floor(this.rng() * 3) * 16); // 32..64 decode tokens
+    const maxSeqBlocks = opts.maxSeqBlocks ?? (this.rng() < 0.75 ? DEFAULT_MAX_SEQ_BLOCKS : 12);
+    const initialTokens = prefixTokens + userTokens;
+    const targetTokens = Math.min(maxSeqBlocks * this.blockTokens, initialTokens + decodeTarget);
+
+    const contigOk = this._admitContiguous({
+      id: reqId,
+      color,
+      maxSeqBlocks,
+      actualTokens: initialTokens,
+      targetTokens,
+      sharedPrefix,
+    });
+
+    const pagedOk = this._admitPaged({
+      id: reqId,
+      color,
+      prefixKey,
+      maxSeqBlocks,
+      actualTokens: initialTokens,
+      targetTokens,
+      sharedPrefix,
+    });
+
+    if (!opts.silent) {
+      if (!contigOk && pagedOk) {
+        this._log(
+          'oom',
+          `Req #${reqId} (${initialTokens} tok, max ${maxSeqBlocks * this.blockTokens}): Contiguous OOM (no ${maxSeqBlocks}-block run), PagedAttention ADMITTED.`
+        );
+      } else if (!contigOk && !pagedOk) {
+        this._log('oom', `Req #${reqId}: BOTH allocators hit HBM capacity limit.`);
+      } else {
+        this._log(
+          'spawn',
+          `Req #${reqId} spawned (${initialTokens} prompt tok) -> Contiguous reserved ${maxSeqBlocks} blk; Paged allocated on-demand.`
+        );
+      }
+    }
+
+    return { reqId, contigOk, pagedOk };
+  }
+
+  burstSharedRequests(count = 6) {
+    let contigAdmitted = 0;
+    let pagedAdmitted = 0;
+    for (let i = 0; i < count; i++) {
+      const res = this.spawnRequest({
+        sharedPrefix: true,
+        userTokens: i % 2 === 0 ? 32 : 30,
+        decodeTarget: 32 + (i % 3) * 16,
+        maxSeqBlocks: i % 3 === 0 ? 12 : 14,
+        silent: true,
+      });
+      if (res.contigOk) contigAdmitted++;
+      if (res.pagedOk) pagedAdmitted++;
+    }
+    this._log(
+      contigAdmitted < pagedAdmitted ? 'oom' : 'burst',
+      `Burst ${count} shared-prefix requests: Contiguous admitted ${contigAdmitted}/${count} (${count - contigAdmitted} OOM), PagedAttention admitted ${pagedAdmitted}/${count}.`
+    );
+    return { contigAdmitted, pagedAdmitted };
+  }
+
+  /**
+   * Advance decode by 1 step (+8 tokens per active request) on both allocators.
+   * Requests reaching targetTokens finish and release their KV blocks.
+   */
+  advanceDecode(tokensPerStep = 8) {
+    this.tick++;
+    let contigFinished = 0;
+    let pagedFinished = 0;
+    let pagedNewBlocks = 0;
+
+    // Advance Contiguous
+    for (const req of this.contig.requests) {
+      if (req.status !== 'active') continue;
+      req.actualTokens = Math.min(req.targetTokens, req.actualTokens + tokensPerStep);
+      this._paintContiguousRequest(req);
+      if (req.actualTokens >= req.targetTokens) {
+        req.status = 'done';
+        this._releaseContiguous(req);
+        this.contig.completed++;
+        contigFinished++;
+      }
+    }
+    this.contig.requests = this.contig.requests.filter((r) => r.status === 'active');
+
+    // Advance PagedAttention
+    for (const req of this.paged.requests) {
+      if (req.status !== 'active') continue;
+      const nextTokens = Math.min(req.targetTokens, req.actualTokens + tokensPerStep);
+      const neededLogicalBlocks = Math.ceil(nextTokens / this.blockTokens);
+
+      let allocFailed = false;
+      while (req.blockTable.length < neededLogicalBlocks) {
+        const physId = this._allocPagedPrivateBlock(req.id, req.color);
+        if (physId === -1) {
+          allocFailed = true;
+          this.paged.oomRejected++;
+          break;
+        }
+        req.blockTable.push(physId);
+        pagedNewBlocks++;
+      }
+
+      if (!allocFailed) {
+        req.actualTokens = nextTokens;
+        this._syncPagedBlockFill(req);
+      }
+
+      if (req.actualTokens >= req.targetTokens) {
+        req.status = 'done';
+        this._releasePaged(req);
+        this.paged.completed++;
+        pagedFinished++;
+      }
+    }
+    this.paged.requests = this.paged.requests.filter((r) => r.status === 'active');
+
+    this._log(
+      'decode',
+      `Step #${this.tick} (+${tokensPerStep} tok/req): Paged grew +${pagedNewBlocks} blk; finished Contig=${contigFinished}, Paged=${pagedFinished}.`
+    );
+  }
+
+  /**
+   * Trigger Copy-on-Write (CoW) fork on the latest shared-prefix request in PagedAttention:
+   * mutates the last shared prefix block for that request only, cloning 1 block instead of all 3.
+   */
+  triggerCopyOnWrite() {
+    const req = this.paged.requests.find((r) => {
+      if (r.blockTable.length < this.sharedPrefixBlocks) return false;
+      const b = this.paged.blocks[r.blockTable[this.sharedPrefixBlocks - 1]];
+      return b && b.state === 'shared' && b.refCount > 1;
+    });
+    if (!req) {
+      this._log('info', 'CoW skipped: no active request currently shares a multi-ref prefix block.');
+      return false;
+    }
+    const logicalIdx = this.sharedPrefixBlocks - 1;
+    const oldPhysId = req.blockTable[logicalIdx];
+    const newPhysId = this._allocPagedPrivateBlock(req.id, req.color);
+    if (newPhysId === -1) {
+      this._log('oom', 'CoW clone failed: no free physical block available.');
+      return false;
+    }
+    const oldBlock = this.paged.blocks[oldPhysId];
+    oldBlock.refCount = Math.max(0, oldBlock.refCount - 1);
+    oldBlock.ownerIds = oldBlock.ownerIds.filter((id) => id !== req.id);
+
+    const newBlock = this.paged.blocks[newPhysId];
+    newBlock.usedTokens = this.blockTokens;
+    req.blockTable[logicalIdx] = newPhysId;
+    req.cowClones = (req.cowClones || 0) + 1;
+    this.paged.cowClonesTotal++;
+
+    this._log(
+      'cow',
+      `CoW on Req #${req.id}: logical blk[${logicalIdx}] forked P${oldPhysId} (ref=${oldBlock.refCount}) -> private P${newPhysId}; blk[0..${logicalIdx - 1}] remain shared.`
+    );
+    return true;
+  }
+
+  // --- Internal Contiguous helpers ---
+
+  _findContiguousRun(len) {
+    let runStart = -1;
+    let runLen = 0;
+    for (let i = 0; i < this.totalBlocks; i++) {
+      if (this.contig.blocks[i].state === 'free') {
+        if (runStart === -1) runStart = i;
+        runLen++;
+        if (runLen >= len) return runStart;
+      } else {
+        runStart = -1;
+        runLen = 0;
+      }
+    }
+    return -1;
+  }
+
+  _admitContiguous(req) {
+    const startBlock = this._findContiguousRun(req.maxSeqBlocks);
+    if (startBlock === -1) {
+      this.contig.oomRejected++;
+      return false;
+    }
+    const entry = { ...req, startBlock, status: 'active' };
+    this.contig.requests.push(entry);
+    this._paintContiguousRequest(entry);
+    if (this.contig.requests.length > this.contig.peakConcurrent) {
+      this.contig.peakConcurrent = this.contig.requests.length;
+    }
+    return true;
+  }
+
+  _paintContiguousRequest(req) {
+    const usedBlocks = Math.ceil(req.actualTokens / this.blockTokens);
+    for (let offset = 0; offset < req.maxSeqBlocks; offset++) {
+      const b = this.contig.blocks[req.startBlock + offset];
+      b.reqId = req.id;
+      b.color = req.color;
+      b.state = offset < usedBlocks ? 'used' : 'reserved';
+    }
+  }
+
+  _releaseContiguous(req) {
+    for (let offset = 0; offset < req.maxSeqBlocks; offset++) {
+      const b = this.contig.blocks[req.startBlock + offset];
+      b.state = 'free';
+      b.reqId = null;
+      b.color = null;
+    }
+  }
+
+  // --- Internal PagedAttention helpers ---
+
+  _findFreePagedBlocks(count) {
+    const ids = [];
+    for (let i = 0; i < this.totalBlocks && ids.length < count; i++) {
+      if (this.paged.blocks[i].state === 'free') ids.push(i);
+    }
+    return ids.length === count ? ids : null;
+  }
+
+  _allocPagedPrivateBlock(reqId, color) {
+    for (let i = 0; i < this.totalBlocks; i++) {
+      const b = this.paged.blocks[i];
+      if (b.state === 'free') {
+        b.state = 'private';
+        b.refCount = 1;
+        b.ownerIds = [reqId];
+        b.color = color;
+        b.usedTokens = 0;
+        b.sharedKey = null;
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  _admitPaged(req) {
+    const totalLogicalNeeded = Math.ceil(req.actualTokens / this.blockTokens);
+    const useShared = this.prefixSharing && req.sharedPrefix;
+    const existingShared = useShared ? this.paged.sharedPool.get(req.prefixKey) : null;
+
+    let needFreshBlocks = totalLogicalNeeded;
+    if (useShared && existingShared && existingShared.length === this.sharedPrefixBlocks) {
+      needFreshBlocks = Math.max(0, totalLogicalNeeded - this.sharedPrefixBlocks);
+    }
+
+    const freeIds = this._findFreePagedBlocks(needFreshBlocks);
+    if (!freeIds) {
+      this.paged.oomRejected++;
+      return false;
+    }
+
+    const blockTable = [];
+    let cursor = 0;
+
+    if (useShared) {
+      let sharedIds = existingShared;
+      if (!sharedIds) {
+        sharedIds = freeIds.slice(0, this.sharedPrefixBlocks);
+        cursor += this.sharedPrefixBlocks;
+        this.paged.sharedPool.set(req.prefixKey, sharedIds);
+        for (const pid of sharedIds) {
+          const b = this.paged.blocks[pid];
+          b.state = 'shared';
+          b.refCount = 0;
+          b.ownerIds = [];
+          b.color = '#0f766e';
+          b.usedTokens = this.blockTokens;
+          b.sharedKey = req.prefixKey;
+        }
+      }
+      for (const pid of sharedIds) {
+        const b = this.paged.blocks[pid];
+        b.refCount++;
+        b.ownerIds.push(req.id);
+        blockTable.push(pid);
+      }
+    }
+
+    while (blockTable.length < totalLogicalNeeded) {
+      const pid = freeIds[cursor++];
+      const b = this.paged.blocks[pid];
+      b.state = 'private';
+      b.refCount = 1;
+      b.ownerIds = [req.id];
+      b.color = req.color;
+      b.usedTokens = this.blockTokens;
+      b.sharedKey = null;
+      blockTable.push(pid);
+    }
+
+    const entry = {
+      ...req,
+      blockTable,
+      cowClones: 0,
+      status: 'active',
+    };
+    this._syncPagedBlockFill(entry);
+    this.paged.requests.push(entry);
+    if (this.paged.requests.length > this.paged.peakConcurrent) {
+      this.paged.peakConcurrent = this.paged.requests.length;
+    }
+    return true;
+  }
+
+  _syncPagedBlockFill(req) {
+    let rem = req.actualTokens;
+    for (let i = 0; i < req.blockTable.length; i++) {
+      const b = this.paged.blocks[req.blockTable[i]];
+      const fill = Math.min(this.blockTokens, Math.max(0, rem));
+      if (b.state !== 'shared') {
+        b.usedTokens = fill;
+      }
+      rem -= fill;
+    }
+  }
+
+  _releasePaged(req) {
+    for (const pid of req.blockTable) {
+      const b = this.paged.blocks[pid];
+      b.refCount = Math.max(0, b.refCount - 1);
+      b.ownerIds = b.ownerIds.filter((id) => id !== req.id);
+      if (b.refCount === 0) {
+        if (b.state === 'shared' && b.sharedKey) {
+          this.paged.sharedPool.delete(b.sharedKey);
+        }
+        b.state = 'free';
+        b.color = null;
+        b.usedTokens = 0;
+        b.sharedKey = null;
+      }
+    }
+  }
+
+  getMetrics() {
+    // --- Contiguous metrics ---
+    let contigUsedBlocks = 0;
+    let contigReservedBlocks = 0;
+    let contigFreeRuns = [];
+    let run = 0;
+    for (let i = 0; i < this.totalBlocks; i++) {
+      const st = this.contig.blocks[i].state;
+      if (st === 'used') {
+        contigUsedBlocks++;
+        if (run > 0) { contigFreeRuns.push(run); run = 0; }
+      } else if (st === 'reserved') {
+        contigReservedBlocks++;
+        if (run > 0) { contigFreeRuns.push(run); run = 0; }
+      } else {
+        run++;
+      }
+    }
+    if (run > 0) contigFreeRuns.push(run);
+
+    // Free gaps smaller than DEFAULT_MAX_SEQ_BLOCKS are external fragmentation
+    const contigExternalFragBlocks = contigFreeRuns
+      .filter((r) => r < DEFAULT_MAX_SEQ_BLOCKS)
+      .reduce((a, b) => a + b, 0);
+
+    const contigReservedSlots = this.contig.requests.reduce(
+      (s, r) => s + r.maxSeqBlocks * this.blockTokens,
+      0
+    );
+    const contigActualTokens = this.contig.requests.reduce((s, r) => s + r.actualTokens, 0);
+    const contigEffectivePoolSlots = contigReservedSlots + contigExternalFragBlocks * this.blockTokens;
+    const contigWastePct =
+      contigEffectivePoolSlots > 0
+        ? ((contigEffectivePoolSlots - contigActualTokens) / contigEffectivePoolSlots) * 100
+        : 0;
+
+    // --- PagedAttention metrics ---
+    let pagedSharedBlocks = 0;
+    let pagedPrivateBlocks = 0;
+    let pagedFreeBlocks = 0;
+    for (const b of this.paged.blocks) {
+      if (b.state === 'shared') pagedSharedBlocks++;
+      else if (b.state === 'private') pagedPrivateBlocks++;
+      else pagedFreeBlocks++;
+    }
+    const pagedAllocatedPhysical = pagedSharedBlocks + pagedPrivateBlocks;
+
+    // Logical slots vs actual tokens -> exact internal tail fragmentation
+    let pagedLogicalSlots = 0;
+    let pagedActualTokens = 0;
+    let pagedTailWasteTokens = 0;
+    for (const r of this.paged.requests) {
+      const slots = r.blockTable.length * this.blockTokens;
+      pagedLogicalSlots += slots;
+      pagedActualTokens += r.actualTokens;
+      pagedTailWasteTokens += Math.max(0, slots - r.actualTokens);
+    }
+    const pagedWastePct =
+      pagedLogicalSlots > 0 ? (pagedTailWasteTokens / pagedLogicalSlots) * 100 : 0;
+
+    const pagedLogicalBlocksTotal = this.paged.requests.reduce((s, r) => s + r.blockTable.length, 0);
+    const sharedBlocksSaved = Math.max(0, pagedLogicalBlocksTotal - pagedAllocatedPhysical);
+
+    return {
+      tick: this.tick,
+      totalBlocks: this.totalBlocks,
+      blockTokens: this.blockTokens,
+      prefixSharing: this.prefixSharing,
+      contiguous: {
+        activeCount: this.contig.requests.length,
+        peakConcurrent: this.contig.peakConcurrent,
+        oomRejected: this.contig.oomRejected,
+        completed: this.contig.completed,
+        usedBlocks: contigUsedBlocks,
+        reservedBlocks: contigReservedBlocks,
+        externalFragBlocks: contigExternalFragBlocks,
+        freeBlocks: this.totalBlocks - contigUsedBlocks - contigReservedBlocks,
+        actualTokens: contigActualTokens,
+        wastePct: Number(contigWastePct.toFixed(1)),
+      },
+      paged: {
+        activeCount: this.paged.requests.length,
+        peakConcurrent: this.paged.peakConcurrent,
+        oomRejected: this.paged.oomRejected,
+        completed: this.paged.completed,
+        sharedBlocks: pagedSharedBlocks,
+        privateBlocks: pagedPrivateBlocks,
+        allocatedBlocks: pagedAllocatedPhysical,
+        freeBlocks: pagedFreeBlocks,
+        sharedBlocksSaved,
+        cowClonesTotal: this.paged.cowClonesTotal,
+        actualTokens: pagedActualTokens,
+        wastePct: Number(pagedWastePct.toFixed(1)),
+      },
+      concurrencyGain:
+        this.contig.requests.length > 0
+          ? Number((this.paged.requests.length / this.contig.requests.length).toFixed(2))
+          : this.paged.requests.length,
+    };
+  }
+}
+
+// =========================================================================
+// PART B: RadixAttention Prefix Cache Tree & "Mutate 1 Token" Cache-Bust
+// =========================================================================
+const BASELINE_SEGMENTS = [
+  // System Prompt (0..3)
+  { idx: 0, zone: 'system', label: 'sys:role', tokenRange: '0..255', tokens: 256, value: 'You are a precise coding assistant' },
+  { idx: 1, zone: 'system', label: 'sys:timestamp', tokenRange: '256..511', tokens: 256, value: 'date=2026-11-28 14:30:00' },
+  { idx: 2, zone: 'system', label: 'sys:policy', tokenRange: '512..767', tokens: 256, value: 'safety & formatting policy v3' },
+  { idx: 3, zone: 'system', label: 'sys:style', tokenRange: '768..1023', tokens: 256, value: 'concise JSON tool-calling rules' },
+  // Tool Schemas (4..7)
+  { idx: 4, zone: 'tools', label: 'tool:search', tokenRange: '1024..1279', tokens: 256, value: 'fn search_docs(query, top_k)' },
+  { idx: 5, zone: 'tools', label: 'tool:sql', tokenRange: '1280..1535', tokens: 256, value: 'fn query_sql(statement)' },
+  { idx: 6, zone: 'tools', label: 'tool:calc', tokenRange: '1536..1791', tokens: 256, value: 'fn eval_math(expr)' },
+  { idx: 7, zone: 'tools', label: 'tool:code', tokenRange: '1792..2047', tokens: 256, value: 'fn run_sandbox(code)' },
+  // History Turns (8..13)
+  { idx: 8, zone: 'history', label: 'turn1:user', tokenRange: '2048..2303', tokens: 256, value: 'Explain PagedAttention blocks' },
+  { idx: 9, zone: 'history', label: 'turn1:asst', tokenRange: '2304..2559', tokens: 256, value: 'PagedAttention maps logical...' },
+  { idx: 10, zone: 'history', label: 'turn2:user', tokenRange: '2560..2815', tokens: 256, value: 'Compare with RadixAttention' },
+  { idx: 11, zone: 'history', label: 'turn2:asst', tokenRange: '2816..3071', tokens: 256, value: 'RadixAttention uses a prefix...' },
+  { idx: 12, zone: 'history', label: 'turn3:user', tokenRange: '3072..3327', tokens: 256, value: 'Show KV memory math for 70B' },
+  { idx: 13, zone: 'history', label: 'turn3:asst', tokenRange: '3328..3583', tokens: 256, value: 'With GQA-8 and FP16, each...' },
+  // Current User Turn (14..15)
+  { idx: 14, zone: 'user', label: 'turn4:user', tokenRange: '3584..3839', tokens: 256, value: 'Summarize prefill cost ratio' },
+  { idx: 15, zone: 'user', label: 'turn4:gen', tokenRange: '3840..4095', tokens: 256, value: '<|assistant|>' },
+];
+class RadixPrefixCacheSim {
+  constructor() {
+    this.reset();
+  }
+
+  reset() {
+    this.cachedSegments = BASELINE_SEGMENTS.map((s) => ({ ...s }));
+    this.scenario = 'clean_append';
+    this.mutationIndex = null;
+    this.mutationReason = 'clean_append';
+    this.requestCount = 1;
+    this.applyCleanAppend();
+  }
+
+  /**
+   * Scenario 1: Prefix stays 100% intact; only the final user turn (idx 15) is new!
+   * Matched prefix = 15 / 16 segments = 93.8% KV Cache Hit, TTFT ~45ms.
+   */
+  applyCleanAppend() {
+    this.scenario = 'clean_append';
+    this.mutationIndex = null;
+    this.mutationReason = 'clean_append';
+    this.requestCount++;
+    const incoming = this.cachedSegments.map((s) => ({ ...s }));
+    incoming[15] = {
+      ...incoming[15],
+      label: 'turn5:user',
+      value: 'Now compare TTFT latency',
+      mutated: false,
+      isNewTail: true,
+    };
+    return this._evaluate(incoming, null);
+  }
+
+  /**
+   * Scenario 2: Mutate 1 single token in System Prompt at index 1 (e.g. dynamic timestamp!)
+   * -> Red Cascade Invalidation from index 1..15! Hit rate plunges to 1/16 = 6.25%!
+   */
+  mutateTimestampAt1() {
+    this.scenario = 'mutate_timestamp';
+    this.mutationIndex = 1;
+    this.mutationReason = 'mutate_timestamp';
+    this.requestCount++;
+    const incoming = this.cachedSegments.map((s) => ({ ...s }));
+    incoming[1] = {
+      ...incoming[1],
+      label: 'sys:timestamp*',
+      value: 'date=2026-11-28 14:30:01',
+      mutated: true,
+    };
+    return this._evaluate(incoming, 1);
+  }
+
+  /**
+   * Scenario 3: Non-deterministic tool schema ordering at index 5 (swap tool:sql <-> tool:calc)
+   * -> Segments 0..4 hit (31.25%), segments 5..15 cascade-invalidate!
+   */
+  reorderToolAt5() {
+    this.scenario = 'reorder_tool';
+    this.mutationIndex = 5;
+    this.mutationReason = 'reorder_tool';
+    this.requestCount++;
+    const incoming = this.cachedSegments.map((s) => ({ ...s }));
+    const a = { ...incoming[5] };
+    const b = { ...incoming[6] };
+    incoming[5] = { ...b, idx: 5, tokenRange: a.tokenRange, label: 'tool:calc*', mutated: true };
+    incoming[6] = { ...a, idx: 6, tokenRange: b.tokenRange, label: 'tool:sql*', mutated: true };
+    return this._evaluate(incoming, 5);
+  }
+
+  /**
+   * Scenario 4: Click ANY segment index (0..15) to mutate that exact token position.
+   */
+  mutateAtIndex(index) {
+    const idx = Math.max(0, Math.min(this.cachedSegments.length - 1, Math.floor(index)));
+    this.scenario = 'custom_mutate';
+    this.mutationIndex = idx;
+    this.mutationReason = `mutate_idx_${idx}`;
+    this.requestCount++;
+    const incoming = this.cachedSegments.map((s) => ({ ...s }));
+    incoming[idx] = {
+      ...incoming[idx],
+      label: `${incoming[idx].label}*`,
+      value: `${incoming[idx].value} [edited]`,
+      mutated: true,
+    };
+    return this._evaluate(incoming, idx);
+  }
+
+  _evaluate(incoming, forcedMutIdx) {
+    // Prefix match stops strictly at the FIRST index where cached value !== incoming value
+    let matchedCount = 0;
+    let firstMismatch = -1;
+    for (let i = 0; i < incoming.length; i++) {
+      const same =
+        this.cachedSegments[i].value === incoming[i].value &&
+        this.cachedSegments[i].label === incoming[i].label;
+      if (same && firstMismatch === -1) {
+        matchedCount++;
+      } else if (firstMismatch === -1) {
+        firstMismatch = i;
+      }
+    }
+
+    const totalSegments = incoming.length;
+    const totalTokens = incoming.reduce((s, x) => s + x.tokens, 0); // 4096
+    const matchedTokens = incoming.slice(0, matchedCount).reduce((s, x) => s + x.tokens, 0);
+    const recomputedSegments = totalSegments - matchedCount;
+    const recomputedTokens = totalTokens - matchedTokens;
+    const hitRate = matchedTokens / totalTokens;
+
+    // Realistic TTFT model for 4K prompt on 70B FP16 GPU:
+    // Base scheduling/attention overhead = 18ms + 27ms per recomputed 256-token segment
+    // Clean append (1 seg = 256 tok): 18 + 27 = 45ms
+    // Timestamp bust (15 seg = 3840 tok): 18 + 15*27 = 423ms (~9.4x spike!)
+    const BASE_OVERHEAD_MS = 18;
+    const MS_PER_SEGMENT = 27;
+    const ttftMs = Math.round(BASE_OVERHEAD_MS + recomputedSegments * MS_PER_SEGMENT);
+    const cleanTtftMs = BASE_OVERHEAD_MS + 1 * MS_PER_SEGMENT; // 45ms
+
+    // Prefill FLOPs: ~140 GFLOPs per token for 70B model -> 35.8 TFLOPs per 256-tok segment
+    const TFLOPS_PER_SEGMENT = 35.8;
+    const prefillTflops = Number((recomputedSegments * TFLOPS_PER_SEGMENT).toFixed(1));
+    const cleanTflops = TFLOPS_PER_SEGMENT;
+    const flopsMultiplier = Number((prefillTflops / cleanTflops).toFixed(1));
+
+    // Per-segment status for rendering red cascade invalidation
+    const segments = incoming.map((seg, i) => {
+      let status = 'hit';
+      if (firstMismatch !== -1) {
+        if (i === firstMismatch) {
+          status = forcedMutIdx !== null ? 'mutated' : 'new_tail';
+        } else if (i > firstMismatch) {
+          status = 'cascade_bust';
+        }
+      }
+      return {
+        ...seg,
+        status, // 'hit' | 'new_tail' | 'mutated' | 'cascade_bust'
+      };
+    });
+
+    // Build Radix Tree visual model:
+    // Shared warm prefix path -> diverges at firstMismatch into [Cached Cold Branch] vs [New Recomputed Branch]
+    const radixTree = this._buildRadixTree(segments, matchedCount, firstMismatch);
+
+    this.lastResult = {
+      scenario: this.scenario,
+      mutationIndex: forcedMutIdx,
+      firstMismatch,
+      totalSegments,
+      matchedSegments: matchedCount,
+      recomputedSegments,
+      totalTokens,
+      matchedTokens,
+      recomputedTokens,
+      hitRate: Number(hitRate.toFixed(4)),
+      hitRatePct: Number((hitRate * 100).toFixed(1)),
+      ttftMs,
+      ttftMultiplier: Number((ttftMs / cleanTtftMs).toFixed(1)),
+      prefillTflops,
+      flopsMultiplier,
+      segments,
+      radixTree,
+    };
+    return this.lastResult;
+  }
+
+  _buildRadixTree(segments, matchedCount, firstMismatch) {
+    // Group into clean radix trie edges matching the 4 zones + split point
+    const nodes = [
+      { id: 'root', label: 'ROOT', tokens: 0, status: 'hit', depth: 0, branch: 'trunk' },
+    ];
+    const edges = [];
+
+    const matchedEdgeLabel =
+      matchedCount === 0
+        ? null
+        : matchedCount === 1
+          ? `[0] ${segments[0].label}`
+          : `[0..${matchedCount - 1}] ${matchedCount} segs (${matchedCount * 256} tok)`;
+
+    let splitParent = 'root';
+    if (matchedCount > 0) {
+      nodes.push({
+        id: 'prefix_hit',
+        label: `KV HIT · 0..${matchedCount - 1}`,
+        sub: `${matchedCount * 256} tok reused`,
+        tokens: matchedCount * 256,
+        status: 'hit',
+        depth: 1,
+        branch: 'trunk',
+      });
+      edges.push({ from: 'root', to: 'prefix_hit', label: matchedEdgeLabel, status: 'hit' });
+      splitParent = 'prefix_hit';
+    }
+
+    if (firstMismatch !== -1) {
+      const remCount = segments.length - firstMismatch;
+      const oldSubLabel =
+        remCount === 1
+          ? `[${firstMismatch}] cached tail`
+          : `[${firstMismatch}..15] ${remCount} cached segs`;
+
+      nodes.push({
+        id: 'old_branch',
+        label: `CACHED · ${firstMismatch}..15`,
+        sub: `orphaned (${remCount * 256} tok)`,
+        tokens: remCount * 256,
+        status: 'orphaned',
+        depth: 2,
+        branch: 'old',
+      });
+      edges.push({ from: splitParent, to: 'old_branch', label: oldSubLabel, status: 'orphaned' });
+
+      const isCleanTail = this.scenario === 'clean_append';
+      nodes.push({
+        id: 'new_branch',
+        label: isCleanTail
+          ? `NEW TAIL · ${firstMismatch}`
+          : `RECOMPUTE · ${firstMismatch}..15`,
+        sub: isCleanTail
+          ? `256 tok prefill (1×)`
+          : `${remCount * 256} tok FULL REFILL!`,
+        tokens: remCount * 256,
+        status: isCleanTail ? 'new_tail' : 'bust',
+        depth: 2,
+        branch: 'new',
+      });
+      edges.push({
+        from: splitParent,
+        to: 'new_branch',
+        label: isCleanTail
+          ? `[15] turn5:user`
+          : `diverged @ #${firstMismatch} (${segments[firstMismatch].label})`,
+        status: isCleanTail ? 'new_tail' : 'bust',
+      });
+    }
+
+    return { nodes, edges, splitParent };
+  }
+}
+
+__exports.createRng = createRng;
+__exports.TOTAL_HBM_BLOCKS = TOTAL_HBM_BLOCKS;
+__exports.BLOCK_TOKENS = BLOCK_TOKENS;
+__exports.SHARED_PREFIX_BLOCKS = SHARED_PREFIX_BLOCKS;
+__exports.DEFAULT_MAX_SEQ_BLOCKS = DEFAULT_MAX_SEQ_BLOCKS;
+__exports.REQUEST_COLORS = REQUEST_COLORS;
+__exports.KVCacheAllocatorSim = KVCacheAllocatorSim;
+__exports.BASELINE_SEGMENTS = BASELINE_SEGMENTS;
+__exports.RadixPrefixCacheSim = RadixPrefixCacheSim;
+
+  };
+
+  __defs['./sim-batching.js'] = function(__exports, __require) {
+/**
+ * LLMEngineLab — Lab 2 Deterministic Engine
+ * Side-by-side Static Batching vs Continuous Batching vs Chunked Prefill (Sarathi-Serve / vLLM V1)
+ */
+const { createRng } = __require('./sim-kvcache.js');
+const NUM_SLOTS = 6;
+const TIMELINE_WINDOW = 28; // Visible columns in slot timeline
+
+// Realistic latency model (70B model on 8xH100 / 8B on 1xA100 scale)
+const BASE_STEP_MS = 16.0;
+const DECODE_PER_SLOT_MS = 1.0;
+const PREFILL_MS_PER_TOK = 0.024; // 512 tok -> 12.3ms; 16384 tok -> 393.2ms!
+
+function percentile(values, p) {
+  if (!values.length) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));
+  return sorted[idx];
+}
+
+class SchedulerEngine {
+  constructor(mode, opts = {}) {
+    this.mode = mode; // 'static' | 'continuous' | 'chunked'
+    this.numSlots = opts.numSlots ?? NUM_SLOTS;
+    this.chunkSize = opts.chunkSize ?? 512;
+    this.reset();
+  }
+
+  reset() {
+    this.stepCount = 0;
+    this.clockMs = 0;
+    this.queue = [];
+    // Each slot: null or { id, label, promptTokens, prefillDone, outputTokens, decoded, arrivalMs, firstTokenMs, done, isLongPrompt }
+    this.slots = Array(this.numSlots).fill(null);
+    this.staticBatchActive = false;
+
+    this.timeline = []; // Array of { step, iterMs, stallSpike, cells: [{ state, reqId, label, isLongPrompt }] }
+    this.itlSamples = [];
+    this.ttftSamples = [];
+    this.itlHistory = []; // per-step max/effective ITL for sparkline chart
+    this.utilHistory = []; // per-step GPU util %
+
+    this.totalDecodeTokens = 0;
+    this.totalPrefillTokens = 0;
+    this.completedRequests = 0;
+    this.totalSlotSteps = 0;
+    this.productiveSlotSteps = 0;
+    this.bubbleSlotSteps = 0;
+    this.stalledSlotSteps = 0;
+    this.maxItlMs = 0;
+    this.lastIterMs = 0;
+    this.lastEventNote = '';
+  }
+
+  enqueue(reqSpec) {
+    this.queue.push({
+      id: reqSpec.id,
+      label: reqSpec.label,
+      promptTokens: reqSpec.promptTokens,
+      prefillDone: 0,
+      outputTokens: reqSpec.outputTokens,
+      decoded: 0,
+      arrivalMs: this.clockMs,
+      firstTokenMs: null,
+      done: false,
+      isLongPrompt: Boolean(reqSpec.isLongPrompt),
+    });
+  }
+
+  setChunkSize(size) {
+    this.chunkSize = Math.max(128, Math.min(4096, Math.floor(size)));
+  }
+
+  step() {
+    this.stepCount++;
+    if (this.mode === 'static') return this._stepStatic();
+    if (this.mode === 'continuous') return this._stepContinuous();
+    return this._stepChunked();
+  }
+
+  _stepStatic() {
+    // Check if current batch is fully completed
+    const hasOccupied = this.slots.some((s) => s !== null);
+    if (hasOccupied && this.slots.every((s) => s === null || s.done)) {
+      for (let i = 0; i < this.numSlots; i++) {
+        this.slots[i] = null;
+      }
+      this.staticBatchActive = false;
+    }
+
+    // Admit a new static batch only when completely empty
+    if (!this.staticBatchActive && this.queue.length > 0) {
+      let admitted = 0;
+      for (let i = 0; i < this.numSlots && this.queue.length > 0; i++) {
+        this.slots[i] = this.queue.shift();
+        admitted++;
+      }
+      if (admitted > 0) this.staticBatchActive = true;
+    }
+
+    const activeReqs = this.slots.filter((s) => s !== null);
+    if (activeReqs.length === 0) {
+      const iterMs = BASE_STEP_MS;
+      this.clockMs += iterMs;
+      this._recordStep(iterMs, false, this.slots.map(() => ({ state: 'idle', reqId: null, label: '' })));
+      return;
+    }
+
+    const needPrefill = activeReqs.filter((s) => s.prefillDone < s.promptTokens);
+    let iterMs = BASE_STEP_MS;
+    const cells = [];
+
+    if (needPrefill.length > 0) {
+      // Batch prefill all requests in this static batch together
+      const prefillSum = needPrefill.reduce((sum, r) => sum + (r.promptTokens - r.prefillDone), 0);
+      iterMs = BASE_STEP_MS + PREFILL_MS_PER_TOK * prefillSum;
+      this.clockMs += iterMs;
+
+      for (let i = 0; i < this.numSlots; i++) {
+        const s = this.slots[i];
+        this.totalSlotSteps++;
+        if (!s) {
+          this.bubbleSlotSteps++;
+          cells.push({ state: 'bubble', reqId: null, label: 'IDLE' });
+        } else {
+          const added = s.promptTokens - s.prefillDone;
+          s.prefillDone = s.promptTokens;
+          this.totalPrefillTokens += added;
+          this.productiveSlotSteps++;
+          if (s.firstTokenMs === null) {
+            s.firstTokenMs = this.clockMs;
+            this.ttftSamples.push(s.firstTokenMs - s.arrivalMs);
+          }
+          cells.push({ state: 'prefill', reqId: s.id, label: s.label, isLongPrompt: s.isLongPrompt });
+        }
+      }
+      this._recordStep(iterMs, iterMs > 80, cells);
+      return;
+    }
+
+    // Decode step for static batch: finished requests occupy dead BUBBLE slots until longest finishes!
+    const decodingNow = activeReqs.filter((s) => !s.done);
+    iterMs = BASE_STEP_MS + DECODE_PER_SLOT_MS * decodingNow.length;
+    this.clockMs += iterMs;
+
+    for (let i = 0; i < this.numSlots; i++) {
+      const s = this.slots[i];
+      this.totalSlotSteps++;
+      if (!s || s.done) {
+        this.bubbleSlotSteps++;
+        cells.push({
+          state: 'bubble',
+          reqId: s ? s.id : null,
+          label: s ? 'EOS' : 'IDLE',
+        });
+      } else {
+        s.decoded++;
+        this.totalDecodeTokens++;
+        this.productiveSlotSteps++;
+        this.itlSamples.push(iterMs);
+        if (iterMs > this.maxItlMs) this.maxItlMs = iterMs;
+        if (s.decoded >= s.outputTokens) {
+          s.done = true;
+          this.completedRequests++;
+        }
+        cells.push({ state: 'decode', reqId: s.id, label: s.label, isLongPrompt: s.isLongPrompt });
+      }
+    }
+
+    this._recordStep(iterMs, false, cells);
+  }
+
+  _stepContinuous() {
+    // Iteration-level scheduling: immediately evict finished requests & slot waiting ones
+    for (let i = 0; i < this.numSlots; i++) {
+      if (this.slots[i] && this.slots[i].done) {
+        this.slots[i] = null;
+      }
+      if (!this.slots[i] && this.queue.length > 0) {
+        this.slots[i] = this.queue.shift();
+      }
+    }
+
+    const active = this.slots.filter((s) => s !== null);
+    if (active.length === 0) {
+      const iterMs = BASE_STEP_MS;
+      this.clockMs += iterMs;
+      this._recordStep(iterMs, false, this.slots.map(() => ({ state: 'idle', reqId: null, label: '' })));
+      return;
+    }
+
+    const needPrefill = active.filter((s) => s.prefillDone < s.promptTokens);
+    const cells = [];
+
+    if (needPrefill.length > 0) {
+      // Unchunked prefill-first iteration: monopolizes compute, STALLS active decode slots!
+      const prefillSum = needPrefill.reduce((sum, r) => sum + (r.promptTokens - r.prefillDone), 0);
+      const iterMs = BASE_STEP_MS + PREFILL_MS_PER_TOK * prefillSum;
+      const isHeavyStall = iterMs >= 80;
+      this.clockMs += iterMs;
+
+      for (let i = 0; i < this.numSlots; i++) {
+        const s = this.slots[i];
+        this.totalSlotSteps++;
+        if (!s) {
+          this.bubbleSlotSteps++;
+          cells.push({ state: 'idle', reqId: null, label: '' });
+        } else if (s.prefillDone < s.promptTokens) {
+          const added = s.promptTokens - s.prefillDone;
+          s.prefillDone = s.promptTokens;
+          this.totalPrefillTokens += added;
+          this.productiveSlotSteps++;
+          if (s.firstTokenMs === null) {
+            s.firstTokenMs = this.clockMs;
+            this.ttftSamples.push(s.firstTokenMs - s.arrivalMs);
+          }
+          cells.push({
+            state: 'prefill',
+            reqId: s.id,
+            label: s.label,
+            isLongPrompt: s.isLongPrompt,
+          });
+        } else {
+          // Existing decode request is STALLED waiting for the unchunked prefill!
+          this.stalledSlotSteps++;
+          this.itlSamples.push(iterMs);
+          if (iterMs > this.maxItlMs) this.maxItlMs = iterMs;
+          cells.push({
+            state: 'stalled',
+            reqId: s.id,
+            label: s.label,
+            isLongPrompt: s.isLongPrompt,
+          });
+        }
+      }
+
+      if (isHeavyStall) {
+        this.lastEventNote = `Prefill stall (${prefillSum} tok -> ${Math.round(iterMs)}ms ITL spike!)`;
+      }
+      this._recordStep(iterMs, isHeavyStall, cells);
+      return;
+    }
+
+    // Pure decode iteration: fast memory-bandwidth step
+    const iterMs = BASE_STEP_MS + DECODE_PER_SLOT_MS * active.length;
+    this.clockMs += iterMs;
+
+    for (let i = 0; i < this.numSlots; i++) {
+      const s = this.slots[i];
+      this.totalSlotSteps++;
+      if (!s) {
+        this.bubbleSlotSteps++;
+        cells.push({ state: 'idle', reqId: null, label: '' });
+      } else {
+        s.decoded++;
+        this.totalDecodeTokens++;
+        this.productiveSlotSteps++;
+        this.itlSamples.push(iterMs);
+        if (iterMs > this.maxItlMs) this.maxItlMs = iterMs;
+        if (s.decoded >= s.outputTokens) {
+          s.done = true;
+          this.completedRequests++;
+        }
+        cells.push({ state: 'decode', reqId: s.id, label: s.label, isLongPrompt: s.isLongPrompt });
+      }
+    }
+
+    this._recordStep(iterMs, false, cells);
+  }
+
+  _stepChunked() {
+    // Iteration-level scheduling + bounded Chunked Prefill piggybacked onto decode steps!
+    for (let i = 0; i < this.numSlots; i++) {
+      if (this.slots[i] && this.slots[i].done) {
+        this.slots[i] = null;
+      }
+      if (!this.slots[i] && this.queue.length > 0) {
+        this.slots[i] = this.queue.shift();
+      }
+    }
+
+    const active = this.slots.filter((s) => s !== null);
+    if (active.length === 0) {
+      const iterMs = BASE_STEP_MS;
+      this.clockMs += iterMs;
+      this._recordStep(iterMs, false, this.slots.map(() => ({ state: 'idle', reqId: null, label: '' })));
+      return;
+    }
+
+    // Allocate token budget across prefilling requests using Shortest-Remaining-Prefill-First (SRPF)
+    // so a 16k long prompt never head-of-line-blocks short prompts from entering decode!
+    let remainingChunkBudget = this.chunkSize;
+    const prefillAmounts = new Map();
+    const prefillCandidates = active
+      .filter((s) => s.prefillDone < s.promptTokens)
+      .sort((a, b) => (a.promptTokens - a.prefillDone) - (b.promptTokens - b.prefillDone));
+
+    for (const s of prefillCandidates) {
+      if (remainingChunkBudget <= 0) break;
+      const take = Math.min(s.promptTokens - s.prefillDone, remainingChunkBudget);
+      prefillAmounts.set(s.id, take);
+      remainingChunkBudget -= take;
+    }
+
+    const totalChunkTokens = Array.from(prefillAmounts.values()).reduce((a, b) => a + b, 0);
+    const decodeReqs = active.filter((s) => s.prefillDone >= s.promptTokens);
+
+    // Piggybacked iteration latency: bounded by chunkSize!
+    const iterMs =
+      BASE_STEP_MS +
+      DECODE_PER_SLOT_MS * decodeReqs.length +
+      PREFILL_MS_PER_TOK * totalChunkTokens;
+    this.clockMs += iterMs;
+
+    const cells = [];
+    for (let i = 0; i < this.numSlots; i++) {
+      const s = this.slots[i];
+      this.totalSlotSteps++;
+      if (!s) {
+        this.bubbleSlotSteps++;
+        cells.push({ state: 'idle', reqId: null, label: '' });
+      } else if (s.prefillDone < s.promptTokens) {
+        const chunk = prefillAmounts.get(s.id) || 0;
+        if (chunk > 0) {
+          s.prefillDone += chunk;
+          this.totalPrefillTokens += chunk;
+          this.productiveSlotSteps++;
+          if (s.prefillDone >= s.promptTokens && s.firstTokenMs === null) {
+            s.firstTokenMs = this.clockMs;
+            this.ttftSamples.push(s.firstTokenMs - s.arrivalMs);
+          }
+          cells.push({
+            state: 'prefill',
+            reqId: s.id,
+            label: s.label,
+            isLongPrompt: s.isLongPrompt,
+            pct: Math.round((s.prefillDone / s.promptTokens) * 100),
+          });
+        } else {
+          // Waiting for next chunk turn while another long prefill holds this iteration's chunk budget
+          this.productiveSlotSteps += 0;
+          cells.push({
+            state: 'queued_chunk',
+            reqId: s.id,
+            label: s.label,
+            isLongPrompt: s.isLongPrompt,
+          });
+        }
+      } else {
+        // Piggybacked decode — NEVER stalled by long prefill!
+        s.decoded++;
+        this.totalDecodeTokens++;
+        this.productiveSlotSteps++;
+        this.itlSamples.push(iterMs);
+        if (iterMs > this.maxItlMs) this.maxItlMs = iterMs;
+        if (s.decoded >= s.outputTokens) {
+          s.done = true;
+          this.completedRequests++;
+        }
+        cells.push({ state: 'decode', reqId: s.id, label: s.label, isLongPrompt: s.isLongPrompt });
+      }
+    }
+
+    this._recordStep(iterMs, iterMs >= 80, cells);
+  }
+
+  _recordStep(iterMs, stallSpike, cells) {
+    this.lastIterMs = Number(iterMs.toFixed(1));
+    this.timeline.push({
+      step: this.stepCount,
+      iterMs: this.lastIterMs,
+      stallSpike,
+      cells,
+    });
+    if (this.timeline.length > TIMELINE_WINDOW) {
+      this.timeline.shift();
+    }
+
+    const activeCells = cells.filter((c) => c.state === 'prefill' || c.state === 'decode').length;
+    const stepUtil = Math.round((activeCells / this.numSlots) * 100);
+    this.itlHistory.push(this.lastIterMs);
+    this.utilHistory.push(stepUtil);
+    if (this.itlHistory.length > 48) {
+      this.itlHistory.shift();
+      this.utilHistory.shift();
+    }
+  }
+
+  getMetrics() {
+    const elapsedSec = Math.max(0.001, this.clockMs / 1000);
+    const throughputTokPerSec = this.totalDecodeTokens / elapsedSec;
+    const gpuUtilPct =
+      this.totalSlotSteps > 0 ? (this.productiveSlotSteps / this.totalSlotSteps) * 100 : 0;
+    const bubblePct =
+      this.totalSlotSteps > 0 ? (this.bubbleSlotSteps / this.totalSlotSteps) * 100 : 0;
+    const avgTtftMs =
+      this.ttftSamples.length > 0
+        ? this.ttftSamples.reduce((a, b) => a + b, 0) / this.ttftSamples.length
+        : 0;
+    const itlP99Ms = percentile(this.itlSamples, 99);
+    const itlP50Ms = percentile(this.itlSamples, 50);
+
+    return {
+      mode: this.mode,
+      stepCount: this.stepCount,
+      clockMs: Math.round(this.clockMs),
+      queueDepth: this.queue.length,
+      completedRequests: this.completedRequests,
+      totalDecodeTokens: this.totalDecodeTokens,
+      throughputTokPerSec: Number(throughputTokPerSec.toFixed(1)),
+      gpuUtilPct: Number(gpuUtilPct.toFixed(1)),
+      bubblePct: Number(bubblePct.toFixed(1)),
+      avgTtftMs: Math.round(avgTtftMs),
+      itlP50Ms: Number(itlP50Ms.toFixed(1)),
+      itlP99Ms: Number(itlP99Ms.toFixed(1)),
+      maxItlMs: Number(this.maxItlMs.toFixed(1)),
+      lastIterMs: this.lastIterMs,
+      stalledSlotSteps: this.stalledSlotSteps,
+    };
+  }
+}
+
+/**
+ * Synchronized 3-way arena running identical workload across
+ * Static Batching, Continuous Batching, and Chunked Prefill.
+ */
+class BatchingArenaSim {
+  constructor(opts = {}) {
+    this.numSlots = opts.numSlots ?? NUM_SLOTS;
+    this.chunkSize = opts.chunkSize ?? 512;
+    this.seed = opts.seed ?? 424242;
+    this.engines = {
+      static: new SchedulerEngine('static', { numSlots: this.numSlots, chunkSize: this.chunkSize }),
+      continuous: new SchedulerEngine('continuous', { numSlots: this.numSlots, chunkSize: this.chunkSize }),
+      chunked: new SchedulerEngine('chunked', { numSlots: this.numSlots, chunkSize: this.chunkSize }),
+    };
+    this.reset();
+  }
+
+  reset(keepChunkSize = true) {
+    const prevChunk = this.chunkSize;
+    this.rng = createRng(this.seed);
+    this.tick = 0;
+    this.nextReqId = 1;
+    this.events = [];
+    this.chunkSize = keepChunkSize ? prevChunk : 512;
+
+    for (const eng of Object.values(this.engines)) {
+      eng.setChunkSize(this.chunkSize);
+      eng.reset();
+    }
+
+    // Seed mixed short + long workload and advance 10 ticks so the timeline is immediately rich
+    this.burstMixedRequests(14, { silent: true });
+    for (let i = 0; i < 10; i++) {
+      this.step({ silent: true, autoReplenish: false });
+    }
+    this._log(
+      'init',
+      `Initialized 6-slot arena (chunk=${this.chunkSize} tok). Notice Static Batching EOS bubbles vs Continuous & Chunked Prefill.`
+    );
+  }
+
+  _log(type, text) {
+    this.events.unshift({ tick: this.tick, type, text });
+    if (this.events.length > 40) this.events.length = 40;
+  }
+
+  setChunkSize(size) {
+    this.chunkSize = Math.max(256, Math.min(2048, Math.floor(size)));
+    for (const eng of Object.values(this.engines)) {
+      eng.setChunkSize(this.chunkSize);
+    }
+    this._log('config', `Chunked Prefill token budget set to ${this.chunkSize} tok/iter.`);
+  }
+
+  _dispatch(spec) {
+    this.engines.static.enqueue(spec);
+    this.engines.continuous.enqueue(spec);
+    this.engines.chunked.enqueue(spec);
+  }
+
+  /**
+   * Inject a realistic mixed workload (short 3-5 tok + medium 8-12 tok + long 20-26 tok outputs)
+   * so Static Batching suffers severe EOS tail-bubble waste.
+   */
+  burstMixedRequests(count = 10, opts = {}) {
+    const patterns = [
+      { prompt: 256, out: 3 },
+      { prompt: 384, out: 4 },
+      { prompt: 512, out: 5 },
+      { prompt: 256, out: 6 },
+      { prompt: 768, out: 18 },
+      { prompt: 512, out: 24 },
+      { prompt: 320, out: 4 },
+      { prompt: 640, out: 5 },
+      { prompt: 448, out: 8 },
+      { prompt: 512, out: 20 },
+    ];
+    for (let i = 0; i < count; i++) {
+      const pat = patterns[(this.nextReqId - 1) % patterns.length];
+      const id = this.nextReqId++;
+      this._dispatch({
+        id,
+        label: `R${id}`,
+        promptTokens: pat.prompt,
+        outputTokens: pat.out,
+        isLongPrompt: false,
+      });
+    }
+    if (!opts.silent) {
+      this._log(
+        'burst',
+        `Injected ${count} mixed requests (3–24 decode tokens) into all 3 schedulers.`
+      );
+    }
+  }
+
+  /**
+   * Inject a massive 16,384-token Long Prompt into all 3 engines!
+   * Immediately demonstrates Continuous Batching's ITL P99 stall vs Chunked Prefill's smooth slicing.
+   */
+  injectLongPrompt(promptTokens = 16384, outputTokens = 10) {
+    const id = this.nextReqId++;
+    const spec = {
+      id,
+      label: `16K#${id}`,
+      promptTokens,
+      outputTokens,
+      isLongPrompt: true,
+    };
+    // Priority-insert at head of continuous & chunked queues so the user sees its impact on the next open slot!
+    for (const key of ['static', 'continuous', 'chunked']) {
+      const eng = this.engines[key];
+      eng.queue.unshift({
+        id: spec.id,
+        label: spec.label,
+        promptTokens: spec.promptTokens,
+        prefillDone: 0,
+        outputTokens: spec.outputTokens,
+        decoded: 0,
+        arrivalMs: eng.clockMs,
+        firstTokenMs: null,
+        done: false,
+        isLongPrompt: true,
+      });
+    }
+    this._log(
+      'long_prompt',
+      `Injected 16k Long Prompt (${spec.label}, ${promptTokens} tok)! Watch Continuous Batching stall vs Chunked Prefill (${this.chunkSize} tok/slice).`
+    );
+    return spec;
+  }
+
+  step(opts = {}) {
+    this.tick++;
+    const autoReplenish = opts.autoReplenish ?? true;
+
+    // Keep continuous stream flowing smoothly during live playback
+    if (autoReplenish) {
+      const minQueue = Math.min(
+        this.engines.static.queue.length,
+        this.engines.continuous.queue.length,
+        this.engines.chunked.queue.length
+      );
+      if (minQueue < 4) {
+        this.burstMixedRequests(6, { silent: true });
+      }
+    }
+
+    const prevContMax = this.engines.continuous.maxItlMs;
+    this.engines.static.step();
+    this.engines.continuous.step();
+    this.engines.chunked.step();
+
+    if (!opts.silent && this.engines.continuous.maxItlMs > prevContMax && this.engines.continuous.lastIterMs >= 100) {
+      this._log(
+        'stall',
+        `ITL SPIKE on Continuous Batching: ${Math.round(this.engines.continuous.lastIterMs)}ms freeze vs Chunked Prefill ${Math.round(this.engines.chunked.lastIterMs)}ms!`
+      );
+    }
+  }
+
+  getSnapshot() {
+    const metrics = {
+      static: this.engines.static.getMetrics(),
+      continuous: this.engines.continuous.getMetrics(),
+      chunked: this.engines.chunked.getMetrics(),
+    };
+    const itlSpikeReductionPct =
+      metrics.continuous.maxItlMs > 0
+        ? Number(
+            (
+              ((metrics.continuous.maxItlMs - metrics.chunked.maxItlMs) /
+                metrics.continuous.maxItlMs) *
+              100
+            ).toFixed(1)
+          )
+        : 0;
+
+    return {
+      tick: this.tick,
+      numSlots: this.numSlots,
+      chunkSize: this.chunkSize,
+      metrics,
+      itlSpikeReductionPct,
+      timelines: {
+        static: this.engines.static.timeline,
+        continuous: this.engines.continuous.timeline,
+        chunked: this.engines.chunked.timeline,
+      },
+      histories: {
+        static: { itl: this.engines.static.itlHistory, util: this.engines.static.utilHistory },
+        continuous: { itl: this.engines.continuous.itlHistory, util: this.engines.continuous.utilHistory },
+        chunked: { itl: this.engines.chunked.itlHistory, util: this.engines.chunked.utilHistory },
+      },
+      events: this.events,
+    };
+  }
+}
+
+__exports.NUM_SLOTS = NUM_SLOTS;
+__exports.TIMELINE_WINDOW = TIMELINE_WINDOW;
+__exports.BatchingArenaSim = BatchingArenaSim;
+
+  };
+
+  __defs['./sim-specdec.js'] = function(__exports, __require) {
+/**
+ * LLMEngineLab — Lab 3 Deterministic Engine
+ * Speculative Decoding (Leviathan et al. ICML '23 / Chen et al. '23)
+ * Exact parallel verification, first-rejection residual resampling, and theoretical vs empirical speedup.
+ */
+const { createRng } = __require('./sim-kvcache.js');
+const SPEC_PRESETS = {
+  code: {
+    id: 'code',
+    alpha: 0.88,
+    K: 5,
+    costRatio: 0.08,
+    vocabSets: [
+      ['return', 'const', 'yield', 'throw'],
+      ['async', 'export', 'static', 'public'],
+      ['result', 'output', 'value', 'buffer'],
+      ['.map(', '.filter(', '.reduce(', '.slice('],
+      ['length', 'count', 'index', 'offset'],
+      ['null', 'undefined', 'false', 'empty'],
+      ['await', 'try', 'match', 'switch'],
+      ['error', 'status', 'trace', 'event'],
+    ],
+  },
+  chat: {
+    id: 'chat',
+    alpha: 0.68,
+    K: 4,
+    costRatio: 0.08,
+    vocabSets: [
+      ['because', 'however', 'therefore', 'although'],
+      ['latency', 'memory', 'bandwidth', 'cache'],
+      ['improves', 'reduces', 'balances', 'scales'],
+      ['directly', 'smoothly', 'linearly', 'cleanly'],
+      ['without', 'through', 'beyond', 'under'],
+      ['quality', 'fidelity', 'accuracy', 'output'],
+      ['tokens', 'blocks', 'batches', 'layers'],
+      ['models', 'engines', 'kernels', 'servers'],
+    ],
+  },
+  poetry: {
+    id: 'poetry',
+    alpha: 0.45,
+    K: 6,
+    costRatio: 0.08,
+    vocabSets: [
+      ['silver', 'amber', 'hollow', 'velvet'],
+      ['whisper', 'lantern', 'harbor', 'cinder'],
+      ['drifting', 'folding', 'carving', 'echoing'],
+      ['across', 'beneath', 'within', 'beyond'],
+      ['quiet', 'broken', 'crimson', 'distant'],
+      ['meadow', 'winter', 'canyon', 'shadow'],
+      ['softly', 'slowly', 'barely', 'wildly'],
+      ['fading', 'rising', 'burning', 'resting'],
+    ],
+  },
+};
+
+/**
+ * Theoretical expected verified tokens emitted per speculative step:
+ *   E[tokens] = (1 - alpha^(K+1)) / (1 - alpha)
+ */
+function theoreticalTokensPerStep(K, alpha) {
+  if (Math.abs(1 - alpha) < 1e-9) return K + 1;
+  return (1 - Math.pow(alpha, K + 1)) / (1 - alpha);
+}
+
+/**
+ * Theoretical wall-clock speedup over target-only autoregressive decoding:
+ *   S(K, alpha, c) = (1 - alpha^(K+1)) / ((1 - alpha) * (K * c + 1))
+ */
+function theoreticalSpeedup(K, alpha, costRatio) {
+  const expectedTok = theoreticalTokensPerStep(K, alpha);
+  const stepCost = K * costRatio + 1.0;
+  return expectedTok / stepCost;
+}
+
+/**
+ * Compute residual resampling distribution p'(v) = norm(max(0, p(v) - q(v))).
+ * Guaranteed non-negative and normalized to 1.0.
+ */
+function computeResidualDistribution(p, q) {
+  const raw = p.map((pv, i) => Math.max(0, pv - q[i]));
+  const sum = raw.reduce((a, b) => a + b, 0);
+  if (sum <= 1e-12) {
+    // Fallback if p == q identically: use target p directly
+    const pSum = p.reduce((a, b) => a + b, 0) || 1;
+    return p.map((pv) => Math.max(0, pv / pSum));
+  }
+  return raw.map((r) => Math.max(0, r / sum));
+}
+
+/**
+ * Construct a 4-token discrete distribution pair (q, p) whose exact overlap
+ * sum_v min(p(v), q(v)) === alpha (so E_{x~q}[min(1, p(x)/q(x))] === alpha exactly!).
+ */
+function generateCalibratedPair(alpha, rng, tokens) {
+  const a = Math.max(0.05, Math.min(0.99, alpha));
+  const delta = 1 - a;
+
+  // Split shared mass alpha across all 4 tokens (with realistic peakedness)
+  const w0 = 0.44 + rng() * 0.14;
+  const w1 = 0.24 + rng() * 0.10;
+  const w2 = 0.14 + rng() * 0.08;
+  const w3 = Math.max(0.04, 1 - w0 - w1 - w2);
+  const wSum = w0 + w1 + w2 + w3;
+  const m = [w0, w1, w2, w3].map((w) => (w / wSum) * a);
+
+  // Split excess mass delta:
+  // Draft over-estimates indices {0, 1}; Target prefers indices {2, 3}
+  const dSplit = 0.62 + rng() * 0.24;
+  const tSplit = 0.58 + rng() * 0.28;
+  const draftExcess = [delta * dSplit, delta * (1 - dSplit), 0, 0];
+  const targetExcess = [0, 0, delta * tSplit, delta * (1 - tSplit)];
+
+  const q = m.map((mv, i) => mv + draftExcess[i]);
+  const p = m.map((mv, i) => mv + targetExcess[i]);
+
+  // Normalize defensively for floating point drift
+  const qSum = q.reduce((s, x) => s + x, 0);
+  const pSum = p.reduce((s, x) => s + x, 0);
+  const qNorm = q.map((x) => x / qSum);
+  const pNorm = p.map((x) => x / pSum);
+  const residual = computeResidualDistribution(pNorm, qNorm);
+
+  return { tokens, q: qNorm, p: pNorm, residual };
+}
+
+function sampleDiscrete(probs, u) {
+  let acc = 0;
+  for (let i = 0; i < probs.length; i++) {
+    acc += probs[i];
+    if (u <= acc || i === probs.length - 1) return i;
+  }
+  return probs.length - 1;
+}
+class SpeculativeDecodingSim {
+  constructor(opts = {}) {
+    this.K = opts.K ?? 5;
+    this.alpha = opts.alpha ?? 0.80;
+    this.costRatio = opts.costRatio ?? 0.08;
+    this.presetId = opts.presetId ?? 'code';
+    this.seed = opts.seed ?? 90012026;
+    this.reset(true);
+  }
+
+  reset(keepParams = true) {
+    if (!keepParams) {
+      this.K = 5;
+      this.alpha = 0.80;
+      this.costRatio = 0.08;
+      this.presetId = 'code';
+    }
+    this.rng = createRng(this.seed);
+    this.stepCount = 0;
+    this.totalDraftProposed = 0;
+    this.totalDraftAccepted = 0;
+    this.totalTokensEmitted = 0;
+    this.totalWallCostUnits = 0; // Each step costs (K * c + 1.0) target-pass units
+    this.emittedStream = []; // Last 42 verified tokens { text, kind: 'accepted' | 'resampled' | 'bonus', step }
+    this.stepHistory = []; // Recent steps for convergence tracking
+    this.lastStep = null;
+    this.selectedPosition = 0; // Inspected token position in lastStep
+    this.events = [];
+
+    // Run 1 initial verification pass so the lab opens with a live rich visual
+    this.step();
+  }
+
+  setParams({ K, alpha, costRatio, presetId } = {}) {
+    let changed = false;
+    if (typeof K === 'number' && !Number.isNaN(K)) {
+      const nextK = Math.max(1, Math.min(8, Math.round(K)));
+      if (nextK !== this.K) { this.K = nextK; changed = true; }
+    }
+    if (typeof alpha === 'number' && !Number.isNaN(alpha)) {
+      const nextA = Math.max(0.30, Math.min(0.95, Number(alpha.toFixed(2))));
+      if (nextA !== this.alpha) { this.alpha = nextA; changed = true; }
+    }
+    if (typeof costRatio === 'number' && !Number.isNaN(costRatio)) {
+      const nextC = Math.max(0.02, Math.min(0.25, Number(costRatio.toFixed(2))));
+      if (nextC !== this.costRatio) { this.costRatio = nextC; changed = true; }
+    }
+    if (presetId && SPEC_PRESETS[presetId]) {
+      this.presetId = presetId;
+    }
+    if (changed) {
+      // Reset empirical accumulators cleanly so empirical curve tracks the new regime
+      this.stepCount = 0;
+      this.totalDraftProposed = 0;
+      this.totalDraftAccepted = 0;
+      this.totalTokensEmitted = 0;
+      this.totalWallCostUnits = 0;
+      this.emittedStream = [];
+      this.stepHistory = [];
+      this.events = [];
+      this.rng = createRng(this.seed + Math.round(this.alpha * 1000) + this.K * 31);
+      this.step();
+    }
+  }
+
+  applyPreset(presetId) {
+    const p = SPEC_PRESETS[presetId];
+    if (!p) return;
+    this.presetId = p.id;
+    this.setParams({ K: p.K, alpha: p.alpha, costRatio: p.costRatio, presetId: p.id });
+    this._log(
+      'preset',
+      `Applied preset "${p.id}": K=${p.K}, α=${p.alpha.toFixed(2)}, c=${p.costRatio.toFixed(2)} -> theoretical speedup ${theoreticalSpeedup(p.K, p.alpha, p.costRatio).toFixed(2)}×.`
+    );
+  }
+
+  selectPosition(pos) {
+    if (!this.lastStep) return;
+    this.selectedPosition = Math.max(0, Math.min(this.lastStep.positions.length - 1, pos));
+  }
+
+  _log(type, text) {
+    this.events.unshift({ step: this.stepCount, type, text });
+    if (this.events.length > 40) this.events.length = 40;
+  }
+
+  /**
+   * Execute 1 speculative decoding verification cycle:
+   *  - Draft model autoregressively proposes K tokens (cost K * c)
+   *  - Target model evaluates all K + 1 positions in ONE parallel pass (cost 1.0)
+   *  - Verify token-by-token until first rejection -> resample from p'(x) = norm(max(0, p-q))
+   *  - Or if all K accepted -> emit 1 bonus token from target!
+   */
+  step(opts = {}) {
+    this.stepCount++;
+    const preset = SPEC_PRESETS[this.presetId] || SPEC_PRESETS.code;
+    const positions = [];
+    let rejectedAt = -1;
+    let acceptedInStep = 0;
+    let emittedTokens = [];
+
+    for (let i = 0; i < this.K; i++) {
+      const vocab = preset.vocabSets[(this.stepCount * 3 + i) % preset.vocabSets.length];
+      const dist = generateCalibratedPair(this.alpha, this.rng, vocab);
+
+      // 1. Draft model samples token x_i ~ q
+      const draftIdx = sampleDiscrete(dist.q, this.rng());
+      const draftTok = dist.tokens[draftIdx];
+      const qVal = dist.q[draftIdx];
+      const pVal = dist.p[draftIdx];
+      const acceptProb = Math.min(1, pVal / qVal);
+      const u = this.rng();
+
+      if (rejectedAt !== -1) {
+        // Downstream draft token discarded after earlier rejection
+        positions.push({
+          pos: i,
+          draftIdx,
+          draftTok,
+          qVal: Number(qVal.toFixed(3)),
+          pVal: Number(pVal.toFixed(3)),
+          acceptProb: Number(acceptProb.toFixed(3)),
+          u: Number(u.toFixed(3)),
+          status: 'discarded',
+          emittedTok: null,
+          resampledIdx: null,
+          dist,
+        });
+        continue;
+      }
+
+      if (u < acceptProb) {
+        // ACCEPTED!
+        acceptedInStep++;
+        emittedTokens.push({ text: draftTok, kind: 'accepted', step: this.stepCount });
+        positions.push({
+          pos: i,
+          draftIdx,
+          draftTok,
+          qVal: Number(qVal.toFixed(3)),
+          pVal: Number(pVal.toFixed(3)),
+          acceptProb: Number(acceptProb.toFixed(3)),
+          u: Number(u.toFixed(3)),
+          status: 'accepted',
+          emittedTok: draftTok,
+          resampledIdx: null,
+          dist,
+        });
+      } else {
+        // REJECTED -> Residual Resampling from p'(x) = norm(max(0, p(x) - q(x)))
+        rejectedAt = i;
+        const resampledIdx = sampleDiscrete(dist.residual, this.rng());
+        const resampledTok = dist.tokens[resampledIdx];
+        emittedTokens.push({ text: resampledTok, kind: 'resampled', step: this.stepCount });
+        positions.push({
+          pos: i,
+          draftIdx,
+          draftTok,
+          qVal: Number(qVal.toFixed(3)),
+          pVal: Number(pVal.toFixed(3)),
+          acceptProb: Number(acceptProb.toFixed(3)),
+          u: Number(u.toFixed(3)),
+          status: 'rejected',
+          emittedTok: resampledTok,
+          resampledIdx,
+          dist,
+        });
+      }
+    }
+
+    // Bonus token if ALL K draft tokens were accepted!
+    let bonusToken = null;
+    if (rejectedAt === -1) {
+      const vocab = preset.vocabSets[(this.stepCount * 3 + this.K) % preset.vocabSets.length];
+      const dist = generateCalibratedPair(this.alpha, this.rng, vocab);
+      const bonusIdx = sampleDiscrete(dist.p, this.rng());
+      bonusToken = {
+        pos: this.K,
+        text: dist.tokens[bonusIdx],
+        pVal: Number(dist.p[bonusIdx].toFixed(3)),
+        dist,
+      };
+      emittedTokens.push({ text: bonusToken.text, kind: 'bonus', step: this.stepCount });
+    }
+
+    const stepCost = this.K * this.costRatio + 1.0;
+    const tokensProduced = emittedTokens.length; // Always in [1, K+1]
+
+    this.totalDraftProposed += this.K;
+    this.totalDraftAccepted += acceptedInStep;
+    this.totalTokensEmitted += tokensProduced;
+    this.totalWallCostUnits += stepCost;
+
+    for (const tok of emittedTokens) {
+      this.emittedStream.push(tok);
+    }
+    if (this.emittedStream.length > 42) {
+      this.emittedStream = this.emittedStream.slice(-42);
+    }
+
+    const empiricalTokPerStep = this.totalTokensEmitted / this.stepCount;
+    const empiricalSpeedup = this.totalTokensEmitted / this.totalWallCostUnits;
+
+    this.lastStep = {
+      step: this.stepCount,
+      K: this.K,
+      alpha: this.alpha,
+      costRatio: this.costRatio,
+      positions,
+      rejectedAt,
+      acceptedInStep,
+      tokensProduced,
+      bonusToken,
+      stepCost: Number(stepCost.toFixed(3)),
+      stepSpeedup: Number((tokensProduced / stepCost).toFixed(2)),
+    };
+
+    // Auto-focus inspection on the rejection site (most instructive!) or pos 0 if all accepted
+    this.selectedPosition = rejectedAt !== -1 ? rejectedAt : 0;
+
+    this.stepHistory.push({
+      step: this.stepCount,
+      tokensProduced,
+      empiricalTokPerStep: Number(empiricalTokPerStep.toFixed(3)),
+      empiricalSpeedup: Number(empiricalSpeedup.toFixed(3)),
+    });
+    if (this.stepHistory.length > 60) this.stepHistory.shift();
+
+    if (!opts.silent) {
+      if (rejectedAt === -1) {
+        this._log(
+          'bonus',
+          `Pass #${this.stepCount}: ALL ${this.K}/${this.K} draft tokens ACCEPTED + 1 bonus "${bonusToken.text}" = ${tokensProduced} tok (${(tokensProduced / stepCost).toFixed(2)}× step speedup).`
+        );
+      } else {
+        const p = positions[rejectedAt];
+        this._log(
+          'reject',
+          `Pass #${this.stepCount}: Accepted ${acceptedInStep}/${this.K}, rejected @ pos ${rejectedAt} ("${p.draftTok}" u=${p.u} ≥ ${p.acceptProb}) -> resampled "${p.emittedTok}" from p'=norm(max(0,p-q)).`
+        );
+      }
+    }
+
+    return this.lastStep;
+  }
+
+  runSteps(n = 20) {
+    for (let i = 0; i < n; i++) {
+      this.step({ silent: i < n - 1 });
+    }
+  }
+
+  getMetrics() {
+    const theoTokPerStep = theoreticalTokensPerStep(this.K, this.alpha);
+    const theoSpeedup = theoreticalSpeedup(this.K, this.alpha, this.costRatio);
+    const empTokPerStep = this.stepCount > 0 ? this.totalTokensEmitted / this.stepCount : 0;
+    const empSpeedup = this.totalWallCostUnits > 0 ? this.totalTokensEmitted / this.totalWallCostUnits : 0;
+    const empAcceptRate =
+      this.totalDraftProposed > 0 ? this.totalDraftAccepted / this.totalDraftProposed : 0;
+
+    // Speedup curve across K = 1..8 for current (alpha, costRatio)
+    const speedupByK = [];
+    let optimalK = 1;
+    let optimalSpeedup = -1;
+    for (let k = 1; k <= 8; k++) {
+      const s = theoreticalSpeedup(k, this.alpha, this.costRatio);
+      speedupByK.push({ K: k, speedup: Number(s.toFixed(3)), expectedTok: Number(theoreticalTokensPerStep(k, this.alpha).toFixed(3)) });
+      if (s > optimalSpeedup) {
+        optimalSpeedup = s;
+        optimalK = k;
+      }
+    }
+
+    // Speedup curve across alpha = 0.30..0.95 for current (K, costRatio)
+    const speedupByAlpha = [];
+    for (let aInt = 30; aInt <= 95; aInt += 5) {
+      const a = aInt / 100;
+      speedupByAlpha.push({
+        alpha: a,
+        speedup: Number(theoreticalSpeedup(this.K, a, this.costRatio).toFixed(3)),
+      });
+    }
+
+    return {
+      stepCount: this.stepCount,
+      K: this.K,
+      alpha: this.alpha,
+      costRatio: this.costRatio,
+      presetId: this.presetId,
+      theoreticalTokensPerStep: Number(theoTokPerStep.toFixed(3)),
+      theoreticalSpeedup: Number(theoSpeedup.toFixed(2)),
+      empiricalTokensPerStep: Number(empTokPerStep.toFixed(3)),
+      empiricalSpeedup: Number(empSpeedup.toFixed(2)),
+      empiricalAcceptRate: Number(empAcceptRate.toFixed(3)),
+      totalTokensEmitted: this.totalTokensEmitted,
+      optimalK,
+      optimalSpeedup: Number(optimalSpeedup.toFixed(2)),
+      isSlowdown: theoSpeedup < 1.0,
+      speedupByK,
+      speedupByAlpha,
+    };
+  }
+}
+
+__exports.SPEC_PRESETS = SPEC_PRESETS;
+__exports.theoreticalTokensPerStep = theoreticalTokensPerStep;
+__exports.theoreticalSpeedup = theoreticalSpeedup;
+__exports.computeResidualDistribution = computeResidualDistribution;
+__exports.SpeculativeDecodingSim = SpeculativeDecodingSim;
+
+  };
+
+  __defs['./app.js'] = function(__exports, __require) {
+/**
+ * LLMEngineLab — Interactive Controller & Crisp SVG Renderers
+ * Zero external dependencies. 100% deterministic offline simulation.
+ */
+const { getDict } = __require('./i18n.js');
+const { KVCacheAllocatorSim, RadixPrefixCacheSim, DEFAULT_MAX_SEQ_BLOCKS, } = __require('./sim-kvcache.js');
+const { BatchingArenaSim, TIMELINE_WINDOW } = __require('./sim-batching.js');
+const { SpeculativeDecodingSim } = __require('./sim-specdec.js');
+const state = {
+  lang: 'en',
+  theme: 'light',
+  activeTab: 'kvcache',
+  kvSubView: 'a',
+  batchPlaying: false,
+  batchSpeed: 1.0,
+  batchTimer: null,
+  specPlaying: false,
+  specTimer: null,
+};
+
+const kvSim = new KVCacheAllocatorSim({ prefixSharing: true, seed: 20261128 });
+const radixSim = new RadixPrefixCacheSim();
+const batchSim = new BatchingArenaSim({ chunkSize: 512, seed: 424242 });
+const specSim = new SpeculativeDecodingSim({ K: 5, alpha: 0.80, costRatio: 0.08, seed: 90012026 });
+
+// =========================================================================
+// Helpers
+// =========================================================================
+
+const $ = (id) => document.getElementById(id);
+
+function escHtml(str) {
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+function getByPath(obj, path) {
+  return path.split('.').reduce((acc, key) => (acc ? acc[key] : undefined), obj);
+}
+
+function applyI18n() {
+  const dict = getDict(state.lang);
+  document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    const val = getByPath(dict, key);
+    if (typeof val === 'string') {
+      el.textContent = val;
+    }
+  });
+
+  // Update dynamic button labels that depend on play/theme/toggle state
+  const themeLabel = $('theme-label');
+  if (themeLabel) {
+    themeLabel.textContent = state.theme === 'dark' ? dict.common.themeLight : dict.common.themeDark;
+  }
+  const bPlay = $('b-play');
+  if (bPlay) bPlay.textContent = state.batchPlaying ? dict.common.pause : dict.common.play;
+  const sPlay = $('s-play');
+  if (sPlay) sPlay.textContent = state.specPlaying ? dict.common.pause : dict.common.play;
+
+  const shareState = $('kv-share-state');
+  if (shareState) shareState.textContent = kvSim.prefixSharing ? dict.common.on : dict.common.off;
+
+  renderAll();
+}
+
+function setTheme(theme) {
+  state.theme = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', state.theme);
+  const dict = getDict(state.lang);
+  const lbl = $('theme-label');
+  if (lbl) lbl.textContent = state.theme === 'dark' ? dict.common.themeLight : dict.common.themeDark;
+  renderAll();
+}
+
+function setActiveTab(tab) {
+  state.activeTab = tab;
+  document.querySelectorAll('.lab-tab').forEach((btn) => {
+    const active = btn.dataset.tab === tab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('.lab-panel').forEach((panel) => {
+    panel.classList.toggle('active', panel.dataset.panel === tab);
+  });
+  // Pause background timers on non-active tabs
+  if (tab !== 'batching' && state.batchPlaying) toggleBatchPlay(false);
+  if (tab !== 'specdec' && state.specPlaying) toggleSpecPlay(false);
+  renderAll();
+}
+
+function setKvSubView(sub) {
+  state.kvSubView = sub === 'b' ? 'b' : 'a';
+  $('kv-subbtn-a').classList.toggle('active', state.kvSubView === 'a');
+  $('kv-subbtn-b').classList.toggle('active', state.kvSubView === 'b');
+  $('kv-subview-a').classList.toggle('active', state.kvSubView === 'a');
+  $('kv-subview-b').classList.toggle('active', state.kvSubView === 'b');
+  renderLab1();
+}
+
+function renderEventLog(containerId, events, prefix = 't') {
+  const el = $(containerId);
+  if (!el) return;
+  el.innerHTML = events
+    .slice(0, 18)
+    .map((ev) => {
+      const stamp = ev.tick !== undefined ? `${prefix}=${ev.tick}` : `#${ev.step}`;
+      return `<div class="event-item event-${escHtml(ev.type || 'info')}"><span class="event-tick">${escHtml(stamp)}</span><span class="event-text">${escHtml(ev.text)}</span></div>`;
+    })
+    .join('');
+}
+
+// =========================================================================
+// LAB 1 RENDERING: KV CACHE, PAGEDATTENTION & RADIX PREFIX TREE
+// =========================================================================
+
+function computeExternalFragMask(blocks) {
+  // Mark free blocks belonging to contiguous free runs < DEFAULT_MAX_SEQ_BLOCKS
+  const mask = new Array(blocks.length).fill(false);
+  let i = 0;
+  while (i < blocks.length) {
+    if (blocks[i].state === 'free') {
+      let j = i;
+      while (j < blocks.length && blocks[j].state === 'free') j++;
+      const runLen = j - i;
+      if (runLen < DEFAULT_MAX_SEQ_BLOCKS) {
+        for (let k = i; k < j; k++) mask[k] = true;
+      }
+      i = j;
+    } else {
+      i++;
+    }
+  }
+  return mask;
+}
+
+function renderLab1() {
+  const dict = getDict(state.lang).kv;
+  const m = kvSim.getMetrics();
+  const r = radixSim.lastResult;
+
+  // Top 6 KPIs
+  $('kv-kpi-contig-waste').textContent = `${m.contiguous.wastePct.toFixed(1)}%`;
+  $('kv-kpi-paged-waste').textContent = `${m.paged.wastePct.toFixed(1)}%`;
+  $('kv-kpi-contig-conc').textContent = `${m.contiguous.activeCount} / ${m.contiguous.oomRejected} OOM`;
+  $('kv-kpi-paged-conc').textContent = `${m.paged.activeCount} (${m.concurrencyGain.toFixed(1)}×)`;
+  $('kv-kpi-shared-saved').textContent = `${m.paged.sharedBlocksSaved} blk`;
+  $('kv-kpi-radix-hit').textContent = `${r.hitRatePct.toFixed(1)}%`;
+  $('kv-kpi-radix-hit').className = `kpi-value ${r.hitRate >= 0.7 ? 'accent-green' : r.hitRate >= 0.3 ? 'accent-amber' : 'accent-red'}`;
+
+  $('kv-tick').textContent = String(m.tick);
+
+  // Status badge
+  const badge = $('kv-status-badge');
+  if (m.contiguous.oomRejected > 0) {
+    badge.className = 'status-badge badge-danger';
+    badge.textContent = dict.statusOom;
+  } else {
+    badge.className = 'status-badge badge-healthy';
+    badge.textContent = dict.statusHealthy;
+  }
+
+  // Share pill state
+  const sharePill = $('kv-share-pill');
+  sharePill.className = `toggle-pill ${kvSim.prefixSharing ? 'is-on-safe' : 'is-off-warn'}`;
+  $('kv-share-toggle').checked = kvSim.prefixSharing;
+  $('kv-share-state').textContent = kvSim.prefixSharing ? getDict(state.lang).common.on : getDict(state.lang).common.off;
+
+  // Callout A
+  const calloutA = $('kv-callout-a');
+  calloutA.className = `callout ${m.contiguous.oomRejected > 0 ? 'callout-warn' : 'callout-info'}`;
+  calloutA.innerHTML = dict.calloutA(m);
+
+  // Render Contiguous 64-block Grid
+  const extMask = computeExternalFragMask(kvSim.contig.blocks);
+  $('kv-grid-contig').innerHTML = kvSim.contig.blocks
+    .map((b, idx) => {
+      if (b.state === 'used') {
+        return `<div class="hbm-cell hbm-used" style="background:${b.color};" title="Physical #${idx}: Req #${b.reqId} active KV"><span class="cell-id">P${idx}</span><span class="cell-tag">R${b.reqId}</span></div>`;
+      }
+      if (b.state === 'reserved') {
+        return `<div class="hbm-cell hbm-reserved" title="Physical #${idx}: Req #${b.reqId} reserved unused (internal waste)"><span class="cell-id">P${idx}</span><span class="cell-tag">W${b.reqId}</span></div>`;
+      }
+      if (extMask[idx]) {
+        return `<div class="hbm-cell hbm-extfrag" title="Physical #${idx}: external fragmentation gap (&lt;14 blk)"><span class="cell-id">P${idx}</span><span class="cell-tag">GAP</span></div>`;
+      }
+      return `<div class="hbm-cell hbm-free" title="Physical #${idx}: free"><span class="cell-id">P${idx}</span><span class="cell-tag">·</span></div>`;
+    })
+    .join('');
+
+  $('kv-meter-contig').innerHTML =
+    `<span>Active: <strong>${m.contiguous.activeCount}</strong> · Used: <strong>${m.contiguous.usedBlocks}</strong> · Reserved Waste: <strong>${m.contiguous.reservedBlocks}</strong> · Ext Gap: <strong>${m.contiguous.externalFragBlocks}</strong></span>` +
+    `<span class="accent-red">Waste: <strong>${m.contiguous.wastePct.toFixed(1)}%</strong></span>`;
+
+  // Render PagedAttention 64-block Grid
+  $('kv-grid-paged').innerHTML = kvSim.paged.blocks
+    .map((b, idx) => {
+      if (b.state === 'shared') {
+        return `<div class="hbm-cell hbm-shared" title="Physical #${idx}: Shared System Prefix (refCount=${b.refCount})"><span class="cell-id">P${idx}</span><span class="cell-tag">S×${b.refCount}</span></div>`;
+      }
+      if (b.state === 'private') {
+        const owner = b.ownerIds[0];
+        return `<div class="hbm-cell hbm-private" style="background:${b.color};" title="Physical #${idx}: Req #${owner} private KV (${b.usedTokens}/${m.blockTokens} tok)"><span class="cell-id">P${idx}</span><span class="cell-tag">R${owner}</span></div>`;
+      }
+      return `<div class="hbm-cell hbm-free" title="Physical #${idx}: free"><span class="cell-id">P${idx}</span><span class="cell-tag">·</span></div>`;
+    })
+    .join('');
+
+  $('kv-meter-paged').innerHTML =
+    `<span>Active: <strong>${m.paged.activeCount}</strong> · Shared: <strong>${m.paged.sharedBlocks}</strong> · Private: <strong>${m.paged.privateBlocks}</strong> · Free: <strong>${m.paged.freeBlocks}</strong></span>` +
+    `<span class="accent-green">Tail Waste: <strong>${m.paged.wastePct.toFixed(1)}%</strong></span>`;
+
+  // Render Virtual -> Physical Block Tables (show up to 6 active requests)
+  const sampleReqs = kvSim.paged.requests.slice(0, 6);
+  $('kv-bt-summary').textContent = `${kvSim.paged.requests.length} active · ${m.paged.cowClonesTotal} CoW clones`;
+  $('kv-block-tables').innerHTML = sampleReqs
+    .map((req) => {
+      const chips = req.blockTable
+        .map((pid, lIdx) => {
+          const blk = kvSim.paged.blocks[pid];
+          const isSh = blk && blk.state === 'shared';
+          return `<span class="bt-chip ${isSh ? 'bt-chip-shared' : ''}">L${lIdx}→P${pid}${isSh ? ` (ref:${blk.refCount})` : ''}</span>`;
+        })
+        .join('');
+      return `
+        <div class="bt-req-card">
+          <div class="bt-req-head">
+            <span class="mono" style="color:${req.color};">Req #${req.id}</span>
+            <span class="mono" style="color:var(--ink-muted);">${req.actualTokens}/${req.targetTokens} tok</span>
+          </div>
+          <div class="bt-mappings">${chips}</div>
+        </div>
+      `;
+    })
+    .join('');
+
+  // --- Sub-view B: RadixAttention Prefix Cache Bust ---
+  $('radix-kpi-hit').textContent = `${r.hitRatePct.toFixed(1)}%`;
+  $('radix-kpi-hit').className = `kpi-value ${r.hitRate >= 0.7 ? 'accent-green' : r.hitRate >= 0.3 ? 'accent-amber' : 'accent-red'}`;
+  $('radix-kpi-ttft').textContent = `${r.ttftMs} ms (${r.ttftMultiplier}×)`;
+  $('radix-kpi-ttft').className = `kpi-value ${r.ttftMultiplier <= 1.5 ? 'accent-green' : r.ttftMultiplier <= 5 ? 'accent-amber' : 'accent-red'}`;
+  $('radix-kpi-flops').textContent = `${r.prefillTflops} TF (${r.flopsMultiplier}×)`;
+  $('radix-kpi-recompute').textContent = `${r.recomputedTokens} / ${r.totalTokens}`;
+
+  const calloutB = $('kv-callout-b');
+  if (r.scenario === 'clean_append') {
+    calloutB.className = 'callout callout-safe';
+    calloutB.innerHTML = dict.calloutBClean(r);
+  } else {
+    calloutB.className = 'callout callout-danger';
+    calloutB.innerHTML = dict.calloutBBust(r);
+  }
+
+  // Render clickable 16-segment strip
+  $('radix-strip').innerHTML = r.segments
+    .map((seg) => {
+      const cls =
+        seg.status === 'hit'
+          ? 'seg-hit'
+          : seg.status === 'mutated'
+            ? 'seg-mutated'
+            : seg.status === 'cascade_bust'
+              ? 'seg-bust'
+              : 'seg-tail';
+      const badgeText =
+        seg.status === 'hit'
+          ? 'HIT'
+          : seg.status === 'mutated'
+            ? 'MUT!'
+            : seg.status === 'cascade_bust'
+              ? 'BUST'
+              : 'NEW';
+      return `
+        <button class="seg-tile ${cls}" type="button" data-radix-idx="${seg.idx}" title="#${seg.idx} (${seg.tokenRange}): ${escHtml(seg.value)} — click to mutate">
+          <span class="seg-idx">#${seg.idx}</span>
+          <span class="seg-lbl">${escHtml(seg.label)}</span>
+          <span class="seg-badge">${badgeText}</span>
+        </button>
+      `;
+    })
+    .join('');
+
+  renderRadixTreeSvg(r);
+  renderEventLog('kv-event-log', kvSim.events, 't');
+}
+
+function renderRadixTreeSvg(r) {
+  const isClean = r.scenario === 'clean_append';
+  const hitPct = r.hitRatePct;
+  const bustPct = Number((100 - hitPct).toFixed(1));
+  const hitBarW = Math.max(4, Math.round((hitPct / 100) * 320));
+  const bustBarW = Math.max(4, 320 - hitBarW);
+
+  const splitText =
+    r.firstMismatch === -1
+      ? 'Full Match (16/16)'
+      : isClean
+        ? `Tail Append @ #${r.firstMismatch}`
+        : `Diverged @ #${r.firstMismatch}`;
+
+  const hitNodeTitle =
+    r.matchedSegments > 0
+      ? `KV CACHE HIT · seg[0..${r.matchedSegments - 1}]`
+      : `0 SEGMENTS MATCHED`;
+  const hitNodeSub = `${r.matchedTokens} tok reused (${hitPct.toFixed(1)}%)`;
+
+  const remStart = r.firstMismatch === -1 ? 15 : r.firstMismatch;
+  const oldSub = `${r.recomputedTokens} cached tok orphaned`;
+  const newTitle = isClean
+    ? `NEW TAIL · seg[${remStart}]`
+    : `RED CASCADE REFILL · seg[${remStart}..15]`;
+  const newSub = isClean
+    ? `${r.recomputedTokens} tok normal prefill`
+    : `${r.recomputedTokens} tok FULL RECOMPUTE (${r.flopsMultiplier}× FLOPs)`;
+
+  const newFill = isClean ? 'var(--blue-soft)' : 'var(--red-soft)';
+  const newStroke = isClean ? 'var(--blue)' : 'var(--red)';
+  const newText = isClean ? 'var(--blue)' : 'var(--red)';
+
+  const svg = `
+    <svg viewBox="0 0 1120 278" role="img" aria-label="RadixAttention Prefix Tree">
+      <rect x="0" y="0" width="1120" height="278" rx="8" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" />
+
+      <!-- Left: Radix Prefix Tree -->
+      <text x="20" y="26" font-family="var(--font-mono)" font-size="11.5" font-weight="700" fill="var(--svg-muted)">RADIX PREFIX CACHE TREE (EXACT-PREFIX LOOKUP)</text>
+
+      <!-- Root node -->
+      <rect x="24" y="108" width="96" height="58" rx="8" fill="var(--svg-bg)" stroke="var(--border-strong)" stroke-width="1.5" />
+      <text x="72" y="133" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700" fill="var(--svg-ink)">ROOT</text>
+      <text x="72" y="152" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--svg-muted)">Radix Trie</text>
+
+      <!-- Edge Root -> Hit Trunk -->
+      <line x1="120" y1="137" x2="196" y2="137" stroke="var(--green)" stroke-width="3" />
+      <polygon points="196,137 187,132 187,142" fill="var(--green)" />
+
+      <!-- Matched Prefix Trunk Node -->
+      <rect x="198" y="96" width="218" height="82" rx="9" fill="var(--green-soft)" stroke="var(--green)" stroke-width="2" />
+      <text x="307" y="122" text-anchor="middle" font-family="var(--font-mono)" font-size="11.5" font-weight="700" fill="var(--green)">${escHtml(hitNodeTitle)}</text>
+      <text x="307" y="143" text-anchor="middle" font-family="var(--font-mono)" font-size="11" fill="var(--svg-ink)">${escHtml(hitNodeSub)}</text>
+      <text x="307" y="164" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--svg-muted)">${escHtml(splitText)}</text>
+
+      <!-- Fork edges -->
+      <path d="M 416 122 C 454 122, 456 74, 496 74" fill="none" stroke="var(--border-strong)" stroke-width="2" stroke-dasharray="5 4" />
+      <path d="M 416 152 C 454 152, 456 198, 496 198" fill="none" stroke="${newStroke}" stroke-width="3" />
+      <polygon points="496,198 486,192 486,204" fill="${newStroke}" />
+
+      <!-- Top branch: Orphaned warm cache -->
+      <rect x="498" y="42" width="236" height="64" rx="8" fill="var(--svg-bg)" stroke="var(--border-strong)" stroke-width="1.5" stroke-dasharray="5 4" />
+      <text x="616" y="68" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="var(--svg-muted)">WARM CACHE · seg[${remStart}..15]</text>
+      <text x="616" y="88" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--svg-muted)">${escHtml(oldSub)}</text>
+
+      <!-- Bottom branch: Recomputed / New Tail -->
+      <rect x="498" y="162" width="236" height="72" rx="9" fill="${newFill}" stroke="${newStroke}" stroke-width="2.2" />
+      <text x="616" y="191" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="${newText}">${escHtml(newTitle)}</text>
+      <text x="616" y="213" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--svg-ink)">${escHtml(newSub)}</text>
+
+      <!-- Right Divider & Telemetry Impact Panel -->
+      <line x1="756" y1="20" x2="756" y2="258" stroke="var(--svg-grid)" stroke-width="1.5" />
+      <text x="776" y="26" font-family="var(--font-mono)" font-size="11.5" font-weight="700" fill="var(--svg-muted)">PREFILL IMPACT &amp; TTFT COST</text>
+
+      <!-- Stacked Cache Hit vs Bust Bar -->
+      <text x="776" y="54" font-family="var(--font-mono)" font-size="11" fill="var(--svg-ink)">KV Reuse vs Recompute (4,096 tok)</text>
+      <rect x="776" y="64" width="${hitBarW}" height="24" rx="4" fill="var(--green)" />
+      <rect x="${776 + hitBarW}" y="64" width="${bustBarW}" height="24" rx="4" fill="${isClean ? 'var(--blue)' : 'var(--red)'}" />
+      <text x="776" y="104" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--green)">HIT: ${hitPct.toFixed(1)}%</text>
+      <text x="1096" y="104" text-anchor="end" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="${newText}">RECOMPUTE: ${bustPct.toFixed(1)}%</text>
+
+      <!-- TTFT Comparison Bars (Clean 45ms vs Current) -->
+      <text x="776" y="132" font-family="var(--font-mono)" font-size="10.5" fill="var(--svg-muted)">Clean append baseline</text>
+      <text x="1096" y="132" text-anchor="end" font-family="var(--font-mono)" font-size="10.5" font-weight="700" fill="var(--green)">45 ms (1.0×)</text>
+      <rect x="776" y="139" width="320" height="12" rx="4" fill="var(--svg-grid)" />
+      <rect x="776" y="139" width="${Math.max(12, Math.round((45 / 450) * 320))}" height="12" rx="4" fill="var(--green)" />
+
+      <text x="776" y="172" font-family="var(--font-mono)" font-size="10.5" fill="var(--svg-ink)">Current request TTFT</text>
+      <text x="1096" y="172" text-anchor="end" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="${newText}">${r.ttftMs} ms (${r.ttftMultiplier}×)</text>
+      <rect x="776" y="179" width="320" height="16" rx="4" fill="var(--svg-grid)" />
+      <rect x="776" y="179" width="${Math.min(320, Math.max(16, Math.round((r.ttftMs / 450) * 320)))}" height="16" rx="4" fill="${newStroke}" />
+
+      <!-- FLOPs Box -->
+      <rect x="776" y="210" width="320" height="48" rx="7" fill="var(--svg-bg)" stroke="var(--svg-panel-stroke)" />
+      <text x="790" y="230" font-family="var(--font-mono)" font-size="11" fill="var(--svg-muted)">Prefill Compute (70B FP16)</text>
+      <text x="790" y="248" font-family="var(--font-mono)" font-size="12.5" font-weight="700" fill="${newText}">${r.prefillTflops} TFLOPs (${r.flopsMultiplier}× vs clean append)</text>
+    </svg>
+  `;
+  $('radix-tree-svg').innerHTML = svg;
+}
+
+// =========================================================================
+// LAB 2 RENDERING: STATIC vs CONTINUOUS vs CHUNKED PREFILL
+// =========================================================================
+
+function renderLab2() {
+  const dict = getDict(state.lang).batch;
+  const snap = batchSim.getSnapshot();
+  const { static: mSt, continuous: mCo, chunked: mCh } = snap.metrics;
+
+  $('b-kpi-static-tput').textContent = `${mSt.throughputTokPerSec} tok/s`;
+  $('b-kpi-cont-tput').textContent = `${mCo.throughputTokPerSec} tok/s`;
+  $('b-kpi-chunk-tput').textContent = `${mCh.throughputTokPerSec} tok/s`;
+  $('b-kpi-static-bubble').textContent = `${mSt.bubblePct}%`;
+  $('b-kpi-cont-itl').textContent = `${mCo.maxItlMs} ms`;
+  $('b-kpi-chunk-itl').textContent = `${mCh.maxItlMs} ms`;
+  $('b-tick').textContent = String(snap.tick);
+
+  const badge = $('b-status-badge');
+  if (mCo.maxItlMs >= 150) {
+    badge.className = 'status-badge badge-danger';
+    badge.textContent = dict.statusStall;
+  } else {
+    badge.className = 'status-badge badge-healthy';
+    badge.textContent = dict.statusBalanced;
+  }
+
+  const callout = $('b-callout');
+  callout.className = `callout ${mCo.maxItlMs >= 150 ? 'callout-warn' : 'callout-info'}`;
+  callout.innerHTML = dict.callout(snap);
+
+  renderBatchTimelineSvg(snap, dict);
+  renderBatchItlChartSvg(snap);
+  renderBatchMetricsTable(snap, dict);
+  renderEventLog('b-event-log', snap.events, 'i');
+}
+
+function renderBatchTimelineSvg(snap, dict) {
+  const modes = [
+    { key: 'static', title: dict.modeStatic, metric: snap.metrics.static, accent: 'var(--amber)' },
+    { key: 'continuous', title: dict.modeCont, metric: snap.metrics.continuous, accent: 'var(--red)' },
+    { key: 'chunked', title: dict.modeChunk, metric: snap.metrics.chunked, accent: 'var(--teal)' },
+  ];
+
+  const W = 1140;
+  const bandH = 158;
+  const gapY = 14;
+  const totalH = modes.length * bandH + (modes.length - 1) * gapY + 18;
+  const leftPad = 62;
+  const rightPad = 18;
+  const cols = TIMELINE_WINDOW;
+  const gridW = W - leftPad - rightPad;
+  const cellW = gridW / cols;
+  const slotH = 16;
+  const slotGap = 2.5;
+
+  let body = `
+    <defs>
+      <pattern id="bubbleHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="6" height="6" fill="var(--svg-hatch-bg)" />
+        <line x1="0" y1="0" x2="0" y2="6" stroke="var(--svg-hatch-line)" stroke-width="2" />
+      </pattern>
+    </defs>
+  `;
+
+  modes.forEach((mode, mIdx) => {
+    const y0 = 8 + mIdx * (bandH + gapY);
+    const tl = snap.timelines[mode.key];
+    const m = mode.metric;
+
+    body += `<rect x="4" y="${y0}" width="${W - 8}" height="${bandH}" rx="8" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" />`;
+    body += `<text x="16" y="${y0 + 19}" font-family="var(--font-sans)" font-size="12" font-weight="700" fill="var(--svg-ink)">${escHtml(mode.title)}</text>`;
+
+    const statLine = `Util ${m.gpuUtilPct}% · Bubble ${m.bubblePct}% · Tput ${m.throughputTokPerSec} tok/s · Max ITL ${m.maxItlMs} ms · Q=${m.queueDepth}`;
+    body += `<text x="${W - 18}" y="${y0 + 19}" text-anchor="end" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="${mode.accent}">${escHtml(statLine)}</text>`;
+
+    // Slot labels S0..S5
+    const gridTop = y0 + 28;
+    for (let s = 0; s < snap.numSlots; s++) {
+      const sy = gridTop + s * (slotH + slotGap);
+      body += `<text x="16" y="${sy + 12}" font-family="var(--font-mono)" font-size="10" fill="var(--svg-muted)">Slot ${s}</text>`;
+    }
+
+    // Draw each timeline column
+    const startOffset = Math.max(0, cols - tl.length);
+    for (let c = 0; c < tl.length; c++) {
+      const colIdx = startOffset + c;
+      const x = leftPad + colIdx * cellW;
+      const col = tl[c];
+
+      for (let s = 0; s < snap.numSlots; s++) {
+        const cell = col.cells[s];
+        const sy = gridTop + s * (slotH + slotGap);
+        let fill = 'var(--svg-free)';
+        let stroke = 'var(--svg-free-stroke)';
+        let textColor = '#ffffff';
+        let label = '';
+
+        if (cell.state === 'prefill') {
+          fill = cell.isLongPrompt ? '#d97706' : 'var(--amber)';
+          stroke = 'transparent';
+          label = cell.isLongPrompt ? '16K' : 'P';
+        } else if (cell.state === 'decode') {
+          fill = 'var(--teal)';
+          stroke = 'transparent';
+          label = cell.label ? cell.label.replace('16K#', 'L') : 'D';
+        } else if (cell.state === 'bubble') {
+          fill = 'url(#bubbleHatch)';
+          stroke = 'var(--border-strong)';
+          textColor = 'var(--svg-muted)';
+          label = cell.label === 'EOS' ? 'EOS' : '';
+        } else if (cell.state === 'stalled') {
+          fill = 'var(--red)';
+          stroke = 'transparent';
+          label = 'STL';
+        } else if (cell.state === 'queued_chunk') {
+          fill = 'var(--amber-soft)';
+          stroke = 'var(--amber)';
+          textColor = 'var(--amber)';
+          label = 'Q';
+        }
+
+        body += `<rect x="${(x + 1).toFixed(1)}" y="${sy.toFixed(1)}" width="${(cellW - 2.5).toFixed(1)}" height="${slotH}" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="0.8" />`;
+        if (label && cellW >= 28) {
+          body += `<text x="${(x + cellW / 2).toFixed(1)}" y="${(sy + 11.2).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="8.5" font-weight="700" fill="${textColor}">${escHtml(label.slice(0, 4))}</text>`;
+        }
+      }
+
+      // Highlight massive ITL spike columns with bottom latency tag
+      if (col.stallSpike) {
+        body += `<rect x="${(x + 0.5).toFixed(1)}" y="${(gridTop - 2).toFixed(1)}" width="${(cellW - 1.5).toFixed(1)}" height="${(snap.numSlots * (slotH + slotGap) + 2).toFixed(1)}" rx="3" fill="none" stroke="var(--red)" stroke-width="1.6" />`;
+        body += `<text x="${(x + cellW / 2).toFixed(1)}" y="${(y0 + bandH - 6).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="var(--red)">${Math.round(col.iterMs)}ms</text>`;
+      }
+    }
+  });
+
+  $('b-timeline-svg').innerHTML = `<svg viewBox="0 0 ${W} ${totalH}" role="img" aria-label="GPU Compute Slot Timeline">${body}</svg>`;
+}
+
+function renderBatchItlChartSvg(snap) {
+  const W = 580;
+  const H = 228;
+  const padL = 48;
+  const padR = 18;
+  const padT = 18;
+  const padB = 30;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const hSt = snap.histories.static.itl;
+  const hCo = snap.histories.continuous.itl;
+  const hCh = snap.histories.chunked.itl;
+  const maxVal = Math.max(100, ...hSt, ...hCo, ...hCh);
+  const yMax = Math.ceil(maxVal / 50) * 50;
+
+  const toPoints = (arr) => {
+    if (!arr.length) return '';
+    return arr
+      .map((v, i) => {
+        const x = padL + (arr.length === 1 ? plotW : (i / (arr.length - 1)) * plotW);
+        const y = padT + plotH - (v / yMax) * plotH;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(' ');
+  };
+
+  let grid = '';
+  for (let i = 0; i <= 4; i++) {
+    const val = Math.round((yMax / 4) * i);
+    const y = padT + plotH - (i / 4) * plotH;
+    grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--svg-grid)" stroke-width="1" />`;
+    grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-family="var(--font-mono)" font-size="10" fill="var(--svg-muted)">${val}</text>`;
+  }
+
+  // Smooth ITL SLA reference line at 50ms
+  const slaY = padT + plotH - (50 / yMax) * plotH;
+  const slaLine =
+    50 < yMax
+      ? `<line x1="${padL}" y1="${slaY}" x2="${W - padR}" y2="${slaY}" stroke="var(--green)" stroke-width="1.2" stroke-dasharray="4 4" /><text x="${W - padR - 4}" y="${slaY - 4}" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" fill="var(--green)">50ms smooth ITL target</text>`
+      : '';
+
+  $('b-itl-chart-svg').innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Iteration Latency Chart">
+      <rect x="0" y="0" width="${W}" height="${H}" rx="7" fill="var(--svg-panel)" />
+      ${grid}
+      ${slaLine}
+      <polyline points="${toPoints(hSt)}" fill="none" stroke="var(--amber)" stroke-width="1.8" stroke-dasharray="4 3" />
+      <polyline points="${toPoints(hCo)}" fill="none" stroke="var(--red)" stroke-width="2.4" />
+      <polyline points="${toPoints(hCh)}" fill="none" stroke="var(--teal)" stroke-width="2.6" />
+      <text x="${padL}" y="${H - 8}" font-family="var(--font-mono)" font-size="10" fill="var(--svg-muted)">Recent Scheduler Iterations (ms / step)</text>
+    </svg>
+  `;
+}
+
+function renderBatchMetricsTable(snap, dict) {
+  const { static: st, continuous: co, chunked: ch } = snap.metrics;
+  const rows = [
+    {
+      label: dict.mThroughput,
+      st: `${st.throughputTokPerSec}`,
+      co: `${co.throughputTokPerSec}`,
+      ch: `${ch.throughputTokPerSec}`,
+      clsSt: st.throughputTokPerSec < co.throughputTokPerSec ? 'cell-warn' : '',
+      clsCo: 'cell-good',
+      clsCh: 'cell-good',
+    },
+    {
+      label: dict.mUtil,
+      st: `${st.gpuUtilPct}%`,
+      co: `${co.gpuUtilPct}%`,
+      ch: `${ch.gpuUtilPct}%`,
+      clsSt: st.gpuUtilPct < 70 ? 'cell-warn' : '',
+      clsCo: 'cell-good',
+      clsCh: 'cell-good',
+    },
+    {
+      label: dict.mBubble,
+      st: `${st.bubblePct}%`,
+      co: `${co.bubblePct}%`,
+      ch: `${ch.bubblePct}%`,
+      clsSt: st.bubblePct > 20 ? 'cell-bad' : '',
+      clsCo: 'cell-good',
+      clsCh: 'cell-good',
+    },
+    {
+      label: dict.mTtft,
+      st: `${st.avgTtftMs} ms`,
+      co: `${co.avgTtftMs} ms`,
+      ch: `${ch.avgTtftMs} ms`,
+      clsSt: '',
+      clsCo: '',
+      clsCh: '',
+    },
+    {
+      label: dict.mItlP99,
+      st: `${st.itlP99Ms} ms`,
+      co: `${co.itlP99Ms} ms`,
+      ch: `${ch.itlP99Ms} ms`,
+      clsSt: '',
+      clsCo: co.itlP99Ms > 80 ? 'cell-bad' : '',
+      clsCh: 'cell-good',
+    },
+    {
+      label: dict.mMaxItl,
+      st: `${st.maxItlMs} ms`,
+      co: `${co.maxItlMs} ms`,
+      ch: `${ch.maxItlMs} ms`,
+      clsSt: '',
+      clsCo: co.maxItlMs > 120 ? 'cell-bad' : 'cell-warn',
+      clsCh: ch.maxItlMs < 80 ? 'cell-good' : 'cell-warn',
+    },
+  ];
+
+  $('b-metrics-tbody').innerHTML = rows
+    .map(
+      (r) => `
+      <tr>
+        <td>${escHtml(r.label)}</td>
+        <td class="${r.clsSt}">${escHtml(r.st)}</td>
+        <td class="${r.clsCo}">${escHtml(r.co)}</td>
+        <td class="${r.clsCh}">${escHtml(r.ch)}</td>
+      </tr>
+    `
+    )
+    .join('');
+}
+
+// =========================================================================
+// LAB 3 RENDERING: SPECULATIVE DECODING & RESIDUAL RESAMPLING
+// =========================================================================
+
+function renderLab3() {
+  const dict = getDict(state.lang).spec;
+  const m = specSim.getMetrics();
+  const last = specSim.lastStep;
+
+  $('s-kpi-theo-speedup').textContent = `${m.theoreticalSpeedup.toFixed(2)}×`;
+  $('s-kpi-theo-speedup').className = `kpi-value ${m.isSlowdown ? 'accent-red' : m.theoreticalSpeedup >= 1.5 ? 'accent-green' : 'accent-amber'}`;
+  $('s-kpi-emp-speedup').textContent = `${m.empiricalSpeedup.toFixed(2)}×`;
+  $('s-kpi-emp-speedup').className = `kpi-value ${m.empiricalSpeedup < 1.0 ? 'accent-red' : 'accent-teal'}`;
+  $('s-kpi-theo-tok').textContent = m.theoreticalTokensPerStep.toFixed(2);
+  $('s-kpi-emp-tok').textContent = m.empiricalTokensPerStep.toFixed(2);
+  $('s-kpi-opt-k').textContent = `K*=${m.optimalK} (${m.optimalSpeedup.toFixed(2)}×)`;
+  $('s-kpi-drift').textContent = '0.000 (Exact p)';
+  $('s-pass-num').textContent = String(m.stepCount);
+
+  // Sync slider displays
+  $('s-k').value = String(m.K);
+  $('s-k-val').textContent = String(m.K);
+  $('s-alpha').value = m.alpha.toFixed(2);
+  $('s-alpha-val').textContent = m.alpha.toFixed(2);
+  $('s-cost').value = m.costRatio.toFixed(2);
+  $('s-cost-val').textContent = `${m.costRatio.toFixed(2)}×`;
+
+  const badge = $('s-status-badge');
+  if (m.isSlowdown) {
+    badge.className = 'status-badge badge-danger';
+    badge.textContent = dict.statusSlowdown;
+  } else if (m.theoreticalSpeedup >= 1.5) {
+    badge.className = 'status-badge badge-healthy';
+    badge.textContent = dict.statusFast;
+  } else {
+    badge.className = 'status-badge badge-warn';
+    badge.textContent = dict.statusModerate;
+  }
+
+  const callout = $('s-callout');
+  if (m.isSlowdown) {
+    callout.className = 'callout callout-danger';
+    callout.innerHTML = dict.calloutSlow(m);
+  } else {
+    callout.className = 'callout callout-info';
+    callout.innerHTML = dict.calloutFast(m);
+  }
+
+  // Render Verification Strip
+  if (last) {
+    let cardsHtml = last.positions
+      .map((p) => {
+        const cls =
+          p.status === 'accepted'
+            ? 'spec-pos-accepted'
+            : p.status === 'rejected'
+              ? 'spec-pos-rejected'
+              : 'spec-pos-discarded';
+        const isSel = p.pos === specSim.selectedPosition;
+        const tokHtml =
+          p.status === 'rejected'
+            ? `<div class="spec-tok-strike">${escHtml(p.draftTok)}</div><div class="spec-tok-resampled">→ ${escHtml(p.emittedTok)}</div>`
+            : `<div class="spec-tok-main">${escHtml(p.draftTok)}</div>`;
+        const verdictColor =
+          p.status === 'accepted'
+            ? 'var(--green)'
+            : p.status === 'rejected'
+              ? 'var(--red)'
+              : 'var(--ink-muted)';
+        const verdictText =
+          p.status === 'accepted'
+            ? 'ACCEPT'
+            : p.status === 'rejected'
+              ? 'REJECT → p\''
+              : 'DISCARDED';
+
+        return `
+          <div class="spec-pos-card ${cls} ${isSel ? 'is-selected' : ''}" data-spec-pos="${p.pos}" role="button" tabindex="0" title="Accept prob min(1, p/q) = ${p.acceptProb.toFixed(2)}">
+            <div class="spec-pos-top"><span>pos #${p.pos}</span><span>A=${p.acceptProb.toFixed(2)}</span></div>
+            ${tokHtml}
+            <div class="spec-prob-line">q=${p.qVal.toFixed(2)} · p=${p.pVal.toFixed(2)}</div>
+            <div class="spec-prob-line">u=${p.u.toFixed(2)}</div>
+            <div class="spec-verdict" style="color:${verdictColor};">${verdictText}</div>
+          </div>
+        `;
+      })
+      .join('');
+
+    if (last.bonusToken) {
+      cardsHtml += `
+        <div class="spec-pos-card spec-pos-bonus">
+          <div class="spec-pos-top"><span>pos #${last.bonusToken.pos}</span><span>BONUS</span></div>
+          <div class="spec-tok-main">${escHtml(last.bonusToken.text)}</div>
+          <div class="spec-prob-line">p=${last.bonusToken.pVal.toFixed(2)}</div>
+          <div class="spec-prob-line">All ${last.K} hit!</div>
+          <div class="spec-verdict" style="color:var(--purple);">+1 BONUS</div>
+        </div>
+      `;
+    }
+    $('s-verify-strip').innerHTML = cardsHtml;
+    renderResidualInspectorSvg(last.positions[specSim.selectedPosition] || last.positions[0]);
+  }
+
+  renderSpeedupCurveSvg(m);
+
+  // Render Output Token Stream
+  $('s-stream-count').textContent = `${m.totalTokensEmitted} tokens (${m.stepCount} passes)`;
+  $('s-token-stream').innerHTML = specSim.emittedStream
+    .map((t) => `<span class="stream-tok stream-${escHtml(t.kind)}">${escHtml(t.text)}</span>`)
+    .join('');
+
+  renderEventLog('s-event-log', specSim.events, 'p');
+}
+
+function renderResidualInspectorSvg(posData) {
+  if (!posData) return;
+  const W = 540;
+  const H = 258;
+  const { tokens, q, p, residual } = posData.dist;
+
+  $('s-inspect-meta').textContent = `pos #${posData.pos} · draft="${posData.draftTok}" (${posData.status.toUpperCase()})`;
+
+  const padL = 44;
+  const padR = 16;
+  const padT = 36;
+  const padB = 46;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const groupW = plotW / tokens.length;
+  const barW = Math.min(24, (groupW - 26) / 3);
+
+  let bars = '';
+  // Horizontal grid lines at 0, 0.25, 0.50, 0.75, 1.0
+  for (let g = 0; g <= 4; g++) {
+    const v = g * 0.25;
+    const y = padT + plotH - v * plotH;
+    bars += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--svg-grid)" stroke-width="1" />`;
+    bars += `<text x="${padL - 7}" y="${y + 3.5}" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" fill="var(--svg-muted)">${v.toFixed(2)}</text>`;
+  }
+
+  tokens.forEach((tok, i) => {
+    const gx = padL + i * groupW + 12;
+    const vals = [
+      { v: q[i], fill: 'var(--amber)', tag: 'q' },
+      { v: p[i], fill: 'var(--blue)', tag: 'p' },
+      { v: residual[i], fill: 'var(--teal)', tag: "p'" },
+    ];
+
+    vals.forEach((item, j) => {
+      const bx = gx + j * (barW + 3);
+      const bh = Math.max(2, item.v * plotH);
+      const by = padT + plotH - bh;
+      bars += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${item.fill}" />`;
+      if (item.v >= 0.08) {
+        bars += `<text x="${(bx + barW / 2).toFixed(1)}" y="${(by - 4).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="8.5" fill="var(--svg-ink)">${item.v.toFixed(2)}</text>`;
+      }
+    });
+
+    const centerX = gx + (3 * barW + 6) / 2;
+    const isDraft = i === posData.draftIdx;
+    const isResamp = i === posData.resampledIdx;
+    const tokColor = isResamp ? 'var(--teal)' : isDraft ? 'var(--amber)' : 'var(--svg-ink)';
+    bars += `<text x="${centerX.toFixed(1)}" y="${padT + plotH + 16}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="${tokColor}">${escHtml(tok)}</text>`;
+    const badge = isDraft && isResamp ? 'draft/resamp' : isDraft ? 'draft x' : isResamp ? 'resampled' : '';
+    if (badge) {
+      bars += `<text x="${centerX.toFixed(1)}" y="${padT + plotH + 30}" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="${tokColor}">[${badge}]</text>`;
+    }
+  });
+
+  $('s-residual-svg').innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Residual Resampling Distribution">
+      <rect x="0" y="0" width="${W}" height="${H}" rx="7" fill="var(--svg-panel)" />
+      <!-- Legend -->
+      <rect x="44" y="12" width="10" height="10" rx="2" fill="var(--amber)" />
+      <text x="58" y="21" font-family="var(--font-mono)" font-size="10" fill="var(--svg-ink)">Draft q(v)</text>
+      <rect x="138" y="12" width="10" height="10" rx="2" fill="var(--blue)" />
+      <text x="152" y="21" font-family="var(--font-mono)" font-size="10" fill="var(--svg-ink)">Target p(v)</text>
+      <rect x="240" y="12" width="10" height="10" rx="2" fill="var(--teal)" />
+      <text x="254" y="21" font-family="var(--font-mono)" font-size="10" fill="var(--svg-ink)">Residual p'(v) = norm(max(0, p-q))</text>
+      ${bars}
+    </svg>
+  `;
+}
+
+function renderSpeedupCurveSvg(m) {
+  const W = 540;
+  const H = 258;
+  const padL = 46;
+  const padR = 22;
+  const padT = 26;
+  const padB = 40;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const pts = m.speedupByK;
+  const maxS = Math.max(3.5, m.empiricalSpeedup + 0.4, ...pts.map((d) => d.speedup + 0.4));
+  const yMax = Math.ceil(maxS * 2) / 2;
+
+  $('s-curve-meta').textContent = `α=${m.alpha.toFixed(2)} · c=${m.costRatio.toFixed(2)} · K*=${m.optimalK}`;
+
+  const xOf = (k) => padL + ((k - 1) / 7) * plotW;
+  const yOf = (s) => padT + plotH - (Math.min(yMax, Math.max(0, s)) / yMax) * plotH;
+
+  // Red slowdown zone below 1.0x
+  const y1 = yOf(1.0);
+  const slowdownH = padT + plotH - y1;
+
+  let grid = '';
+  const steps = 5;
+  for (let i = 0; i <= steps; i++) {
+    const v = (yMax / steps) * i;
+    const y = yOf(v);
+    grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--svg-grid)" stroke-width="1" />`;
+    grid += `<text x="${padL - 7}" y="${y + 3.5}" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" fill="var(--svg-muted)">${v.toFixed(1)}×</text>`;
+  }
+
+  for (let k = 1; k <= 8; k++) {
+    const x = xOf(k);
+    grid += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + plotH}" stroke="var(--svg-grid)" stroke-width="1" />`;
+    grid += `<text x="${x}" y="${padT + plotH + 15}" text-anchor="middle" font-family="var(--font-mono)" font-size="10" font-weight="${k === m.K ? '700' : '500'}" fill="${k === m.K ? 'var(--blue)' : 'var(--svg-muted)'}">K=${k}</text>`;
+  }
+
+  const linePts = pts.map((d) => `${xOf(d.K).toFixed(1)},${yOf(d.speedup).toFixed(1)}`).join(' ');
+
+  const optPt = pts.find((d) => d.K === m.optimalK);
+  const curPt = pts.find((d) => d.K === m.K);
+
+  const curX = xOf(m.K);
+  const curY = yOf(curPt.speedup);
+  const empY = yOf(m.empiricalSpeedup);
+  const optX = xOf(optPt.K);
+  const optY = yOf(optPt.speedup);
+
+  $('s-curve-svg').innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Speedup Curve">
+      <rect x="0" y="0" width="${W}" height="${H}" rx="7" fill="var(--svg-panel)" />
+      <!-- Red slowdown zone S < 1.0x -->
+      <rect x="${padL}" y="${y1.toFixed(1)}" width="${plotW}" height="${Math.max(0, slowdownH).toFixed(1)}" fill="var(--red-soft)" opacity="0.7" />
+      ${grid}
+
+      <!-- 1.0x break-even line -->
+      <line x1="${padL}" y1="${y1.toFixed(1)}" x2="${W - padR}" y2="${y1.toFixed(1)}" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="5 4" />
+      <text x="${padL + 6}" y="${Math.min(padT + plotH - 6, y1 + 14).toFixed(1)}" font-family="var(--font-mono)" font-size="9.5" font-weight="700" fill="var(--red)">1.0× break-even (slowdown zone below)</text>
+
+      <!-- Theoretical Speedup Curve -->
+      <polyline points="${linePts}" fill="none" stroke="var(--blue)" stroke-width="2.6" />
+      ${pts
+        .map(
+          (d) =>
+            `<circle cx="${xOf(d.K).toFixed(1)}" cy="${yOf(d.speedup).toFixed(1)}" r="3.5" fill="var(--svg-bg)" stroke="var(--blue)" stroke-width="2" />`
+        )
+        .join('')}
+
+      <!-- Optimal K* marker -->
+      <circle cx="${optX.toFixed(1)}" cy="${optY.toFixed(1)}" r="6" fill="var(--amber)" stroke="var(--svg-bg)" stroke-width="2" />
+      <text x="${Math.min(W - padR - 48, Math.max(padL + 40, optX)).toFixed(1)}" y="${Math.max(padT + 12, optY - 10).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" font-weight="700" fill="var(--amber)">K*=${optPt.K} (${optPt.speedup.toFixed(2)}×)</text>
+
+      <!-- Current Theoretical K marker -->
+      <circle cx="${curX.toFixed(1)}" cy="${curY.toFixed(1)}" r="5.5" fill="var(--blue)" stroke="var(--svg-bg)" stroke-width="2" />
+
+      <!-- Observed Empirical Speedup diamond -->
+      <polygon points="${curX.toFixed(1)},${(empY - 7).toFixed(1)} ${(curX + 7).toFixed(1)},${empY.toFixed(1)} ${curX.toFixed(1)},${(empY + 7).toFixed(1)} ${(curX - 7).toFixed(1)},${empY.toFixed(1)}" fill="var(--teal)" stroke="var(--svg-bg)" stroke-width="1.5" />
+
+      <!-- Formula footer + Legend -->
+      <text x="${padL}" y="${H - 8}" font-family="var(--font-mono)" font-size="10" fill="var(--svg-muted)">S(K,α,c) = (1 - α^(K+1)) / ((1 - α)(K·c + 1)) · ◆ Observed: ${m.empiricalSpeedup.toFixed(2)}×</text>
+    </svg>
+  `;
+}
+
+// =========================================================================
+// Playback Timers
+// =========================================================================
+
+function toggleBatchPlay(force) {
+  const next = typeof force === 'boolean' ? force : !state.batchPlaying;
+  state.batchPlaying = next;
+  if (state.batchTimer) {
+    clearInterval(state.batchTimer);
+    state.batchTimer = null;
+  }
+  if (next) {
+    const intervalMs = Math.max(120, Math.round(520 / state.batchSpeed));
+    state.batchTimer = setInterval(() => {
+      batchSim.step();
+      renderLab2();
+    }, intervalMs);
+  }
+  const dict = getDict(state.lang).common;
+  $('b-play').textContent = next ? dict.pause : dict.play;
+}
+
+function toggleSpecPlay(force) {
+  const next = typeof force === 'boolean' ? force : !state.specPlaying;
+  state.specPlaying = next;
+  if (state.specTimer) {
+    clearInterval(state.specTimer);
+    state.specTimer = null;
+  }
+  if (next) {
+    state.specTimer = setInterval(() => {
+      specSim.step();
+      renderLab3();
+    }, 550);
+  }
+  const dict = getDict(state.lang).common;
+  $('s-play').textContent = next ? dict.pause : dict.play;
+}
+
+function renderAll() {
+  renderLab1();
+  renderLab2();
+  renderLab3();
+}
+
+// =========================================================================
+// Event Wiring & Bootstrap
+// =========================================================================
+
+function wireEvents() {
+  // Top nav tabs
+  document.querySelectorAll('.lab-tab').forEach((btn) => {
+    btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
+  });
+
+  // Language switcher
+  $('lang-en').addEventListener('click', () => {
+    state.lang = 'en';
+    $('lang-en').classList.add('active');
+    $('lang-zh').classList.remove('active');
+    applyI18n();
+  });
+  $('lang-zh').addEventListener('click', () => {
+    state.lang = 'zh';
+    $('lang-zh').classList.add('active');
+    $('lang-en').classList.remove('active');
+    applyI18n();
+  });
+
+  // Theme switcher
+  $('theme-toggle').addEventListener('click', () => {
+    setTheme(state.theme === 'dark' ? 'light' : 'dark');
+  });
+
+  // Lab 1 subviews & controls
+  $('kv-subbtn-a').addEventListener('click', () => setKvSubView('a'));
+  $('kv-subbtn-b').addEventListener('click', () => setKvSubView('b'));
+
+  $('kv-spawn').addEventListener('click', () => { kvSim.spawnRequest(); renderLab1(); });
+  $('kv-burst6').addEventListener('click', () => { kvSim.burstSharedRequests(6); renderLab1(); });
+  $('kv-decode').addEventListener('click', () => { kvSim.advanceDecode(8); renderLab1(); });
+  $('kv-cow').addEventListener('click', () => { kvSim.triggerCopyOnWrite(); renderLab1(); });
+  $('kv-reset').addEventListener('click', () => { kvSim.reset(true); renderLab1(); });
+  $('kv-share-toggle').addEventListener('change', (e) => {
+    kvSim.setPrefixSharing(e.target.checked);
+    renderLab1();
+  });
+
+  $('radix-clean').addEventListener('click', () => { radixSim.applyCleanAppend(); renderLab1(); });
+  $('radix-ts').addEventListener('click', () => { radixSim.mutateTimestampAt1(); renderLab1(); });
+  $('radix-tool').addEventListener('click', () => { radixSim.reorderToolAt5(); renderLab1(); });
+  $('radix-hist').addEventListener('click', () => { radixSim.mutateAtIndex(9); renderLab1(); });
+
+  $('radix-strip').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-radix-idx]');
+    if (!btn) return;
+    radixSim.mutateAtIndex(Number(btn.dataset.radixIdx));
+    renderLab1();
+  });
+
+  // Lab 2 controls
+  $('b-play').addEventListener('click', () => toggleBatchPlay());
+  $('b-step').addEventListener('click', () => { batchSim.step(); renderLab2(); });
+  $('b-reset').addEventListener('click', () => {
+    toggleBatchPlay(false);
+    batchSim.reset(true);
+    renderLab2();
+  });
+  $('b-inject-16k').addEventListener('click', () => {
+    batchSim.injectLongPrompt(16384, 10);
+    // Advance 3 steps immediately so user sees the 16k prompt enter and trigger the contrast
+    for (let i = 0; i < 3; i++) batchSim.step();
+    renderLab2();
+  });
+  $('b-burst-mixed').addEventListener('click', () => {
+    batchSim.burstMixedRequests(10);
+    batchSim.step();
+    renderLab2();
+  });
+  $('b-chunk').addEventListener('input', (e) => {
+    const val = Number(e.target.value);
+    $('b-chunk-val').textContent = String(val);
+    batchSim.setChunkSize(val);
+    renderLab2();
+  });
+  $('b-speed').addEventListener('input', (e) => {
+    state.batchSpeed = Number(e.target.value);
+    $('b-speed-val').textContent = `${state.batchSpeed.toFixed(1)}×`;
+    if (state.batchPlaying) toggleBatchPlay(true);
+  });
+
+  // Lab 3 controls
+  $('s-play').addEventListener('click', () => toggleSpecPlay());
+  $('s-step').addEventListener('click', () => { specSim.step(); renderLab3(); });
+  $('s-run20').addEventListener('click', () => { specSim.runSteps(20); renderLab3(); });
+  $('s-reset').addEventListener('click', () => {
+    toggleSpecPlay(false);
+    specSim.reset(true);
+    renderLab3();
+  });
+  $('s-k').addEventListener('input', (e) => {
+    specSim.setParams({ K: Number(e.target.value) });
+    renderLab3();
+  });
+  $('s-alpha').addEventListener('input', (e) => {
+    specSim.setParams({ alpha: Number(e.target.value) });
+    renderLab3();
+  });
+  $('s-cost').addEventListener('input', (e) => {
+    specSim.setParams({ costRatio: Number(e.target.value) });
+    renderLab3();
+  });
+  $('s-preset-code').addEventListener('click', () => { specSim.applyPreset('code'); renderLab3(); });
+  $('s-preset-chat').addEventListener('click', () => { specSim.applyPreset('chat'); renderLab3(); });
+  $('s-preset-poetry').addEventListener('click', () => { specSim.applyPreset('poetry'); renderLab3(); });
+
+  $('s-verify-strip').addEventListener('click', (e) => {
+    const card = e.target.closest('[data-spec-pos]');
+    if (!card) return;
+    specSim.selectPosition(Number(card.dataset.specPos));
+    renderLab3();
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    if (e.code === 'Space') {
+      if (state.activeTab === 'batching') { e.preventDefault(); toggleBatchPlay(); }
+      else if (state.activeTab === 'specdec') { e.preventDefault(); toggleSpecPlay(); }
+    } else if (e.key === '.') {
+      if (state.activeTab === 'kvcache') { kvSim.advanceDecode(8); renderLab1(); }
+      else if (state.activeTab === 'batching') { batchSim.step(); renderLab2(); }
+      else if (state.activeTab === 'specdec') { specSim.step(); renderLab3(); }
+    }
+  });
+}
+
+function applyUrlParams() {
+  const params = new URLSearchParams(window.location.search);
+  const lang = params.get('lang');
+  if (lang === 'zh') {
+    state.lang = 'zh';
+    $('lang-zh').classList.add('active');
+    $('lang-en').classList.remove('active');
+  }
+  const theme = params.get('theme');
+  if (theme === 'dark') {
+    state.theme = 'dark';
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+  const tab = params.get('tab');
+  if (tab && ['kvcache', 'batching', 'specdec'].includes(tab)) {
+    state.activeTab = tab;
+  }
+  const sub = params.get('sub');
+  if (sub === 'b') state.kvSubView = 'b';
+
+  const demo = params.get('demo');
+  if (demo === 'burst') {
+    kvSim.burstSharedRequests(6);
+  } else if (demo === 'radix_bust') {
+    state.activeTab = 'kvcache';
+    state.kvSubView = 'b';
+    radixSim.mutateTimestampAt1();
+  } else if (demo === 'batch_16k') {
+    state.activeTab = 'batching';
+    batchSim.injectLongPrompt(16384, 10);
+    for (let i = 0; i < 12; i++) batchSim.step();
+  } else if (demo === 'spec_code') {
+    state.activeTab = 'specdec';
+    specSim.applyPreset('code');
+    specSim.runSteps(24);
+  } else if (demo === 'spec_poetry') {
+    state.activeTab = 'specdec';
+    specSim.applyPreset('poetry');
+    specSim.setParams({ K: 7, alpha: 0.40, costRatio: 0.10 });
+    specSim.runSteps(24);
+  }
+}
+
+function init() {
+  wireEvents();
+  applyUrlParams();
+  setActiveTab(state.activeTab);
+  setKvSubView(state.kvSubView);
+  applyI18n();
+}
+
+init();
+
+  };
+
+  __require('./app.js');
+})();
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>404 — SystemsLabs</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111318'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='ui-monospace,monospace' font-size='14' font-weight='700' fill='%23fafaf8'%3ESL%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --surface: #ffffff;
+    --surface-alt: #f4f3ee;
+    --ink: #111318;
+    --ink-secondary: #3f4552;
+    --ink-muted: #676e7c;
+    --border: #dfddd4;
+    --blue: #1d4ed8;
+    --blue-soft: #eff4ff;
+    --blue-border: #bfdbfe;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --red-border: #fecaca;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  [data-theme="dark"] {
+    --bg: #111318;
+    --surface: #181b22;
+    --surface-alt: #1f232c;
+    --ink: #f3f2ed;
+    --ink-secondary: #c5c9d4;
+    --ink-muted: #8b93a6;
+    --border: #2a303d;
+    --blue: #60a5fa;
+    --blue-soft: rgba(59, 130, 246, 0.14);
+    --blue-border: rgba(96, 165, 250, 0.34);
+    --red: #f87171;
+    --red-soft: rgba(248, 113, 113, 0.14);
+    --red-border: rgba(248, 113, 113, 0.34);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .card {
+    width: 100%;
+    max-width: 560px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 36px 34px 32px;
+    box-shadow: 0 8px 28px rgba(17, 19, 24, 0.06);
+  }
+  .code-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--red);
+    background: var(--red-soft);
+    border: 1px solid var(--red-border);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+  }
+  h1 {
+    margin: 0 0 10px;
+    font-size: 26px;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+  }
+  p {
+    margin: 0 0 22px;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--ink-secondary);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--bg);
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 650;
+  }
+  .btn-primary:hover { background: var(--blue); color: #ffffff; }
+  .quick-links {
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 13px;
+  }
+  .quick-links a {
+    color: var(--ink-muted);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .quick-links a:hover { color: var(--blue); }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="code-pill">HTTP 404 · DANGLING ROUTE</div>
+    <h1 id="t-title">Exhibit Not Found</h1>
+    <p id="t-desc">
+      This route does not exist in SystemsLabs (or the page was moved). Return to the main gallery to launch any of the fifteen interactive labs &amp; studios or read the seven field guides.
+    </p>
+    <div class="actions">
+      <a class="btn-primary" href="./index.html" id="t-back">&larr; Back to SystemsLabs</a>
+    </div>
+    <nav class="quick-links" aria-label="Exhibits">
+      <a href="./labs/goruntimelab.html">GoRuntimeLab</a>
+      <a href="./labs/distsyslab.html">DistSysLab</a>
+      <a href="./labs/llmenginelab.html">LLMEngineLab</a>
+      <a href="./labs/kernelnetlab.html">KernelNetLab</a>
+      <a href="./labs/dbinternalslab.html">DBInternalsLab</a>
+      <a href="./labs/cpuarchlab.html">CPUArchLab</a>
+      <a href="./labs/osschedvmlab.html">OSSchedVMLab</a>
+      <a href="./labs/storageencodinglab.html">StorageEncodingLab</a>
+      <a href="./labs/crdtclocklab.html">CRDTClockLab</a>
+      <a href="./labs/parserregexlab.html">ParserRegexLab</a>
+      <a href="./labs/mlmathlab.html">MLMathLab</a>
+      <a href="./labs/gpucomputelab.html">GPUComputeLab</a>
+      <a href="./labs/perfqueuelab.html">PerfQueueLab</a>
+      <a href="./labs/warbook.html">SRE Warbook</a>
+      <a href="./labs/decisionlab.html">DecisionLab</a>
+      <a href="./essays/long-horizon-agent-reliability.html">Agent Reliability</a>
+      <a href="./essays/go-runtime-metastable-failure.html">Go Field Guide</a>
+      <a href="./essays/linux-network-stack-field-guide.html">Linux Net Guide</a>
+      <a href="./essays/database-internals-field-guide.html">Database Guide</a>
+      <a href="./essays/cpu-microarchitecture-field-guide.html">CPU Arch Guide</a>
+      <a href="./essays/raft-to-crdt-clocks-gossip.html">Raft to CRDT</a>
+      <a href="./essays/storage-coding-sketches-scalability.html">Storage &amp; USL</a>
+    </nav>
+  </main>
+<script>
+(() => {
+  try {
+    const theme = localStorage.getItem("systemslabs.theme");
+    if (theme === "dark" || (!theme && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+    if (localStorage.getItem("systemslabs.lang") === "zh") {
+      document.documentElement.setAttribute("lang", "zh-CN");
+      document.getElementById("t-title").textContent = "未找到该展品页面";
+      document.getElementById("t-desc").textContent = "SystemsLabs 中不存在当前访问路径。请返回首页入口，启动十五套交互实验室与演练室，或阅读七篇深度技术长文。";
+      document.getElementById("t-back").textContent = "← 返回 SystemsLabs 首页";
+    }
+  } catch (_) {}
+})();
+</script>
+</body>
+</html>

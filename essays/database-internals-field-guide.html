@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MySQL/Postgres 事务隔离与查询引擎的三个生产盲区：B+Tree 页分裂、MVCC 写偏斜与统计信息计划翻车</title>
+<style>
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --ink-muted: #475569;
+    --ink-soft: #64748b;
+    --border: #e2e8f0;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --code-bg: #f8fafc;
+    --code-border: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 40px 20px 80px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.8;
+    -webkit-font-smoothing: antialiased;
+  }
+  article {
+    max-width: 880px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 52px 56px 64px;
+    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.04);
+  }
+  @media (max-width: 720px) {
+    article { padding: 28px 22px 40px; }
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-bottom: 18px;
+  }
+  .tag {
+    background: var(--accent-soft);
+    color: #1d4ed8;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  h1 {
+    font-size: 30px;
+    line-height: 1.32;
+    letter-spacing: -0.02em;
+    margin: 0 0 24px;
+    color: var(--ink);
+  }
+  h2 {
+    font-size: 22px;
+    line-height: 1.4;
+    margin: 44px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    color: var(--ink);
+  }
+  h3 {
+    font-size: 17.5px;
+    margin: 28px 0 10px;
+    color: var(--ink);
+  }
+  p { margin: 0 0 16px; color: #1e293b; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(37, 99, 235, 0.25); }
+  a:hover { border-bottom-color: var(--accent); }
+  ul, ol { margin: 0 0 18px; padding-left: 24px; color: #1e293b; }
+  li { margin-bottom: 8px; }
+  strong { color: var(--ink); font-weight: 700; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.88em;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  pre {
+    margin: 18px 0 22px;
+    padding: 18px 20px;
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 10px;
+    overflow-x: auto;
+    line-height: 1.6;
+  }
+  pre code {
+    background: transparent;
+    padding: 0;
+    font-size: 13.5px;
+    color: #0f172a;
+  }
+  .math-block {
+    margin: 20px 0;
+    padding: 16px 20px;
+    background: #f8fafc;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    font-family: "Times New Roman", "STIX Two Math", Georgia, serif;
+    font-size: 18px;
+    text-align: center;
+    color: var(--ink);
+    overflow-x: auto;
+  }
+  .math {
+    font-family: "Times New Roman", "STIX Two Math", Georgia, serif;
+    font-style: italic;
+    font-size: 1.05em;
+  }
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    vertical-align: middle;
+    text-align: center;
+    margin: 0 4px;
+    font-size: 0.92em;
+  }
+  .frac .num { border-bottom: 1.2px solid var(--ink); padding: 0 4px 2px; }
+  .frac .den { padding: 2px 4px 0; }
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin: 18px 0 24px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #f8fafc;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  tr:nth-child(even) td { background: #fcfcfd; }
+  td.num, th.num { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  figure {
+    margin: 28px 0 32px;
+    padding: 0;
+  }
+  figure svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  blockquote {
+    margin: 18px 0;
+    padding: 12px 18px;
+    background: #f8fafc;
+    border-left: 3px solid #94a3b8;
+    color: var(--ink-muted);
+    border-radius: 0 8px 8px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  .refs {
+    margin-top: 36px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+  .refs li { margin-bottom: 6px; }
+
+/* SystemsLabs Portal Breadcrumb */
+.sl-essay-bar{max-width:880px;margin:0 auto 18px;display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;font-size:12px}
+.sl-essay-back{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface,#fff);border:1px solid var(--border,#e2e8f0);color:var(--ink,#0f172a);text-decoration:none;font-weight:600;white-space:nowrap;transition:border-color .15s,color .15s;flex-shrink:0}
+.sl-essay-back:hover{border-color:var(--accent,#2563eb);color:var(--accent,#2563eb)}
+.sl-essay-links{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-essay-links a{color:var(--ink-muted,#475569);text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-essay-links a:hover{color:var(--accent,#2563eb)}
+.sl-essay-companion{margin-top:40px;padding:18px 22px;border-radius:12px;background:var(--accent-soft,#eff6ff);border:1px solid #bfdbfe;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.sl-essay-companion-title{font-size:13px;font-weight:600;color:#1d4ed8;text-transform:uppercase;letter-spacing:0.04em}
+.sl-essay-companion-sub{font-size:14px;color:var(--ink,#0f172a);margin-top:2px}
+.sl-essay-companion-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sl-essay-companion a{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;background:#1d4ed8;color:#ffffff;text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
+.sl-essay-companion a:hover{background:#1e40af}
+
+</style>
+</head>
+<body>
+<nav class="sl-essay-bar" aria-label="SystemsLabs Portal"><a class="sl-essay-back" href="../index.html">&larr; Back to SystemsLabs</a><div class="sl-essay-links"><a href="../labs/goruntimelab.html">GoRuntimeLab</a><a href="../labs/distsyslab.html">DistSysLab</a><a href="../labs/llmenginelab.html">LLMEngineLab</a><a href="../labs/kernelnetlab.html">KernelNetLab</a><a href="../labs/dbinternalslab.html">DBInternalsLab</a><a href="../labs/cpuarchlab.html">CPUArchLab</a><a href="../labs/perfqueuelab.html">PerfQueueLab</a><a href="../labs/osschedvmlab.html">OSSchedVMLab</a><a href="../labs/storageencodinglab.html">StorageEncodingLab</a><a href="../labs/crdtclocklab.html">CRDTClockLab</a><a href="../labs/parserregexlab.html">ParserRegexLab</a><a href="../labs/mlmathlab.html">MLMathLab</a><a href="../labs/gpucomputelab.html">GPUComputeLab</a><a href="../labs/warbook.html">SRE Warbook</a><a href="../labs/decisionlab.html">DecisionLab</a></div></nav>
+<article>
+  <div class="meta">
+    <span class="tag">Database Internals</span>
+    <span class="tag">InnoDB B+Tree</span>
+    <span class="tag">MVCC &amp; SSI</span>
+    <span class="tag">Query Optimizer</span>
+    <span>Systems Engineering Field Guide</span>
+  </div>
+
+  <h1>MySQL/Postgres 事务隔离与查询引擎的三个生产盲区：B+Tree 页分裂、MVCC 写偏斜与统计信息计划翻车</h1>
+
+  <p>数据库线上事故里，最难在代码评审阶段被一眼看穿的，往往不是缺索引或死锁，而是三类「SQL 语法完全合法、测试环境一切正常、上线跑几个月后突然反噬」的底层行为：把核心订单表主键换成随机 UUIDv4，数据刚过千万行磁盘写 IOPS 就莫名暴涨 4 倍；事务明明跑在 <code>REPEATABLE READ</code> 隔离级别下，两条并发请求却双双提交成功并击穿了「至少保留 1 人值班」的业务不变量；还有一条稳定跑了半年的 12ms 联表查询，代码一行没动，凌晨一次批量导数后突然退化成 260ms 拖垮连接池。</p>
+
+  <p>这三个看似毫不相干的现场故障，分别对应关系型数据库内核里最容易被误解的三大机制：<strong>存储引擎的 B+Tree 页分裂与缓冲池污染、MVCC 快照隔离下的写偏斜（Write Skew），以及基于代价的查询优化器（CBO）对过期统计信息与 <code>work_mem</code> 边界的脆弱性</strong>。</p>
+
+  <p>本文绕开教科书式的 ACID 概念背诵，直接从 InnoDB 16 KB 数据页布局、Undo Log / ReadView 可见性公式、PostgreSQL SSI 反依赖环检测，以及 Nested Loop / Hash Join / Sort-Merge 代价方程出发，逐一解剖这三类生产盲区。如果你想亲手对比 UUIDv4 与 UUIDv7 插入 500 条记录后的页分裂曲线、步进复现并发写偏斜如何在快照隔离下击穿约束，或者把表的统计信息调偏 50 倍观察优化器如何瞬间切错 Join 算子，可以配合开源交互实验室 <strong>DBInternalsLab</strong>（包含 B+Tree 页分裂、MVCC/SSI 隔离、Join 代价与计划翻车三个仿真引擎）边读边验证。</p>
+
+  <h2>一、生产盲区一：为什么 UUIDv4 主键会把 InnoDB 写性能打残？</h2>
+
+  <p>分布式系统工程师偏爱随机 UUIDv4 的理由非常朴素：客户端本地生成、无中心发号器单点、跨库合表零冲突、且不暴露业务单量。但在 MySQL InnoDB（以及其他采用聚簇主键索引的 B+Tree 存储引擎）上，把 36 字符（甚至 16 字节二进制）的纯随机 UUIDv4 设为 <code>PRIMARY KEY</code>，只要热数据集超过内存缓冲池（Buffer Pool），写性能就会断崖式下跌。</p>
+
+  <h3>1. 聚簇索引与 16 KB 数据页的物理约束</h3>
+  <p>InnoDB 表本身就是一棵按主键有序组织的 B+Tree（聚簇索引，Clustered Index）：<strong>叶子节点直接存放完整行记录，而非叶子节点仅存主键与页号指针</strong>。每个数据页默认 <code>innodb_page_size = 16 KB</code>，扣除页头、页尾校验和与 Page Directory，单页实际用于存放记录的可用空间约 <code>15 KB</code>（默认预留 1/16 ≈ 1 KB 给后续行内更新，即最高填充上限约 <code>93.75%</code>）。</p>
+  <p>更隐蔽的乘法代价在二级索引上：InnoDB 的所有二级索引（Secondary Index）叶子节点都不存物理行地址，而是存储<strong>主键值</strong>。如果一张表有 5 个二级索引，把 8 字节 <code>BIGINT</code> 主键换成 36 字节 <code>CHAR(36)</code> UUID 字符串，仅主键值本身就在每个二级索引里多占 4.5 倍空间，整棵索引树更高、单页扇出（Fan-out）更低、树层高从 3 层涨到 4 层——每次点查都要多一次 B+Tree 页访问。</p>
+
+  <h3>2. 随机插入 50%–69% 填充率 vs 顺序 / UUIDv7 93% 填充率的数学账</h3>
+  <p>真正打残写吞吐的还不是主键长度，而是<strong>写入位置的空间局部性</strong>。当主键单调递增（如自增 <code>BIGINT</code>、Snowflake 或 RFC 9562 <strong>UUIDv7</strong>）时，InnoDB 检测到新记录总是大于页内最大记录（<code>PAGE_LAST_INSERT</code> 命中右边界），不会把满页五五对半分，而是直接分配一个新页并把新记录顺序追加进去——旧页稳态填充率维持在 <strong><code>~93%</code></strong>，写操作永远集中在最右侧寥寥数个热叶子页上。</p>
+  <p>换上完全均匀分布的随机 UUIDv4 后，每一条新记录都可能落到整棵 B+Tree 任意一个已满的叶子页中间。页满时必须执行经典 50/50 <strong>页分裂（Page Split）</strong>：分配新页、把原页后半段记录整体物理搬移、改写相邻叶子页的双向链表指针、再向上级父节点插入新索引项（可能级联触发父页分裂）。根据 Andrew Yao（1978）对随机插入 B-Tree 空间利用率的经典定理，稳态平均填充率收敛于：</p>
+
+  <div class="math-block">
+    <span class="math">FillFactor</span><sub>random</sub> &rarr; ln(2) &approx; <strong>69.3%</strong>
+    &nbsp;&nbsp;&nbsp;&nbsp;(高并发混合更新删除下常跌至 <strong>50%–60%</strong>)
+  </div>
+
+  <p>这看似只是「多占 35%–85% 磁盘空间」的小事，落到线上却会引爆三重连锁反应：</p>
+  <ul>
+    <li><strong>有效 Buffer Pool 容量实质腰斩</strong>：假设机器分配了 64 GB <code>innodb_buffer_pool_size</code>，数据总量为 45 GB。在 93% 填充率下，约 48 GB 页空间即可把全表热数据常驻内存；换成 UUIDv4 跌到 55% 填充率后，同样的数据膨胀成 82 GB 页空间——<strong>瞬间突破 64 GB 内存红线</strong>。此后几乎每一次随机 <code>INSERT</code> 都要先把冷页从 SSD 读进内存（Read-Modify-Write）再刷出脏页，缓冲池命中率从 99.8% 跌破 85%，磁盘随机读 IOPS 瞬间飙升。</li>
+    <li><strong>写放大（Write Amplification）与锁竞争暴涨</strong>：单次 200 字节的行写入，因为落在满页中间触发页分裂，需要改写 2 个 16 KB 数据页 + 1 个父索引页，同时写 Doublewrite Buffer（防止 16 KB 页半写撕裂）和 Redo Log，物理落盘字节数被放大数十倍；分裂期间还持有 B+Tree 索引 Latch（<code>SX</code>/<code>X</code> 锁），阻塞并发读写。</li>
+    <li><strong>Change Buffer 救不了聚簇主键</strong>：很多人指望 InnoDB 的 Change Buffer 把随机写合并成顺序刷盘，但 Change Buffer <strong>只适用于非唯一二级索引</strong>——聚簇主键必须即时做唯一性校验并落位，随机 UUIDv4 的每一笔写入都必须立刻把目标叶子页拉进内存。</li>
+  </ul>
+
+  <blockquote>
+    <p><strong>PostgreSQL 同样躲不掉随机 UUID 的坑</strong>：虽然 PostgreSQL 采用堆表（Heap Table）+ 独立 B-Tree 主键索引（不是聚簇表），但随机 UUIDv4 写入主键 B-Tree 时同样触发 50/50 叶子页分裂、索引膨胀 1.5–2×、随机页读与全页写（Full Page Writes, FPW）导致 WAL 体积暴涨 2–4 倍。PostgreSQL 18 已原生提供 <code>uuidv7()</code>，旧版本可用扩展或应用层生成 UUIDv7 存入原生 16 字节 <code>uuid</code> 列。</p>
+  </blockquote>
+
+  <figure id="svg-fig-1">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 412" width="100%" role="img" aria-label="B+Tree 顺序/UUIDv7 追加与随机 UUIDv4 页分裂、Buffer Pool 污染对比">
+      <defs>
+        <marker id="db1-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+        <marker id="db1-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+        </marker>
+        <marker id="db1-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+        </marker>
+      </defs>
+      <rect x="1" y="1" width="878" height="410" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="28" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="15" font-weight="700" fill="#0F172A">图 1：InnoDB B+Tree 右端顺序追加（UUIDv7）vs 随机页分裂（UUIDv4）与 Buffer Pool 污染</text>
+      <text x="28" y="49" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#64748B">同样 100 万行数据：填充率从 ~93% 跌到 ~55% 时，物理页数暴涨 1.7×，工作集越过内存红线触发随机读与 FPW/Doublewrite 写放大</text>
+
+      <!-- Top Panel: Sequential / UUIDv7 -->
+      <rect x="24" y="66" width="832" height="150" rx="10" fill="#F8FAFC" stroke="#A7F3D0" stroke-width="1.4"/>
+      <text x="40" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12.5" font-weight="700" fill="#065F46">路径 A：单调递增 BIGINT / UUIDv7（前 48-bit 毫秒时间戳有序）</text>
+      <rect x="656" y="73" width="184" height="22" rx="11" fill="#D1FAE5"/>
+      <text x="748" y="88" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#065F46" text-anchor="middle">页填充率 ~93% · 零分裂搬移</text>
+
+      <!-- Packed 16KB Pages -->
+      <g transform="translate(40, 106)">
+        <rect x="0" y="0" width="96" height="62" rx="6" fill="#FFFFFF" stroke="#059669" stroke-width="1.4"/>
+        <rect x="4" y="4" width="82" height="54" rx="3" fill="#D1FAE5"/>
+        <text x="48" y="28" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#065F46" text-anchor="middle">Page #101</text>
+        <text x="48" y="45" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#047857" text-anchor="middle">93% full</text>
+
+        <line x1="96" y1="31" x2="114" y2="31" stroke="#059669" stroke-width="1.4" marker-end="url(#db1-green)"/>
+
+        <rect x="118" y="0" width="96" height="62" rx="6" fill="#FFFFFF" stroke="#059669" stroke-width="1.4"/>
+        <rect x="122" y="4" width="82" height="54" rx="3" fill="#D1FAE5"/>
+        <text x="166" y="28" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#065F46" text-anchor="middle">Page #102</text>
+        <text x="166" y="45" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#047857" text-anchor="middle">93% full</text>
+
+        <line x1="214" y1="31" x2="232" y2="31" stroke="#059669" stroke-width="1.4" marker-end="url(#db1-green)"/>
+
+        <rect x="236" y="0" width="96" height="62" rx="6" fill="#FFFFFF" stroke="#059669" stroke-width="1.4"/>
+        <rect x="240" y="4" width="82" height="54" rx="3" fill="#D1FAE5"/>
+        <text x="284" y="28" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#065F46" text-anchor="middle">Page #103</text>
+        <text x="284" y="45" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#047857" text-anchor="middle">93% full</text>
+
+        <line x1="332" y1="31" x2="350" y2="31" stroke="#059669" stroke-width="1.4" marker-end="url(#db1-green)"/>
+
+        <!-- Active rightmost hot page -->
+        <rect x="354" y="0" width="114" height="62" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+        <rect x="358" y="4" width="52" height="54" rx="3" fill="#BFDBFE"/>
+        <text x="411" y="26" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#1E40AF" text-anchor="middle">Hot Page #104</text>
+        <text x="411" y="44" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#1D4ED8" text-anchor="middle">仅右端 1 页在写</text>
+      </g>
+
+      <!-- Arrow from right side explaining Buffer Pool benefit -->
+      <rect x="530" y="106" width="310" height="94" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+      <text x="546" y="126" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.2" font-weight="700" fill="#065F46">Buffer Pool 工作集极度紧凑</text>
+      <text x="546" y="146" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.4" fill="#334155">• 新写入 100% 命中内存最右热页，零磁盘随机读</text>
+      <text x="546" y="165" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.4" fill="#334155">• 满页直接建新页追加，不搬移旧记录</text>
+      <text x="546" y="184" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.4" fill="#334155">• 脏页按页号连续落盘，合并写效率最高</text>
+
+      <text x="40" y="196" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#047857">INSERT 019a2f80-... → 直接追加到右边界热页（PAGE_LAST_INSERT 优化生效）</text>
+
+      <!-- Bottom Panel: Random UUIDv4 -->
+      <rect x="24" y="230" width="832" height="162" rx="10" fill="#FEF2F2" fill-opacity="0.45" stroke="#FCA5A5" stroke-width="1.4"/>
+      <text x="40" y="252" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12.5" font-weight="700" fill="#991B1B">路径 B：纯随机 UUIDv4 主键（均匀散落整棵 B+Tree 任意叶子页）</text>
+      <rect x="646" y="237" width="194" height="22" rx="11" fill="#FEE2E2"/>
+      <text x="743" y="252" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#991B1B" text-anchor="middle">页填充率 50%–69% · 频繁分裂</text>
+
+      <!-- Fragmented half-empty pages -->
+      <g transform="translate(40, 272)">
+        <rect x="0" y="0" width="76" height="58" rx="5" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.3"/>
+        <rect x="3" y="3" width="38" height="52" rx="2" fill="#FECACA"/>
+        <text x="38" y="26" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#991B1B" text-anchor="middle">P#101</text>
+        <text x="38" y="42" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#B91C1C" text-anchor="middle">52% full</text>
+
+        <!-- Split highlight -->
+        <rect x="90" y="0" width="76" height="58" rx="5" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="4 2"/>
+        <rect x="93" y="3" width="38" height="52" rx="2" fill="#FCA5A5"/>
+        <text x="128" y="25" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#7F1D1D" text-anchor="middle">P#102</text>
+        <text x="128" y="41" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#DC2626" text-anchor="middle">SPLIT 50%</text>
+
+        <line x1="166" y1="29" x2="182" y2="29" stroke="#DC2626" stroke-width="1.6" marker-end="url(#db1-red)"/>
+
+        <rect x="186" y="0" width="76" height="58" rx="5" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.8"/>
+        <rect x="189" y="3" width="38" height="52" rx="2" fill="#FECACA"/>
+        <text x="224" y="25" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#991B1B" text-anchor="middle">New#519</text>
+        <text x="224" y="41" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" fill="#B91C1C" text-anchor="middle">搬移半页</text>
+
+        <rect x="276" y="0" width="76" height="58" rx="5" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.3"/>
+        <rect x="279" y="3" width="44" height="52" rx="2" fill="#FECACA"/>
+        <text x="314" y="26" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#991B1B" text-anchor="middle">P#103</text>
+        <text x="314" y="42" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#B91C1C" text-anchor="middle">61% full</text>
+
+        <rect x="366" y="0" width="76" height="58" rx="5" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.3"/>
+        <rect x="369" y="3" width="39" height="52" rx="2" fill="#FECACA"/>
+        <text x="404" y="26" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#991B1B" text-anchor="middle">P#104</text>
+        <text x="404" y="42" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#B91C1C" text-anchor="middle">54% full</text>
+      </g>
+
+      <!-- Random arrows landing everywhere -->
+      <path d="M 168 345 L 168 332" stroke="#DC2626" stroke-width="1.5" marker-end="url(#db1-red)"/>
+      <path d="M 354 345 L 354 332" stroke="#DC2626" stroke-width="1.5" marker-end="url(#db1-red)"/>
+      <path d="M 444 345 L 444 332" stroke="#DC2626" stroke-width="1.5" marker-end="url(#db1-red)"/>
+      <text x="40" y="366" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#991B1B">随机键 f47ac10b / 3b241101 / 9c858901 击中冷页 → 先从 SSD 随机读页，再 50/50 分裂</text>
+      <text x="40" y="382" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10" fill="#7F1D1D">Change Buffer 对聚簇主键不生效；碎片空洞白白挤占 35%–45% 内存缓冲池</text>
+
+      <!-- Right box: Amplification consequences -->
+      <rect x="530" y="270" width="310" height="106" rx="8" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.2"/>
+      <text x="546" y="290" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.2" font-weight="700" fill="#991B1B">三重生产级放大效应</text>
+      <text x="546" y="310" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.4" fill="#334155">1. 索引页数膨胀 1.5×–1.9×，热表提前跌出内存</text>
+      <text x="546" y="329" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.4" fill="#334155">2. 写放大：200B 行写引发 3×16KB 页改写 + DWB</text>
+      <text x="546" y="348" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.4" fill="#334155">3. 二级索引全存主键值，CHAR(36) 再放大 4.5×</text>
+      <text x="546" y="367" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.8" font-weight="700" fill="#DC2626">根治：改用 BIGINT / UUIDv7 (BINARY(16))</text>
+    </svg>
+  </figure>
+
+  <h3>现场核验命令（MySQL &amp; PostgreSQL）</h3>
+  <p>怀疑核心表已被随机主键或高频更新打成「瑞士奶酪」时，不要凭感觉猜，直接查引擎页分裂计数与叶子页平均填充率：</p>
+
+<pre><code>-- MySQL 8.0: 查看 InnoDB 页分裂与合并计数（需开启或查询 metrics）
+SELECT NAME, COUNT
+FROM information_schema.INNODB_METRICS
+WHERE NAME IN (
+    'index_page_splits', 'index_page_merge_attempts', 'index_page_merge_successful'
+);
+
+-- MySQL: 对比逻辑数据大小与实际索引页空洞（DATA_FREE 及平均单页利用率）
+SELECT TABLE_NAME,
+       ROUND(DATA_LENGTH / 1024 / 1024, 1)  AS data_mb,
+       ROUND(INDEX_LENGTH / 1024 / 1024, 1) AS index_mb,
+       ROUND(DATA_FREE / 1024 / 1024, 1)    AS free_mb
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA = 'app_prod' AND TABLE_NAME = 'orders';
+
+-- PostgreSQL: 用 pgstatindex 直接读取主键 B-Tree 真实叶子页填充率 (avg_leaf_density)
+CREATE EXTENSION IF NOT EXISTS pgstattuple;
+SELECT tree_level, leaf_pages,
+       ROUND(avg_leaf_density::numeric, 2) AS avg_fill_pct,
+       leaf_fragmentation
+FROM pgstatindex('orders_pkey');
+-- 健康 UUIDv7 / BIGSERIAL 通常 avg_fill_pct ≈ 88%–94%
+-- 随机 UUIDv4 长期写入后常见 avg_fill_pct ≈ 52%–68%</code></pre>
+
+  <h2>二、生产盲区二：<code>REPEATABLE READ</code> ≠ 串行化 —— MVCC 快照隔离下的写偏斜（Write Skew）</h2>
+
+  <p>线上另一类极具破坏力的认知误区是：「把隔离级别设成 MySQL 默认的 <code>REPEATABLE READ</code>，或者在 PostgreSQL 里显式开 <code>REPEATABLE READ</code>，事务之间就完全隔离、不会破坏业务约束了」。这是典型的把<strong>快照隔离（Snapshot Isolation, SI）</strong>误当成<strong>可串行化（Serializable）</strong>。</p>
+
+  <h3>1. Undo Log 版本链与 ReadView 可见性规则</h3>
+  <p>MVCC（多版本并发控制）之所以能做到「读不阻塞写、写不阻塞读」，核心是把同一行记录的修改串成多版本历史。以 InnoDB 为例，每行聚簇记录都有两个隐藏系统列：最近修改该行的事务 ID <code>DB_TRX_ID</code>，以及指向旧版本 Undo Log 的回滚指针 <code>DB_ROLL_PTR</code>。事务首次执行普通快照读时，引擎生成一个 <strong><code>ReadView</code></strong>，包含四个核心要素：当前活跃未提交事务列表 <code>m_ids</code>、最小活跃事务 ID <code>min_trx_id</code>、下一个待分配事务 ID <code>max_trx_id</code>（高水位）以及自身 ID <code>creator_trx_id</code>。</p>
+  <p>读取任意行时，沿着 <code>DB_ROLL_PTR</code> 遍历版本链，对每个版本的 <code>trx_id</code> 依次判定：</p>
+  <ol>
+    <li>若 <code>trx_id == creator_trx_id</code>：本事务自己改的，<strong>可见</strong>；</li>
+    <li>若 <code>trx_id &lt; min_trx_id</code>：在生成 ReadView 前就已提交，<strong>可见</strong>；</li>
+    <li>若 <code>trx_id &gt;= max_trx_id</code>：在生成 ReadView 后才启动，<strong>不可见</strong>，顺着 <code>DB_ROLL_PTR</code> 找更老版本；</li>
+    <li>若 <code>min_trx_id &lt;= trx_id &lt; max_trx_id</code>：检查 <code>trx_id</code> 是否在活跃集合 <code>m_ids</code> 中——在则未提交（不可见，继续回溯），不在则已提交（可见）。</li>
+  </ol>
+  <p>PostgreSQL 的实现载体不同（旧版本直接留在堆表页内，通过行头 <code>xmin</code> / <code>xmax</code> 标记创建与删除事务 ID，由 VACUUM 异步清理死元组），但核心快照语义与上述完全一致：事务看到的是某个时间点冻结的一致性数据库快照；当两个并发事务修改<strong>同一行</strong>时，写锁与「先提交者胜（First-Committer-Wins）」规则会拦截或报冲突，确保绝不会出现更新丢失（Lost Update）。</p>
+
+  <h3>2. 并发击穿不变量：医生值班表的写偏斜（Write Skew）解剖</h3>
+  <p>MVCC 快照隔离的致命盲区藏在「跨行不变量」里：<strong>当两个并发事务读取了重叠的条件集合，随后各自更新了互不重叠的两行数据时，底层没有任何行锁冲突</strong>。</p>
+  <p>以经典医院急诊排班系统为例：系统有一条硬性业务不变量——<strong>任意班次至少保留 1 名值班医生</strong>。当前班次有 Alice（<code>id=1</code>）和 Bob（<code>id=2</code>）两人在岗，两人恰好在同一毫秒点击「请假退出值班」：</p>
+  <ul>
+    <li><code>t1</code>：事务 T1（Alice）开启 <code>REPEATABLE READ</code>，执行快照读 <code>SELECT COUNT(*) FROM doctors WHERE shift_id = 42 AND on_call = true</code>，读到 <code>2</code>（满足 ≥ 2，允许退出）；</li>
+    <li><code>t2</code>：事务 T2（Bob）开启 <code>REPEATABLE READ</code>，执行同样的快照读，也读到 <code>2</code>（同样判定允许退出）；</li>
+    <li><code>t3</code>：T1 执行 <code>UPDATE doctors SET on_call = false WHERE id = 1</code>，拿到 <code>id=1</code> 的行排他锁并顺利 <code>COMMIT</code>；</li>
+    <li><code>t4</code>：T2 执行 <code>UPDATE doctors SET on_call = false WHERE id = 2</code>——它锁的是 <code>id=2</code>，与 T1 修改的 <code>id=1</code> <strong>毫无交集</strong>，不触发任何行锁等待，也不违反 First-Committer-Wins，同样顺利 <code>COMMIT</code>！</li>
+  </ul>
+  <p>结果：两笔事务各自都合法通过了校验，数据库最终却落到了 <code>on_call = 0</code> 的非法状态——急诊室无人值班。生产业务里，这种模式换个马甲到处都是：同一用户在两个关联子账户同时提现导致总余额跌破零、同一会议室并发预订重叠时间段、同一活动用多张优惠券并发核销突破单人总限额。</p>
+
+  <blockquote>
+    <p><strong>别被「InnoDB RR 解决幻读」这句话误导</strong>：MySQL InnoDB 的 <code>REPEATABLE READ</code> 确实通过 Next-Key Lock（行锁 + 间隙锁）消除了<strong>当前读（Locking Read）</strong>下的幻读，但上面例子里 T1 和 T2 执行的是<strong>普通快照读 <code>SELECT</code></strong>，根本不加任何间隙锁！在 MySQL 8.0 默认的 <code>REPEATABLE READ</code> 下，上述医生值班写偏斜 100% 稳定复现。</p>
+  </blockquote>
+
+  <h3>3. 根治路径：悲观 <code>FOR UPDATE</code> vs PostgreSQL SSI 无锁反依赖环检测</h3>
+  <p>要彻底消灭写偏斜，只有两条工程正路：</p>
+  <ul>
+    <li><strong>方案 A · 显式悲观锁定读取集（<code>SELECT ... FOR UPDATE</code>）</strong>：在 MySQL 与 PostgreSQL 中均适用。把前置校验查询改为 <code>SELECT id FROM doctors WHERE shift_id = 42 AND on_call = true FOR UPDATE</code>，强行把快照读升级为当前读并锁住所有满足条件的现有行。于是 T2 在第一步就被阻塞，直到 T1 提交后再读到最新已提交数据（此时仅剩 1 人），逻辑拒绝退出。<strong>边界陷阱</strong>：如果查询结果集为空（例如会议室预订检查重叠时段返回 0 行），普通 <code>FOR UPDATE</code> 没行可锁——PostgreSQL 下必须「物化冲突」（锁一张父级排班/资源主行如 <code>SELECT id FROM shifts WHERE id = 42 FOR UPDATE</code>），MySQL 下则依赖二级索引上的 Gap Lock（但必须确认查询走了索引，否则退化为全表锁）。</li>
+    <li><strong>方案 B · PostgreSQL 可串行化快照隔离（SSI, <code>ISOLATION LEVEL SERIALIZABLE</code>）</strong>：自 PostgreSQL 9.1 引入（基于 Cahill 等人 SIGMOD '08 论文）。SSI 不像传统 2PL（两阶段锁）那样让读阻塞写，而是保留了 MVCC 的高并发读性能，同时在内存中维护轻量级 <strong><code>SIRead</code> 谓词锁（Predicate Lock）</strong>——它不阻塞任何写入，只记录「谁读了哪些元组或索引页，随后又被谁改写了」，在依赖图里画出一类关键有向边：<strong>读写反依赖（<code>rw-antidependency</code>，记作 <code>T1 —rw→ T2</code>，表示 T1 读到了 T2 修改之前的旧快照）</strong>。一旦引擎在提交前发现存在两条首尾相连的 <code>rw</code> 边构成危险结构（<code>T1 —rw→ T2 —rw→ T1</code>，或更一般的危险三元组 <code>T1 —rw→ T2 —rw→ T3</code> 且 T3 先提交），说明两笔事务无法等价于任何串行顺序，立即中止其中一笔并抛出 <strong><code>SQLSTATE 40001 (could not serialize access due to read/write dependencies)</code></strong>。</li>
+  </ul>
+
+  <figure id="svg-fig-2">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 434" width="100%" role="img" aria-label="MVCC ReadView 版本链、Snapshot Isolation 写偏斜时序与 PostgreSQL SSI 反依赖环检测">
+      <defs>
+        <marker id="db2-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+        </marker>
+        <marker id="db2-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+        </marker>
+        <marker id="db2-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+        <marker id="db2-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+        </marker>
+      </defs>
+      <rect x="1" y="1" width="878" height="432" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="28" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="15" font-weight="700" fill="#0F172A">图 2：MVCC 快照隔离下的写偏斜（Write Skew）与 PostgreSQL SSI 读写反依赖环检测</text>
+      <text x="28" y="49" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#64748B">普通快照读不加行锁：T1 与 T2 读同一旧快照并修改互不重叠的行，RR 下双双提交击穿不变量；SSI 通过 SIRead 抓出 rw 环中止 T2</text>
+
+      <!-- Left Panel: MVCC Version Chain + ReadView -->
+      <rect x="24" y="66" width="318" height="346" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="40" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#0F172A">MVCC Undo 版本链与快照可见性</text>
+
+      <!-- ReadView Box -->
+      <rect x="40" y="102" width="286" height="62" rx="7" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.3"/>
+      <text x="54" y="121" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#1E40AF">ReadView (T1=101, T2=102 同快照)</text>
+      <text x="54" y="139" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.6" fill="#1D4ED8">m_ids=[101,102] min=101 max=103</text>
+      <text x="54" y="155" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.6" fill="#334155">规则：trx_id &lt; 101 可见；101/102 互相不可见</text>
+
+      <!-- Row id=1 Version Chain -->
+      <text x="40" y="186" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#334155">Row id=1 (Alice) 版本链：</text>
+      <rect x="40" y="194" width="128" height="50" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3"/>
+      <text x="104" y="213" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.6" font-weight="700" fill="#991B1B" text-anchor="middle">trx_id=101 (新)</text>
+      <text x="104" y="231" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" fill="#B91C1C" text-anchor="middle">on_call = false</text>
+
+      <line x1="168" y1="219" x2="196" y2="219" stroke="#475569" stroke-width="1.5" marker-end="url(#db2-blue)"/>
+      <text x="182" y="211" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.2" fill="#475569" text-anchor="middle">roll</text>
+
+      <rect x="200" y="194" width="126" height="50" rx="6" fill="#ECFDF5" stroke="#059669" stroke-width="1.4"/>
+      <text x="263" y="213" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.6" font-weight="700" fill="#065F46" text-anchor="middle">trx_id=90 (旧)</text>
+      <text x="263" y="231" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" fill="#047857" text-anchor="middle">on_call = true ✓</text>
+
+      <!-- Row id=2 Version Chain -->
+      <text x="40" y="268" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#334155">Row id=2 (Bob) 版本链：</text>
+      <rect x="40" y="276" width="128" height="50" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3"/>
+      <text x="104" y="295" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.6" font-weight="700" fill="#991B1B" text-anchor="middle">trx_id=102 (新)</text>
+      <text x="104" y="313" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" fill="#B91C1C" text-anchor="middle">on_call = false</text>
+
+      <line x1="168" y1="301" x2="196" y2="301" stroke="#475569" stroke-width="1.5" marker-end="url(#db2-blue)"/>
+      <text x="182" y="293" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.2" fill="#475569" text-anchor="middle">roll</text>
+
+      <rect x="200" y="276" width="126" height="50" rx="6" fill="#ECFDF5" stroke="#059669" stroke-width="1.4"/>
+      <text x="263" y="295" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.6" font-weight="700" fill="#065F46" text-anchor="middle">trx_id=90 (旧)</text>
+      <text x="263" y="313" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" fill="#047857" text-anchor="middle">on_call = true ✓</text>
+
+      <!-- Bottom takeaway in left panel -->
+      <rect x="40" y="344" width="286" height="52" rx="7" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2"/>
+      <text x="52" y="364" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.2" font-weight="700" fill="#92400E">写集互不相交：{id=1} ∩ {id=2} = ∅</text>
+      <text x="52" y="383" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.8" fill="#78350F">行锁无冲突，First-Committer-Wins 不触发</text>
+
+      <!-- Right Panel: Concurrent Timeline + SSI Cycle Detection -->
+      <rect x="358" y="66" width="498" height="346" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="374" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#0F172A">并发双写时序：Snapshot Isolation 击穿 vs SSI 环检测拦截</text>
+
+      <!-- Lane Headers -->
+      <rect x="374" y="102" width="204" height="28" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.2"/>
+      <text x="476" y="120" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#1E40AF" text-anchor="middle">T1 (Alice 请假, trx=101)</text>
+
+      <rect x="638" y="102" width="204" height="28" rx="6" fill="#F0FDF4" stroke="#059669" stroke-width="1.2"/>
+      <text x="740" y="120" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#065F46" text-anchor="middle">T2 (Bob 请假, trx=102)</text>
+
+      <!-- Vertical lifelines -->
+      <line x1="476" y1="130" x2="476" y2="314" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4 3"/>
+      <line x1="740" y1="130" x2="740" y2="314" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+      <!-- Step t1: T1 reads count=2 -->
+      <rect x="374" y="142" width="204" height="36" rx="6" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.2"/>
+      <text x="476" y="157" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.4" fill="#0F172A" text-anchor="middle">t1: SELECT COUNT(*) → 2</text>
+      <text x="476" y="171" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.9" fill="#2563EB" text-anchor="middle">读集 {id=1, id=2} 挂 SIRead 标记</text>
+
+      <!-- Step t2: T2 reads count=2 -->
+      <rect x="638" y="158" width="204" height="36" rx="6" fill="#FFFFFF" stroke="#059669" stroke-width="1.2"/>
+      <text x="740" y="173" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.4" fill="#0F172A" text-anchor="middle">t2: SELECT COUNT(*) → 2</text>
+      <text x="740" y="187" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.9" fill="#059669" text-anchor="middle">读集 {id=1, id=2} 挂 SIRead 标记</text>
+
+      <!-- Step t3: T1 updates id=1 & commits -->
+      <rect x="374" y="206" width="204" height="44" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.4"/>
+      <text x="476" y="223" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.4" font-weight="700" fill="#1E40AF" text-anchor="middle">t3: UPDATE id=1 = false</text>
+      <text x="476" y="240" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.4" font-weight="700" fill="#059669" text-anchor="middle">COMMIT ✓ (无锁冲突)</text>
+
+      <!-- rw-antidependency arrow T2 -> T1 with clean pill label -->
+      <path d="M 638 182 C 612 182, 608 218, 581 218" fill="none" stroke="#D97706" stroke-width="1.7" marker-end="url(#db2-amber)"/>
+      <rect x="596" y="191" width="24" height="15" rx="4" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1"/>
+      <text x="608" y="202" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" font-weight="700" fill="#B45309" text-anchor="middle">rw</text>
+
+      <!-- Step t4: T2 updates id=2 -->
+      <rect x="638" y="256" width="204" height="46" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+      <text x="740" y="273" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.4" font-weight="700" fill="#991B1B" text-anchor="middle">t4: UPDATE id=2 = false</text>
+      <text x="740" y="291" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.1" fill="#B91C1C" text-anchor="middle">准备 COMMIT ...</text>
+
+      <!-- rw-antidependency arrow T1 -> T2 with clean pill label -->
+      <path d="M 578 238 C 606 238, 608 274, 635 274" fill="none" stroke="#DC2626" stroke-width="1.7" marker-end="url(#db2-red)"/>
+      <rect x="596" y="248" width="24" height="15" rx="4" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1"/>
+      <text x="608" y="259" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" font-weight="700" fill="#DC2626" text-anchor="middle">rw</text>
+
+      <!-- Outcome comparison boxes -->
+      <rect x="378" y="318" width="222" height="80" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.4"/>
+      <text x="489" y="338" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#991B1B" text-anchor="middle">RR (Snapshot Isolation) 结局</text>
+      <text x="489" y="358" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.8" font-weight="700" fill="#DC2626" text-anchor="middle">T2 COMMIT 成功 → 值班数 = 0!</text>
+      <text x="489" y="378" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.6" fill="#7F1D1D" text-anchor="middle">静默击穿不变量（Write Skew）</text>
+
+      <rect x="616" y="318" width="224" height="80" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.4"/>
+      <text x="728" y="338" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#065F46" text-anchor="middle">PostgreSQL SSI 结局</text>
+      <text x="728" y="358" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.6" font-weight="700" fill="#047857" text-anchor="middle">检出环 T1 -rw→ T2 -rw→ T1</text>
+      <text x="728" y="378" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#DC2626" text-anchor="middle">ABORT T2 (SQLSTATE 40001)</text>
+    </svg>
+  </figure>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>并发控制手段</th>
+          <th>读阻塞写？</th>
+          <th>防写偏斜？</th>
+          <th>并发冲突时的行为</th>
+          <th>适用工程场景</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>READ COMMITTED</code></td>
+          <td class="num">否</td>
+          <td class="num">否</td>
+          <td>每条语句重新取快照，可能出现不可重复读与写偏斜</td>
+          <td>普通单行 CRUD、无跨行约束的查询</td>
+        </tr>
+        <tr>
+          <td><code>REPEATABLE READ</code> (SI)</td>
+          <td class="num">否</td>
+          <td class="num"><strong>否</strong></td>
+          <td>同事务复用首个快照；仅拦截同行并发写（First-Committer-Wins）</td>
+          <td>需要一致性多表快照报表，但无跨行写不变量</td>
+        </tr>
+        <tr>
+          <td><code>SELECT ... FOR UPDATE</code></td>
+          <td class="num">是（写等锁）</td>
+          <td class="num">是（需覆盖写前读集）</td>
+          <td>后到事务在锁上排队，等待前序提交后重读最新行；注意空集需锁父行</td>
+          <td>MySQL / PG 热点单资源强争抢（库存扣减、排班主行）</td>
+        </tr>
+        <tr>
+          <td><strong>PostgreSQL SSI</strong> (<code>SERIALIZABLE</code>)</td>
+          <td class="num">否（无阻塞）</td>
+          <td class="num"><strong>是</strong></td>
+          <td>检测到 <code>rw</code> 反依赖危险结构时中止后提交事务，抛 <code>40001</code> 由应用重试</td>
+          <td>写冲突率低、跨行约束复杂、读多写少的强一致性业务</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>生产落地代码：<code>40001</code> 幂等重试与悲观父行锁</h3>
+  <p>启用 PostgreSQL <code>SERIALIZABLE</code> 后，<strong>绝不能把 <code>40001</code> 当成未知 500 报错直接抛给用户</strong>——序列化中止是 SSI 正常工作的预期信号，必须在事务边界外封装带随机退避（Jitter）的幂等重试循环：</p>
+
+<pre><code>// PostgreSQL SSI 标准重试模板（Go database/sql + pgx 风格）
+func LeaveOnCallShift(ctx context.Context, db *sql.DB, shiftID, doctorID int64) error {
+    const maxRetries = 5
+    for attempt := 0; attempt &lt; maxRetries; attempt++ {
+        tx, err := db.BeginTx(ctx, &amp;sql.TxOptions{Isolation: sql.LevelSerializable})
+        if err != nil {
+            return err
+        }
+        var activeCount int
+        err = tx.QueryRowContext(ctx,
+            `SELECT COUNT(*) FROM doctors WHERE shift_id = $1 AND on_call = true`,
+            shiftID,
+        ).Scan(&amp;activeCount)
+        if err != nil {
+            _ = tx.Rollback()
+            return err
+        }
+        if activeCount &lt;= 1 {
+            _ = tx.Rollback()
+            return ErrLastDoctorOnCall
+        }
+        if _, err = tx.ExecContext(ctx,
+            `UPDATE doctors SET on_call = false WHERE id = $1 AND shift_id = $2`,
+            doctorID, shiftID,
+        ); err != nil {
+            _ = tx.Rollback()
+            if isPgSerializationFailure(err) { // SQLSTATE == "40001"
+                time.Sleep(time.Duration(10*(1&lt;&lt;attempt)) * time.Millisecond)
+                continue
+            }
+            return err
+        }
+        if err = tx.Commit(); err != nil {
+            if isPgSerializationFailure(err) {
+                time.Sleep(time.Duration(10*(1&lt;&lt;attempt)) * time.Millisecond)
+                continue
+            }
+            return err
+        }
+        return nil
+    }
+    return ErrRetryExhausted
+}
+
+// MySQL InnoDB 等价根治方案：显式锁住班次父行（Materializing Conflicts）
+// BEGIN;
+// SELECT id FROM shifts WHERE id = 42 FOR UPDATE;  -- 强制串行化同一班次的所有请假请求
+// SELECT COUNT(*) FROM doctors WHERE shift_id = 42 AND on_call = 1;
+// UPDATE doctors SET on_call = 0 WHERE id = 1;
+// COMMIT;</code></pre>
+
+  <h2>三、生产盲区三：优化器为什么突然选了一个慢 20 倍的执行计划？</h2>
+
+  <p>前面两类问题往往在压测或特定并发下就能暴露，而第三类盲区最让人措手不及：<strong>一条 SQL、表结构和索引半年没动过，平时 P99 稳在 12ms，某天凌晨业务跑完一批历史数据导入后，白天刚一放量就飙到 260ms，CPU 和磁盘随机读同时被打爆</strong>。打开 <code>EXPLAIN ANALYZE</code> 一看，优化器把原本跑得飞快的 Hash Join 换成了 Nested Loop Join（或者反过来，把内存 Hash Join 撑爆落了磁盘）。</p>
+
+  <h3>1. 三大物理 Join 算子的代价交叉模型</h3>
+  <p>关系型数据库的基于代价优化器（Cost-Based Optimizer, CBO）不会真去跑一遍 SQL 再选快的那条，而是依赖统计信息估算过滤后两表（外表/驱动表 <span class="math">R</span>，内表 <span class="math">S</span>）的基数 <span class="math">|R|</span> 与 <span class="math">|S|</span>，分别算出三种物理连接算子的 I/O + CPU 代价：</p>
+
+  <div class="math-block">
+    <span class="math">Cost</span><sub>INLJ</sub> &approx; <span class="math">|R|</span> &middot; (<span class="math">h</span><sub>B+</sub> &middot; <span class="math">c</span><sub>cpu</sub> + <span class="math">c</span><sub>rand\_page</sub>)
+    &nbsp;&nbsp;&nbsp;&nbsp;vs&nbsp;&nbsp;&nbsp;&nbsp;
+    <span class="math">Cost</span><sub>Hash</sub> &approx; <span class="math">c</span><sub>seq</sub> &middot; (<span class="math">B</span><sub>R</sub> + <span class="math">B</span><sub>S</sub>) + <span class="math">Cost</span><sub>spill</sub>
+  </div>
+
+  <ul>
+    <li><strong>Index Nested Loop Join（INLJ）</strong>：驱动表 <span class="math">R</span> 每吐出 1 行，就拿连接键去探测内表 <span class="math">S</span> 的 B+Tree 索引并回表。当过滤后的 <span class="math">|R|</span> 很小（例如 50–300 行）时，只需几十次内存索引查找，耗时仅 <strong>1–3 ms</strong>，远远快于扫整张内表的 Hash Join。但它的代价随 <span class="math">|R|</span> <strong>陡峭线性上升</strong>：一旦 <span class="math">|R|</span> 变成 50,000 行，就是 50,000 次随机 B+Tree 探测与随机回表，延迟直接突破数百毫秒。</li>
+    <li><strong>Hash Join（Grace Hash Join）</strong>：把较小表 <span class="math">R</span> 一次性顺扫进内存构建哈希表（Build 阶段），再顺扫大表 <span class="math">S</span> 逐行哈希探测（Probe 阶段）。只要哈希表能完整装入 <code>work_mem</code>（PostgreSQL）或 <code>join_buffer_size</code>（MySQL 8.0.18+），它几乎全是顺序读和内存 <span class="math">O(1)</span> 查找，对中大型结果集（几千到几百万行）吞吐极高。</li>
+    <li><strong>Sort-Merge Join</strong>：先把两表按连接键排好序再双指针归并。当连接键恰好已有索引顺序（免去排序）或内存极度受限时极具优势，否则外部归并排序（External Merge Sort）的 <span class="math">O(N log N)</span> 成本通常高于内存 Hash Join。</li>
+  </ul>
+
+  <h3>2. <code>work_mem</code> 落盘断崖：超出 1 MB 为什么慢 5 倍？</h3>
+  <p>Hash Join 有一个极其尖锐的非连续拐点——<strong>内存预算阈值（PostgreSQL 的 <code>work_mem</code>，默认仅 4 MB）</strong>。当 Build 阶段的哈希表大小停在 <code>3.8 MB</code> 时，整个 Join 是单批次（<code>Batches: 1</code>）纯内存计算；可只要业务数据多涨了 15%，哈希表越过 <code>4 MB</code>，引擎立刻切换成 <strong>Grace Hash Join 分区落盘模式</strong>（<code>Batches: 2 → 4 → 8</code>）：把两张表都按哈希桶切分写进临时磁盘文件，再分批读回内存连接。代价曲线在 <code>work_mem</code> 处呈现一个垂直向上的<strong>断崖台阶</strong>，额外增加 <code>2 × (B_R + B_S)</code> 次磁盘临时文件读写。</p>
+  <p>这里有一个常见的反手踩坑：看到落盘就把全局 <code>postgresql.conf</code> 里的 <code>work_mem</code> 改成 <code>512 MB</code>。必须牢记，<code>work_mem</code> <strong>不是按连接分配，而是按「单个查询内的每一个 Sort / Hash 算子」独立分配</strong>！一条带 4 个 Hash/Sort 节点的复杂查询遇到 200 个并发连接，峰值内存需求可达 <code>4 × 200 × 512 MB = 400 GB</code>，直接触发 Linux OOM Killer 杀掉整个数据库主进程。正确做法是全局维持保守值（如 <code>8 MB–32 MB</code>），对重型分析 SQL 在事务内局部放宽：<code>SET LOCAL work_mem = '128MB';</code>。</p>
+
+  <h3>3. 过期 <code>ANALYZE</code> 统计信息：50× 基数低估如何把优化器骗进悬崖</h3>
+  <p>理解了代价交叉点，就能一眼看穿「代码未改却慢 20 倍」的真凶：<strong>优化器看的是统计表（<code>pg_statistic</code> / <code>mysql.innodb_index_stats</code>），不是实时数据</strong>。</p>
+  <p>PostgreSQL 的自动分析阈值由下面这个公式控制：</p>
+
+  <div class="math-block">
+    <span class="math">AnalyzeTrigger</span> = <code>autovacuum_analyze_threshold</code> (50) + <code>autovacuum_analyze_scale_factor</code> (0.10) &times; <span class="math">reltuples</span>
+  </div>
+
+  <p>算一笔触目惊心的账：一张 <strong>5,000 万行</strong>的订单表，默认 <code>scale_factor = 0.10</code> 意味着必须累计新增或修改 <strong>500 万行</strong>才会自动跑一次 <code>ANALYZE</code>！假设新接入的大客户今天一口气导入了 40 万条订单，由于远未达到 500 万行阈值，直方图与高频值清单（MCV）里根本没有这个 <code>tenant_id</code>。当业务查询 <code>WHERE o.tenant_id = 9981</code> 关联商品表时，优化器按极低默认选择率估算出驱动表只有 <code>rows = 200</code>——落在了代价交叉点的最左侧，于是果断选择了 <strong>Index Nested Loop Join</strong>。</p>
+  <p>实际执行时，<code>tenant_id = 9981</code> 吐出的是 <code>100,000</code> 行（<strong>低估 500 倍</strong>）！执行引擎老老实实地跑了 10 万次随机索引探测和回表，耗时从原本 Hash Join 的 <code>14 ms</code> 飙升至 <code>280 ms</code>，拖垮整个实例。更隐蔽的变体来自<strong>多列相关性盲区</strong>：单列统计信息默认不同列互相独立（例如 <code>city = 'Hangzhou' AND province = 'Zhejiang'</code> 被按 <code>0.02 × 0.05 = 0.001</code> 相乘低估 50 倍），在 PostgreSQL 10+ 上需要显式建立扩展统计对象 <code>CREATE STATISTICS ... (dependencies, ndistinct)</code> 才能消除这类系统性误估。</p>
+
+  <figure id="svg-fig-3">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 412" width="100%" role="img" aria-label="Join 算子代价交叉曲线、work_mem 落盘断崖与统计信息 50 倍低估计划翻车">
+      <defs>
+        <marker id="db3-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+        </marker>
+        <marker id="db3-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+        </marker>
+        <marker id="db3-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+      </defs>
+      <rect x="1" y="1" width="878" height="410" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="28" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="15" font-weight="700" fill="#0F172A">图 3：Join 算子代价交叉曲线、统计信息基数低估（Plan Flip）与 work_mem 落盘断崖</text>
+      <text x="28" y="49" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#64748B">驱动表基数被低估 50× 时，优化器按左侧交叉区误选 Index NLJ；真实执行落到右侧高基数区，代价暴涨 20×</text>
+
+      <!-- Left Panel: Cost Crossover Chart -->
+      <rect x="24" y="66" width="532" height="326" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="40" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#0F172A">执行代价 vs 驱动表过滤后行数 |R|（内表 S = 200 万行）</text>
+
+      <!-- Legend -->
+      <line x1="42" y1="106" x2="66" y2="106" stroke="#DC2626" stroke-width="2.4"/>
+      <text x="72" y="110" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#991B1B">Index NLJ</text>
+      <line x1="152" y1="106" x2="176" y2="106" stroke="#2563EB" stroke-width="2.4"/>
+      <text x="182" y="110" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#1E40AF">Hash Join (work_mem)</text>
+      <line x1="330" y1="106" x2="354" y2="106" stroke="#059669" stroke-width="2" stroke-dasharray="5 3"/>
+      <text x="360" y="110" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#065F46">Sort-Merge Join</text>
+
+      <!-- Axes -->
+      <line x1="74" y1="126" x2="74" y2="342" stroke="#475569" stroke-width="1.4"/>
+      <line x1="74" y1="342" x2="534" y2="342" stroke="#475569" stroke-width="1.4"/>
+      <text x="66" y="136" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#64748B" text-anchor="end">高代价</text>
+      <text x="66" y="150" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#64748B" text-anchor="end">(ms)</text>
+      <text x="66" y="340" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#64748B" text-anchor="end">0</text>
+
+      <!-- X-axis ticks -->
+      <line x1="118" y1="342" x2="118" y2="348" stroke="#475569" stroke-width="1.2"/>
+      <text x="118" y="362" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" fill="#065F46" font-weight="700" text-anchor="middle">200</text>
+      <text x="118" y="375" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.8" fill="#047857" text-anchor="middle">(估算值)</text>
+
+      <line x1="176" y1="342" x2="176" y2="348" stroke="#475569" stroke-width="1.2"/>
+      <text x="176" y="362" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" fill="#475569" text-anchor="middle">1,500</text>
+      <text x="176" y="375" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.8" fill="#64748B" text-anchor="middle">(交叉点)</text>
+
+      <line x1="312" y1="342" x2="312" y2="348" stroke="#DC2626" stroke-width="1.4"/>
+      <text x="312" y="362" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" fill="#DC2626" font-weight="700" text-anchor="middle">10,000</text>
+      <text x="312" y="375" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.8" fill="#B91C1C" text-anchor="middle">(真实行数)</text>
+
+      <line x1="422" y1="342" x2="422" y2="348" stroke="#D97706" stroke-width="1.4"/>
+      <text x="422" y="362" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" fill="#B45309" font-weight="700" text-anchor="middle">work_mem</text>
+      <text x="422" y="375" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.8" fill="#B45309" text-anchor="middle">(落盘阈值)</text>
+
+      <!-- work_mem vertical dashed cliff guide -->
+      <line x1="422" y1="132" x2="422" y2="342" stroke="#F59E0B" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+      <!-- Index NLJ steep linear curve -->
+      <path d="M 76 338 L 118 326 L 176 286 L 312 152 L 340 128" fill="none" stroke="#DC2626" stroke-width="2.5"/>
+
+      <!-- Hash Join curve: flat in-memory then vertical spill cliff at x=422 -->
+      <path d="M 76 292 L 176 286 L 312 276 L 420 268 L 424 206 L 528 190" fill="none" stroke="#2563EB" stroke-width="2.5"/>
+
+      <!-- Sort-Merge Join curve -->
+      <path d="M 76 274 L 176 266 L 312 250 L 422 232 L 528 214" fill="none" stroke="#059669" stroke-width="2" stroke-dasharray="5 3"/>
+
+      <!-- Crossover dot -->
+      <circle cx="176" cy="286" r="4" fill="#0F172A"/>
+
+      <!-- Estimated point on INLJ (200 rows) -->
+      <circle cx="118" cy="326" r="5" fill="#059669" stroke="#FFFFFF" stroke-width="1.5"/>
+      <!-- Actual point on INLJ (10,000 rows) -->
+      <circle cx="312" cy="152" r="5.5" fill="#DC2626" stroke="#FFFFFF" stroke-width="1.5"/>
+      <!-- Optimal Hash Join point at 10,000 rows -->
+      <circle cx="312" cy="276" r="5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.5"/>
+
+      <!-- Vertical gap arrow showing 20x slowdown -->
+      <line x1="312" y1="268" x2="312" y2="162" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="3 2" marker-end="url(#db3-red)"/>
+      <rect x="148" y="182" width="106" height="38" rx="6" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
+      <text x="201" y="198" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10" font-weight="700" fill="#991B1B" text-anchor="middle">翻车惩罚 20×</text>
+      <text x="201" y="213" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#B91C1C" text-anchor="middle">260ms vs 14ms</text>
+      <line x1="254" y1="201" x2="306" y2="201" stroke="#FCA5A5" stroke-width="1.2" stroke-dasharray="2 2"/>
+
+      <!-- Callout for work_mem spill cliff (cleanly above spilled curve) -->
+      <rect x="430" y="124" width="116" height="42" rx="6" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2"/>
+      <text x="488" y="141" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.8" font-weight="700" fill="#92400E" text-anchor="middle">Spill 落盘断崖</text>
+      <text x="488" y="157" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" fill="#B45309" text-anchor="middle">Batches: 1 → 4+</text>
+
+      <!-- Right Panel: Stale Stats Failure Loop & Fix -->
+      <rect x="572" y="66" width="284" height="326" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="588" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#0F172A">计划翻车因果链与止血动作</text>
+
+      <!-- Step 1 -->
+      <rect x="588" y="104" width="252" height="50" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+      <text x="600" y="123" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="700" fill="#0F172A">1. 批量导数 / 热点租户暴涨</text>
+      <text x="600" y="141" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" fill="#475569">增量 &lt; 10% 表总行数，未触发 ANALYZE</text>
+
+      <line x1="714" y1="154" x2="714" y2="172" stroke="#DC2626" stroke-width="1.5" marker-end="url(#db3-red)"/>
+
+      <!-- Step 2 -->
+      <rect x="588" y="176" width="252" height="52" rx="7" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
+      <text x="600" y="195" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="700" fill="#991B1B">2. 基数估算失真 50×–500×</text>
+      <text x="600" y="213" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" fill="#B91C1C">EXPLAIN: rows=200 (actual=10000)</text>
+
+      <line x1="714" y1="228" x2="714" y2="246" stroke="#DC2626" stroke-width="1.5" marker-end="url(#db3-red)"/>
+
+      <!-- Step 3 -->
+      <rect x="588" y="250" width="252" height="50" rx="7" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3"/>
+      <text x="600" y="269" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="700" fill="#991B1B">3. 误选 Index NLJ 打爆随机读</text>
+      <text x="600" y="287" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.4" fill="#7F1D1D">万次索引回表，尾延迟暴涨 20 倍</text>
+
+      <line x1="714" y1="300" x2="714" y2="318" stroke="#059669" stroke-width="1.6" marker-end="url(#db3-green)"/>
+
+      <!-- Step 4: Fix -->
+      <rect x="588" y="322" width="252" height="56" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.4"/>
+      <text x="600" y="341" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="700" fill="#065F46">4. 止血与根治</text>
+      <text x="600" y="357" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#047857">ANALYZE TABLE · 降 scale_factor=0.01</text>
+      <text x="600" y="371" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" fill="#047857">CREATE STATISTICS · 局部调 work_mem</text>
+    </svg>
+  </figure>
+
+  <h3>现场核验与修复 SQL</h3>
+  <p>排查执行计划突变时，永远把 <code>EXPLAIN (ANALYZE, BUFFERS)</code> 里的 <strong><code>rows=</code>（估算值）与 <code>actual rows=</code>（真实值）</strong> 放在一起比对——只要两者相差超过一个数量级，立刻查 <code>last_analyze</code> 与多列相关性：</p>
+
+<pre><code>-- 1. PostgreSQL 抓现行：对比估算行数与真实行数，同时看 Hash 是否落盘 (Batches &gt; 1)
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT o.order_id, p.title
+FROM orders o JOIN products p ON o.product_id = p.id
+WHERE o.tenant_id = 9981 AND o.status = 'PAID';
+-- 典型翻车信号：
+--   -&gt; Index Scan on orders (cost=.. rows=200) (actual .. rows=10420 loops=1)
+--   -&gt; Nested Loop ... Buffers: shared hit=32410 read=9820
+-- 或 Hash Join 落盘信号：
+--   Buckets: 65536  Batches: 8  Memory Usage: 4120kB  (temp written=3420)
+
+-- 2. 立即刷新统计信息止血，并给千万级大表下调自动分析阈值（默认 10% 太大！）
+ANALYZE orders;
+ALTER TABLE orders SET (
+    autovacuum_analyze_scale_factor = 0.01,
+    autovacuum_analyze_threshold = 1000
+);
+
+-- 3. 消除相关列独立性误估（PostgreSQL 10+）
+CREATE STATISTICS st_orders_tenant_status (dependencies, ndistinct)
+ON tenant_id, status FROM orders;
+ANALYZE orders;
+
+-- 4. 对重型分析会话局部放宽 work_mem，绝不全局无脑拉高防 OOM
+BEGIN;
+SET LOCAL work_mem = '128MB';
+-- ... 执行聚合/大表 Hash Join ...
+COMMIT;</code></pre>
+
+  <h2>四、线上数据库排障速查表与 DBInternalsLab 交互实验</h2>
+
+  <p>把上面三个内核子系统的异常信号、诊断入口与直接止血动作浓缩成一张值班速查表，遇到存储写放大、数据约束莫名击穿或 SQL 延迟突变时可在 60 秒内完成定界：</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>线上症状</th>
+          <th>核验指标 / 命令</th>
+          <th>底层根因</th>
+          <th>止血与根治动作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>写 IOPS 暴涨 3–5 倍，表体积比逻辑数据大近一倍</strong></td>
+          <td><code>index_page_splits</code> 飙升；PG <code>pgstatindex</code> 中 <code>avg_leaf_density &lt; 65%</code></td>
+          <td>随机 UUIDv4 主键引发高频 50/50 页分裂，热页跌出 Buffer Pool</td>
+          <td>新表改 <code>BIGINT</code> 或 <strong>UUIDv7</strong>（<code>BINARY(16)</code>/<code>uuid</code>）；存量表用 <code>pg_repack</code> / 在线 DDL 重建</td>
+        </tr>
+        <tr>
+          <td><strong>二级索引占空间异常庞大、点查延迟爬升</strong></td>
+          <td><code>INDEX_LENGTH &gt;&gt; DATA_LENGTH</code>；B+Tree 树高增至 4+</td>
+          <td>InnoDB 二级索引全存 <code>CHAR(36)</code> UUID 主键，单页扇出锐减</td>
+          <td>主键缩为 8B <code>BIGINT</code> 或 16B 二进制有序键，消除冗余宽索引</td>
+        </tr>
+        <tr>
+          <td><strong><code>REPEATABLE READ</code> 下跨行不变量偶发被并发击穿</strong></td>
+          <td>审计日志显示两笔并发事务读同一旧值、改不相交行、均成功提交</td>
+          <td>MVCC 快照隔离无行锁冲突，存在 Write Skew 写偏斜</td>
+          <td>MySQL 改 <code>SELECT ... FOR UPDATE</code> 锁读取集/父行；PG 升 <code>SERIALIZABLE</code> (SSI) + <code>40001</code> 重试</td>
+        </tr>
+        <tr>
+          <td><strong>开启 PG <code>SERIALIZABLE</code> 后接口偶发报 <code>40001</code></strong></td>
+          <td>日志出现 <code>could not serialize access due to read/write dependencies</code></td>
+          <td>SSI 正常检测到 <code>rw</code> 反依赖危险结构并中止冲突事务</td>
+          <td>在业务事务外层加带 Jitter 的幂等重试循环（3–5 次），缩短事务持窗时间</td>
+        </tr>
+        <tr>
+          <td><strong>未改代码的 SQL 突然变慢 10–20 倍</strong></td>
+          <td><code>EXPLAIN ANALYZE</code> 中 <code>rows</code> 与 <code>actual rows</code> 相差 &gt;10×，计划切为 Nested Loop</td>
+          <td>大表未触发自动 <code>ANALYZE</code> 或多列相关性导致基数严重低估</td>
+          <td>立刻 <code>ANALYZE</code> 止血；调低大表 <code>scale_factor</code>；建扩展统计 <code>CREATE STATISTICS</code></td>
+        </tr>
+        <tr>
+          <td><strong>大表 Hash Join / Sort 耗时陡增、临时盘飙高</strong></td>
+          <td><code>EXPLAIN (ANALYZE, BUFFERS)</code> 出现 <code>Batches &gt; 1</code> 与 <code>temp read/written</code></td>
+          <td>哈希表越过 <code>work_mem</code> 触发 Grace Hash Join 分区落盘断崖</td>
+          <td>保持全局保守 <code>work_mem</code> 防 OOM，分析会话按需 <code>SET LOCAL work_mem</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>纸面上的公式和执行计划截图很难直观呈现出「每一次随机插入如何把满页劈成两半」或「两条事务的 <code>rw</code> 边在提交瞬间如何闭合为环」。在配套开源交互实验室 <strong>DBInternalsLab</strong> 中，你可以在浏览器里零依赖运行三组数据库内核仿真实验：</p>
+
+  <ul>
+    <li><strong>Lab 1 · B+Tree 页分裂与缓冲池污染</strong>：同屏对比单调递增 / UUIDv7 与随机 UUIDv4 写入相同数据量后的 B+Tree 叶子分布、平均填充率、页分裂总次数与 Buffer Pool 命中率衰减曲线；</li>
+    <li><strong>Lab 2 · MVCC 快照隔离、Write Skew 与 SSI</strong>：亲手步进医生值班并发双写，直观查看 ReadView 可见性判定，并一键切换 <code>REPEATABLE READ</code>、<code>SELECT FOR UPDATE</code> 与 PostgreSQL <code>SERIALIZABLE (SSI)</code>，观察 <code>rw-antidependency</code> 环如何触发 <code>40001</code> 拦截；</li>
+    <li><strong>Lab 3 · Join 代价模型、<code>work_mem</code> 与计划翻车</strong>：拖动驱动表真实行数、<code>work_mem</code> 预算与统计信息失真倍数（1× 到 50×），实时看到 Index NLJ、Hash Join 与 Sort-Merge 的代价交叉点、落盘断崖，以及过期统计信息如何迫使优化器选出慢 20 倍的翻车计划。</li>
+  </ul>
+
+  <p><strong>把数据库当成黑盒写 SQL，早晚会在数据量过千万、并发过千或某次凌晨批量导数后收到账单——看透 16 KB 页的物理局部性、快照隔离的读写反依赖边界以及优化器背后的基数假设，才是避免线上翻车的真正护城河。</strong></p>
+
+  <section class="refs">
+    <h3>References</h3>
+    <ul>
+      <li><strong>Andrew Chi-Chih Yao (Acta Informatica, 1978)</strong>: <em>On Random 2-3 Trees</em> — B-Tree 随机插入渐近空间利用率 ln(2) ≈ 69.3% 定理</li>
+      <li><strong>RFC 9562 (IETF, 2024)</strong>: <em>Universally Unique IDentifiers (UUIDs)</em> — Section 5.7: UUID Version 7 时间单调有序规范</li>
+      <li><strong>Michael J. Cahill, Uwe Röhm, Alan D. Fekete (ACM SIGMOD '08 / TODS '09)</strong>: <em>Serializable Isolation for Snapshot Databases</em> — PostgreSQL SSI 理论原论文</li>
+      <li><strong>Hal Berenson, Phil Bernstein, Jim Gray et al. (ACM SIGMOD '95)</strong>: <em>A Critique of ANSI SQL Isolation Levels</em> — 写偏斜（Write Skew）与快照隔离形式化定义</li>
+      <li><strong>PostgreSQL Documentation</strong>: <em>Chapter 13: Concurrency Control (MVCC &amp; SSI)</em> &amp; <em>Chapter 14: Performance Tips (Planner Statistics &amp; EXPLAIN)</em></li>
+      <li><strong>Alex Petrov (O'Reilly, 2019)</strong>: <em>Database Internals: A Deep Dive into How Distributed Data Systems Work</em> — Part I: Storage Engines</li>
+      <li><strong>Martin Kleppmann (O'Reilly, 2017)</strong>: <em>Designing Data-Intensive Applications</em> — Chapter 7: Transactions</li>
+    </ul>
+  </section>
+
+<aside class="sl-essay-companion"><div><div class="sl-essay-companion-title">Companion Interactive Lab · 配套交互实验</div><div class="sl-essay-companion-sub">DBInternalsLab — B+Tree Page Splits, MVCC Write Skew & Join Optimizer</div></div><div class="sl-essay-companion-actions"><a href="../labs/dbinternalslab.html">Launch DBInternalsLab &rarr;</a></div></aside>
+</article>
+</body>
+</html>

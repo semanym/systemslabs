@@ -1,0 +1,2186 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OSSchedVMLab — CFS Throttling · 4-Level VM &amp; TLB · S3-FIFO Cache Eviction</title>
+  <style>
+/* OSSchedVMLab — Editorial Daylight Paper + Ink Dark Mode (100% Zero-CDN) */
+
+:root {
+  --bg: #f6f3ec;
+  --surface: #fdfbf7;
+  --surface-alt: #f0ebe0;
+  --border: #dfd8ca;
+  --border-strong: #c8bfb0;
+  --ink: #1a1916;
+  --ink-2: #524d45;
+  --ink-3: #837c70;
+  --green: #1d6f42;
+  --green-soft: #e4f3ea;
+  --red: #c0392b;
+  --red-soft: #fbeae8;
+  --blue: #1d4ed8;
+  --blue-soft: #e8f0fe;
+  --amber: #b45309;
+  --amber-soft: #fef3c7;
+  --plum: #7e22ce;
+  --plum-soft: #f3e8ff;
+  --slate: #475569;
+  --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "PingFang SC", "Songti SC", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+}
+
+[data-theme="dark"] {
+  --bg: #111317;
+  --surface: #181c23;
+  --surface-alt: #20252f;
+  --border: #2c3340;
+  --border-strong: #3e4758;
+  --ink: #ece9e2;
+  --ink-2: #aba69d;
+  --ink-3: #76726a;
+  --green: #34d399;
+  --green-soft: rgba(52, 211, 153, 0.14);
+  --red: #f87171;
+  --red-soft: rgba(248, 113, 113, 0.16);
+  --blue: #60a5fa;
+  --blue-soft: rgba(96, 165, 250, 0.15);
+  --amber: #fbbf24;
+  --amber-soft: rgba(251, 191, 36, 0.15);
+  --plum: #c084fc;
+  --plum-soft: rgba(192, 132, 252, 0.16);
+  --slate: #94a3b8;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); line-height: 1.45; -webkit-font-smoothing: antialiased; }
+
+.shell { max-width: 1120px; margin: 0 auto; padding: 18px 20px 28px; }
+
+/* Masthead */
+.masthead { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 14px; border-bottom: 2px solid var(--ink); }
+.brand-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.brand-title { margin: 0; font-family: var(--font-serif); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.brand-pill { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--ink-2); background: var(--surface); }
+.brand-sub { margin: 4px 0 0; font-size: 13px; color: var(--ink-2); }
+.masthead-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+/* Tabs */
+.tab-bar { display: flex; gap: 8px; margin: 14px 0 18px; border-bottom: 1px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
+.tab-btn { font-family: var(--font-sans); font-size: 13.5px; font-weight: 600; padding: 8px 15px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); cursor: pointer; transition: all 0.15s ease; }
+.tab-btn:hover { border-color: var(--ink-2); color: var(--ink); }
+.tab-btn.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+/* Buttons */
+.btn { font-family: var(--font-sans); font-size: 12.5px; font-weight: 600; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); cursor: pointer; white-space: nowrap; }
+.btn:hover { filter: brightness(0.96); }
+.btn-ghost { background: transparent; border-color: var(--border-strong); }
+.btn-outline { background: var(--surface); }
+.btn-primary { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.btn-danger { background: var(--red); color: #fff; border-color: var(--red); }
+.btn-good { background: var(--green); color: #fff; border-color: var(--green); }
+.btn-accent { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+/* Lab header */
+.lab-intro { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+.lab-intro h2 { margin: 0; font-family: var(--font-serif); font-size: 20px; font-weight: 700; }
+.lab-lead { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-2); max-width: 660px; }
+.preset-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* KPI Strip */
+.kpi-grid { display: grid; gap: 10px; margin-bottom: 14px; }
+.kpi-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kpi-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.kpi-label { font-size: 11.5px; color: var(--ink-2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+.kpi-val { font-family: var(--font-mono); font-size: 18px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.kpi-sub { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+.kpi-danger { border-color: var(--red); background: var(--red-soft); }
+.kpi-danger .kpi-val { color: var(--red); }
+.kpi-good { border-color: var(--green); background: var(--green-soft); }
+.kpi-good .kpi-val { color: var(--green); }
+.kpi-warn { border-color: var(--amber); background: var(--amber-soft); }
+.kpi-warn .kpi-val { color: var(--amber); }
+.kpi-accent { border-color: var(--blue); background: var(--blue-soft); }
+.kpi-accent .kpi-val { color: var(--blue); }
+
+/* Controls */
+.control-strip { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
+.ctrl-item { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-2); min-width: 155px; flex: 1 1 155px; }
+.ctrl-item strong { color: var(--ink); font-family: var(--font-mono); }
+.ctrl-item input[type="range"] { width: 100%; accent-color: var(--blue); cursor: pointer; }
+.ctrl-select { font-family: var(--font-sans); font-size: 12.5px; padding: 5px 8px; border-radius: 5px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--ink); }
+.ctrl-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* Panels & SVGs */
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 12px 14px; margin-bottom: 14px; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+.panel-head h3 { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--ink); }
+.mono-meta { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); }
+.lab-svg { width: 100%; height: auto; display: block; }
+.two-col-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; }
+
+/* Legends */
+.legend-inline { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); }
+.leg-item { display: inline-flex; align-items: center; gap: 5px; }
+.sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.sw-green { background: var(--green); }
+.sw-red { background: var(--red); }
+.sw-blue { background: var(--blue); }
+
+/* SVG Shared */
+.svg-grid { stroke: var(--border); stroke-width: 1; }
+.svg-axis-label { fill: var(--ink-3); font-family: var(--font-mono); font-size: 11px; }
+.svg-sub-caption { fill: var(--ink-2); font-family: var(--font-sans); font-size: 11.5px; font-weight: 600; }
+.svg-mono-strong { font-family: var(--font-mono); font-weight: 700; fill: var(--ink); }
+.svg-period-line { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 3 3; }
+.svg-freeze-band { fill: var(--red); opacity: 0.24; }
+.svg-freeze-label { fill: var(--red); font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; }
+.svg-run-bar { fill: var(--green); opacity: 0.78; }
+.svg-limit-line { stroke: var(--amber); stroke-width: 1.4; stroke-dasharray: 5 3; }
+.svg-limit-label { fill: var(--amber); font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; }
+.svg-quota-line { stroke: var(--blue); stroke-width: 2; }
+.svg-playhead { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 2 2; }
+.svg-playhead-dot { fill: var(--ink); }
+.svg-p99-line { stroke: var(--red); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.svg-p99-label { fill: var(--red); font-family: var(--font-mono); font-size: 11px; font-weight: 700; }
+.svg-rpc-ok-stem { stroke: var(--green); stroke-width: 1.8; }
+.svg-rpc-ok-dot { fill: var(--green); }
+.svg-rpc-spike-stem { stroke: var(--red); stroke-width: 2.2; }
+.svg-rpc-spike-dot { fill: var(--red); }
+
+/* Lab 2 VM SVG & TLB */
+.vm-seg { stroke-width: 1.5; }
+.seg-pml4 { fill: var(--blue-soft); stroke: var(--blue); }
+.seg-pdpt { fill: var(--plum-soft); stroke: var(--plum); }
+.seg-pd { fill: var(--amber-soft); stroke: var(--amber); }
+.seg-pt { fill: var(--red-soft); stroke: var(--red); }
+.seg-offset { fill: var(--surface-alt); stroke: var(--border-strong); }
+.seg-offset-huge { fill: var(--green-soft); stroke: var(--green); }
+.vm-seg-title { fill: var(--ink-2); font-family: var(--font-sans); font-size: 11px; font-weight: 700; }
+.vm-seg-val { fill: var(--ink); font-family: var(--font-mono); font-size: 15px; font-weight: 700; }
+.vm-seg-sub { fill: var(--ink-3); font-family: var(--font-mono); font-size: 10.5px; }
+.vm-vpn-bracket { stroke: var(--ink-3); stroke-width: 1.2; }
+.vm-status-hit { fill: var(--green); font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; }
+.vm-status-miss { fill: var(--red); font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; }
+.walk-box { stroke-width: 1.5; }
+.walk-hit { fill: var(--green-soft); stroke: var(--green); }
+.walk-dram { fill: var(--red-soft); stroke: var(--red); }
+.walk-end { fill: var(--blue-soft); stroke: var(--blue); }
+.walk-pending { fill: var(--surface-alt); stroke: var(--border); opacity: 0.5; }
+.walk-title { fill: var(--ink); font-family: var(--font-mono); font-size: 12px; font-weight: 700; }
+.walk-addr { fill: var(--ink-2); font-family: var(--font-mono); font-size: 10.5px; }
+.walk-flags { fill: var(--ink-3); font-family: var(--font-mono); font-size: 9.5px; }
+.walk-cyc { fill: var(--ink); font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; }
+.walk-arrow { stroke: var(--border-strong); stroke-width: 1.5; }
+.walk-arrow-active { stroke: var(--ink-2); stroke-width: 2; }
+.walk-arrow-head { fill: var(--border-strong); }
+.walk-arrow-head-active { fill: var(--ink-2); }
+
+.tlb-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
+.tlb-cell { font-family: var(--font-mono); font-size: 10.5px; text-align: center; padding: 5px 2px; border-radius: 4px; border: 1px solid var(--border); background: var(--surface-alt); color: var(--ink-2); }
+.tlb-empty { color: var(--ink-3); opacity: 0.78; }
+.tlb-warm { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); font-weight: 600; }
+.tlb-active-hit { background: var(--green); border-color: var(--green); color: #fff; font-weight: 700; }
+.tlb-active-fill { background: var(--red); border-color: var(--red); color: #fff; font-weight: 700; }
+
+.vm-cmp-grid { display: flex; flex-direction: column; gap: 16px; padding-top: 8px; }
+.vm-cmp-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; color: var(--ink-2); margin-bottom: 6px; }
+.vm-cmp-head strong { color: var(--ink); }
+.cmp-num-red { font-family: var(--font-mono); color: var(--red) !important; white-space: nowrap; }
+.cmp-num-green { font-family: var(--font-mono); color: var(--green) !important; white-space: nowrap; }
+.vm-cmp-track { height: 22px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.vm-cmp-fill { height: 100%; border-radius: 5px; }
+.vm-cmp-4k { background: var(--red); }
+.vm-cmp-2m { background: var(--green); }
+
+/* Lab 3 Eviction SVG & Queues */
+.svg-scan-band { fill: var(--red); opacity: 0.12; }
+.svg-phase-line { stroke: var(--amber); stroke-width: 1.6; stroke-dasharray: 4 3; }
+.svg-phase-label { fill: var(--amber); font-family: var(--font-sans); font-size: 11px; font-weight: 700; }
+.evict-line { stroke-width: 2.3; stroke-linejoin: round; stroke-linecap: round; }
+.line-s3fifo { stroke: var(--blue); stroke-width: 3; }
+.line-lru { stroke: var(--red); }
+.line-lfu { stroke: var(--amber); }
+.line-clock { stroke: var(--plum); stroke-dasharray: 5 3; }
+.evict-dot.line-s3fifo { fill: var(--blue); }
+.evict-dot.line-lru { fill: var(--red); }
+.evict-dot.line-lfu { fill: var(--amber); }
+.evict-dot.line-clock { fill: var(--plum); }
+.leg-s3fifo { fill: var(--blue); }
+.leg-lru { fill: var(--red); }
+.leg-lfu { fill: var(--amber); }
+.leg-clock { fill: var(--plum); }
+.svg-legend-txt { fill: var(--ink); font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; }
+
+.evict-queues-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 12px; }
+.queue-stack { display: flex; flex-direction: column; gap: 10px; }
+.queue-panel { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 10px 12px; }
+.queue-s3fifo { border-color: var(--blue); }
+.queue-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+.queue-title { font-size: 12.5px; font-weight: 700; }
+.queue-stat { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; }
+.s3-accent { color: var(--blue); }
+.lru-accent { color: var(--red); }
+.lfu-accent { color: var(--amber); }
+.clock-accent { color: var(--plum); }
+.s3-subblock { margin-bottom: 8px; }
+.s3-subblock:last-child { margin-bottom: 0; }
+.s3-sublabel { font-size: 11px; color: var(--ink-2); font-weight: 600; margin-bottom: 4px; }
+.slot-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.slot-chip { display: inline-flex; align-items: center; gap: 3px; font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; padding: 2px 6px; border-radius: 4px; border: 1px solid transparent; }
+.chip-hot { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
+.chip-scan { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+.chip-phase2 { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+.chip-cold { background: var(--surface-alt); border-color: var(--border-strong); color: var(--ink-2); }
+.chip-ghost { background: transparent; border: 1px dashed var(--slate); color: var(--slate); }
+.chip-meta { opacity: 0.78; font-size: 9.5px; }
+.slot-empty { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+
+/* Diagnostic Banner & Footer */
+.diag-banner { padding: 11px 14px; border-radius: 8px; border-left: 4px solid var(--blue); background: var(--surface); font-size: 13px; color: var(--ink); border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.diag-danger { border-left-color: var(--red); background: var(--red-soft); }
+.diag-good { border-left-color: var(--green); background: var(--green-soft); }
+.diag-warn { border-left-color: var(--amber); background: var(--amber-soft); }
+.footer { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border); text-align: center; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); }
+
+@media (max-width: 860px) {
+  .kpi-5, .kpi-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .two-col-grid, .evict-queues-grid { grid-template-columns: 1fr; }
+}
+  
+/* SystemsLabs Portal Breadcrumb */
+.sl-portal-bar{background:var(--surface-alt,#f4f3ee);border-bottom:1px solid var(--border,#dfddd4);font-size:11px;line-height:1.25}
+.sl-portal-bar-inner{max-width:1320px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.sl-portal-back{display:inline-flex;align-items:center;gap:6px;color:var(--ink,#111318);text-decoration:none;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;flex-shrink:0}
+.sl-portal-back:hover{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-portal-siblings a{color:var(--ink-muted,var(--ink-2,var(--muted,#676e7c)));text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-portal-siblings a:hover,.sl-portal-siblings a.sl-cur{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings a.sl-cur{font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html" class="sl-cur">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+  <div id="app"></div>
+  <script>
+(() => {
+'use strict';
+
+// --- i18n.js ---
+// Bilingual dictionary (English / 中文) for OSSchedVMLab
+
+const I18N_DICT = {
+  en: {
+    brandTitle: 'OSSchedVMLab',
+    brandTag: 'OS Kernel Scheduling · Virtual Memory · Cache Eviction',
+    tabCfs: '01 · CFS Throttling Cliff',
+    tabVm: '02 · 4-Level VM & TLB',
+    tabCache: '03 · Cache Eviction (S3-FIFO)',
+    themeLight: 'Daylight Paper',
+    themeDark: 'Ink Dark',
+    langSwitch: '中文',
+    play: 'Play',
+    pause: 'Pause',
+    step: 'Step',
+    step10: '+10 Steps',
+    runAll: 'Run All',
+    reset: 'Reset',
+    // Lab 1: CFS
+    cfsTitle: 'Linux CFS / EEVDF & cgroup v2 CPU Throttling Cliff',
+    cfsLead: 'Why an 8-thread service inside a 2-core container freezes for 75ms per period at only 45% average CPU.',
+    cfsPresetBroken: 'Cliff: 8 Threads · 100ms Period',
+    cfsPresetFixProcs: 'Fix A: Match GOMAXPROCS = 2',
+    cfsPresetFixPeriod: 'Fix B: Shrink cfs_period = 20ms',
+    cfsCtrlCores: 'cgroup cpu.max Limit (Cores)',
+    cfsCtrlPeriod: 'cfs_period_us (ms)',
+    cfsCtrlThreads: 'Threads / GOMAXPROCS',
+    cfsCtrlBurst: 'Burst Task Work (ms)',
+    cfsKpiAvgCpu: 'Avg CPU Util',
+    cfsKpiThrottled: 'Throttled Wall Time',
+    cfsKpiMaxFreeze: 'Max Freeze Window',
+    cfsKpiP99: 'RPC P99 Latency',
+    cfsKpiQuota: 'cgroup cpu.max',
+    cfsChartTimeline: 'Period Timeline & CFS Quota Burn (Green = Running · Red = Throttled Freeze)',
+    cfsChartRpc: 'Incoming 2ms RPC End-to-End Latency (Tail Spike vs Period Freeze)',
+    cfsLegendRun: 'Active CPU Threads',
+    cfsLegendThrottle: 'CFS Throttled Freeze',
+    cfsLegendQuota: 'Remaining Quota',
+    cfsLegendRpcNormal: 'Normal RPC (≤10ms)',
+    cfsLegendRpcSpike: 'Throttled Tail Spike (>10ms)',
+    cfsDiagHealthy: 'No CFS throttling detected: runnable threads ({threads}) never burn quota faster than the {period}ms period refills ({quota}ms). RPC P99 stays at {p99}ms.',
+    cfsDiagCliff: 'CFS Throttling Cliff: {threads} threads burn all {quota}ms of quota in just ~{burn}ms, freezing every thread dead for up to {freeze}ms until the next {period}ms refill. Even at {cpu}% avg CPU, innocent 2ms RPCs hit {p99}ms P99.',
+    cfsDiagShortPeriod: 'Short-Period Mitigation: keeping {threads} threads on a {period}ms period ({quota}ms quota) still throttles, but caps every freeze window to ≤{freeze}ms, cutting P99 to {p99}ms.',
+    // Lab 2: VM & TLB
+    vmTitle: 'x86-64 4-Level Page Table Walk, 64-Entry L1 dTLB & 2MB HugePages',
+    vmLead: 'Watch 48-bit virtual address splitting, 160-cycle DRAM page walks, and how 2MB HugePages expand TLB reach 512×.',
+    vmMode4k: '4KB Standard Pages (4-Level)',
+    vmMode2m: 'Enable 2MB HugePages (3-Level)',
+    vmCtrlWs: 'Working Set Size',
+    vmCtrlPattern: 'Access Pattern',
+    vmPatRandom: 'Random Pointer Chase',
+    vmPatHot: '80/20 Skewed Random',
+    vmPatSeq: '4KB Stride Scan',
+    vmKpiReach: '64-Entry TLB Reach',
+    vmKpiHitRate: 'L1 dTLB Hit Rate',
+    vmKpiAvgCyc: 'Avg Access Latency',
+    vmKpiWalkPen: 'Walk Penalty / Miss',
+    vmKpiSpeedup: '2MB vs 4KB Speedup',
+    vmSecBits: '48-Bit Canonical Virtual Address Bit-Splitter',
+    vmSecWalk: 'Hardware Page Table Walker (MMU → DRAM)',
+    vmSecTlb: '64-Entry L1 dTLB Cache (MRU → LRU)',
+    vmSecCompare: 'Instant 4KB vs 2MB Comparison (Same Seed & Working Set)',
+    vmHitBadge: 'TLB HIT',
+    vmMissBadge: 'TLB MISS · PAGE WALK',
+    vmDiag4kThrash: 'TLB Thrashing: 64 × 4KB entries cover only 256 KB while the working set is {ws}. {miss}% of lookups miss the TLB and pay a 4-level DRAM walk (+160 cycles), pushing average latency to {cyc} cycles.',
+    vmDiag2mWin: 'HugePages Victory: 64 × 2MB entries cover 128 MB (512× reach) and terminate the walk at PD (PS=1, 3 levels). TLB hit rate climbs to {hit}% and average latency drops to {cyc} cycles ({speedup}× faster than 4KB).',
+    vmDiagFit: 'Working set ({ws}) fits comfortably inside the {reach} TLB reach. After cold fills, accesses resolve in 1 cycle + data fetch.',
+    // Lab 3: Cache Eviction
+    evictTitle: 'Cache Eviction Showdown: LRU vs LFU vs Clock vs S3-FIFO',
+    evictLead: 'Four eviction algorithms side-by-side on the exact same stream. Watch S3-FIFO absorb scan storms & adapt to phase shifts.',
+    evictWorkScan: 'Zipf Hot + 50-Key Scan Storm',
+    evictWorkZipf: 'Pure Zipf Skew (α=1.1)',
+    evictWorkPhase: 'Shifting Hot Set (Phase Change)',
+    evictCtrlCap: 'Cache Capacity (Slots)',
+    evictChartTitle: 'Cumulative Hit Rate Comparison Over Request Stream (%)',
+    evictQueuesTitle: 'Live Cache Slot Inspector (S3-FIFO Queues vs Classic Algorithms)',
+    evictSmallQ: 'Small FIFO (10% · Filter)',
+    evictMainQ: 'Main FIFO (90% · Hot)',
+    evictGhostQ: 'Ghost FIFO (Keys Only)',
+    evictLruQ: 'LRU List (MRU → LRU)',
+    evictLfuQ: 'LFU Slots (Highest Freq First)',
+    evictClockQ: 'Clock Ring (Ref Bit & Hand)',
+    evictBadgeHot: 'Hot Set',
+    evictBadgeScan: 'Scan Storm',
+    evictBadgePhase2: 'Phase 2 Hot',
+    evictBadgeCold: 'Cold Tail',
+    evictDiagScan: 'Scan Pollution Proof: 50-key table scan storms repeatedly flush LRU ({lru}%), while S3-FIFO ({s3}%) absorbs {filtered} one-hit wonders inside its 10% Small FIFO without evicting the 90% Main hot working set (+{diff} pp over LRU).',
+    evictDiagPhase: 'Stale Frequency Poisoning: After the phase shift, un-decayed LFU ({lfu}%) keeps old Phase-1 keys pinned with high counts, whereas S3-FIFO ({s3}%) and LRU ({lru}%) cleanly adapt to Phase 2.',
+    evictDiagZipf: 'Pure Zipf Skew (α=1.1): S3-FIFO ({s3}%) and LFU ({lfu}%) filter long-tail one-hit wonders better than classic LRU ({lru}%), using only simple FIFO queues + 2-bit counters.',
+    footerNote: '100% Offline Clean-Room Simulator · Deterministic JS Engines · Zero External CDNs',
+  },
+  zh: {
+    brandTitle: 'OSSchedVMLab',
+    brandTag: '操作系统内核调度 · 虚拟内存与 TLB · 现代缓存淘汰',
+    tabCfs: '01 · CFS 限流悬崖',
+    tabVm: '02 · 四级页表与大页',
+    tabCache: '03 · 缓存淘汰 (S3-FIFO)',
+    themeLight: '日光纸感',
+    themeDark: '墨色暗黑',
+    langSwitch: 'EN',
+    play: '播放',
+    pause: '暂停',
+    step: '单步',
+    step10: '+10 步',
+    runAll: '跑完全程',
+    reset: '重置',
+    // Lab 1: CFS
+    cfsTitle: 'Linux CFS / EEVDF 与 cgroup v2 CPU 限流悬崖',
+    cfsLead: '为什么平均 CPU 仅 45%，8 线程服务在 2 核容器里却会在每个周期被内核冻结整整 75ms。',
+    cfsPresetBroken: '悬崖现场：8 线程 · 100ms 周期',
+    cfsPresetFixProcs: '修复 A：对齐 GOMAXPROCS = 2',
+    cfsPresetFixPeriod: '修复 B：缩短 cfs_period = 20ms',
+    cfsCtrlCores: '容器 cpu.max 限额（核）',
+    cfsCtrlPeriod: 'cfs_period_us 周期 (ms)',
+    cfsCtrlThreads: '并发线程 / GOMAXPROCS',
+    cfsCtrlBurst: '突发任务耗时 (ms)',
+    cfsKpiAvgCpu: '平均 CPU 利用率',
+    cfsKpiThrottled: '被限流冻结总时长',
+    cfsKpiMaxFreeze: '单次最长冻结窗口',
+    cfsKpiP99: 'RPC P99 尾延迟',
+    cfsKpiQuota: 'cgroup cpu.max',
+    cfsChartTimeline: 'CFS 周期时间线与配额消耗（绿 = 运行中 · 红 = 内核限流冻结）',
+    cfsChartRpc: '2ms 常规 RPC 端到端延迟分布（限流引发的长尾尖刺）',
+    cfsLegendRun: '活跃运行线程',
+    cfsLegendThrottle: 'CFS 限流冻结窗口',
+    cfsLegendQuota: '剩余周期配额',
+    cfsLegendRpcNormal: '正常 RPC (≤10ms)',
+    cfsLegendRpcSpike: '限流长尾尖刺 (>10ms)',
+    cfsDiagHealthy: '零限流健康状态：并发线程数（{threads}）不会早于 {period}ms 周期耗尽 {quota}ms 配额，RPC P99 稳定在 {p99}ms。',
+    cfsDiagCliff: 'CFS 限流悬崖：{threads} 个线程在约 {burn}ms 内烧光整周期 {quota}ms 配额，随后全部线程被内核硬冻结长达 {freeze}ms 直至下个 {period}ms 补充。即便平均 CPU 仅 {cpu}%，2ms 常规 RPC 的 P99 仍飙升至 {p99}ms。',
+    cfsDiagShortPeriod: '短周期缓解：保持 {threads} 线程但将周期缩至 {period}ms（配额 {quota}ms），虽仍会触发限流，但单次冻结上限压至 ≤{freeze}ms，P99 降至 {p99}ms。',
+    // Lab 2: VM & TLB
+    vmTitle: 'x86-64 四级页表漫游、64 项 L1 dTLB 与 2MB 大页',
+    vmLead: '实时拆解 48 位虚拟地址，观察 160 周期 DRAM 页表漫游，以及 2MB HugePages 如何将 TLB 覆盖暴增 512 倍。',
+    vmMode4k: '4KB 标准页（4 级漫游）',
+    vmMode2m: '启用 2MB 大页（3 级漫游）',
+    vmCtrlWs: '随机访问工作集大小',
+    vmCtrlPattern: '访存模式',
+    vmPatRandom: '随机指针追踪',
+    vmPatHot: '80/20 热点随机',
+    vmPatSeq: '4KB 步长顺序扫',
+    vmKpiReach: '64 项 TLB 覆盖范围',
+    vmKpiHitRate: 'L1 dTLB 命中率',
+    vmKpiAvgCyc: '平均访存延迟',
+    vmKpiWalkPen: '单次 Miss 漫游开销',
+    vmKpiSpeedup: '2MB 相对 4KB 加速',
+    vmSecBits: '48 位规范虚拟地址按位拆解',
+    vmSecWalk: '硬件页表漫游流水线（MMU → DRAM）',
+    vmSecTlb: '64 项 L1 dTLB 缓存槽位（MRU → LRU）',
+    vmSecCompare: '同种子同工作集 4KB vs 2MB 即时对比',
+    vmHitBadge: 'TLB 命中',
+    vmMissBadge: 'TLB 未命中 · 触发页表漫游',
+    vmDiag4kThrash: 'TLB 抖动陷阱：64 × 4KB 仅覆盖 256 KB，面对 {ws} 随机工作集有 {miss}% 请求未命中 TLB，被迫执行 4 级 DRAM 页表漫游（+160 周期），平均访存高达 {cyc} 周期。',
+    vmDiag2mWin: '2MB 大页收益：64 × 2MB 直接覆盖 128 MB（512× 覆盖）且在 PD 层以 PS=1 提前终止（3 级）。TLB 命中率跃升至 {hit}%，平均延迟降至 {cyc} 周期（较 4KB 提速 {speedup}×）。',
+    vmDiagFit: '当前工作集（{ws}）完全落入 {reach} TLB 覆盖内，冷启动填满后每次访存仅需 1 周期 TLB 查表 + 数据读取。',
+    // Lab 3: Cache Eviction
+    evictTitle: '现代缓存淘汰对决：LRU vs LFU vs Clock vs S3-FIFO',
+    evictLead: '四种真实淘汰算法同流竞技，直观对比扫描风暴污染、Zipf 长尾与热点切换（Phase Change）下的表现。',
+    evictWorkScan: 'Zipf 热点 + 50 键全表扫描风暴',
+    evictWorkZipf: '纯 Zipf 偏斜访问 (α=1.1)',
+    evictWorkPhase: '热点突发切换（阶段迁移）',
+    evictCtrlCap: '缓存总容量（槽位）',
+    evictChartTitle: '请求流累计命中率实时对比曲线 (%)',
+    evictQueuesTitle: '缓存队列实时透视（S3-FIFO 三队列 vs 经典算法）',
+    evictSmallQ: 'Small FIFO（10% · 扫描过滤）',
+    evictMainQ: 'Main FIFO（90% · 核心热点）',
+    evictGhostQ: 'Ghost FIFO（仅存键元数据）',
+    evictLruQ: 'LRU 链表（MRU → LRU）',
+    evictLfuQ: 'LFU 槽位（按频次降序）',
+    evictClockQ: 'Clock 时钟环（引用位与指针）',
+    evictBadgeHot: '核心热点',
+    evictBadgeScan: '扫描风暴',
+    evictBadgePhase2: '新阶段热点',
+    evictBadgeCold: '冷尾键',
+    evictDiagScan: '抗扫描实证：50 键顺序扫描风暴反复冲空 LRU（{lru}%），而 S3-FIFO（{s3}%）利用 10% Small FIFO 过滤掉 {filtered} 个一次性扫描键，90% Main 热点区毫发无损（领先 LRU +{diff} 个百分点）。',
+    evictDiagPhase: '陈旧频次毒化：热点切换后，无衰减 LFU（{lfu}%）被阶段一高计数旧键死锁，而 S3-FIFO（{s3}%）与 LRU（{lru}%）平滑淘汰旧热点并快速收敛。',
+    evictDiagZipf: '纯 Zipf 偏斜（α=1.1）：S3-FIFO（{s3}%）与 LFU（{lfu}%）依靠频次筛选抑制长尾一次性键，仅用极简 FIFO 队列与 2-bit 计数器即优于经典 LRU（{lru}%）。',
+    footerNote: '100% 离线纯净版 · 确定性模拟引擎 · 零外部 CDN 依赖',
+  },
+};
+
+function tStr(lang, key, vars = null) {
+  const table = I18N_DICT[lang] || I18N_DICT.en;
+  let s = table[key] ?? I18N_DICT.en[key] ?? key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) {
+      s = s.replaceAll('{' + k + '}', String(v));
+    }
+  }
+  return s;
+}
+
+// --- sim-cfs.js ---
+// Linux CFS / EEVDF & cgroup v2 CPU Throttling Cliff deterministic simulator
+// Models cpu.max = quota / period with GOMAXPROCS/thread concurrency and EEVDF scheduling.
+
+const CFS_DEFAULTS = Object.freeze({
+  coresLimit: 2.0,
+  periodMs: 100,
+  threads: 8,
+  totalMs: 600,
+  burstIntervalMs: 300,
+  burstTasks: 8,
+  burstTaskWorkMs: 26,
+  rpcIntervalMs: 10,
+  rpcWorkMs: 2,
+});
+
+function cfsComputePercentile(sortedValues, p) {
+  if (!sortedValues.length) return 0;
+  const idx = Math.min(
+    sortedValues.length - 1,
+    Math.max(0, Math.ceil((p / 100) * sortedValues.length) - 1)
+  );
+  return sortedValues[idx];
+}
+
+function cfsBuildTasks(cfg) {
+  const tasks = [];
+  let nextId = 1;
+
+  // Periodic parallel bursts (e.g., GC mark workers / fan-out batch / cache rebuild)
+  for (let t = 0; t < cfg.totalMs; t += cfg.burstIntervalMs) {
+    for (let i = 0; i < cfg.burstTasks; i++) {
+      tasks.push({
+        id: nextId++,
+        kind: 'burst',
+        arriveMs: t,
+        workMs: cfg.burstTaskWorkMs,
+        remainingMs: cfg.burstTaskWorkMs,
+        startMs: null,
+        finishMs: null,
+        vruntime: 0,
+        sliceWeight: 2, // larger batch slice -> slightly later EEVDF virtual deadline
+      });
+    }
+  }
+
+  // Steady latency-sensitive RPC requests arriving every rpcIntervalMs
+  for (let t = 5; t < cfg.totalMs; t += cfg.rpcIntervalMs) {
+    tasks.push({
+      id: nextId++,
+      kind: 'rpc',
+      arriveMs: t,
+      workMs: cfg.rpcWorkMs,
+      remainingMs: cfg.rpcWorkMs,
+      startMs: null,
+      finishMs: null,
+      vruntime: 0,
+      sliceWeight: 1, // short latency-sensitive request -> earlier EEVDF virtual deadline
+    });
+  }
+
+  tasks.sort((a, b) => a.arriveMs - b.arriveMs || a.id - b.id);
+  return tasks;
+}
+
+function simulateCFS(userConfig = {}) {
+  const periodMs = Math.max(10, Math.round(userConfig.periodMs ?? CFS_DEFAULTS.periodMs));
+  const coresLimit =
+    userConfig.quotaMs != null
+      ? Number((userConfig.quotaMs / periodMs).toFixed(3))
+      : Math.max(0.5, Number(userConfig.coresLimit ?? CFS_DEFAULTS.coresLimit));
+  const quotaMs =
+    userConfig.quotaMs != null
+      ? Math.max(5, Math.round(userConfig.quotaMs))
+      : Math.max(5, Math.round(coresLimit * periodMs));
+
+  const cfg = {
+    coresLimit,
+    periodMs,
+    quotaMs,
+    threads: Math.max(1, Math.min(16, Math.round(userConfig.threads ?? CFS_DEFAULTS.threads))),
+    totalMs: Math.max(periodMs * 2, Math.round(userConfig.totalMs ?? CFS_DEFAULTS.totalMs)),
+    burstIntervalMs: Math.max(100, Math.round(userConfig.burstIntervalMs ?? CFS_DEFAULTS.burstIntervalMs)),
+    burstTasks: Math.max(1, Math.round(userConfig.burstTasks ?? CFS_DEFAULTS.burstTasks)),
+    burstTaskWorkMs: Math.max(4, Math.round(userConfig.burstTaskWorkMs ?? CFS_DEFAULTS.burstTaskWorkMs)),
+    rpcIntervalMs: Math.max(5, Math.round(userConfig.rpcIntervalMs ?? CFS_DEFAULTS.rpcIntervalMs)),
+    rpcWorkMs: Math.max(1, Math.round(userConfig.rpcWorkMs ?? CFS_DEFAULTS.rpcWorkMs)),
+  };
+
+  const allTasks = cfsBuildTasks(cfg);
+  let arrivalCursor = 0;
+  const runnable = [];
+
+  const ticks = [];
+  let quotaRemaining = cfg.quotaMs;
+  let totalCpuUsedMs = 0;
+  let throttledMs = 0;
+  let currentFreezeMs = 0;
+  let maxFreezeMs = 0;
+  let nrThrottled = 0;
+  const throttledPeriodSet = new Set();
+
+  // Simulate at 1ms discrete kernel ticks
+  for (let t = 0; t < cfg.totalMs; t++) {
+    const periodIndex = Math.floor(t / cfg.periodMs);
+    if (t % cfg.periodMs === 0) {
+      quotaRemaining = cfg.quotaMs;
+      currentFreezeMs = 0;
+    }
+
+    while (arrivalCursor < allTasks.length && allTasks[arrivalCursor].arriveMs <= t) {
+      runnable.push(allTasks[arrivalCursor]);
+      arrivalCursor++;
+    }
+
+    const runnableCount = runnable.length;
+    let activeThreads = 0;
+    let throttled = false;
+    let cpuBurned = 0;
+
+    if (runnableCount > 0) {
+      if (quotaRemaining <= 0) {
+        throttled = true;
+        throttledMs++;
+        currentFreezeMs++;
+        if (currentFreezeMs > maxFreezeMs) maxFreezeMs = currentFreezeMs;
+        if (!throttledPeriodSet.has(periodIndex)) {
+          throttledPeriodSet.add(periodIndex);
+          nrThrottled++;
+        }
+      } else {
+        // EEVDF ordering: short latency-sensitive RPCs have earlier virtual deadlines
+        // than long burst workers, while sharing CPU fairly within the same class.
+        runnable.sort((a, b) => {
+          const da = a.vruntime + (a.kind === 'rpc' ? 0 : 12);
+          const db = b.vruntime + (b.kind === 'rpc' ? 0 : 12);
+          return da - db || a.arriveMs - b.arriveMs || a.id - b.id;
+        });
+
+        const slots = Math.min(cfg.threads, runnable.length);
+        const canRun = Math.min(slots, quotaRemaining);
+
+        for (let i = 0; i < canRun; i++) {
+          const task = runnable[i];
+          if (task.startMs === null) task.startMs = t;
+          task.remainingMs -= 1;
+          task.vruntime += 1;
+          activeThreads++;
+          cpuBurned += 1;
+          quotaRemaining -= 1;
+          if (task.remainingMs <= 0) {
+            task.finishMs = t + 1;
+          }
+        }
+        totalCpuUsedMs += cpuBurned;
+
+        // Remove completed tasks
+        for (let i = runnable.length - 1; i >= 0; i--) {
+          if (runnable[i].remainingMs <= 0) {
+            runnable.splice(i, 1);
+          }
+        }
+      }
+    }
+
+    ticks.push({
+      t,
+      periodIndex,
+      activeThreads,
+      cpuBurned,
+      quotaRemaining,
+      throttled,
+      runnableCount,
+    });
+  }
+
+  // Drain remaining RPC latencies for tasks still running at horizon
+  const rpcs = allTasks
+    .filter((task) => task.kind === 'rpc')
+    .map((task) => {
+      const finishMs = task.finishMs ?? cfg.totalMs + task.remainingMs;
+      const latencyMs = finishMs - task.arriveMs;
+      return {
+        id: task.id,
+        arriveMs: task.arriveMs,
+        workMs: task.workMs,
+        finishMs,
+        latencyMs,
+        overheadMs: Math.max(0, latencyMs - task.workMs),
+      };
+    });
+
+  const sortedLatencies = rpcs.map((r) => r.latencyMs).sort((a, b) => a - b);
+  const totalCapacityMs = cfg.coresLimit * cfg.totalMs;
+  const avgCpuPct = Number(((totalCpuUsedMs / totalCapacityMs) * 100).toFixed(1));
+  const totalPeriods = Math.ceil(cfg.totalMs / cfg.periodMs);
+  const throttledPct = Number(((throttledMs / cfg.totalMs) * 100).toFixed(1));
+
+  // Build period summaries for clean inspection
+  const periods = [];
+  for (let p = 0; p < totalPeriods; p++) {
+    const startMs = p * cfg.periodMs;
+    const endMs = Math.min(cfg.totalMs, startMs + cfg.periodMs);
+    let pBurned = 0;
+    let pThrottled = 0;
+    let firstThrottleMs = null;
+    for (let t = startMs; t < endMs; t++) {
+      const tk = ticks[t];
+      pBurned += tk.cpuBurned;
+      if (tk.throttled) {
+        pThrottled++;
+        if (firstThrottleMs === null) firstThrottleMs = t - startMs;
+      }
+    }
+    periods.push({
+      periodIndex: p,
+      startMs,
+      endMs,
+      quotaMs: cfg.quotaMs,
+      cpuBurnedMs: pBurned,
+      throttledMs: pThrottled,
+      firstThrottleOffsetMs: firstThrottleMs,
+    });
+  }
+
+  return {
+    config: cfg,
+    ticks,
+    rpcs,
+    periods,
+    metrics: {
+      avgCpuPct,
+      totalCpuUsedMs,
+      throttledMs,
+      throttledPct,
+      maxFreezeMs,
+      nrThrottled,
+      totalPeriods,
+      p50LatencyMs: cfsComputePercentile(sortedLatencies, 50),
+      p95LatencyMs: cfsComputePercentile(sortedLatencies, 95),
+      p99LatencyMs: cfsComputePercentile(sortedLatencies, 99),
+      maxLatencyMs: sortedLatencies.length ? sortedLatencies[sortedLatencies.length - 1] : 0,
+      rpcCount: rpcs.length,
+    },
+  };
+}
+
+// --- sim-vm.js ---
+// x86-64 4-Level Page Table Walk, 64-Entry L1 dTLB, and 2MB HugePages deterministic simulator.
+// Uses BigInt for exact 48-bit virtual address splitting (9-9-9-9-12 or 9-9-9-21).
+
+const VM_PAGE_4KB = 4096;
+const VM_PAGE_2MB = 2 * 1024 * 1024;
+const VM_DEFAULT_TLB_SIZE = 64;
+const VM_BASE_VA = 0x000055a240000000n; // Realistic user-space heap canonical base
+
+const VM_CYCLES = Object.freeze({
+  tlbLookup: 1,
+  walkLevelDram: 40,
+  dataAccess: 40,
+});
+
+function vmMulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function vmHex(val, width = 12) {
+  const bi = typeof val === 'bigint' ? val : BigInt(val);
+  const masked = bi & ((1n << BigInt(width * 4)) - 1n);
+  return '0x' + masked.toString(16).padStart(width, '0');
+}
+
+function splitVirtualAddress(vaInput, pageMode = '4kb') {
+  const va = BigInt(vaInput) & 0xffffffffffffn;
+  const pml4 = Number((va >> 39n) & 0x1ffn);
+  const pdpt = Number((va >> 30n) & 0x1ffn);
+  const pd = Number((va >> 21n) & 0x1ffn);
+
+  if (pageMode === '2mb') {
+    const offset = Number(va & 0x1fffffn);
+    const vpn = va >> 21n;
+    return {
+      va,
+      vaHex: vmHex(va, 12),
+      pageMode: '2mb',
+      pml4,
+      pdpt,
+      pd,
+      pt: null,
+      offset,
+      offsetBits: 21,
+      vpn,
+      walkLevels: 3,
+    };
+  }
+
+  const pt = Number((va >> 12n) & 0x1ffn);
+  const offset = Number(va & 0xfffn);
+  const vpn = va >> 12n;
+  return {
+    va,
+    vaHex: vmHex(va, 12),
+    pageMode: '4kb',
+    pml4,
+    pdpt,
+    pd,
+    pt,
+    offset,
+    offsetBits: 12,
+    vpn,
+    walkLevels: 4,
+  };
+}
+
+function vmHashPfn(vpn, pageMode) {
+  // Deterministic pseudo-physical frame number for clean educational visualization
+  const mixed = ((vpn * 2654435761n) ^ (vpn >> 7n)) & 0xfffffn;
+  return pageMode === '2mb' ? (0x100n + (mixed & 0x7ffn)) : (0x10000n + mixed);
+}
+
+function vmGenerateAddresses({
+  workingSetBytes = 16 * 1024 * 1024,
+  steps = 400,
+  pattern = 'random',
+  seed = 20261128,
+} = {}) {
+  const rng = vmMulberry32(seed);
+  const ws = Math.max(64 * 1024, workingSetBytes);
+  const addrs = [];
+  let seqOffset = 0;
+
+  for (let i = 0; i < steps; i++) {
+    let relOffset;
+    if (pattern === 'sequential') {
+      // Stride 4KB across working set to showcase page crossing vs 2MB superpage reuse
+      relOffset = (seqOffset + 64) % ws;
+      seqOffset = (seqOffset + 4096) % ws;
+    } else if (pattern === 'hot-random') {
+      // 80% accesses in 25% of working set, 20% full working set
+      const span = rng() < 0.8 ? Math.max(4096, Math.floor(ws * 0.25)) : ws;
+      relOffset = Math.floor(rng() * (span / 64)) * 64;
+    } else {
+      // Random uniform 64-byte cache-line aligned pointer chasing
+      relOffset = Math.floor(rng() * (ws / 64)) * 64;
+    }
+    addrs.push(VM_BASE_VA + BigInt(relOffset));
+  }
+  return addrs;
+}
+
+function createVMSimulator({
+  pageMode = '4kb',
+  workingSetBytes = 16 * 1024 * 1024,
+  tlbSize = VM_DEFAULT_TLB_SIZE,
+  pattern = 'random',
+  seed = 20261128,
+  steps = 400,
+} = {}) {
+  const addresses = vmGenerateAddresses({ workingSetBytes, steps, pattern, seed });
+  const tlb = new Map(); // vpnKey (string) -> { vpn, pfn, vaSample, hits, insertedAt, lastUsedAt }
+  const history = [];
+  let cursor = 0;
+  let tlbHits = 0;
+  let tlbMisses = 0;
+  let totalCycles = 0;
+  let totalWalkCycles = 0;
+  let lastAccess = null;
+
+  const pageSize = pageMode === '2mb' ? VM_PAGE_2MB : VM_PAGE_4KB;
+  const tlbReachBytes = tlbSize * pageSize;
+  const workingSetPages = Math.max(1, Math.ceil(workingSetBytes / pageSize));
+
+  function buildWalkSteps(parts, pfn, hit) {
+    const cr3 = 0x001a4000n;
+    const pml4Phys = 0x001a4000n + BigInt(parts.pml4 * 8);
+    const pdptBase = 0x002c8000n + BigInt((parts.pml4 & 0x1f) * 4096);
+    const pdptPhys = pdptBase + BigInt(parts.pdpt * 8);
+    const pdBase = 0x00410000n + BigInt(((parts.pml4 + parts.pdpt) & 0x3f) * 4096);
+    const pdPhys = pdBase + BigInt(parts.pd * 8);
+
+    if (hit) {
+      return [
+        {
+          level: 'L1 dTLB',
+          index: parts.vpn.toString(16),
+          addrHex: vmHex(pfn << BigInt(parts.offsetBits), 9),
+          flags: pageMode === '2mb' ? 'HIT · 2MB PS=1' : 'HIT · 4KB',
+          cycles: VM_CYCLES.tlbLookup,
+          isHit: true,
+        },
+        {
+          level: 'DATA',
+          index: parts.offset,
+          addrHex: vmHex((pfn << BigInt(parts.offsetBits)) | BigInt(parts.offset), 9),
+          flags: 'PHYS READ',
+          cycles: VM_CYCLES.dataAccess,
+          isHit: true,
+        },
+      ];
+    }
+
+    const stepsList = [
+      {
+        level: 'CR3',
+        index: 0,
+        addrHex: vmHex(cr3, 9),
+        flags: 'PML4 BASE',
+        cycles: 0,
+      },
+      {
+        level: 'PML4',
+        index: parts.pml4,
+        addrHex: vmHex(pml4Phys, 9),
+        flags: 'P R/W U',
+        cycles: VM_CYCLES.walkLevelDram,
+      },
+      {
+        level: 'PDPT',
+        index: parts.pdpt,
+        addrHex: vmHex(pdptPhys, 9),
+        flags: 'P R/W U',
+        cycles: VM_CYCLES.walkLevelDram,
+      },
+      {
+        level: 'PD',
+        index: parts.pd,
+        addrHex: vmHex(pdPhys, 9),
+        flags: pageMode === '2mb' ? 'P R/W U PS=1 (2MB)' : 'P R/W U',
+        cycles: VM_CYCLES.walkLevelDram,
+      },
+    ];
+
+    if (pageMode === '4kb') {
+      const ptBase = 0x00890000n + BigInt(((parts.pdpt + parts.pd) & 0x7f) * 4096);
+      const ptPhys = ptBase + BigInt(parts.pt * 8);
+      stepsList.push({
+        level: 'PT',
+        index: parts.pt,
+        addrHex: vmHex(ptPhys, 9),
+        flags: 'P R/W U (4KB)',
+        cycles: VM_CYCLES.walkLevelDram,
+      });
+    }
+
+    stepsList.push({
+      level: 'DATA',
+      index: parts.offset,
+      addrHex: vmHex((pfn << BigInt(parts.offsetBits)) | BigInt(parts.offset), 9),
+      flags: 'TLB FILL + READ',
+      cycles: VM_CYCLES.dataAccess,
+    });
+    return stepsList;
+  }
+
+  function stepOne(customVa = null) {
+    const va = customVa !== null ? BigInt(customVa) : addresses[cursor % addresses.length];
+    cursor++;
+    const parts = splitVirtualAddress(va, pageMode);
+    const vpnKey = parts.vpn.toString();
+    const pfn = vmHashPfn(parts.vpn, pageMode);
+    const physAddr = (pfn << BigInt(parts.offsetBits)) | BigInt(parts.offset);
+
+    let hit = false;
+    let evictedVpn = null;
+
+    if (tlb.has(vpnKey)) {
+      hit = true;
+      tlbHits++;
+      const entry = tlb.get(vpnKey);
+      entry.hits++;
+      entry.lastUsedAt = cursor;
+      tlb.delete(vpnKey);
+      tlb.set(vpnKey, entry);
+    } else {
+      tlbMisses++;
+      if (tlb.size >= tlbSize) {
+        const oldestKey = tlb.keys().next().value;
+        evictedVpn = tlb.get(oldestKey).vpn;
+        tlb.delete(oldestKey);
+      }
+      tlb.set(vpnKey, {
+        vpn: parts.vpn,
+        vpnHex: vmHex(parts.vpn, 9),
+        pfn,
+        pfnHex: vmHex(pfn, 6),
+        hits: 0,
+        insertedAt: cursor,
+        lastUsedAt: cursor,
+      });
+    }
+
+    const walkCycles = hit ? 0 : parts.walkLevels * VM_CYCLES.walkLevelDram;
+    const accessCycles = VM_CYCLES.tlbLookup + walkCycles + VM_CYCLES.dataAccess;
+    totalCycles += accessCycles;
+    totalWalkCycles += walkCycles;
+
+    const access = {
+      step: cursor,
+      parts,
+      pfn,
+      physAddr,
+      physAddrHex: vmHex(physAddr, 9),
+      tlbHit: hit,
+      evictedVpn,
+      walkCycles,
+      accessCycles,
+      walkSteps: buildWalkSteps(parts, pfn, hit),
+    };
+
+    lastAccess = access;
+    history.push({
+      step: cursor,
+      tlbHit: hit,
+      hitRatePct: Number(((tlbHits / cursor) * 100).toFixed(2)),
+      avgCycles: Number((totalCycles / cursor).toFixed(2)),
+    });
+    return access;
+  }
+
+  function stepMany(n) {
+    let res = null;
+    for (let i = 0; i < n; i++) {
+      res = stepOne();
+    }
+    return res;
+  }
+
+  function getMetrics() {
+    const total = tlbHits + tlbMisses;
+    const hitRatePct = total ? Number(((tlbHits / total) * 100).toFixed(2)) : 0;
+    const missRatePct = total ? Number(((tlbMisses / total) * 100).toFixed(2)) : 0;
+    const avgCycles = total ? Number((totalCycles / total).toFixed(2)) : 0;
+    const walkSharePct = totalCycles ? Number(((totalWalkCycles / totalCycles) * 100).toFixed(1)) : 0;
+    return {
+      pageMode,
+      pageSize,
+      workingSetBytes,
+      workingSetPages,
+      tlbSize,
+      tlbUsed: tlb.size,
+      tlbReachBytes,
+      steps: total,
+      tlbHits,
+      tlbMisses,
+      hitRatePct,
+      missRatePct,
+      avgCycles,
+      totalCycles,
+      walkSharePct,
+      walkLevels: pageMode === '2mb' ? 3 : 4,
+      walkPenaltyCycles: (pageMode === '2mb' ? 3 : 4) * VM_CYCLES.walkLevelDram,
+    };
+  }
+
+  function getTlbSlots() {
+    return Array.from(tlb.values()).reverse(); // MRU first
+  }
+
+  return {
+    stepOne,
+    stepMany,
+    getMetrics,
+    getTlbSlots,
+    getHistory: () => history,
+    getLastAccess: () => lastAccess,
+  };
+}
+
+function comparePageModes(opts = {}) {
+  const steps = opts.steps ?? 400;
+  const sim4k = createVMSimulator({ ...opts, pageMode: '4kb', steps });
+  const sim2m = createVMSimulator({ ...opts, pageMode: '2mb', steps });
+  sim4k.stepMany(steps);
+  sim2m.stepMany(steps);
+  return {
+    kb4: sim4k.getMetrics(),
+    mb2: sim2m.getMetrics(),
+    sim4k,
+    sim2m,
+  };
+}
+
+// --- sim-cache-evict.js ---
+// Cache Eviction Showdown deterministic simulator
+// Runs LRU, LFU (un-decayed), Clock (Second-Chance), and S3-FIFO (SOSP '23)
+// side-by-side on the exact same configurable workload stream.
+
+const EVICT_DEFAULTS = Object.freeze({
+  capacity: 20,
+  workload: 'scan-storm',
+  totalRequests: 500,
+  seed: 20261128,
+});
+
+function evictRng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function evictZipfCdf(n, alpha) {
+  const w = new Float64Array(n);
+  let sum = 0;
+  for (let i = 0; i < n; i++) { sum += 1 / Math.pow(i + 1, alpha); w[i] = sum; }
+  for (let i = 0; i < n; i++) w[i] /= sum;
+  return w;
+}
+
+function evictSampleZipf(cdf, u) {
+  let lo = 0, hi = cdf.length - 1;
+  while (lo < hi) { const m = (lo + hi) >>> 1; if (cdf[m] < u) lo = m + 1; else hi = m; }
+  return lo;
+}
+
+function generateCacheWorkload({ workload = 'scan-storm', totalRequests = 500, seed = 20261128 } = {}) {
+  const rng = evictRng(seed);
+  const stream = [];
+
+  if (workload === 'scan-storm') {
+    // 18 hot keys (fills S3-FIFO's 18-slot Main FIFO) warmed up first,
+    // followed by repeated 50-key sequential table scan storms that flush LRU completely.
+    const cdf = evictZipfCdf(18, 0.35);
+    const warmupLen = Math.min(72, Math.floor(totalRequests * 0.14));
+    let scanSeq = 1;
+    for (let i = 0; i < warmupLen && stream.length < totalRequests; i++) {
+      stream.push({ key: 'H' + String(evictSampleZipf(cdf, rng()) + 1).padStart(2, '0'), kind: 'hot' });
+    }
+    while (stream.length < totalRequests) {
+      for (let i = 0; i < 50 && stream.length < totalRequests; i++) {
+        stream.push({ key: 'S' + String(scanSeq++).padStart(3, '0'), kind: 'scan' });
+      }
+      for (let i = 0; i < 36 && stream.length < totalRequests; i++) {
+        stream.push({ key: 'H' + String(evictSampleZipf(cdf, rng()) + 1).padStart(2, '0'), kind: 'hot' });
+      }
+    }
+    return stream;
+  }
+
+  if (workload === 'phase-shift') {
+    const split = Math.floor(totalRequests * 0.4);
+    const cdf = evictZipfCdf(16, 0.8);
+    for (let i = 0; i < totalRequests; i++) {
+      const idx = String(evictSampleZipf(cdf, rng()) + 1).padStart(2, '0');
+      stream.push(i < split ? { key: 'A' + idx, kind: 'hot' } : { key: 'B' + idx, kind: 'phase2' });
+    }
+    return stream;
+  }
+
+  const cdf = evictZipfCdf(120, 1.1);
+  for (let i = 0; i < totalRequests; i++) {
+    const idx = evictSampleZipf(cdf, rng()) + 1;
+    stream.push({ key: 'K' + String(idx).padStart(3, '0'), kind: idx <= 18 ? 'hot' : 'cold' });
+  }
+  return stream;
+}
+
+function createLRU(capacity) {
+  const map = new Map();
+  let hits = 0, misses = 0, evictions = 0;
+  return {
+    name: 'LRU',
+    access(item) {
+      if (map.has(item.key)) {
+        hits++;
+        const ex = map.get(item.key);
+        map.delete(item.key);
+        map.set(item.key, ex);
+        return { hit: true, evicted: null };
+      }
+      misses++;
+      let evicted = null;
+      if (map.size >= capacity) {
+        evicted = map.keys().next().value;
+        map.delete(evicted);
+        evictions++;
+      }
+      map.set(item.key, { key: item.key, kind: item.kind });
+      return { hit: false, evicted };
+    },
+    stats: () => ({ hits, misses, evictions }),
+    snapshot: () => ({ slots: Array.from(map.values()).reverse() }),
+  };
+}
+
+function createLFU(capacity) {
+  const map = new Map();
+  let tick = 0, hits = 0, misses = 0, evictions = 0;
+  return {
+    name: 'LFU',
+    access(item) {
+      tick++;
+      if (map.has(item.key)) {
+        hits++;
+        const e = map.get(item.key);
+        e.freq++;
+        e.lastTouch = tick;
+        return { hit: true, evicted: null };
+      }
+      misses++;
+      let evicted = null;
+      if (map.size >= capacity) {
+        let vk = null, vv = null;
+        for (const [k, v] of map.entries()) {
+          if (!vv || v.freq < vv.freq || (v.freq === vv.freq && v.lastTouch < vv.lastTouch)) {
+            vk = k; vv = v;
+          }
+        }
+        evicted = vk;
+        map.delete(vk);
+        evictions++;
+      }
+      map.set(item.key, { key: item.key, kind: item.kind, freq: 1, lastTouch: tick });
+      return { hit: false, evicted };
+    },
+    stats: () => ({ hits, misses, evictions }),
+    snapshot: () => ({
+      slots: Array.from(map.values()).sort((a, b) => b.freq - a.freq || b.lastTouch - a.lastTouch),
+    }),
+  };
+}
+
+function createClock(capacity) {
+  const ring = new Array(capacity).fill(null);
+  const idxMap = new Map();
+  let hand = 0, hits = 0, misses = 0, evictions = 0;
+  return {
+    name: 'Clock',
+    access(item) {
+      if (idxMap.has(item.key)) {
+        hits++;
+        ring[idxMap.get(item.key)].refBit = 1;
+        return { hit: true, evicted: null };
+      }
+      misses++;
+      let evicted = null;
+      if (idxMap.size < capacity) {
+        while (ring[hand] !== null) hand = (hand + 1) % capacity;
+      } else {
+        while (ring[hand].refBit === 1) { ring[hand].refBit = 0; hand = (hand + 1) % capacity; }
+        evicted = ring[hand].key;
+        idxMap.delete(evicted);
+        evictions++;
+      }
+      ring[hand] = { key: item.key, kind: item.kind, refBit: 0 };
+      idxMap.set(item.key, hand);
+      hand = (hand + 1) % capacity;
+      return { hit: false, evicted };
+    },
+    stats: () => ({ hits, misses, evictions }),
+    snapshot: () => ({ hand, slots: ring.filter(Boolean).map((s) => ({ ...s })) }),
+  };
+}
+
+function createS3FIFO(capacity) {
+  const smallCap = Math.max(2, Math.round(capacity * 0.1));
+  const mainCap = Math.max(2, capacity - smallCap);
+  const ghostCap = mainCap;
+  const smallQ = [], mainQ = [], ghostQ = [];
+  const smallMap = new Map(), mainMap = new Map(), ghostSet = new Set();
+  let hits = 0, misses = 0, evictions = 0, scanFiltered = 0, promotions = 0;
+
+  function pushGhost(key) {
+    if (ghostSet.has(key)) return;
+    if (ghostQ.length >= ghostCap) ghostSet.delete(ghostQ.shift());
+    ghostQ.push(key);
+    ghostSet.add(key);
+  }
+
+  function evictMain() {
+    while (mainQ.length >= mainCap) {
+      const it = mainQ.shift();
+      if (it.freq > 0) { it.freq -= 1; mainQ.push(it); }
+      else { mainMap.delete(it.key); evictions++; return it.key; }
+    }
+    return null;
+  }
+
+  function evictSmall() {
+    while (smallQ.length >= smallCap) {
+      const it = smallQ.shift();
+      smallMap.delete(it.key);
+      if (it.freq > 0) {
+        if (mainQ.length >= mainCap) evictMain();
+        const promoted = { key: it.key, kind: it.kind, freq: 0 };
+        mainQ.push(promoted);
+        mainMap.set(it.key, promoted);
+        promotions++;
+      } else {
+        pushGhost(it.key);
+        evictions++;
+        scanFiltered++;
+        return it.key;
+      }
+    }
+    return null;
+  }
+
+  return {
+    name: 'S3-FIFO',
+    access(item) {
+      const found = smallMap.get(item.key) || mainMap.get(item.key);
+      if (found) {
+        hits++;
+        found.freq = Math.min(found.freq + 1, 3);
+        return { hit: true, evicted: null };
+      }
+      misses++;
+      let evicted = null;
+      if (ghostSet.has(item.key)) {
+        ghostSet.delete(item.key);
+        const gi = ghostQ.indexOf(item.key);
+        if (gi !== -1) ghostQ.splice(gi, 1);
+        if (mainQ.length >= mainCap) evicted = evictMain();
+        const entry = { key: item.key, kind: item.kind, freq: 0 };
+        mainQ.push(entry);
+        mainMap.set(item.key, entry);
+      } else {
+        if (smallQ.length >= smallCap) evicted = evictSmall();
+        const entry = { key: item.key, kind: item.kind, freq: 0 };
+        smallQ.push(entry);
+        smallMap.set(item.key, entry);
+      }
+      return { hit: false, evicted };
+    },
+    stats: () => ({ hits, misses, evictions, scanFiltered, promotions, smallCap, mainCap, ghostCap }),
+    snapshot: () => ({
+      smallCap, mainCap, ghostCap,
+      small: smallQ.map((s) => ({ ...s })),
+      main: mainQ.map((s) => ({ ...s })),
+      ghost: ghostQ.slice(),
+    }),
+  };
+}
+
+function createCacheShowdown(userConfig = {}) {
+  const cfg = {
+    capacity: Math.max(10, Math.min(40, Math.round(userConfig.capacity ?? EVICT_DEFAULTS.capacity))),
+    workload: userConfig.workload ?? EVICT_DEFAULTS.workload,
+    totalRequests: Math.max(100, Math.round(userConfig.totalRequests ?? EVICT_DEFAULTS.totalRequests)),
+    seed: userConfig.seed ?? EVICT_DEFAULTS.seed,
+  };
+  const stream = generateCacheWorkload(cfg);
+  const algos = {
+    lru: createLRU(cfg.capacity),
+    lfu: createLFU(cfg.capacity),
+    clock: createClock(cfg.capacity),
+    s3fifo: createS3FIFO(cfg.capacity),
+  };
+  let cursor = 0, lastEvent = null;
+  const history = [];
+
+  function stepOne() {
+    if (cursor >= stream.length) return null;
+    const req = stream[cursor++];
+    const outcomes = {
+      lru: algos.lru.access(req),
+      lfu: algos.lfu.access(req),
+      clock: algos.clock.access(req),
+      s3fifo: algos.s3fifo.access(req),
+    };
+    history.push({
+      step: cursor, key: req.key, kind: req.kind,
+      lruPct: Number(((algos.lru.stats().hits / cursor) * 100).toFixed(2)),
+      lfuPct: Number(((algos.lfu.stats().hits / cursor) * 100).toFixed(2)),
+      clockPct: Number(((algos.clock.stats().hits / cursor) * 100).toFixed(2)),
+      s3fifoPct: Number(((algos.s3fifo.stats().hits / cursor) * 100).toFixed(2)),
+    });
+    lastEvent = { step: cursor, req, outcomes };
+    return lastEvent;
+  }
+
+  function stepMany(n) {
+    let last = null;
+    for (let i = 0; i < n && cursor < stream.length; i++) last = stepOne();
+    return last;
+  }
+
+  function getSummary() {
+    const n = Math.max(1, cursor);
+    const fmt = (a) => {
+      const s = a.stats();
+      return { ...s, hitRatePct: cursor ? Number(((s.hits / n) * 100).toFixed(2)) : 0 };
+    };
+    return {
+      config: cfg, cursor, totalRequests: stream.length,
+      lru: fmt(algos.lru), lfu: fmt(algos.lfu), clock: fmt(algos.clock), s3fifo: fmt(algos.s3fifo),
+      snapshots: {
+        lru: algos.lru.snapshot(), lfu: algos.lfu.snapshot(),
+        clock: algos.clock.snapshot(), s3fifo: algos.s3fifo.snapshot(),
+      },
+      lastEvent, history,
+    };
+  }
+
+  return { stepOne, stepMany, runAll: () => stepMany(stream.length - cursor), getSummary, getStream: () => stream };
+}
+
+// --- render-cfs.js ---
+// Lab 1 Renderer: Linux CFS / EEVDF cgroup v2 CPU Throttling Cliff SVG visualizations & section view
+
+function cfsEsc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function renderCFSTimelineSVG(sim, playheadMs, lang) {
+  const W = 920, H = 268, padL = 58, padR = 24, padT = 26, padB = 34;
+  const innerW = W - padL - padR, innerH = H - padT - padB;
+  const { ticks, config } = sim;
+  const totalMs = config.totalMs;
+  const maxY = Math.max(config.threads, Math.ceil(config.coresLimit), 2);
+  const xOf = (ms) => padL + (ms / totalMs) * innerW;
+  const yThread = (th) => padT + innerH - (th / maxY) * innerH;
+  const yQuota = (q) => padT + innerH - (q / config.quotaMs) * innerH;
+
+  const freezeBands = [];
+  let fStart = null;
+  for (let i = 0; i < ticks.length; i++) {
+    if (ticks[i].throttled && fStart === null) fStart = ticks[i].t;
+    if (!ticks[i].throttled && fStart !== null) { freezeBands.push([fStart, ticks[i].t]); fStart = null; }
+  }
+  if (fStart !== null) freezeBands.push([fStart, totalMs]);
+
+  const runBars = [];
+  let rStart = null, rVal = 0;
+  for (let i = 0; i < ticks.length; i++) {
+    const val = ticks[i].activeThreads;
+    if (val !== rVal) {
+      if (rStart !== null && rVal > 0) runBars.push([rStart, i, rVal]);
+      rStart = val > 0 ? i : null;
+      rVal = val;
+    }
+  }
+  if (rStart !== null && rVal > 0) runBars.push([rStart, ticks.length, rVal]);
+
+  const qPts = [];
+  for (let i = 0; i < ticks.length; i++) {
+    if (i > 0 && ticks[i].periodIndex !== ticks[i - 1].periodIndex) {
+      qPts.push(`${xOf(i).toFixed(1)},${yQuota(config.quotaMs).toFixed(1)}`);
+    }
+    qPts.push(`${xOf(i + 0.5).toFixed(1)},${yQuota(ticks[i].quotaRemaining).toFixed(1)}`);
+  }
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="CFS Timeline">`;
+  const ySteps = maxY <= 4 ? maxY : 4;
+  for (let i = 0; i <= ySteps; i++) {
+    const val = Math.round((maxY * i) / ySteps);
+    const y = yThread(val);
+    svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" class="svg-grid"/>`;
+    svg += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="svg-axis-label">${val}T</text>`;
+  }
+
+  const pStep = config.periodMs;
+  const labelEvery = pStep < 30 ? 5 : pStep < 60 ? 2 : 1;
+  for (let p = 0; p * pStep <= totalMs; p++) {
+    const ms = p * pStep, x = xOf(ms);
+    svg += `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + innerH}" class="svg-period-line"/>`;
+    if (p % labelEvery === 0) {
+      svg += `<text x="${x.toFixed(1)}" y="${H - 10}" text-anchor="middle" class="svg-axis-label">${ms}ms</text>`;
+    }
+  }
+
+  for (const [s, e] of freezeBands) {
+    const x1 = xOf(s), w = Math.max(1.5, xOf(e) - x1);
+    svg += `<rect x="${x1.toFixed(1)}" y="${padT}" width="${w.toFixed(1)}" height="${innerH}" class="svg-freeze-band"/>`;
+    if (w >= 46) {
+      const lbl = lang === 'zh' ? `冻结 ${e - s}ms` : `FREEZE ${e - s}ms`;
+      svg += `<text x="${(x1 + w / 2).toFixed(1)}" y="${padT + innerH / 2 + 4}" text-anchor="middle" class="svg-freeze-label">${lbl}</text>`;
+    }
+  }
+
+  for (const [s, e, val] of runBars) {
+    const x1 = xOf(s), w = Math.max(1.2, xOf(e) - x1), y1 = yThread(val);
+    svg += `<rect x="${x1.toFixed(1)}" y="${y1.toFixed(1)}" width="${w.toFixed(1)}" height="${(padT + innerH - y1).toFixed(1)}" class="svg-run-bar"/>`;
+  }
+
+  if (config.coresLimit <= maxY) {
+    const yLim = yThread(config.coresLimit);
+    svg += `<line x1="${padL}" y1="${yLim.toFixed(1)}" x2="${W - padR}" y2="${yLim.toFixed(1)}" class="svg-limit-line"/>`;
+    const limText = lang === 'zh' ? `限额 ${config.coresLimit} 核` : `Limit ${config.coresLimit}c`;
+    svg += `<text x="${W - padR - 4}" y="${(yLim - 5).toFixed(1)}" text-anchor="end" class="svg-limit-label">${limText}</text>`;
+  }
+
+  svg += `<polyline points="${qPts.join(' ')}" class="svg-quota-line" fill="none"/>`;
+  const phX = xOf(Math.max(0, Math.min(totalMs, playheadMs)));
+  svg += `<line x1="${phX.toFixed(1)}" y1="${padT - 6}" x2="${phX.toFixed(1)}" y2="${padT + innerH + 2}" class="svg-playhead"/>`;
+  svg += `<circle cx="${phX.toFixed(1)}" cy="${padT - 6}" r="3.5" class="svg-playhead-dot"/>`;
+
+  const rightLbl = lang === 'zh'
+    ? `配额曲线: 0 → ${config.quotaMs}ms / 周期`
+    : `Quota curve: 0 → ${config.quotaMs}ms / period`;
+  svg += `<text x="${W - padR}" y="15" text-anchor="end" class="svg-sub-caption">${cfsEsc(rightLbl)}</text>`;
+  svg += `<text x="${padL}" y="15" text-anchor="start" class="svg-sub-caption">${lang === 'zh' ? '活跃线程数' : 'Active Threads'}</text>`;
+  return svg + `</svg>`;
+}
+
+function renderCFSRpcChartSVG(sim, playheadMs, lang) {
+  const W = 920, H = 165, padL = 58, padR = 24, padT = 22, padB = 30;
+  const innerW = W - padL - padR, innerH = H - padT - padB;
+  const { rpcs, config, metrics } = sim;
+  const maxLat = Math.max(25, Math.ceil(metrics.maxLatencyMs / 10) * 10 + 10);
+  const xOf = (ms) => padL + (ms / config.totalMs) * innerW;
+  const yOf = (lat) => padT + innerH - (lat / maxLat) * innerH;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="RPC Latency">`;
+  for (let i = 0; i <= 3; i++) {
+    const v = Math.round((maxLat * i) / 3), y = yOf(v);
+    svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" class="svg-grid"/>`;
+    svg += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="svg-axis-label">${v}ms</text>`;
+  }
+
+  const yP99 = yOf(metrics.p99LatencyMs);
+  svg += `<line x1="${padL}" y1="${yP99.toFixed(1)}" x2="${W - padR}" y2="${yP99.toFixed(1)}" class="svg-p99-line"/>`;
+  svg += `<text x="${W - padR - 4}" y="${Math.max(padT + 10, yP99 - 4).toFixed(1)}" text-anchor="end" class="svg-p99-label">P99 = ${metrics.p99LatencyMs}ms</text>`;
+
+  for (const r of rpcs) {
+    const x = xOf(r.arriveMs), y = yOf(r.latencyMs);
+    const isSpike = r.latencyMs > 10;
+    const cls = isSpike ? 'svg-rpc-spike' : 'svg-rpc-ok';
+    const op = r.arriveMs > playheadMs ? ' opacity="0.28"' : '';
+    svg += `<line x1="${x.toFixed(1)}" y1="${(padT + innerH).toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="${cls}-stem"${op}/>`;
+    svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isSpike ? 3.8 : 2.8}" class="${cls}-dot"${op}/>`;
+  }
+
+  for (let ms = 0; ms <= config.totalMs; ms += 100) {
+    svg += `<text x="${xOf(ms).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="svg-axis-label">${ms}ms</text>`;
+  }
+  const phX = xOf(Math.max(0, Math.min(config.totalMs, playheadMs)));
+  svg += `<line x1="${phX.toFixed(1)}" y1="${padT}" x2="${phX.toFixed(1)}" y2="${padT + innerH}" class="svg-playhead"/>`;
+  svg += `<text x="${padL}" y="14" class="svg-sub-caption">${lang === 'zh' ? 'RPC 响应延迟 (ms)' : 'RPC Latency (ms)'}</text>`;
+  return svg + `</svg>`;
+}
+
+function renderCFSDiagnostic(sim, lang) {
+  const { config, metrics } = sim;
+  if (metrics.throttledMs === 0) {
+    return { tone: 'good', text: tStr(lang, 'cfsDiagHealthy', { threads: config.threads, period: config.periodMs, quota: config.quotaMs, p99: metrics.p99LatencyMs }) };
+  }
+  if (config.periodMs <= 30) {
+    return { tone: 'warn', text: tStr(lang, 'cfsDiagShortPeriod', { threads: config.threads, period: config.periodMs, quota: config.quotaMs, freeze: metrics.maxFreezeMs, p99: metrics.p99LatencyMs }) };
+  }
+  return {
+    tone: 'danger',
+    text: tStr(lang, 'cfsDiagCliff', {
+      threads: config.threads, quota: config.quotaMs, burn: Math.max(1, Math.round(config.quotaMs / config.threads)),
+      freeze: metrics.maxFreezeMs, period: config.periodMs, cpu: metrics.avgCpuPct, p99: metrics.p99LatencyMs,
+    }),
+  };
+}
+
+function renderCFSSection(c, L) {
+  const sim = c.sim, m = sim.metrics, diag = renderCFSDiagnostic(sim, L);
+  return `
+    <section class="lab-section">
+      <div class="lab-intro">
+        <div><h2>${tStr(L, 'cfsTitle')}</h2><p class="lab-lead">${tStr(L, 'cfsLead')}</p></div>
+        <div class="preset-row">
+          <button class="btn ${c.threads === 8 && c.periodMs === 100 ? 'btn-danger' : 'btn-outline'}" data-cfs-preset="broken">${tStr(L, 'cfsPresetBroken')}</button>
+          <button class="btn ${c.threads === 2 && c.periodMs === 100 ? 'btn-good' : 'btn-outline'}" data-cfs-preset="fix-procs">${tStr(L, 'cfsPresetFixProcs')}</button>
+          <button class="btn ${c.threads === 8 && c.periodMs === 20 ? 'btn-accent' : 'btn-outline'}" data-cfs-preset="fix-period">${tStr(L, 'cfsPresetFixPeriod')}</button>
+        </div>
+      </div>
+      <div class="kpi-grid kpi-5">
+        <div class="kpi-card"><div class="kpi-label">${tStr(L, 'cfsKpiQuota')}</div><div class="kpi-val">${sim.config.quotaMs}ms / ${sim.config.periodMs}ms</div></div>
+        <div class="kpi-card"><div class="kpi-label">${tStr(L, 'cfsKpiAvgCpu')}</div><div class="kpi-val">${m.avgCpuPct}%</div></div>
+        <div class="kpi-card ${m.throttledMs > 0 ? 'kpi-danger' : 'kpi-good'}"><div class="kpi-label">${tStr(L, 'cfsKpiThrottled')}</div><div class="kpi-val">${m.throttledMs}ms (${m.throttledPct}%)</div></div>
+        <div class="kpi-card ${m.maxFreezeMs >= 50 ? 'kpi-danger' : m.maxFreezeMs > 0 ? 'kpi-warn' : 'kpi-good'}"><div class="kpi-label">${tStr(L, 'cfsKpiMaxFreeze')}</div><div class="kpi-val">${m.maxFreezeMs}ms</div></div>
+        <div class="kpi-card ${m.p99LatencyMs >= 40 ? 'kpi-danger' : m.p99LatencyMs > 10 ? 'kpi-warn' : 'kpi-good'}"><div class="kpi-label">${tStr(L, 'cfsKpiP99')}</div><div class="kpi-val">${m.p99LatencyMs}ms</div></div>
+      </div>
+      <div class="control-strip">
+        <label class="ctrl-item"><span>${tStr(L, 'cfsCtrlThreads')}: <strong>${c.threads}</strong></span><input type="range" min="1" max="8" step="1" value="${c.threads}" data-cfs-ctrl="threads"/></label>
+        <label class="ctrl-item"><span>${tStr(L, 'cfsCtrlPeriod')}: <strong>${c.periodMs}ms</strong></span><input type="range" min="10" max="100" step="10" value="${c.periodMs}" data-cfs-ctrl="periodMs"/></label>
+        <label class="ctrl-item"><span>${tStr(L, 'cfsCtrlCores')}: <strong>${c.coresLimit.toFixed(1)}c</strong></span><input type="range" min="1" max="4" step="0.5" value="${c.coresLimit}" data-cfs-ctrl="coresLimit"/></label>
+        <label class="ctrl-item"><span>${tStr(L, 'cfsCtrlBurst')}: <strong>${c.burstTaskWorkMs}ms</strong></span><input type="range" min="10" max="36" step="2" value="${c.burstTaskWorkMs}" data-cfs-ctrl="burstTaskWorkMs"/></label>
+        <div class="ctrl-btns">
+          <button class="btn btn-primary" data-cfs-act="toggle-play">${c.playing ? tStr(L, 'pause') : tStr(L, 'play')}</button>
+          <button class="btn btn-outline" data-cfs-act="reset">${tStr(L, 'reset')}</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>${tStr(L, 'cfsChartTimeline')}</h3>
+          <div class="legend-inline">
+            <span class="leg-item"><i class="sw sw-green"></i>${tStr(L, 'cfsLegendRun')}</span>
+            <span class="leg-item"><i class="sw sw-red"></i>${tStr(L, 'cfsLegendThrottle')}</span>
+            <span class="leg-item"><i class="sw sw-blue"></i>${tStr(L, 'cfsLegendQuota')}</span>
+          </div>
+        </div>
+        ${renderCFSTimelineSVG(sim, c.playheadMs, L)}
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>${tStr(L, 'cfsChartRpc')}</h3>
+          <div class="legend-inline">
+            <span class="leg-item"><i class="sw sw-green"></i>${tStr(L, 'cfsLegendRpcNormal')}</span>
+            <span class="leg-item"><i class="sw sw-red"></i>${tStr(L, 'cfsLegendRpcSpike')}</span>
+          </div>
+        </div>
+        ${renderCFSRpcChartSVG(sim, c.playheadMs, L)}
+      </div>
+      <div class="diag-banner diag-${diag.tone}">${diag.text}</div>
+    </section>`;
+}
+
+// --- render-vm.js ---
+// Lab 2 Renderer: x86-64 4-Level Page Table Walk, 48-Bit VA Splitter, and 64-Entry L1 dTLB
+
+function vmFmtBytes(bytes) {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(bytes % (1024 * 1024) === 0 ? 0 : 1)} MB`;
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${bytes} B`;
+}
+
+function renderVMBitSplitterSVG(access, pageMode, lang) {
+  const W = 920, H = 124, parts = access.parts, is2m = pageMode === '2mb';
+  const segments = is2m
+    ? [
+        { label: 'PML4 [47:39]', bits: '9b', val: parts.pml4, hex: '0x' + parts.pml4.toString(16).padStart(3, '0'), w: 170, cls: 'seg-pml4' },
+        { label: 'PDPT [38:30]', bits: '9b', val: parts.pdpt, hex: '0x' + parts.pdpt.toString(16).padStart(3, '0'), w: 170, cls: 'seg-pdpt' },
+        { label: 'PD [29:21] · PS=1', bits: '9b', val: parts.pd, hex: '0x' + parts.pd.toString(16).padStart(3, '0'), w: 190, cls: 'seg-pd' },
+        { label: '2MB Page Offset [20:0]', bits: '21b', val: parts.offset, hex: '0x' + parts.offset.toString(16).padStart(6, '0'), w: 350, cls: 'seg-offset-huge' },
+      ]
+    : [
+        { label: 'PML4 [47:39]', bits: '9b', val: parts.pml4, hex: '0x' + parts.pml4.toString(16).padStart(3, '0'), w: 162, cls: 'seg-pml4' },
+        { label: 'PDPT [38:30]', bits: '9b', val: parts.pdpt, hex: '0x' + parts.pdpt.toString(16).padStart(3, '0'), w: 162, cls: 'seg-pdpt' },
+        { label: 'PD [29:21]', bits: '9b', val: parts.pd, hex: '0x' + parts.pd.toString(16).padStart(3, '0'), w: 162, cls: 'seg-pd' },
+        { label: 'PT [20:12]', bits: '9b', val: parts.pt, hex: '0x' + parts.pt.toString(16).padStart(3, '0'), w: 162, cls: 'seg-pt' },
+        { label: 'Offset [11:0]', bits: '12b', val: parts.offset, hex: '0x' + parts.offset.toString(16).padStart(3, '0'), w: 232, cls: 'seg-offset' },
+      ];
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="48-bit Virtual Address">`;
+  const vaTag = lang === 'zh' ? '当前 48 位虚拟地址' : 'Active 48-bit VA';
+  const paTag = lang === 'zh' ? '翻译后物理地址' : 'Resolved Phys Addr';
+  svg += `<text x="20" y="20" class="svg-sub-caption">${vaTag}: <tspan class="svg-mono-strong">${parts.vaHex}</tspan></text>`;
+  svg += `<text x="${W - 20}" y="20" text-anchor="end" class="svg-sub-caption">${paTag}: <tspan class="svg-mono-strong">${access.physAddrHex}</tspan></text>`;
+
+  let x = 20;
+  const y = 34, boxH = 66, gap = 6;
+  const availW = W - 40 - gap * (segments.length - 1);
+  const rawW = segments.reduce((a, b) => a + b.w, 0);
+
+  for (const seg of segments) {
+    const w = (seg.w / rawW) * availW;
+    svg += `<rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${boxH}" rx="6" class="vm-seg ${seg.cls}"/>`;
+    svg += `<text x="${(x + w / 2).toFixed(1)}" y="${y + 20}" text-anchor="middle" class="vm-seg-title">${seg.label}</text>`;
+    svg += `<text x="${(x + w / 2).toFixed(1)}" y="${y + 42}" text-anchor="middle" class="vm-seg-val">${seg.hex}</text>`;
+    svg += `<text x="${(x + w / 2).toFixed(1)}" y="${y + 57}" text-anchor="middle" class="vm-seg-sub">${seg.bits} · idx ${seg.val}</text>`;
+    x += w + gap;
+  }
+
+  const vpnEnd = W - 20 - ((segments[segments.length - 1].w / rawW) * availW) - gap;
+  svg += `<line x1="20" y1="109" x2="${vpnEnd.toFixed(1)}" y2="109" class="vm-vpn-bracket"/>`;
+  const vpnTxt = is2m
+    ? (lang === 'zh' ? '27 位大页虚页号 (VPN → L1 dTLB 键)' : '27-bit HugePage VPN (L1 dTLB Key)')
+    : (lang === 'zh' ? '36 位 4KB 虚页号 (VPN → L1 dTLB 键)' : '36-bit 4KB VPN (L1 dTLB Key)');
+  svg += `<text x="${((20 + vpnEnd) / 2).toFixed(1)}" y="120" text-anchor="middle" class="svg-sub-caption">${vpnTxt}</text>`;
+  return svg + `</svg>`;
+}
+
+function renderVMPageWalkSVG(access, walkAnimStage, lang) {
+  const W = 920, H = 144, steps = access.walkSteps, count = steps.length;
+  const padX = 20, arrowW = 28;
+  const boxW = Math.min(184, (W - padX * 2 - arrowW * (count - 1)) / count);
+  const startX = (W - (boxW * count + arrowW * (count - 1))) / 2;
+  const boxY = 32, boxH = 82;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="Page Table Walk">`;
+  const statusTxt = access.tlbHit
+    ? `${tStr(lang, 'vmHitBadge')} · ${access.accessCycles} ${lang === 'zh' ? '周期' : 'cycles'}`
+    : `${tStr(lang, 'vmMissBadge')} · +${access.walkCycles} ${lang === 'zh' ? '漫游周期' : 'walk cycles'} (${access.accessCycles} ${lang === 'zh' ? '总周期' : 'total'})`;
+  svg += `<text x="20" y="20" class="${access.tlbHit ? 'vm-status-hit' : 'vm-status-miss'}">${statusTxt}</text>`;
+
+  for (let i = 0; i < count; i++) {
+    const st = steps[i], x = startX + i * (boxW + arrowW), active = i <= walkAnimStage;
+    const isDramWalk = !st.isHit && st.cycles === 40 && st.level !== 'DATA';
+    const cls = !active ? 'walk-box walk-pending' : st.isHit ? 'walk-box walk-hit' : isDramWalk ? 'walk-box walk-dram' : 'walk-box walk-end';
+    svg += `<rect x="${x.toFixed(1)}" y="${boxY}" width="${boxW.toFixed(1)}" height="${boxH}" rx="7" class="${cls}"/>`;
+    svg += `<text x="${(x + boxW / 2).toFixed(1)}" y="${boxY + 21}" text-anchor="middle" class="walk-title">${st.level}</text>`;
+    svg += `<text x="${(x + boxW / 2).toFixed(1)}" y="${boxY + 40}" text-anchor="middle" class="walk-addr">${st.addrHex}</text>`;
+    svg += `<text x="${(x + boxW / 2).toFixed(1)}" y="${boxY + 56}" text-anchor="middle" class="walk-flags">${st.flags}</text>`;
+    svg += `<text x="${(x + boxW / 2).toFixed(1)}" y="${boxY + 72}" text-anchor="middle" class="walk-cyc">${st.cycles > 0 ? '+' + st.cycles + 'c' : 'REG'}</text>`;
+
+    if (i < count - 1) {
+      const ax1 = x + boxW + 4, ax2 = x + boxW + arrowW - 5, ay = boxY + boxH / 2;
+      svg += `<line x1="${ax1.toFixed(1)}" y1="${ay}" x2="${ax2.toFixed(1)}" y2="${ay}" class="${active ? 'walk-arrow-active' : 'walk-arrow'}"/>`;
+      svg += `<polygon points="${ax2.toFixed(1)},${ay - 4} ${(ax2 + 5).toFixed(1)},${ay} ${ax2.toFixed(1)},${ay + 4}" class="${active ? 'walk-arrow-head-active' : 'walk-arrow-head'}"/>`;
+    }
+  }
+
+  svg += `<text x="${W / 2}" y="${H - 8}" text-anchor="middle" class="svg-sub-caption">${
+    access.tlbHit
+      ? (lang === 'zh' ? '命中 L1 dTLB：跳过全部 DRAM 页表访问，直接拼接物理页框 + 偏移量' : 'L1 dTLB Hit: bypasses all DRAM page-table lookups, concatenates PFN + Offset directly')
+      : (lang === 'zh' ? '每次 DRAM 页表读取约 +40 周期；2MB 大页在 PD (PS=1) 提前终止并少走 PT 一级' : 'Each DRAM page-table hop costs ~40 cycles; 2MB HugePages terminate at PD (PS=1), skipping PT')
+  }</text>`;
+  return svg + `</svg>`;
+}
+
+function renderVMTlbGridHTML(sim, lastAccess) {
+  const slots = sim.getTlbSlots(), maxSlots = sim.getMetrics().tlbSize;
+  const activeVpn = lastAccess ? lastAccess.parts.vpn : null;
+  let html = '<div class="tlb-grid">';
+  for (let i = 0; i < maxSlots; i++) {
+    const entry = slots[i];
+    if (!entry) {
+      html += `<div class="tlb-cell tlb-empty" title="Empty slot ${i}">—</div>`;
+    } else {
+      const isActive = activeVpn !== null && entry.vpn === activeVpn;
+      const cls = isActive ? (lastAccess.tlbHit ? 'tlb-cell tlb-active-hit' : 'tlb-cell tlb-active-fill') : entry.hits > 0 ? 'tlb-cell tlb-warm' : 'tlb-cell tlb-cold';
+      html += `<div class="${cls}" title="VPN ${entry.vpnHex} → PFN ${entry.pfnHex} (hits: ${entry.hits})">${entry.vpn.toString(16).slice(-4)}</div>`;
+    }
+  }
+  return html + '</div>';
+}
+
+function renderVMCompareBarsHTML(cmp, lang) {
+  const { kb4, mb2 } = cmp;
+  const maxCyc = Math.max(kb4.avgCycles, mb2.avgCycles, 50);
+  const w4 = Math.max(8, Math.min(100, (kb4.avgCycles / maxCyc) * 100));
+  const w2 = Math.max(8, Math.min(100, (mb2.avgCycles / maxCyc) * 100));
+  const speedup = mb2.avgCycles > 0 ? (kb4.avgCycles / mb2.avgCycles).toFixed(2) : '1.00';
+
+  return `
+    <div class="vm-cmp-grid">
+      <div class="vm-cmp-row">
+        <div class="vm-cmp-head">
+          <span><strong>4KB</strong> · ${lang === 'zh' ? '命中率' : 'Hit'} ${kb4.hitRatePct}% · ${lang === 'zh' ? '覆盖' : 'Reach'} ${vmFmtBytes(kb4.tlbReachBytes)}</span>
+          <strong class="cmp-num-red">${kb4.avgCycles} cyc</strong>
+        </div>
+        <div class="vm-cmp-track"><div class="vm-cmp-fill vm-cmp-4k" style="width:${w4.toFixed(1)}%"></div></div>
+      </div>
+      <div class="vm-cmp-row">
+        <div class="vm-cmp-head">
+          <span><strong>2MB HugePages</strong> · ${lang === 'zh' ? '命中率' : 'Hit'} ${mb2.hitRatePct}% · ${lang === 'zh' ? '覆盖' : 'Reach'} ${vmFmtBytes(mb2.tlbReachBytes)}</span>
+          <strong class="cmp-num-green">${mb2.avgCycles} cyc (${speedup}×)</strong>
+        </div>
+        <div class="vm-cmp-track"><div class="vm-cmp-fill vm-cmp-2m" style="width:${w2.toFixed(1)}%"></div></div>
+      </div>
+    </div>`;
+}
+
+function renderVMDiagnostic(metrics, cmp, lang) {
+  const speedup = cmp.mb2.avgCycles > 0 ? (cmp.kb4.avgCycles / cmp.mb2.avgCycles).toFixed(2) : '1.00';
+  if (metrics.workingSetBytes <= metrics.tlbReachBytes && metrics.pageMode === '4kb') {
+    return { tone: 'good', text: tStr(lang, 'vmDiagFit', { ws: vmFmtBytes(metrics.workingSetBytes), reach: vmFmtBytes(metrics.tlbReachBytes) }) };
+  }
+  if (metrics.pageMode === '2mb') {
+    return { tone: 'good', text: tStr(lang, 'vmDiag2mWin', { hit: metrics.hitRatePct, cyc: metrics.avgCycles, speedup }) };
+  }
+  return { tone: 'danger', text: tStr(lang, 'vmDiag4kThrash', { ws: vmFmtBytes(metrics.workingSetBytes), miss: metrics.missRatePct, cyc: metrics.avgCycles }) };
+}
+
+function renderVMSection(v, wsOptions, L) {
+  const m = v.sim.getMetrics(), last = v.sim.getLastAccess();
+  const speedup = v.cmp.mb2.avgCycles > 0 ? (v.cmp.kb4.avgCycles / v.cmp.mb2.avgCycles).toFixed(2) : '1.00';
+  const diag = renderVMDiagnostic(m, v.cmp, L);
+
+  return `
+    <section class="lab-section">
+      <div class="lab-intro">
+        <div><h2>${tStr(L, 'vmTitle')}</h2><p class="lab-lead">${tStr(L, 'vmLead')}</p></div>
+        <div class="preset-row">
+          <button class="btn ${v.pageMode === '4kb' ? 'btn-danger' : 'btn-outline'}" data-vm-mode="4kb">${tStr(L, 'vmMode4k')}</button>
+          <button class="btn ${v.pageMode === '2mb' ? 'btn-good' : 'btn-outline'}" data-vm-mode="2mb">${tStr(L, 'vmMode2m')}</button>
+        </div>
+      </div>
+      <div class="kpi-grid kpi-5">
+        <div class="kpi-card ${v.pageMode === '2mb' ? 'kpi-good' : ''}"><div class="kpi-label">${tStr(L, 'vmKpiReach')}</div><div class="kpi-val">${vmFmtBytes(m.tlbReachBytes)}</div></div>
+        <div class="kpi-card ${m.hitRatePct >= 80 ? 'kpi-good' : 'kpi-danger'}"><div class="kpi-label">${tStr(L, 'vmKpiHitRate')}</div><div class="kpi-val">${m.hitRatePct}%</div></div>
+        <div class="kpi-card ${m.avgCycles <= 65 ? 'kpi-good' : 'kpi-danger'}"><div class="kpi-label">${tStr(L, 'vmKpiAvgCyc')}</div><div class="kpi-val">${m.avgCycles} cyc</div></div>
+        <div class="kpi-card"><div class="kpi-label">${tStr(L, 'vmKpiWalkPen')}</div><div class="kpi-val">+${m.walkPenaltyCycles} cyc (${m.walkLevels}L)</div></div>
+        <div class="kpi-card kpi-accent"><div class="kpi-label">${tStr(L, 'vmKpiSpeedup')}</div><div class="kpi-val">${speedup}×</div></div>
+      </div>
+      <div class="control-strip">
+        <label class="ctrl-item"><span>${tStr(L, 'vmCtrlWs')}: <strong>${wsOptions[v.wsIndex].label}</strong></span><input type="range" min="0" max="${wsOptions.length - 1}" step="1" value="${v.wsIndex}" data-vm-ctrl="wsIndex"/></label>
+        <label class="ctrl-item"><span>${tStr(L, 'vmCtrlPattern')}</span>
+          <select class="ctrl-select" data-vm-ctrl="pattern">
+            <option value="random" ${v.pattern === 'random' ? 'selected' : ''}>${tStr(L, 'vmPatRandom')}</option>
+            <option value="hot-random" ${v.pattern === 'hot-random' ? 'selected' : ''}>${tStr(L, 'vmPatHot')}</option>
+            <option value="sequential" ${v.pattern === 'sequential' ? 'selected' : ''}>${tStr(L, 'vmPatSeq')}</option>
+          </select>
+        </label>
+        <div class="ctrl-btns">
+          <button class="btn btn-primary" data-vm-act="toggle-play">${v.playing ? tStr(L, 'pause') : tStr(L, 'play')}</button>
+          <button class="btn btn-outline" data-vm-act="step">${tStr(L, 'step')}</button>
+          <button class="btn btn-outline" data-vm-act="step10">${tStr(L, 'step10')}</button>
+          <button class="btn btn-outline" data-vm-act="reset">${tStr(L, 'reset')}</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>${tStr(L, 'vmSecBits')}</h3><span class="mono-meta">Step #${m.steps}</span></div>
+        ${renderVMBitSplitterSVG(last, v.pageMode, L)}
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>${tStr(L, 'vmSecWalk')}</h3><span class="mono-meta">${m.walkLevels} DRAM Levels</span></div>
+        ${renderVMPageWalkSVG(last, v.walkStage, L)}
+      </div>
+      <div class="two-col-grid">
+        <div class="panel"><div class="panel-head"><h3>${tStr(L, 'vmSecTlb')}</h3><span class="mono-meta">${m.tlbUsed}/${m.tlbSize}</span></div>${renderVMTlbGridHTML(v.sim, last)}</div>
+        <div class="panel"><div class="panel-head"><h3>${tStr(L, 'vmSecCompare')}</h3><span class="mono-meta">500 accesses</span></div>${renderVMCompareBarsHTML(v.cmp, L)}</div>
+      </div>
+      <div class="diag-banner diag-${diag.tone}">${diag.text}</div>
+    </section>`;
+}
+
+// --- render-cache-evict.js ---
+// Lab 3 Renderer: 4-Algorithm Cache Eviction Showdown (LRU, LFU, Clock, S3-FIFO)
+
+function renderEvictHitRateChartSVG(summary, lang) {
+  const W = 920, H = 236, padL = 52, padR = 24, padT = 26, padB = 30;
+  const innerW = W - padL - padR, innerH = H - padT - padB;
+  const { history, totalRequests, config } = summary;
+  const xOf = (step) => padL + (step / Math.max(1, totalRequests)) * innerW;
+  const yOf = (pct) => padT + innerH - (pct / 100) * innerH;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="Cache Hit Rate Chart">`;
+
+  if (config.workload === 'scan-storm' && history.length > 0) {
+    let sStart = null;
+    for (let i = 0; i < history.length; i++) {
+      const isScan = history[i].kind === 'scan';
+      if (isScan && sStart === null) sStart = history[i].step;
+      if (!isScan && sStart !== null) {
+        const x1 = xOf(sStart), w = Math.max(1, xOf(history[i].step) - x1);
+        svg += `<rect x="${x1.toFixed(1)}" y="${padT}" width="${w.toFixed(1)}" height="${innerH}" class="svg-scan-band"/>`;
+        sStart = null;
+      }
+    }
+    if (sStart !== null) {
+      const x1 = xOf(sStart), w = Math.max(1, xOf(history[history.length - 1].step) - x1);
+      svg += `<rect x="${x1.toFixed(1)}" y="${padT}" width="${w.toFixed(1)}" height="${innerH}" class="svg-scan-band"/>`;
+    }
+  } else if (config.workload === 'phase-shift') {
+    const sx = xOf(Math.floor(totalRequests * 0.4));
+    svg += `<line x1="${sx.toFixed(1)}" y1="${padT}" x2="${sx.toFixed(1)}" y2="${padT + innerH}" class="svg-phase-line"/>`;
+    const lbl = lang === 'zh' ? '热点切换点 (Phase 1 → 2)' : 'Phase Shift (Hot A → Hot B)';
+    svg += `<text x="${(sx + 8).toFixed(1)}" y="${(padT + innerH - 12).toFixed(1)}" class="svg-phase-label">${lbl}</text>`;
+  }
+
+  for (let p = 0; p <= 100; p += 25) {
+    const y = yOf(p);
+    svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" class="svg-grid"/>`;
+    svg += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="svg-axis-label">${p}%</text>`;
+  }
+
+  const xStep = totalRequests <= 500 ? 100 : 125;
+  for (let s = 0; s <= totalRequests; s += xStep) {
+    svg += `<text x="${xOf(s).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="svg-axis-label">#${s}</text>`;
+  }
+
+  const stride = history.length > 350 ? 2 : 1;
+  const series = [
+    { key: 'clockPct', cls: 'line-clock' },
+    { key: 'lruPct', cls: 'line-lru' },
+    { key: 'lfuPct', cls: 'line-lfu' },
+    { key: 's3fifoPct', cls: 'line-s3fifo' },
+  ];
+
+  for (const ser of series) {
+    if (history.length < 2) continue;
+    const pts = [];
+    for (let i = 0; i < history.length; i += stride) {
+      pts.push(`${xOf(history[i].step).toFixed(1)},${yOf(history[i][ser.key]).toFixed(1)}`);
+    }
+    const last = history[history.length - 1];
+    pts.push(`${xOf(last.step).toFixed(1)},${yOf(last[ser.key]).toFixed(1)}`);
+    svg += `<polyline points="${pts.join(' ')}" fill="none" class="evict-line ${ser.cls}"/>`;
+    svg += `<circle cx="${xOf(last.step).toFixed(1)}" cy="${yOf(last[ser.key]).toFixed(1)}" r="3.6" class="evict-dot ${ser.cls}"/>`;
+  }
+
+  const legendItems = [
+    { label: `S3-FIFO ${summary.s3fifo.hitRatePct}%`, cls: 'leg-s3fifo', x: padL },
+    { label: `LRU ${summary.lru.hitRatePct}%`, cls: 'leg-lru', x: padL + 175 },
+    { label: `LFU ${summary.lfu.hitRatePct}%`, cls: 'leg-lfu', x: padL + 325 },
+    { label: `Clock ${summary.clock.hitRatePct}%`, cls: 'leg-clock', x: padL + 475 },
+  ];
+  for (const item of legendItems) {
+    svg += `<circle cx="${item.x + 5}" cy="11" r="4" class="${item.cls}"/>`;
+    svg += `<text x="${item.x + 14}" y="15" class="svg-legend-txt">${item.label}</text>`;
+  }
+  return svg + `</svg>`;
+}
+
+function evictRenderChip(key, kind, meta = '') {
+  const cls = kind === 'scan' ? 'slot-chip chip-scan' : kind === 'phase2' ? 'slot-chip chip-phase2' : kind === 'cold' ? 'slot-chip chip-cold' : 'slot-chip chip-hot';
+  return `<span class="${cls}">${key}${meta ? `<span class="chip-meta">${meta}</span>` : ''}</span>`;
+}
+
+function renderEvictQueuesHTML(summary, lang) {
+  const { snapshots, s3fifo, lru, lfu, clock } = summary;
+  const s3 = snapshots.s3fifo;
+  const empty = '<span class="slot-empty">—</span>';
+  const smallHtml = s3.small.length ? s3.small.map((x) => evictRenderChip(x.key, x.kind, `f:${x.freq}`)).join('') : empty;
+  const mainHtml = s3.main.length ? s3.main.map((x) => evictRenderChip(x.key, x.kind, `f:${x.freq}`)).join('') : empty;
+  const ghostHtml = s3.ghost.length ? s3.ghost.slice(-14).map((k) => `<span class="slot-chip chip-ghost">${k}</span>`).join('') : empty;
+  const lruHtml = snapshots.lru.slots.length ? snapshots.lru.slots.map((x) => evictRenderChip(x.key, x.kind)).join('') : empty;
+  const lfuHtml = snapshots.lfu.slots.length ? snapshots.lfu.slots.map((x) => evictRenderChip(x.key, x.kind, `×${x.freq}`)).join('') : empty;
+  const clockHtml = snapshots.clock.slots.length
+    ? snapshots.clock.slots.map((x, idx) => evictRenderChip(x.key, x.kind, (idx === snapshots.clock.hand ? '▸' : '') + `r:${x.refBit}`)).join('')
+    : empty;
+
+  return `
+    <div class="evict-queues-grid">
+      <div class="queue-panel queue-s3fifo">
+        <div class="queue-head"><span class="queue-title">S3-FIFO (SOSP '23)</span><span class="queue-stat s3-accent">${s3fifo.hitRatePct}% · ${s3fifo.hits}/${summary.cursor}</span></div>
+        <div class="s3-subblock"><div class="s3-sublabel">${tStr(lang, 'evictSmallQ')} (${s3.small.length}/${s3.smallCap})</div><div class="slot-row">${smallHtml}</div></div>
+        <div class="s3-subblock"><div class="s3-sublabel">${tStr(lang, 'evictMainQ')} (${s3.main.length}/${s3.mainCap})</div><div class="slot-row">${mainHtml}</div></div>
+        <div class="s3-subblock"><div class="s3-sublabel">${tStr(lang, 'evictGhostQ')} (${s3.ghost.length}/${s3.ghostCap})</div><div class="slot-row">${ghostHtml}</div></div>
+      </div>
+      <div class="queue-stack">
+        <div class="queue-panel"><div class="queue-head"><span class="queue-title">${tStr(lang, 'evictLruQ')}</span><span class="queue-stat lru-accent">${lru.hitRatePct}% · ${lru.hits}/${summary.cursor}</span></div><div class="slot-row">${lruHtml}</div></div>
+        <div class="queue-panel"><div class="queue-head"><span class="queue-title">${tStr(lang, 'evictLfuQ')}</span><span class="queue-stat lfu-accent">${lfu.hitRatePct}% · ${lfu.hits}/${summary.cursor}</span></div><div class="slot-row">${lfuHtml}</div></div>
+        <div class="queue-panel"><div class="queue-head"><span class="queue-title">${tStr(lang, 'evictClockQ')}</span><span class="queue-stat clock-accent">${clock.hitRatePct}% · ${clock.hits}/${summary.cursor}</span></div><div class="slot-row">${clockHtml}</div></div>
+      </div>
+    </div>`;
+}
+
+function renderEvictDiagnostic(summary, lang) {
+  const { config, s3fifo, lru, lfu } = summary;
+  const diff = (s3fifo.hitRatePct - lru.hitRatePct).toFixed(1);
+  if (config.workload === 'scan-storm') {
+    return { tone: s3fifo.hitRatePct >= lru.hitRatePct ? 'good' : 'warn', text: tStr(lang, 'evictDiagScan', { lru: lru.hitRatePct, s3: s3fifo.hitRatePct, filtered: s3fifo.scanFiltered, diff }) };
+  }
+  if (config.workload === 'phase-shift') {
+    return { tone: 'good', text: tStr(lang, 'evictDiagPhase', { lfu: lfu.hitRatePct, s3: s3fifo.hitRatePct, lru: lru.hitRatePct }) };
+  }
+  return { tone: 'good', text: tStr(lang, 'evictDiagZipf', { s3: s3fifo.hitRatePct, lfu: lfu.hitRatePct, lru: lru.hitRatePct }) };
+}
+
+function renderEvictSection(e, L) {
+  const s = e.sim.getSummary(), diag = renderEvictDiagnostic(s, L);
+  return `
+    <section class="lab-section">
+      <div class="lab-intro">
+        <div><h2>${tStr(L, 'evictTitle')}</h2><p class="lab-lead">${tStr(L, 'evictLead')}</p></div>
+        <div class="preset-row">
+          <button class="btn ${e.workload === 'scan-storm' ? 'btn-accent' : 'btn-outline'}" data-evict-work="scan-storm">${tStr(L, 'evictWorkScan')}</button>
+          <button class="btn ${e.workload === 'zipf-pure' ? 'btn-accent' : 'btn-outline'}" data-evict-work="zipf-pure">${tStr(L, 'evictWorkZipf')}</button>
+          <button class="btn ${e.workload === 'phase-shift' ? 'btn-accent' : 'btn-outline'}" data-evict-work="phase-shift">${tStr(L, 'evictWorkPhase')}</button>
+        </div>
+      </div>
+      <div class="kpi-grid kpi-4">
+        <div class="kpi-card kpi-accent"><div class="kpi-label">S3-FIFO (SOSP '23)</div><div class="kpi-val">${s.s3fifo.hitRatePct}%</div><div class="kpi-sub">${s.s3fifo.hits} hits · ${s.s3fifo.scanFiltered} filtered</div></div>
+        <div class="kpi-card"><div class="kpi-label">Classic LRU</div><div class="kpi-val">${s.lru.hitRatePct}%</div><div class="kpi-sub">${s.lru.hits} hits · ${s.lru.evictions} evicts</div></div>
+        <div class="kpi-card"><div class="kpi-label">Un-decayed LFU</div><div class="kpi-val">${s.lfu.hitRatePct}%</div><div class="kpi-sub">${s.lfu.hits} hits · ${s.lfu.evictions} evicts</div></div>
+        <div class="kpi-card"><div class="kpi-label">Clock / 2nd-Chance</div><div class="kpi-val">${s.clock.hitRatePct}%</div><div class="kpi-sub">${s.clock.hits} hits · ${s.clock.evictions} evicts</div></div>
+      </div>
+      <div class="control-strip">
+        <label class="ctrl-item"><span>${tStr(L, 'evictCtrlCap')}: <strong>${e.capacity}</strong></span><input type="range" min="12" max="32" step="2" value="${e.capacity}" data-evict-ctrl="capacity"/></label>
+        <div class="legend-inline">
+          <span class="slot-chip chip-hot">${tStr(L, 'evictBadgeHot')}</span>
+          <span class="slot-chip chip-scan">${tStr(L, 'evictBadgeScan')}</span>
+          <span class="slot-chip chip-phase2">${tStr(L, 'evictBadgePhase2')}</span>
+          <span class="slot-chip chip-cold">${tStr(L, 'evictBadgeCold')}</span>
+        </div>
+        <div class="ctrl-btns">
+          <button class="btn btn-primary" data-evict-act="toggle-play">${e.playing ? tStr(L, 'pause') : tStr(L, 'play')}</button>
+          <button class="btn btn-outline" data-evict-act="step10">${tStr(L, 'step10')}</button>
+          <button class="btn btn-outline" data-evict-act="run-all">${tStr(L, 'runAll')}</button>
+          <button class="btn btn-outline" data-evict-act="reset">${tStr(L, 'reset')}</button>
+        </div>
+      </div>
+      <div class="panel"><div class="panel-head"><h3>${tStr(L, 'evictChartTitle')}</h3><span class="mono-meta">${s.cursor} / ${s.totalRequests}</span></div>${renderEvictHitRateChartSVG(s, L)}</div>
+      <div class="panel"><div class="panel-head"><h3>${tStr(L, 'evictQueuesTitle')}</h3><span class="mono-meta">Cap = ${e.capacity}</span></div>${renderEvictQueuesHTML(s, L)}</div>
+      <div class="diag-banner diag-${diag.tone}">${diag.text}</div>
+    </section>`;
+}
+
+// --- app.js ---
+// Main interactive controller for OSSchedVMLab
+
+
+
+
+
+
+
+const APP_WS_OPTIONS = [
+  { label: '64 KB', bytes: 64 * 1024 },
+  { label: '256 KB', bytes: 256 * 1024 },
+  { label: '1 MB', bytes: 1 * 1024 * 1024 },
+  { label: '4 MB', bytes: 4 * 1024 * 1024 },
+  { label: '16 MB', bytes: 16 * 1024 * 1024 },
+  { label: '64 MB', bytes: 64 * 1024 * 1024 },
+  { label: '128 MB', bytes: 128 * 1024 * 1024 },
+  { label: '256 MB', bytes: 256 * 1024 * 1024 },
+];
+
+const appParams = new URLSearchParams(window.location.search);
+
+const appState = {
+  lang: appParams.get('lang') === 'zh' ? 'zh' : 'en',
+  theme: appParams.get('theme') === 'dark' ? 'dark' : 'light',
+  tab: ['cfs', 'vm', 'cache'].includes(appParams.get('lab')) ? appParams.get('lab') : 'cfs',
+  timer: null,
+  cfs: {
+    coresLimit: 2.0,
+    periodMs: 100,
+    threads: 8,
+    burstTaskWorkMs: 26,
+    playheadMs: 600,
+    playing: false,
+    sim: null,
+  },
+  vm: {
+    pageMode: appParams.get('mode') === '2mb' ? '2mb' : '4kb',
+    wsIndex: 4,
+    pattern: 'random',
+    playing: false,
+    walkStage: 6,
+    sim: null,
+    cmp: null,
+  },
+  evict: {
+    workload: ['scan-storm', 'zipf-pure', 'phase-shift'].includes(appParams.get('workload'))
+      ? appParams.get('workload')
+      : 'scan-storm',
+    capacity: 20,
+    playing: false,
+    sim: null,
+  },
+};
+
+function appStopTimer() {
+  if (appState.timer !== null) {
+    clearInterval(appState.timer);
+    appState.timer = null;
+  }
+  appState.cfs.playing = false;
+  appState.vm.playing = false;
+  appState.evict.playing = false;
+}
+
+function appRebuildCFS() {
+  appState.cfs.sim = simulateCFS({
+    coresLimit: appState.cfs.coresLimit,
+    periodMs: appState.cfs.periodMs,
+    threads: appState.cfs.threads,
+    burstTaskWorkMs: appState.cfs.burstTaskWorkMs,
+    totalMs: 600,
+  });
+}
+
+function appRebuildVM(preStep = 240) {
+  const wsBytes = APP_WS_OPTIONS[appState.vm.wsIndex].bytes;
+  appState.vm.sim = createVMSimulator({
+    pageMode: appState.vm.pageMode,
+    workingSetBytes: wsBytes,
+    pattern: appState.vm.pattern,
+    steps: 500,
+  });
+  appState.vm.sim.stepMany(preStep);
+  appState.vm.walkStage = 6;
+  appState.vm.cmp = comparePageModes({
+    workingSetBytes: wsBytes,
+    pattern: appState.vm.pattern,
+    steps: 500,
+  });
+}
+
+function appRebuildEvict(preStep = 550) {
+  appState.evict.sim = createCacheShowdown({
+    capacity: appState.evict.capacity,
+    workload: appState.evict.workload,
+    totalRequests: 550,
+  });
+  if (preStep > 0) appState.evict.sim.stepMany(preStep);
+}
+
+function appRender() {
+  document.documentElement.setAttribute('data-theme', appState.theme);
+  document.documentElement.setAttribute('lang', appState.lang === 'zh' ? 'zh-CN' : 'en');
+  const L = appState.lang;
+  const themeLbl = appState.theme === 'dark' ? tStr(L, 'themeLight') : tStr(L, 'themeDark');
+  const body =
+    appState.tab === 'cfs'
+      ? renderCFSSection(appState.cfs, L)
+      : appState.tab === 'vm'
+        ? renderVMSection(appState.vm, APP_WS_OPTIONS, L)
+        : renderEvictSection(appState.evict, L);
+
+  document.getElementById('app').innerHTML = `
+    <div class="shell">
+      <header class="masthead">
+        <div class="masthead-left">
+          <div class="brand-row">
+            <h1 class="brand-title">${tStr(L, 'brandTitle')}</h1>
+            <span class="brand-pill">KERNEL · VM · CACHE</span>
+          </div>
+          <p class="brand-sub">${tStr(L, 'brandTag')}</p>
+        </div>
+        <div class="masthead-actions">
+          <button class="btn btn-ghost" data-act="toggle-lang">${tStr(L, 'langSwitch')}</button>
+          <button class="btn btn-ghost" data-act="toggle-theme">${themeLbl}</button>
+        </div>
+      </header>
+      <nav class="tab-bar" role="tablist">
+        <button class="tab-btn ${appState.tab === 'cfs' ? 'active' : ''}" data-tab="cfs">${tStr(L, 'tabCfs')}</button>
+        <button class="tab-btn ${appState.tab === 'vm' ? 'active' : ''}" data-tab="vm">${tStr(L, 'tabVm')}</button>
+        <button class="tab-btn ${appState.tab === 'cache' ? 'active' : ''}" data-tab="cache">${tStr(L, 'tabCache')}</button>
+      </nav>
+      <main class="main-wrap">${body}</main>
+      <footer class="footer">${tStr(L, 'footerNote')}</footer>
+    </div>`;
+}
+
+function appBindEvents() {
+  const root = document.getElementById('app');
+
+  root.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('button');
+    if (!btn) return;
+
+    if (btn.dataset.tab) { appStopTimer(); appState.tab = btn.dataset.tab; appRender(); return; }
+    if (btn.dataset.act === 'toggle-lang') { appState.lang = appState.lang === 'en' ? 'zh' : 'en'; appRender(); return; }
+    if (btn.dataset.act === 'toggle-theme') { appState.theme = appState.theme === 'light' ? 'dark' : 'light'; appRender(); return; }
+
+    if (btn.dataset.cfsPreset) {
+      appStopTimer();
+      appState.cfs.coresLimit = 2.0;
+      appState.cfs.burstTaskWorkMs = 26;
+      if (btn.dataset.cfsPreset === 'broken') { appState.cfs.threads = 8; appState.cfs.periodMs = 100; }
+      else if (btn.dataset.cfsPreset === 'fix-procs') { appState.cfs.threads = 2; appState.cfs.periodMs = 100; }
+      else { appState.cfs.threads = 8; appState.cfs.periodMs = 20; }
+      appState.cfs.playheadMs = 600;
+      appRebuildCFS();
+      appRender();
+      return;
+    }
+    if (btn.dataset.cfsAct === 'toggle-play') {
+      if (appState.cfs.playing) { appStopTimer(); }
+      else {
+        appStopTimer();
+        if (appState.cfs.playheadMs >= 600) appState.cfs.playheadMs = 0;
+        appState.cfs.playing = true;
+        appState.timer = setInterval(() => {
+          appState.cfs.playheadMs += 8;
+          if (appState.cfs.playheadMs >= 600) { appState.cfs.playheadMs = 600; appStopTimer(); }
+          appRender();
+        }, 45);
+      }
+      appRender();
+      return;
+    }
+    if (btn.dataset.cfsAct === 'reset') { appStopTimer(); appState.cfs.playheadMs = 600; appRender(); return; }
+
+    if (btn.dataset.vmMode) { appStopTimer(); appState.vm.pageMode = btn.dataset.vmMode; appRebuildVM(240); appRender(); return; }
+    if (btn.dataset.vmAct === 'step') { appStopTimer(); appState.vm.sim.stepOne(); appState.vm.walkStage = 6; appRender(); return; }
+    if (btn.dataset.vmAct === 'step10') { appStopTimer(); appState.vm.sim.stepMany(10); appState.vm.walkStage = 6; appRender(); return; }
+    if (btn.dataset.vmAct === 'reset') { appStopTimer(); appRebuildVM(1); appRender(); return; }
+    if (btn.dataset.vmAct === 'toggle-play') {
+      if (appState.vm.playing) { appStopTimer(); }
+      else {
+        appStopTimer();
+        appState.vm.playing = true;
+        appState.timer = setInterval(() => { appState.vm.sim.stepMany(3); appState.vm.walkStage = 6; appRender(); }, 120);
+      }
+      appRender();
+      return;
+    }
+
+    if (btn.dataset.evictWork) { appStopTimer(); appState.evict.workload = btn.dataset.evictWork; appRebuildEvict(550); appRender(); return; }
+    if (btn.dataset.evictAct === 'step10') { appStopTimer(); appState.evict.sim.stepMany(10); appRender(); return; }
+    if (btn.dataset.evictAct === 'run-all') { appStopTimer(); appState.evict.sim.runAll(); appRender(); return; }
+    if (btn.dataset.evictAct === 'reset') { appStopTimer(); appRebuildEvict(20); appRender(); return; }
+    if (btn.dataset.evictAct === 'toggle-play') {
+      if (appState.evict.playing) { appStopTimer(); }
+      else {
+        appStopTimer();
+        if (appState.evict.sim.getSummary().cursor >= 550) appRebuildEvict(0);
+        appState.evict.playing = true;
+        appState.timer = setInterval(() => {
+          appState.evict.sim.stepMany(5);
+          if (appState.evict.sim.getSummary().cursor >= 550) appStopTimer();
+          appRender();
+        }, 55);
+      }
+      appRender();
+    }
+  });
+
+  root.addEventListener('input', (ev) => {
+    const el = ev.target;
+    if (el.dataset.cfsCtrl) {
+      appStopTimer();
+      appState.cfs[el.dataset.cfsCtrl] = Number(el.value);
+      appState.cfs.playheadMs = 600;
+      appRebuildCFS();
+      appRender();
+    } else if (el.dataset.vmCtrl) {
+      appStopTimer();
+      appState.vm[el.dataset.vmCtrl] = el.dataset.vmCtrl === 'wsIndex' ? Number(el.value) : el.value;
+      appRebuildVM(240);
+      appRender();
+    } else if (el.dataset.evictCtrl) {
+      appStopTimer();
+      appState.evict[el.dataset.evictCtrl] = Number(el.value);
+      appRebuildEvict(550);
+      appRender();
+    }
+  });
+}
+
+appRebuildCFS();
+appRebuildVM(240);
+appRebuildEvict(550);
+appBindEvents();
+appRender();
+})();
+  </script>
+</body>
+</html>

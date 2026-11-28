@@ -1,0 +1,3353 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SystemsLabs — Interactive Visual Laboratories for Systems Engineers</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111318'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='ui-monospace,monospace' font-size='14' font-weight='700' fill='%23fafaf8'%3ESL%3C/text%3E%3C/svg%3E">
+<meta name="description" content="Break the runtime, watch the invariant fail, fix it live. Fifteen offline interactive systems, AI, performance, SRE & decision labs plus seven production field guides — 43 simulations, 12 SRE war-games, 148 unit tests, 0 external CDN.">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --surface: #ffffff;
+    --surface-alt: #f4f3ee;
+    --surface-subtle: #eeede7;
+    --ink: #111318;
+    --ink-secondary: #3f4552;
+    --ink-muted: #676e7c;
+    --border: #dfddd4;
+    --border-strong: #c8c5b9;
+
+    --blue: #1d4ed8;
+    --blue-solid: #1d4ed8;
+    --blue-soft: #eff4ff;
+    --blue-border: #bfdbfe;
+
+    --teal: #0f766e;
+    --teal-soft: #ecfdf8;
+    --teal-border: #99f6e4;
+
+    --green: #15803d;
+    --green-soft: #f0fdf4;
+    --green-border: #bbf7d0;
+
+    --amber: #b45309;
+    --amber-soft: #fffbeb;
+    --amber-border: #fde68a;
+
+    --red: #dc2626;
+    --red-solid: #dc2626;
+    --red-soft: #fef2f2;
+    --red-border: #fecaca;
+
+    --violet: #6d28d9;
+    --violet-soft: #f5f3ff;
+    --violet-border: #ddd6fe;
+
+    --shadow-sm: 0 1px 2px rgba(17, 19, 24, 0.04);
+    --shadow-md: 0 8px 24px rgba(17, 19, 24, 0.06);
+    --shadow-hover: 0 14px 34px rgba(17, 19, 24, 0.09);
+
+    --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --container: 1220px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #111318;
+    --surface: #181b22;
+    --surface-alt: #1f232c;
+    --surface-subtle: #262b36;
+    --ink: #f3f2ed;
+    --ink-secondary: #c5c9d4;
+    --ink-muted: #8b93a6;
+    --border: #2a303d;
+    --border-strong: #3d4556;
+
+    --blue: #60a5fa;
+    --blue-solid: #2563eb;
+    --blue-soft: rgba(59, 130, 246, 0.14);
+    --blue-border: rgba(96, 165, 250, 0.34);
+
+    --teal: #2dd4bf;
+    --teal-soft: rgba(45, 212, 191, 0.13);
+    --teal-border: rgba(45, 212, 191, 0.32);
+
+    --green: #4ade80;
+    --green-soft: rgba(74, 222, 128, 0.12);
+    --green-border: rgba(74, 222, 128, 0.30);
+
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.13);
+    --amber-border: rgba(251, 191, 36, 0.32);
+
+    --red: #f87171;
+    --red-solid: #dc2626;
+    --red-soft: rgba(248, 113, 113, 0.14);
+    --red-border: rgba(248, 113, 113, 0.34);
+
+    --violet: #a78bfa;
+    --violet-soft: rgba(167, 139, 250, 0.14);
+    --violet-border: rgba(167, 139, 250, 0.34);
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.32);
+    --shadow-hover: 0 14px 36px rgba(0, 0, 0, 0.48);
+  }
+
+  * { box-sizing: border-box; }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .hero-backdrop {
+    background:
+      radial-gradient(ellipse 80% 60% at 50% -10%, var(--blue-soft), transparent 70%),
+      linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Topbar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .topbar-inner {
+    max-width: var(--container);
+    margin: 0 auto;
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--bg);
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    flex-shrink: 0;
+  }
+
+  .brand-name {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  .brand-sub {
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    line-height: 1.2;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+  }
+
+  .nav-links a {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+
+  .nav-links a:hover {
+    color: var(--blue);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    align-items: center;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+  }
+
+  .seg-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+  }
+
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .icon-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--ink-secondary);
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+  }
+
+  .icon-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--ink);
+  }
+
+  /* Hero */
+  .hero {
+    max-width: var(--container);
+    margin: 0 auto;
+    padding: 46px 24px 38px;
+  }
+
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid var(--blue-border);
+    padding: 4px 11px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+  }
+
+  .eyebrow-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 0 3px var(--blue-soft);
+  }
+
+  .hero-title {
+    margin: 0 0 14px;
+    font-size: clamp(28px, 4.1vw, 44px);
+    font-weight: 800;
+    letter-spacing: -0.032em;
+    line-height: 1.13;
+    max-width: 880px;
+    color: var(--ink);
+  }
+
+  .hero-thesis {
+    margin: 0 0 26px;
+    font-size: 16px;
+    line-height: 1.65;
+    color: var(--ink-secondary);
+    max-width: 820px;
+  }
+
+  .hero-thesis strong {
+    color: var(--ink);
+    font-weight: 650;
+  }
+
+  /* Verified Engineering Stats Strip */
+  .stats-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .stat-cell {
+    padding: 16px 20px;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .stat-cell:last-child {
+    border-right: none;
+  }
+
+  .stat-value {
+    font-family: var(--font-mono);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+  }
+
+  .stat-value .accent {
+    color: var(--blue);
+  }
+
+  .stat-label {
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+
+  /* Main Container */
+  .main {
+    max-width: var(--container);
+    margin: 0 auto;
+    padding: 28px 24px 64px;
+  }
+
+  /* Filter & Search Bar */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    margin-bottom: 32px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .topic-pills {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--ink-secondary);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+  }
+
+  .pill:hover {
+    border-color: var(--border-strong);
+    color: var(--ink);
+  }
+
+  .pill.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+  }
+
+  .search-wrap {
+    position: relative;
+    flex: 1 1 210px;
+    max-width: 268px;
+    display: flex;
+    align-items: center;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 11px;
+    color: var(--ink-muted);
+    pointer-events: none;
+  }
+
+  .search-input {
+    width: 100%;
+    height: 34px;
+    padding: 0 36px 0 32px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .search-input::placeholder {
+    color: var(--ink-muted);
+  }
+
+  .search-input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px var(--blue-soft);
+  }
+
+  .search-kbd {
+    position: absolute;
+    right: 9px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-muted);
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 5px;
+    pointer-events: none;
+  }
+
+  .filter-status {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+  }
+
+  .filter-status.hidden {
+    display: none;
+  }
+
+  .reset-link {
+    background: none;
+    border: none;
+    color: var(--blue);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .reset-link:hover {
+    text-decoration: underline;
+  }
+
+  /* Section Headings */
+  .section {
+    margin-bottom: 50px;
+  }
+
+  .section.hidden {
+    display: none;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .section-num {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--blue);
+    letter-spacing: 0.04em;
+  }
+
+  .section-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+  }
+
+  .section-sub {
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+
+  /* Balanced Orphan-Free Grids: 3x4 Core Labs, 3x1 Studios, 3+2+2 Bento Essays */
+  .labs-grid,
+  .studios-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .labs-grid[data-visible-count="5"],
+  .labs-grid[data-visible-count="7"],
+  .labs-grid[data-visible-count="8"],
+  .labs-grid[data-visible-count="10"],
+  .labs-grid[data-visible-count="11"] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .labs-grid[data-visible-count="5"] > .lab-card:not(.hidden),
+  .labs-grid[data-visible-count="7"] > .lab-card:not(.hidden),
+  .labs-grid[data-visible-count="8"] > .lab-card:not(.hidden),
+  .labs-grid[data-visible-count="10"] > .lab-card:not(.hidden),
+  .labs-grid[data-visible-count="11"] > .lab-card:not(.hidden) {
+    grid-column: span 2;
+  }
+  .labs-grid[data-visible-count="5"] > .lab-card.is-wide,
+  .labs-grid[data-visible-count="7"] > .lab-card.is-wide,
+  .labs-grid[data-visible-count="8"] > .lab-card.is-wide,
+  .labs-grid[data-visible-count="10"] > .lab-card.is-wide,
+  .labs-grid[data-visible-count="11"] > .lab-card.is-wide {
+    grid-column: span 3;
+  }
+
+  .labs-grid[data-visible-count="4"],
+  .labs-grid[data-visible-count="2"],
+  .studios-grid[data-visible-count="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .labs-grid[data-visible-count="1"],
+  .studios-grid[data-visible-count="1"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+
+  .lab-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--border-strong);
+  }
+
+  .lab-card.hidden {
+    display: none;
+  }
+
+  .card-top-meta {
+    padding: 14px 18px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .lab-id {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+  }
+
+  .lab-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--ink-secondary);
+  }
+
+  .lab-badge.blue {
+    background: var(--blue-soft);
+    border-color: var(--blue-border);
+    color: var(--blue);
+  }
+
+  .lab-badge.teal {
+    background: var(--teal-soft);
+    border-color: var(--teal-border);
+    color: var(--teal);
+  }
+
+  .lab-badge.green {
+    background: var(--green-soft);
+    border-color: var(--green-border);
+    color: var(--green);
+  }
+
+  .lab-badge.amber {
+    background: var(--amber-soft);
+    border-color: var(--amber-border);
+    color: var(--amber);
+  }
+
+  .lab-badge.red {
+    background: var(--red-soft);
+    border-color: var(--red-border);
+    color: var(--red);
+  }
+
+  .lab-badge.violet {
+    background: var(--violet-soft);
+    border-color: var(--violet-border);
+    color: var(--violet);
+  }
+
+  /* Live SVG Micro-Preview Stage */
+  .svg-stage {
+    margin: 0 14px;
+    border-radius: 10px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    aspect-ratio: 360 / 156;
+    display: block;
+  }
+
+  .svg-stage svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -24; }
+  }
+
+  @keyframes softPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+
+  .anim-flow {
+    stroke-dasharray: 5 4;
+    animation: dashFlow 1.8s linear infinite;
+  }
+
+  .anim-pulse {
+    animation: softPulse 2.4s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .anim-flow, .anim-pulse { animation: none; }
+  }
+
+  .card-body {
+    padding: 16px 18px 14px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .card-title {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .card-desc {
+    margin: 0 0 14px;
+    font-size: 13.5px;
+    line-height: 1.56;
+    color: var(--ink-secondary);
+  }
+
+  .mechanism-list {
+    list-style: none;
+    margin: 0 0 16px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .mechanism-list li {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--ink-secondary);
+    padding-left: 16px;
+    position: relative;
+  }
+
+  .mechanism-list li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 7px;
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--blue);
+    opacity: 0.85;
+  }
+
+  .lab-card[data-accent="teal"] .mechanism-list li::before { background: var(--teal); }
+  .lab-card[data-accent="amber"] .mechanism-list li::before { background: var(--amber); }
+  .lab-card[data-accent="green"] .mechanism-list li::before { background: var(--green); }
+  .lab-card[data-accent="red"] .mechanism-list li::before { background: var(--red); }
+  .lab-card[data-accent="violet"] .mechanism-list li::before { background: var(--violet); }
+
+  .mechanism-list code {
+    font-family: var(--font-mono);
+    font-size: 11.2px;
+    color: var(--ink);
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    padding: 0 4px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: auto;
+    padding-top: 6px;
+  }
+
+  .mini-tag {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    padding: 2px 7px;
+    border-radius: 5px;
+  }
+
+  .card-footer {
+    padding: 12px 18px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-alt);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .artifact-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .launch-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--bg);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    transition: background-color 0.15s ease, transform 0.15s ease;
+  }
+
+  .launch-btn:hover {
+    background: var(--blue-solid);
+    color: #ffffff;
+  }
+
+  /* Essays Grid (Balanced 6-Column Bento: 3 + 2 + 2 = Zero Orphans) */
+  .essays-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .essays-grid > .essay-card:not(.hidden) {
+    grid-column: span 2;
+  }
+
+  .essays-grid[data-visible-count="5"] > .essay-card.is-wide,
+  .essays-grid[data-visible-count="7"] > .essay-card.is-wide {
+    grid-column: span 3;
+  }
+
+  .essays-grid[data-visible-count="4"],
+  .essays-grid[data-visible-count="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .essays-grid[data-visible-count="4"] > .essay-card:not(.hidden),
+  .essays-grid[data-visible-count="2"] > .essay-card:not(.hidden) {
+    grid-column: span 1;
+  }
+
+  .essays-grid[data-visible-count="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .essays-grid[data-visible-count="3"] > .essay-card:not(.hidden) {
+    grid-column: span 1;
+  }
+
+  .essays-grid[data-visible-count="1"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .essays-grid[data-visible-count="1"] > .essay-card:not(.hidden) {
+    grid-column: span 1;
+  }
+
+  .essay-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 22px 18px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+
+  .essay-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--border-strong);
+  }
+
+  .essay-card.hidden {
+    display: none;
+  }
+
+  .essay-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 11px;
+  }
+
+  .essay-meta-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .essay-title {
+    margin: 0 0 8px;
+    font-size: 17px;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 1.34;
+    color: var(--ink);
+  }
+
+  .essay-title a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .essay-title a:hover {
+    color: var(--blue);
+  }
+
+  .essay-abstract {
+    margin: 0 0 14px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--ink-secondary);
+  }
+
+  .essay-points {
+    margin: 0 0 16px;
+    padding: 11px 13px;
+    border-radius: 9px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .essay-point {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+    display: flex;
+    gap: 8px;
+  }
+
+  .essay-point-idx {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--blue);
+    flex-shrink: 0;
+    padding-top: 1px;
+  }
+
+  .essay-footer {
+    margin-top: auto;
+    padding-top: 13px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .companion-link {
+    font-size: 12px;
+    color: var(--ink-muted);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .companion-link:hover {
+    color: var(--blue);
+  }
+
+  .read-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 12.5px;
+    font-weight: 650;
+    transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+  }
+
+  .read-btn:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: var(--blue-soft);
+  }
+
+  /* Empty Search State */
+  .empty-state {
+    display: none;
+    text-align: center;
+    padding: 44px 24px;
+    background: var(--surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-lg);
+    margin-bottom: 40px;
+  }
+
+  .empty-state.visible {
+    display: block;
+  }
+
+  .empty-state h3 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .empty-state p {
+    margin: 0 0 14px;
+    font-size: 13.5px;
+    color: var(--ink-muted);
+  }
+
+  /* Methodology / Architecture Colophon */
+  .principles-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .principle-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+  }
+
+  .principle-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--blue);
+    margin-bottom: 6px;
+  }
+
+  .principle-title {
+    margin: 0 0 6px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .principle-text {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.58;
+    color: var(--ink-secondary);
+  }
+
+  /* Footer */
+  .footer {
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .footer-inner {
+    max-width: var(--container);
+    margin: 0 auto;
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+  }
+
+  .footer-links {
+    display: flex;
+    align-items: center;
+    gap: 6px 11px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+  }
+
+  .footer-links a {
+    color: var(--ink-secondary);
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .footer-links a:hover {
+    color: var(--blue);
+  }
+
+  /* Responsive */
+  @media (max-width: 1080px) {
+    .labs-grid,
+    .labs-grid[data-visible-count="5"],
+    .labs-grid[data-visible-count="7"],
+    .labs-grid[data-visible-count="8"],
+    .labs-grid[data-visible-count="10"],
+    .labs-grid[data-visible-count="11"],
+    .studios-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .labs-grid[data-visible-count="5"] > .lab-card:not(.hidden),
+    .labs-grid[data-visible-count="5"] > .lab-card.is-wide,
+    .labs-grid[data-visible-count="7"] > .lab-card:not(.hidden),
+    .labs-grid[data-visible-count="7"] > .lab-card.is-wide,
+    .labs-grid[data-visible-count="8"] > .lab-card:not(.hidden),
+    .labs-grid[data-visible-count="8"] > .lab-card.is-wide,
+    .labs-grid[data-visible-count="10"] > .lab-card:not(.hidden),
+    .labs-grid[data-visible-count="10"] > .lab-card.is-wide,
+    .labs-grid[data-visible-count="11"] > .lab-card:not(.hidden),
+    .labs-grid[data-visible-count="11"] > .lab-card.is-wide {
+      grid-column: span 1;
+    }
+    .essays-grid,
+    .essays-grid[data-visible-count="5"],
+    .essays-grid[data-visible-count="7"],
+    .essays-grid[data-visible-count="3"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .essays-grid > .essay-card:not(.hidden),
+    .essays-grid[data-visible-count="5"] > .essay-card.is-wide,
+    .essays-grid[data-visible-count="7"] > .essay-card.is-wide {
+      grid-column: span 1;
+    }
+    .principles-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 760px) {
+    .nav-links { display: none; }
+    .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat-cell:nth-child(2) { border-right: none; }
+    .stat-cell:nth-child(1), .stat-cell:nth-child(2) { border-bottom: 1px solid var(--border); }
+    .labs-grid,
+    .labs-grid[data-visible-count],
+    .studios-grid,
+    .studios-grid[data-visible-count],
+    .essays-grid,
+    .essays-grid[data-visible-count] {
+      grid-template-columns: 1fr;
+    }
+    .hero { padding: 34px 18px 28px; }
+    .main { padding: 22px 18px 48px; }
+    .topbar-inner { padding: 0 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html">
+      <div class="brand-mark" aria-hidden="true">SL</div>
+      <div>
+        <div class="brand-name">SystemsLabs</div>
+        <div class="brand-sub" data-i18n="brandSub">Interactive Systems &amp; Decision Exhibits</div>
+      </div>
+    </a>
+
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#labs" data-i18n="navLabs">Systems Labs</a>
+      <a href="#studios" data-i18n="navStudios">Thinking Studios</a>
+      <a href="#essays" data-i18n="navEssays">Field Guides</a>
+      <a href="#methodology" data-i18n="navMethod">Methodology</a>
+    </nav>
+
+    <div class="controls">
+      <div class="seg-group" role="group" aria-label="Language">
+        <button class="seg-btn active" id="lang-en" type="button" data-lang-set="en">EN</button>
+        <button class="seg-btn" id="lang-zh" type="button" data-lang-set="zh">中文</button>
+      </div>
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle color theme">
+        <span id="theme-icon" aria-hidden="true">&#9790;</span>
+        <span id="theme-label" data-i18n="themeDark">Dark</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="hero-backdrop">
+  <section class="hero">
+    <div class="hero-eyebrow">
+      <span class="eyebrow-dot" aria-hidden="true"></span>
+      <span data-i18n="eyebrow">ZERO-CDN · 15 INTERACTIVE APPS + 7 FIELD GUIDES</span>
+    </div>
+    <h1 class="hero-title" data-i18n="heroTitle">Interactive Visual Laboratories for Systems Engineers</h1>
+    <p class="hero-thesis" data-i18n-html="heroThesis">
+      <strong>Break the runtime, watch the invariant fail, fix it live.</strong>
+      Twelve core systems &amp; AI laboratories, three quantitative performance, incident &amp; decision studios, and seven clean-room field guides covering Go Runtime, Distributed Systems &amp; CRDTs, LLM Inference &amp; ML Math, GPU/CUDA SIMT, Linux Kernel &amp; Scheduling, Databases &amp; Storage Encoding, CPU Microarchitecture, Compilers, Scalability Laws, Staff SRE War-Games, and Decision Theory — 100% offline.
+    </p>
+
+    <div class="stats-strip" role="list" aria-label="Verified Engineering Stats">
+      <div class="stat-cell" role="listitem">
+        <div class="stat-value"><span class="accent">43</span></div>
+        <div class="stat-label" data-i18n="statSims">Interactive Simulations</div>
+      </div>
+      <div class="stat-cell" role="listitem">
+        <div class="stat-value"><span class="accent">12</span></div>
+        <div class="stat-label" data-i18n="statWargames">SRE Incident War-Games</div>
+      </div>
+      <div class="stat-cell" role="listitem">
+        <div class="stat-value"><span class="accent">148</span></div>
+        <div class="stat-label" data-i18n="statTests">Deterministic Unit Tests</div>
+      </div>
+      <div class="stat-cell" role="listitem">
+        <div class="stat-value"><span class="accent">7</span></div>
+        <div class="stat-label" data-i18n="statEssays">Deep Technical Essays</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<main class="main">
+  <!-- Interactive Topic Filter & Search -->
+  <div class="filter-bar" role="region" aria-label="Filter exhibits">
+    <div class="topic-pills" role="group" aria-label="Filter by topic">
+      <button class="pill active" type="button" data-topic="all" data-i18n="topicAll">All (22)</button>
+      <button class="pill" type="button" data-topic="go-runtime" data-i18n="topicGo">Go Runtime</button>
+      <button class="pill" type="button" data-topic="linux-kernel" data-i18n="topicKernel">Linux &amp; OS</button>
+      <button class="pill" type="button" data-topic="distributed-systems" data-i18n="topicDist">Distributed</button>
+      <button class="pill" type="button" data-topic="database" data-i18n="topicDb">Database &amp; Storage</button>
+      <button class="pill" type="button" data-topic="cpu-perf" data-i18n="topicCpuPerf">CPU, GPU &amp; Perf</button>
+      <button class="pill" type="button" data-topic="llm-inference" data-i18n="topicLlm">AI, ML &amp; LLM</button>
+      <button class="pill" type="button" data-topic="compilers-math" data-i18n="topicCompilers">Parsers &amp; Coding</button>
+      <button class="pill" type="button" data-topic="sre" data-i18n="topicSre">SRE &amp; War-Games</button>
+      <button class="pill" type="button" data-topic="decision-theory" data-i18n="topicDecision">Decision Theory</button>
+    </div>
+
+    <div class="search-wrap">
+      <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input class="search-input" id="search-input" type="search" autocomplete="off"
+             placeholder="Search BBR, CRDT, CFS, RoPE, Warp, ReDoS..."
+             data-i18n-placeholder="searchPlaceholder"
+             aria-label="Filter labs, studios, and essays by keyword">
+      <span class="search-kbd" aria-hidden="true">/</span>
+    </div>
+
+    <div class="filter-status hidden" id="filter-status">
+      <span id="filter-count"></span>
+      <button class="reset-link" id="filter-reset" type="button" data-i18n="resetFilter">Reset filters</button>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div class="empty-state" id="empty-state">
+    <h3 data-i18n="emptyTitle">No matching exhibits</h3>
+    <p data-i18n="emptyDesc">Try clearing the search query or switching back to All topics.</p>
+    <button class="pill active" id="empty-reset" type="button" data-i18n="resetFilter">Reset filters</button>
+  </div>
+
+  <!-- SECTION 01: 12 CORE SYSTEMS & AI ENGINEERING LABS (3x4) -->
+  <section class="section" id="labs" data-section="labs">
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-num">01</span>
+        <h2 class="section-title" data-i18n="secLabsTitle">Core Systems &amp; AI Engineering Laboratories</h2>
+      </div>
+      <span class="section-sub" data-i18n="secLabsSub">12 self-contained playgrounds · 36 runtime, kernel, storage, GPU &amp; ML state machines</span>
+    </div>
+
+    <div class="labs-grid" id="labs-grid" data-visible-count="12">
+      <!-- LAB 01: GoRuntimeLab -->
+      <article class="lab-card" data-section-kind="labs" data-accent="blue"
+               data-topics="go-runtime sre"
+               data-search="goruntimelab go runtime gmp scheduler work-stealing schedtick 61 sysmon preemption handoffp tri-color gc write barrier dangling pointer gogc gomemlimit death spiral metastable failure retry storm sre 抢占 写屏障 死亡螺旋 重试风暴">
+        <div class="card-top-meta">
+          <span class="lab-id">LAB 01</span>
+          <span class="lab-badge blue" data-i18n="lab1Badge">3 Simulators · 8 Tests</span>
+        </div>
+
+        <a class="svg-stage" href="labs/goruntimelab.html" aria-label="Launch GoRuntimeLab">
+          <svg viewBox="0 0 360 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Go GMP Work-Stealing and GRQ schedtick diagram">
+            <defs>
+              <marker id="arr-blue" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 7 4 L 0 7 z" fill="var(--blue)"/>
+              </marker>
+              <marker id="arr-amber" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 7 4 L 0 7 z" fill="var(--amber)"/>
+              </marker>
+            </defs>
+            <rect x="14" y="12" width="332" height="26" rx="6" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1"/>
+            <text x="24" y="29" font-family="var(--font-mono)" font-size="9.5" font-weight="700" fill="var(--ink-muted)">GRQ</text>
+            <rect x="58" y="17" width="26" height="16" rx="3" fill="var(--amber-soft)" stroke="var(--amber-border)"/>
+            <text x="71" y="28.5" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="var(--amber)">G8</text>
+            <rect x="88" y="17" width="26" height="16" rx="3" fill="var(--amber-soft)" stroke="var(--amber-border)"/>
+            <text x="101" y="28.5" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="var(--amber)">G9</text>
+            <text x="336" y="29" text-anchor="end" font-family="var(--font-mono)" font-size="9" font-weight="600" fill="var(--amber)">schedtick % 61 == 0</text>
+
+            <rect x="12" y="54" width="136" height="88" rx="8" fill="var(--surface)" stroke="var(--blue-border)" stroke-width="1.2"/>
+            <rect x="20" y="62" width="26" height="18" rx="4" fill="var(--blue-soft)" stroke="var(--blue-border)"/>
+            <text x="33" y="74.5" text-anchor="middle" font-family="var(--font-mono)" font-size="10" font-weight="700" fill="var(--blue)">P0</text>
+            <text x="52" y="74.5" font-family="var(--font-mono)" font-size="9" fill="var(--ink-muted)">M0 · LRQ [4]</text>
+            <rect x="20" y="88" width="26" height="20" rx="4" fill="var(--blue-soft)" stroke="var(--blue-border)"/>
+            <text x="33" y="101" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="var(--blue)">G1</text>
+            <rect x="50" y="88" width="26" height="20" rx="4" fill="var(--blue-soft)" stroke="var(--blue-border)"/>
+            <text x="63" y="101" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="var(--blue)">G2</text>
+            <rect x="80" y="88" width="26" height="20" rx="4" fill="var(--teal-soft)" stroke="var(--teal-border)"/>
+            <text x="93" y="101" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="var(--teal)">G3</text>
+            <rect x="110" y="88" width="26" height="20" rx="4" fill="var(--teal-soft)" stroke="var(--teal-border)"/>
+            <text x="123" y="101" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="var(--teal)">G4</text>
+            <text x="20" y="131" font-family="var(--font-mono)" font-size="8.4" fill="var(--ink-muted)">sysmon: 10ms quantum</text>
+
+            <path d="M 150 98 L 208 98" fill="none" stroke="var(--blue)" stroke-width="1.8" class="anim-flow" marker-end="url(#arr-blue)"/>
+            <rect x="157" y="74" width="46" height="16" rx="4" fill="var(--blue-soft)" stroke="var(--blue-border)"/>
+            <text x="180" y="85" text-anchor="middle" font-family="var(--font-mono)" font-size="8.2" font-weight="700" fill="var(--blue)">steal ½</text>
+
+            <path d="M 280 38 L 280 51" fill="none" stroke="var(--amber)" stroke-width="1.4" marker-end="url(#arr-amber)"/>
+
+            <rect x="212" y="54" width="136" height="88" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2"/>
+            <rect x="220" y="62" width="26" height="18" rx="4" fill="var(--teal-soft)" stroke="var(--teal-border)"/>
+            <text x="233" y="74.5" text-anchor="middle" font-family="var(--font-mono)" font-size="10" font-weight="700" fill="var(--teal)">P1</text>
+            <text x="252" y="74.5" font-family="var(--font-mono)" font-size="9" fill="var(--ink-muted)">M1 · Stealer</text>
+            <rect x="220" y="88" width="46" height="20" rx="4" fill="var(--teal-soft)" stroke="var(--teal-border)" stroke-dasharray="3 2"/>
+            <text x="243" y="101" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="var(--teal)">G3,G4</text>
+            <rect x="272" y="88" width="68" height="20" rx="4" fill="var(--green-soft)" stroke="var(--green-border)"/>
+            <text x="306" y="101" text-anchor="middle" font-family="var(--font-mono)" font-size="8.4" font-weight="700" fill="var(--green)">handoffp OK</text>
+            <text x="220" y="131" font-family="var(--font-mono)" font-size="8.4" fill="var(--ink-muted)">Barrier OFF → crash</text>
+          </svg>
+        </a>
+
+        <div class="card-body">
+          <h3 class="card-title">GoRuntimeLab</h3>
+          <p class="card-desc" data-i18n="lab1Desc">
+            Step through Go's GMP scheduler, deliberately turn off the GC hybrid write barrier to corrupt a live object, and trigger a post-incident metastable retry storm.
+          </p>
+          <ul class="mechanism-list">
+            <li data-i18n-html="lab1Hi1"><code>GMP</code> work-stealing, <code>schedtick%61</code> GRQ fairness &amp; <code>handoffp</code></li>
+            <li data-i18n-html="lab1Hi2"><code>Write Barrier OFF</code> dangling pointer + <code>GOMEMLIMIT</code> CPU spiral</li>
+            <li data-i18n-html="lab1Hi3">Metastable retry storm collapse &amp; token-bucket recovery</li>
+          </ul>
+          <div class="tag-row">
+            <span class="mini-tag">Go Runtime</span>
+            <span class="mini-tag">SRE</span>
+            <span class="mini-tag">GC &amp; GMP</span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="artifact-meta">171 KB · offline</span>
+          <a class="launch-btn" href="labs/goruntimelab.html" data-i18n="launchLab">Launch Lab &rarr;</a>
+        </div>
+      </article>
+
+      <!-- LAB 02: DistSysLab -->
+      <article class="lab-card" data-section-kind="labs" data-accent="teal"
+               data-topics="distributed-systems database sre"
+               data-search="distsyslab distributed systems lsm-tree bloom filter write amplification compaction tombstones write stall raft consensus leader election network partition split brain noop §8 log rollback consistent hashing virtual nodes vnodes zipf hot shard key salting 分区 脑裂 一致性哈希 写放大">
+        <div class="card-top-meta">
+          <span class="lab-id">LAB 02</span>
+          <span class="lab-badge teal" data-i18n="lab2Badge">3 Simulators · 10 Tests</span>
+        </div>
+
+        <a class="svg-stage" href="labs/distsyslab.html" aria-label="Launch DistSysLab">
+          <svg viewBox="0 0 360 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Raft 5-node network partition and majority quorum commit diagram">
+            <rect x="12" y="14" width="124" height="128" rx="8" fill="var(--red-soft)" stroke="var(--red-border)" stroke-width="1"/>
+            <text x="20" y="30" font-family="var(--font-mono)" font-size="8.4" font-weight="700" fill="var(--red)">MINORITY · 2/5</text>
+
+            <rect x="20" y="40" width="108" height="36" rx="6" fill="var(--surface)" stroke="var(--red)" stroke-width="1.3"/>
+            <circle cx="33" cy="58" r="7" fill="var(--red-soft)" stroke="var(--red)"/>
+            <text x="33" y="61" text-anchor="middle" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--red)">S1</text>
+            <text x="45" y="54" font-family="var(--font-mono)" font-size="8.2" font-weight="700" fill="var(--ink)">Stale Leader</text>
+            <text x="45" y="66" font-family="var(--font-mono)" font-size="7.8" fill="var(--red)">T3 · uncommitted</text>
+
+            <rect x="20" y="84" width="108" height="32" rx="6" fill="var(--surface)" stroke="var(--border-strong)"/>
+            <circle cx="33" cy="100" r="7" fill="var(--surface-alt)" stroke="var(--border-strong)"/>
+            <text x="33" y="103" text-anchor="middle" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--ink-muted)">S2</text>
+            <text x="45" y="103" font-family="var(--font-mono)" font-size="8" fill="var(--ink-muted)">T3 · rolls back</text>
+
+            <text x="74" y="134" text-anchor="middle" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--red)">× commit blocked</text>
+
+            <line x1="154" y1="10" x2="154" y2="146" stroke="var(--red)" stroke-width="2" stroke-dasharray="5 4" class="anim-pulse"/>
+            <rect x="140" y="67" width="28" height="17" rx="4" fill="var(--red-solid)"/>
+            <text x="154" y="78.5" text-anchor="middle" font-family="var(--font-mono)" font-size="7.8" font-weight="700" fill="#ffffff">CUT</text>
+
+            <rect x="172" y="14" width="176" height="128" rx="8" fill="var(--teal-soft)" stroke="var(--teal-border)" stroke-width="1"/>
+            <text x="182" y="30" font-family="var(--font-mono)" font-size="8.4" font-weight="700" fill="var(--teal)">MAJORITY QUORUM · 3/5</text>
+
+            <rect x="182" y="40" width="156" height="34" rx="6" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.4"/>
+            <circle cx="197" cy="57" r="7.5" fill="var(--teal-soft)" stroke="var(--teal)"/>
+            <text x="197" y="60" text-anchor="middle" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--teal)">S3</text>
+            <text x="211" y="54" font-family="var(--font-mono)" font-size="8.4" font-weight="700" fill="var(--ink)">Leader · Term 4</text>
+            <text x="211" y="66" font-family="var(--font-mono)" font-size="7.8" fill="var(--teal)">§8 NOOP + log[5] commit</text>
+
+            <rect x="182" y="82" width="74" height="34" rx="6" fill="var(--surface)" stroke="var(--teal-border)"/>
+            <text x="219" y="96" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="var(--ink)">S4</text>
+            <text x="219" y="108" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="var(--green)">✓ ack T4</text>
+
+            <rect x="264" y="82" width="74" height="34" rx="6" fill="var(--surface)" stroke="var(--teal-border)"/>
+            <text x="301" y="96" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="var(--ink)">S5</text>
+            <text x="301" y="108" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="var(--green)">✓ ack T4</text>
+
+            <text x="260" y="134" text-anchor="middle" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--teal)">LSM Bloom · VNodes 64</text>
+          </svg>
+        </a>
+
+        <div class="card-body">
+          <h3 class="card-title">DistSysLab</h3>
+          <p class="card-desc" data-i18n="lab2Desc">
+            Cut a 5-node Raft cluster in half and watch stale leaders roll back on heal, race LSM compaction against write stalls, and salt Zipfian hot shards live.
+          </p>
+          <ul class="mechanism-list">
+            <li data-i18n-html="lab2Hi1"><code>LSM-Tree</code> compaction, Bloom probes &amp; L0 hard-stop write stall</li>
+            <li data-i18n-html="lab2Hi2"><code>Raft §8</code> partition split, NOOP commit &amp; divergent log rollback</li>
+            <li data-i18n-html="lab2Hi3">Consistent hash <code>VNodes</code> vs modulo + Zipfian hot-shard salting</li>
+          </ul>
+          <div class="tag-row">
+            <span class="mini-tag">Distributed Systems</span>
+            <span class="mini-tag">Raft</span>
+            <span class="mini-tag">LSM-Tree</span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="artifact-meta">179 KB · offline</span>
+          <a class="launch-btn" href="labs/distsyslab.html" data-i18n="launchLab">Launch Lab &rarr;</a>
+        </div>
+      </article>
+
+      <!-- LAB 03: LLMEngineLab -->
+      <article class="lab-card" data-section-kind="labs" data-accent="amber"
+               data-topics="llm-inference"
+               data-search="llmenginelab llm inference kv cache pagedattention copy-on-write cow radixattention prefix cache bust mutation token index 1 static batching continuous batching chunked prefill itl spike speculative decoding residual resampling lossless 推理引擎 前缀缓存 分块预填充 投机解码">
+        <div class="card-top-meta">
+          <span class="lab-id">LAB 03</span>
+          <span class="lab-badge amber" data-i18n="lab3Badge">3 Simulators · 8 Tests</span>
+        </div>
+
+        <a class="svg-stage" href="labs/llmenginelab.html" aria-label="Launch LLMEngineLab">
+          <svg viewBox="0 0 360 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="RadixAttention prefix KV cache hit versus token mutation cache bust diagram">
+            <defs>
+              <marker id="arr-green" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                <path d="M 0 1 L 7 4 L 0 7 z" fill="var(--green)"/>
+              </marker>
+              <marker id="arr-red" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                <path d="M 0 1 L 7 4 L 0 7 z" fill="var(--red)"/>
+              </marker>
+            </defs>
+
+            <rect x="14" y="54" width="92" height="48" rx="7" fill="var(--surface)" stroke="var(--blue-border)" stroke-width="1.3"/>
+            <text x="60" y="72" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="var(--blue)">Radix Root</text>
+            <text x="60" y="85" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="var(--ink-muted)">Sys + Tools</text>
+            <text x="60" y="96" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="var(--ink-muted)">[0..2048 tok]</text>
+
+            <path d="M 106 68 C 132 68, 134 38, 162 38" fill="none" stroke="var(--green)" stroke-width="1.7" class="anim-flow" marker-end="url(#arr-green)"/>
+            <rect x="166" y="16" width="180" height="46" rx="7" fill="var(--green-soft)" stroke="var(--green-border)" stroke-width="1.2"/>
+            <text x="176" y="32" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="var(--green)">✓ Clean Append · HIT 94%</text>
+            <rect x="176" y="40" width="38" height="14" rx="3" fill="var(--surface)" stroke="var(--green-border)"/>
+            <text x="195" y="50" text-anchor="middle" font-family="var(--font-mono)" font-size="7.8" fill="var(--green)">blk#0</text>
+            <rect x="218" y="40" width="38" height="14" rx="3" fill="var(--surface)" stroke="var(--green-border)"/>
+            <text x="237" y="50" text-anchor="middle" font-family="var(--font-mono)" font-size="7.8" fill="var(--green)">blk#1</text>
+            <rect x="260" y="40" width="76" height="14" rx="3" fill="var(--surface)" stroke="var(--green-border)"/>
+            <text x="298" y="50" text-anchor="middle" font-family="var(--font-mono)" font-size="7.8" font-weight="700" fill="var(--green)">CoW +1 blk</text>
+
+            <path d="M 106 88 C 132 88, 134 116, 162 116" fill="none" stroke="var(--red)" stroke-width="1.7" marker-end="url(#arr-red)"/>
+            <rect x="112" y="100" width="44" height="15" rx="4" fill="var(--red-solid)" class="anim-pulse"/>
+            <text x="134" y="110.5" text-anchor="middle" font-family="var(--font-mono)" font-size="7.5" font-weight="700" fill="#ffffff">idx=1!</text>
+
+            <rect x="166" y="86" width="180" height="54" rx="7" fill="var(--red-soft)" stroke="var(--red-border)" stroke-width="1.2"/>
+            <text x="176" y="102" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="var(--red)">× Prefix Bust · -82% Hit</text>
+            <text x="176" y="116" font-family="var(--font-mono)" font-size="8" fill="var(--ink-secondary)">Full O(N²) Prefill Recompute</text>
+            <rect x="176" y="122" width="160" height="10" rx="3" fill="var(--surface)" stroke="var(--red-border)"/>
+            <rect x="177" y="123" width="138" height="8" rx="2" fill="var(--amber)"/>
+          </svg>
+        </a>
+
+        <div class="card-body">
+          <h3 class="card-title">LLMEngineLab</h3>
+          <p class="card-desc" data-i18n="lab3Desc">
+            Mutate token #1 in a system prompt to watch RadixAttention KV cache collapse, suppress 16k-prompt ITL spikes with Chunked Prefill, and verify lossless speculative decoding.
+          </p>
+          <ul class="mechanism-list">
+            <li data-i18n-html="lab3Hi1"><code>PagedAttention</code> CoW blocks &amp; <code>Radix</code> token-1 cache bust</li>
+            <li data-i18n-html="lab3Hi2">Static vs Continuous Batching vs <code>Chunked Prefill</code> ITL</li>
+            <li data-i18n-html="lab3Hi3">Speculative decoding <code>p'(x) = norm(max(0, p-q))</code> math</li>
+          </ul>
+          <div class="tag-row">
+            <span class="mini-tag">LLM Inference</span>
+            <span class="mini-tag">KV Cache</span>
+            <span class="mini-tag">Agentic</span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="artifact-meta">197 KB · offline</span>
+          <a class="launch-btn" href="labs/llmenginelab.html" data-i18n="launchLab">Launch Lab &rarr;</a>
+        </div>
+      </article>
+
+      <!-- LAB 04: KernelNetLab -->
+      <article class="lab-card" data-section-kind="labs" data-accent="green"
+               data-topics="linux-kernel sre"
+               data-search="kernelnetlab linux networking kernel io tcp cubic bbr bufferbloat bdp pacing random loss syn queue accept queue somaxconn syncookies time_wait eaddrnotavail select poll epoll epollet deadlock eagain io_uring sq cq sqpoll 网络栈 拥塞控制 全连接队列 边缘触发 零拷贝">
+        <div class="card-top-meta">
+          <span class="lab-id">LAB 04</span>
+          <span class="lab-badge green" data-i18n="lab4Badge">3 Simulators · 8 Tests</span>
+        </div>
+
+        <!-- Inline SVG Micro-Preview: CUBIC Bufferbloat vs BBR + io_uring SQ/CQ -->
+        <a class="svg-stage" href="labs/kernelnetlab.html" aria-label="Launch KernelNetLab">
+          <svg viewBox="0 0 360 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TCP CUBIC Bufferbloat versus BBR pacing and io_uring shared ring preview">
+            <!-- Left chart: CUBIC vs BBR -->
+            <rect x="12" y="14" width="212" height="128" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.1"/>
+            <text x="22" y="29" font-family="var(--font-mono)" font-size="8.4" font-weight="700" fill="var(--ink)">IN-FLIGHT · CUBIC vs BBR</text>
+
+            <!-- Tail drop line 6xBDP -->
+            <line x1="22" y1="45" x2="212" y2="45" stroke="var(--red-border)" stroke-width="1" stroke-dasharray="4 3"/>
+            <text x="212" y="42" text-anchor="end" font-family="var(--font-mono)" font-size="7.4" font-weight="700" fill="var(--red)">6×BDP Tail Drop</text>
+
+            <!-- 1xBDP line -->
+            <line x1="22" y1="112" x2="212" y2="112" stroke="var(--blue-border)" stroke-width="1" stroke-dasharray="3 3"/>
+            <text x="212" y="124" text-anchor="end" font-family="var(--font-mono)" font-size="7.4" font-weight="700" fill="var(--blue)">1×BDP Pipe</text>
+
+            <!-- Bufferbloat fill -->
+            <rect x="22" y="45" width="190" height="52" fill="var(--red-soft)" opacity="0.65"/>
+
+            <!-- CUBIC sawtooth -->
+            <path d="M 22 126 C 34 86, 48 64, 68 46 L 70 78 C 88 64, 108 60, 134 46 L 136 78 C 156 64, 178 60, 206 46"
+                  fill="none" stroke="var(--red)" stroke-width="1.8" stroke-linejoin="round"/>
+            <circle cx="68" cy="46" r="2.7" fill="var(--red)"/>
+            <circle cx="134" cy="46" r="2.7" fill="var(--red)"/>
+            <circle cx="206" cy="46" r="2.7" fill="var(--red)"/>
+
+            <!-- BBR pacing curve -->
+            <path d="M 22 126 C 30 112, 38 88, 48 84 L 58 100 L 76 96 L 94 103 L 130 98 L 146 116 L 160 116 L 172 99 L 210 99"
+                  fill="none" stroke="var(--green)" stroke-width="2" stroke-linejoin="round" class="anim-flow"/>
+
+            <rect x="22" y="126" width="54" height="11" rx="2.5" fill="var(--red-soft)"/>
+            <text x="49" y="134" text-anchor="middle" font-family="var(--font-mono)" font-size="7.2" font-weight="700" fill="var(--red)">RTT 240ms</text>
+            <rect x="82" y="126" width="54" height="11" rx="2.5" fill="var(--green-soft)"/>
+            <text x="109" y="134" text-anchor="middle" font-family="var(--font-mono)" font-size="7.2" font-weight="700" fill="var(--green)">BBR 46ms</text>
+
+            <!-- Right panel: Accept Queue & io_uring -->
+            <rect x="234" y="14" width="114" height="60" rx="7" fill="var(--surface)" stroke="var(--amber-border)" stroke-width="1.2"/>
+            <text x="243" y="29" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--amber)">ACCEPT QUEUE</text>
+            <rect x="243" y="36" width="96" height="12" rx="3" fill="var(--surface-alt)" stroke="var(--amber-border)"/>
+            <rect x="244" y="37" width="84" height="10" rx="2" fill="var(--amber)"/>
+            <text x="243" y="62" font-family="var(--font-mono)" font-size="7.5" fill="var(--ink-muted)">Recv-Q 129/128 drop</text>
+
+            <rect x="234" y="82" width="114" height="60" rx="7" fill="var(--green-soft)" stroke="var(--green-border)" stroke-width="1.2"/>
+            <text x="243" y="97" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--green)">io_uring SQ / CQ</text>
+            <rect x="243" y="104" width="44" height="17" rx="3" fill="var(--surface)" stroke="var(--green-border)" stroke-dasharray="3 2"/>
+            <text x="265" y="115" text-anchor="middle" font-family="var(--font-mono)" font-size="7.6" font-weight="700" fill="var(--green)">SQE×64</text>
+            <rect x="295" y="104" width="44" height="17" rx="3" fill="var(--surface)" stroke="var(--green-border)" stroke-dasharray="3 2"/>
+            <text x="317" y="115" text-anchor="middle" font-family="var(--font-mono)" font-size="7.6" font-weight="700" fill="var(--green)">CQE×64</text>
+            <text x="243" y="134" font-family="var(--font-mono)" font-size="7.4" fill="var(--green)">1 syscall · ET trap</text>
+          </svg>
+        </a>
+
+        <div class="card-body">
+          <h3 class="card-title">KernelNetLab</h3>
+          <p class="card-desc" data-i18n="lab4Desc">
+            Pit TCP CUBIC against BBR on deep-buffered lossy pipes, overflow SYN/Accept queues and TIME_WAIT ports, and intentionally hang an EPOLLET socket before contrasting it with io_uring.
+          </p>
+          <ul class="mechanism-list">
+            <li data-i18n-html="lab4Hi1"><code>CUBIC</code> Bufferbloat sawtooth vs <code>BBR</code> pacing under random loss</li>
+            <li data-i18n-html="lab4Hi2"><code>SYN / Accept</code> silent drops, <code>syncookies</code> &amp; <code>TIME_WAIT</code> exhaustion</li>
+            <li data-i18n-html="lab4Hi3"><code>EPOLLET</code> non-drain deadlock vs <code>io_uring</code> SQ/CQ batching</li>
+          </ul>
+          <div class="tag-row">
+            <span class="mini-tag">Linux Kernel</span>
+            <span class="mini-tag">TCP BBR</span>
+            <span class="mini-tag">epoll &amp; io_uring</span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="artifact-meta">155 KB · offline</span>
+          <a class="launch-btn" href="labs/kernelnetlab.html" data-i18n="launchLab">Launch Lab &rarr;</a>
+        </div>
+      </article>
+
+      <!-- LAB 05: DBInternalsLab -->
+      <article class="lab-card" data-section-kind="labs" data-accent="violet"
+               data-topics="database distributed-systems"
+               data-search="dbinternalslab database internals b+tree btree page split fill factor uuidv4 snowflake range scan mvcc snapshot isolation repeatable read write skew ssi serializable select for update query optimizer join cost nested loop hash join stale statistics analyze mysql postgres innodb 数据库 页分裂 写偏斜 事务隔离 优化器 统计信息">
+        <div class="card-top-meta">
+          <span class="lab-id">LAB 05</span>
+          <span class="lab-badge violet" data-i18n="lab5Badge">3 Simulators · 10 Tests</span>
+        </div>
+
+        <!-- Inline SVG Micro-Preview: B+Tree Page Split + MVCC Write Skew -->
+        <a class="svg-stage" href="labs/dbinternalslab.html" aria-label="Launch DBInternalsLab">
+          <svg viewBox="0 0 360 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="B+Tree UUIDv4 50% page split versus MVCC snapshot isolation write skew preview">
+            <!-- Left Panel: B+Tree Page Split -->
+            <rect x="12" y="14" width="186" height="128" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.1"/>
+            <text x="21" y="29" font-family="var(--font-mono)" font-size="8.2" font-weight="700" fill="var(--ink)">B+TREE · UUIDv4 SPLIT</text>
+
+            <!-- Root Node -->
+            <rect x="65" y="38" width="80" height="20" rx="4" fill="var(--violet-soft)" stroke="var(--violet-border)" stroke-width="1.1"/>
+            <text x="105" y="51" text-anchor="middle" font-family="var(--font-mono)" font-size="8.2" font-weight="700" fill="var(--violet)">[ 20 | 50 ]</text>
+
+            <!-- Tree Edges -->
+            <line x1="86" y1="58" x2="58" y2="75" stroke="var(--border-strong)" stroke-width="1.2"/>
+            <line x1="124" y1="58" x2="150" y2="75" stroke="var(--border-strong)" stroke-width="1.2"/>
+
+            <!-- Leaf #1 -->
+            <rect x="20" y="75" width="74" height="42" rx="5" fill="var(--amber-soft)" stroke="var(--amber-border)" stroke-width="1.1"/>
+            <text x="57" y="88" text-anchor="middle" font-family="var(--font-mono)" font-size="7.6" font-weight="700" fill="var(--amber)">Leaf #1</text>
+            <rect x="28" y="94" width="58" height="8" rx="2" fill="var(--surface)" stroke="var(--amber-border)"/>
+            <rect x="29" y="95" width="29" height="6" rx="1.5" fill="var(--amber)"/>
+            <text x="57" y="112" text-anchor="middle" font-family="var(--font-mono)" font-size="7.2" fill="var(--ink-muted)">51% fill</text>
+
+            <!-- Leaf Link -->
+            <path d="M 94 96 L 112 96" fill="none" stroke="var(--violet)" stroke-width="1.4" class="anim-flow"/>
+
+            <!-- Leaf #2 -->
+            <rect x="114" y="75" width="76" height="42" rx="5" fill="var(--red-soft)" stroke="var(--red-border)" stroke-width="1.1"/>
+            <text x="152" y="88" text-anchor="middle" font-family="var(--font-mono)" font-size="7.6" font-weight="700" fill="var(--red)">Leaf #2 SPLIT</text>
+            <rect x="122" y="94" width="60" height="8" rx="2" fill="var(--surface)" stroke="var(--red-border)"/>
+            <rect x="123" y="95" width="30" height="6" rx="1.5" fill="var(--red)"/>
+            <text x="152" y="112" text-anchor="middle" font-family="var(--font-mono)" font-size="7.2" fill="var(--red)">50% · 2× I/O</text>
+
+            <text x="105" y="133" text-anchor="middle" font-family="var(--font-mono)" font-size="7.5" font-weight="600" fill="var(--ink-muted)">UUIDv4: 50% · Seq: 94%</text>
+
+            <!-- Right Panel: MVCC Write Skew -->
+            <rect x="208" y="14" width="140" height="128" rx="8" fill="var(--surface)" stroke="var(--violet-border)" stroke-width="1.2"/>
+            <text x="217" y="29" font-family="var(--font-mono)" font-size="8.2" font-weight="700" fill="var(--violet)">MVCC · WRITE SKEW</text>
+
+            <rect x="217" y="38" width="122" height="27" rx="5" fill="var(--blue-soft)" stroke="var(--blue-border)"/>
+            <text x="224" y="49" font-family="var(--font-mono)" font-size="7.4" font-weight="700" fill="var(--blue)">T1 · snap(on_call=2)</text>
+            <text x="224" y="60" font-family="var(--font-mono)" font-size="7.2" fill="var(--ink-secondary)">SET Alice = OFF</text>
+
+            <rect x="217" y="71" width="122" height="27" rx="5" fill="var(--teal-soft)" stroke="var(--teal-border)"/>
+            <text x="224" y="82" font-family="var(--font-mono)" font-size="7.4" font-weight="700" fill="var(--teal)">T2 · snap(on_call=2)</text>
+            <text x="224" y="93" font-family="var(--font-mono)" font-size="7.2" fill="var(--ink-secondary)">SET Bob = OFF</text>
+
+            <rect x="217" y="105" width="122" height="28" rx="5" fill="var(--red-soft)" stroke="var(--red-border)" stroke-width="1.1"/>
+            <text x="278" y="117" text-anchor="middle" font-family="var(--font-mono)" font-size="7.5" font-weight="700" fill="var(--red)">× Both COMMIT!</text>
+            <text x="278" y="128" text-anchor="middle" font-family="var(--font-mono)" font-size="7.1" fill="var(--red)">0 on-call · Need SSI</text>
+          </svg>
+        </a>
+
+        <div class="card-body">
+          <h3 class="card-title">DBInternalsLab</h3>
+          <p class="card-desc" data-i18n="lab5Desc">
+            Hammer a B+Tree with UUIDv4 keys to watch 50% page splits wreck write amplification, trigger an MVCC Write Skew under Repeatable Read, and watch stale optimizer stats pick a 20× slower Nested Loop Join.
+          </p>
+          <ul class="mechanism-list">
+            <li data-i18n-html="lab5Hi1"><code>B+Tree</code> UUIDv4 vs sequential page splits, fill factor &amp; leaf I/O</li>
+            <li data-i18n-html="lab5Hi2"><code>MVCC</code> Snapshot Isolation <code>Write Skew</code> vs <code>FOR UPDATE / SSI</code></li>
+            <li data-i18n-html="lab5Hi3"><code>Join Optimizer</code> stale-stats Nested Loop cliff vs Hash Join &amp; <code>ANALYZE</code></li>
+          </ul>
+          <div class="tag-row">
+            <span class="mini-tag">Database</span>
+            <span class="mini-tag">B+Tree &amp; MVCC</span>
+            <span class="mini-tag">Optimizer</span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="artifact-meta">122 KB · offline</span>
+          <a class="launch-btn" href="labs/dbinternalslab.html" data-i18n="launchLab">Launch Lab &rarr;</a>
+        </div>
+      </article>
+
+      <!-- LAB 06: CPUArchLab -->
+      <article class="lab-card" data-section-kind="labs" data-accent="red"
+               data-topics="cpu-perf linux-kernel"
+               data-search="cpuarchlab cpu microarchitecture 64b cache line mesi coherence rfo false sharing alignas 64 padding branch predictor 2-bit saturating counter 15-cycle pipeline flush cmov branchless store buffer x86 tso arm64 weak memory ordering ldar stlr mfence lock-free 伪共享 缓存行 分支预测 流水线冲刷 内存序 写缓冲">
+        <div class="card-top-meta">
+          <span class="lab-id">LAB 06</span>
+          <span class="lab-badge red" data-i18n="lab6Badge">3 Simulators · 7 Tests</span>
+        </div>
+
+        <!-- Inline SVG Micro-Preview: 64B MESI False Sharing + Branch Flush & Store Buffer -->
+        <a class="svg-stage" href="labs/cpuarchlab.html" aria-label="Launch CPUArchLab">
+          <svg viewBox="0 0 360 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="64-byte cache line MESI false sharing ping-pong versus 64B padded fix and branch flush preview">
+            <!-- Top Panel: 64B Cache Line False Sharing -->
+            <rect x="12" y="12" width="336" height="58" rx="8" fill="var(--surface)" stroke="var(--red-border)" stroke-width="1.2"/>
+            <text x="22" y="26" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--ink)">64B CACHE LINE · 0x40..0x7F</text>
+            <text x="338" y="26" text-anchor="end" font-family="var(--font-mono)" font-size="7.6" font-weight="700" fill="var(--red)">MESI RFO PING-PONG</text>
+
+            <rect x="22" y="34" width="92" height="27" rx="4" fill="var(--red-soft)" stroke="var(--red)" stroke-width="1.2"/>
+            <text x="68" y="45" text-anchor="middle" font-family="var(--font-mono)" font-size="7.6" font-weight="700" fill="var(--red)">Core 0 · cntA</text>
+            <text x="68" y="56" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="var(--ink-muted)">8B · M ↔ I</text>
+
+            <rect x="118" y="34" width="92" height="27" rx="4" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.2"/>
+            <text x="164" y="45" text-anchor="middle" font-family="var(--font-mono)" font-size="7.6" font-weight="700" fill="var(--amber)">Core 1 · cntB</text>
+            <text x="164" y="56" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="var(--ink-muted)">8B · I ↔ M</text>
+
+            <rect x="214" y="34" width="124" height="27" rx="4" fill="var(--surface-alt)" stroke="var(--border)" stroke-dasharray="3 2"/>
+            <text x="276" y="45" text-anchor="middle" font-family="var(--font-mono)" font-size="7.4" font-weight="600" fill="var(--ink-muted)">48B unused tail</text>
+            <text x="276" y="56" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="var(--red)">× false sharing</text>
+
+            <!-- Bottom Left: 64B Pad Fix -->
+            <rect x="12" y="78" width="166" height="66" rx="8" fill="var(--green-soft)" stroke="var(--green-border)" stroke-width="1.1"/>
+            <text x="22" y="93" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--green)">✓ alignas(64) PAD FIX</text>
+            <rect x="22" y="100" width="68" height="20" rx="4" fill="var(--surface)" stroke="var(--green-border)"/>
+            <text x="56" y="113" text-anchor="middle" font-family="var(--font-mono)" font-size="7.4" font-weight="700" fill="var(--green)">Line 0: cntA</text>
+            <rect x="100" y="100" width="68" height="20" rx="4" fill="var(--surface)" stroke="var(--green-border)"/>
+            <text x="134" y="113" text-anchor="middle" font-family="var(--font-mono)" font-size="7.4" font-weight="700" fill="var(--green)">Line 1: cntB</text>
+            <text x="22" y="135" font-family="var(--font-mono)" font-size="7.5" font-weight="700" fill="var(--green)">0 RFO stalls · ~6× speedup</text>
+
+            <!-- Bottom Right: Branch & Memory Ordering -->
+            <rect x="186" y="78" width="162" height="66" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.1"/>
+            <text x="196" y="93" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--blue)">BRANCH &amp; STORE BUF</text>
+            <text x="196" y="108" font-family="var(--font-mono)" font-size="7.4" fill="var(--red)">Mispredict → 15-cyc flush</text>
+            <text x="196" y="122" font-family="var(--font-mono)" font-size="7.4" fill="var(--amber)">x86 TSO: r1=0, r2=0</text>
+            <text x="196" y="136" font-family="var(--font-mono)" font-size="7.4" fill="var(--teal)">ARM64: LDAR / STLR fence</text>
+          </svg>
+        </a>
+
+        <div class="card-body">
+          <h3 class="card-title">CPUArchLab</h3>
+          <p class="card-desc" data-i18n="lab6Desc">
+            Pack two hot atomic counters onto one 64-byte cache line to trigger MESI RFO storms, flush a 15-stage pipeline on unsorted branches, and observe Store Buffer reordering on x86 TSO vs ARM64.
+          </p>
+          <ul class="mechanism-list">
+            <li data-i18n-html="lab6Hi1"><code>64B Cache Line</code> MESI <code>M↔I</code> false sharing vs <code>alignas(64)</code> padding</li>
+            <li data-i18n-html="lab6Hi2">2-bit branch predictor <code>15-cycle</code> pipeline flush vs branchless <code>CMOV</code></li>
+            <li data-i18n-html="lab6Hi3"><code>Store Buffer</code> Dekker <code>r1=0, r2=0</code> anomaly &amp; <code>MFENCE / LDAR</code></li>
+          </ul>
+          <div class="tag-row">
+            <span class="mini-tag">CPU Arch</span>
+            <span class="mini-tag">MESI &amp; Branch</span>
+            <span class="mini-tag">Memory Order</span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="artifact-meta">144 KB · offline</span>
+          <a class="launch-btn" href="labs/cpuarchlab.html" data-i18n="launchLab">Launch Lab &rarr;</a>
+        </div>
+      </article>
+
+      <!-- LAB 07: OSSchedVMLab -->
+      <article class="lab-card" data-section-kind="labs" data-accent="teal"
+               data-topics="linux-kernel cpu-perf sre"
+               data-search="osschedvmlab os scheduler cfs quota throttling container kubernetes cpu limit gomaxprocs 100ms period freeze 4-level page table walk 48-bit virtual memory tlb miss hugepages 2mb 4kb s3-fifo cache eviction lru lfu scan storm 容器 限流 虚拟内存 页表 大页 缓存淘汰">
+        <div class="card-top-meta">
+          <span class="lab-id">LAB 07</span>
+          <span class="lab-badge teal" data-i18n="lab7Badge">3 Simulators · 9 Tests</span>
+        </div>
+
+        <!-- Inline SVG Micro-Preview: CFS Quota Freeze + 4-Level VM TLB + S3-FIFO -->
+        <a class="svg-stage" href="labs/osschedvmlab.html" aria-label="Launch OSSchedVMLab">
+          <svg viewBox="0 0 360 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Linux CFS quota throttle freeze, 4-level page walk and S3-FIFO cache preview">
+            <!-- Top: CFS Quota Timeline -->
+            <rect x="12" y="12" width="336" height="58" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.1"/>
+            <text x="22" y="26" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--ink)">CFS QUOTA · 200ms / 100ms (8 THREADS)</text>
+            <text x="338" y="26" text-anchor="end" font-family="var(--font-mono)" font-size="7.5" font-weight="700" fill="var(--red)">75ms FREEZE</text>
+            <rect x="22" y="34" width="76" height="24" rx="4" fill="var(--teal-soft)" stroke="var(--teal)"/>
+            <text x="60" y="49" text-anchor="middle" font-family="var(--font-mono)" font-size="7.6" font-weight="700" fill="var(--teal)">Burst 25ms</text>
+            <rect x="102" y="34" width="236" height="24" rx="4" fill="var(--red-soft)" stroke="var(--red)" stroke-dasharray="4 3"/>
+            <text x="220" y="49" text-anchor="middle" font-family="var(--font-mono)" font-size="7.6" font-weight="700" fill="var(--red)">THROTTLED · 0 CPU until 100ms refill</text>
+
+            <!-- Bottom Left: 4-Level VM Walk vs 2MB HugePages -->
+            <rect x="12" y="78" width="176" height="66" rx="8" fill="var(--surface)" stroke="var(--blue-border)" stroke-width="1.1"/>
+            <text x="22" y="92" font-family="var(--font-mono)" font-size="7.8" font-weight="700" fill="var(--blue)">48-BIT VM · TLB WALK</text>
+            <rect x="22" y="99" width="34" height="17" rx="3" fill="var(--blue-soft)" stroke="var(--blue-border)"/>
+            <text x="39" y="110.5" text-anchor="middle" font-family="var(--font-mono)" font-size="7" font-weight="700" fill="var(--blue)">PML4</text>
+            <rect x="61" y="99" width="34" height="17" rx="3" fill="var(--blue-soft)" stroke="var(--blue-border)"/>
+            <text x="78" y="110.5" text-anchor="middle" font-family="var(--font-mono)" font-size="7" font-weight="700" fill="var(--blue)">PDPT</text>
+            <rect x="100" y="99" width="34" height="17" rx="3" fill="var(--teal-soft)" stroke="var(--teal-border)"/>
+            <text x="117" y="110.5" text-anchor="middle" font-family="var(--font-mono)" font-size="7" font-weight="700" fill="var(--teal)">PD</text>
+            <rect x="139" y="99" width="39" height="17" rx="3" fill="var(--surface-alt)" stroke="var(--border)" stroke-dasharray="2 2"/>
+            <text x="158.5" y="110.5" text-anchor="middle" font-family="var(--font-mono)" font-size="6.8" fill="var(--ink-muted)">PT/2M</text>
+            <text x="22" y="133" font-family="var(--font-mono)" font-size="7.2" font-weight="700" fill="var(--green)">2MB HugePage: &gt;10× TLB hit</text>
+
+            <!-- Bottom Right: S3-FIFO vs LRU -->
+            <rect x="196" y="78" width="152" height="66" rx="8" fill="var(--teal-soft)" stroke="var(--teal-border)" stroke-width="1.1"/>
+            <text x="206" y="92" font-family="var(--font-mono)" font-size="7.8" font-weight="700" fill="var(--teal)">S3-FIFO EVICTION</text>
+            <rect x="206" y="100" width="38" height="16" rx="3" fill="var(--surface)" stroke="var(--amber-border)"/>
+            <text x="225" y="111" text-anchor="middle" font-family="var(--font-mono)" font-size="7" font-weight="700" fill="var(--amber)">Small</text>
+            <rect x="249" y="100" width="44" height="16" rx="3" fill="var(--surface)" stroke="var(--teal-border)"/>
+            <text x="271" y="111" text-anchor="middle" font-family="var(--font-mono)" font-size="7" font-weight="700" fill="var(--teal)">Main</text>
+            <rect x="298" y="100" width="40" height="16" rx="3" fill="var(--surface)" stroke="var(--border-strong)"/>
+            <text x="318" y="111" text-anchor="middle" font-family="var(--font-mono)" font-size="7" font-weight="700" fill="var(--ink-muted)">Ghost</text>
+            <text x="206" y="133" font-family="var(--font-mono)" font-size="7.2" font-weight="700" fill="var(--teal)">Scan-proof · Beats LRU</text>
+          </svg>
+        </a>
+
+        <div class="card-body">
+          <h3 class="card-title">OSSchedVMLab</h3>
+          <p class="card-desc" data-i18n="lab7Desc">
+            Run 8 threads inside a 2-core container to trigger 75ms CFS quota freezes, trace 48-bit 4-level page walks vs 2MB HugePages, and pit S3-FIFO against LRU under sequential scan storms.
+          </p>
+          <ul class="mechanism-list">
+            <li data-i18n-html="lab7Hi1"><code>CFS Quota</code> throttling freeze vs <code>GOMAXPROCS</code> &amp; <code>20ms</code> period</li>
+            <li data-i18n-html="lab7Hi2"><code>48-bit VM</code> 9-9-9-9-12 page walk vs <code>2MB HugePages</code> TLB win</li>
+            <li data-i18n-html="lab7Hi3"><code>S3-FIFO</code> Small/Main/Ghost queues vs LRU scan pollution</li>
+          </ul>
+          <div class="tag-row">
+            <span class="mini-tag">Linux CFS</span>
+            <span class="mini-tag">VM &amp; TLB</span>
+            <span class="mini-tag">S3-FIFO</span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="artifact-meta">101 KB · offline</span>
+          <a class="launch-btn" href="labs/osschedvmlab.html" data-i18n="launchLab">Launch Lab &rarr;</a>
+        </div>
+      </article>
+
+      <!-- LAB 08: StorageEncodingLab -->
+      <article class="lab-card" data-section-kind="labs" data-accent="amber"
+               data-topics="database distributed-systems compilers-math"
+               data-search="storageencodinglab compression deflate lz77 huffman shannon entropy erasure coding reed-solomon rs(6+3) gf(2^8) galois field hamming secded probabilistic sketches hyperloglog hll count-min sketch cms conservative update 压缩 纠删码 伽罗瓦域 基数估计">
+        <div class="card-top-meta">
+          <span class="lab-id">LAB 08</span>
+          <span class="lab-badge amber" data-i18n="lab8Badge">3 Simulators · 12 Tests</span>
+        </div>
+
+        <!-- Inline SVG Micro-Preview: RS(6+3) GF(2^8) Shard Recovery + DEFLATE + HLL -->
+        <a class="svg-stage" href="labs/storageencodinglab.html" aria-label="Launch StorageEncodingLab">
+          <svg viewBox="0 0 360 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Reed-Solomon RS(6+3) erasure recovery, DEFLATE compression and HyperLogLog preview">
+            <!-- Top Panel: RS(6+3) Shards -->
+            <rect x="12" y="12" width="336" height="62" rx="8" fill="var(--surface)" stroke="var(--amber-border)" stroke-width="1.2"/>
+            <text x="22" y="26" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--ink)">REED-SOLOMON RS(6+3) · GF(2⁸)</text>
+            <text x="338" y="26" text-anchor="end" font-family="var(--font-mono)" font-size="7.5" font-weight="700" fill="var(--green)">1.5× · 3 SHARDS LOST OK</text>
+
+            <rect x="22" y="34" width="31" height="28" rx="4" fill="var(--blue-soft)" stroke="var(--blue-border)"/>
+            <text x="37.5" y="51" text-anchor="middle" font-family="var(--font-mono)" font-size="7.5" font-weight="700" fill="var(--blue)">D0</text>
+            <rect x="57" y="34" width="31" height="28" rx="4" fill="var(--red-soft)" stroke="var(--red)" stroke-dasharray="3 2"/>
+            <text x="72.5" y="51" text-anchor="middle" font-family="var(--font-mono)" font-size="7.5" font-weight="700" fill="var(--red)">×D1</text>
+            <rect x="92" y="34" width="31" height="28" rx="4" fill="var(--blue-soft)" stroke="var(--blue-border)"/>
+            <text x="107.5" y="51" text-anchor="middle" font-family="var(--font-mono)" font-size="7.5" font-weight="700" fill="var(--blue)">D2</text>
+            <rect x="127" y="34" width="31" height="28" rx="4" fill="var(--red-soft)" stroke="var(--red)" stroke-dasharray="3 2"/>
+            <text x="142.5" y="51" text-anchor="middle" font-family="var(--font-mono)" font-size="7.5" font-weight="700" fill="var(--red)">×D3</text>
+            <rect x="162" y="34" width="31" height="28" rx="4" fill="var(--blue-soft)" stroke="var(--blue-border)"/>
+            <text x="177.5" y="51" text-anchor="middle" font-family="var(--font-mono)" font-size="7.5" font-weight="700" fill="var(--blue)">D4</text>
+            <rect x="197" y="34" width="31" height="28" rx="4" fill="var(--blue-soft)" stroke="var(--blue-border)"/>
+            <text x="212.5" y="51" text-anchor="middle" font-family="var(--font-mono)" font-size="7.5" font-weight="700" fill="var(--blue)">D5</text>
+
+            <rect x="236" y="34" width="31" height="28" rx="4" fill="var(--amber-soft)" stroke="var(--amber-border)"/>
+            <text x="251.5" y="51" text-anchor="middle" font-family="var(--font-mono)" font-size="7.5" font-weight="700" fill="var(--amber)">P0</text>
+            <rect x="271" y="34" width="31" height="28" rx="4" fill="var(--red-soft)" stroke="var(--red)" stroke-dasharray="3 2"/>
+            <text x="286.5" y="51" text-anchor="middle" font-family="var(--font-mono)" font-size="7.5" font-weight="700" fill="var(--red)">×P1</text>
+            <rect x="306" y="34" width="31" height="28" rx="4" fill="var(--amber-soft)" stroke="var(--amber-border)"/>
+            <text x="321.5" y="51" text-anchor="middle" font-family="var(--font-mono)" font-size="7.5" font-weight="700" fill="var(--amber)">P2</text>
+
+            <!-- Bottom Left: DEFLATE -->
+            <rect x="12" y="82" width="166" height="62" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.1"/>
+            <text x="22" y="96" font-family="var(--font-mono)" font-size="7.8" font-weight="700" fill="var(--amber)">DEFLATE · LZ77 + HUFF</text>
+            <rect x="22" y="103" width="144" height="10" rx="2.5" fill="var(--surface-alt)" stroke="var(--border)"/>
+            <rect x="23" y="104" width="58" height="8" rx="2" fill="var(--green)"/>
+            <text x="22" y="125" font-family="var(--font-mono)" font-size="7.2" fill="var(--green)">JSON: −64% lossless</text>
+            <text x="22" y="137" font-family="var(--font-mono)" font-size="7.1" fill="var(--ink-muted)">Random: Shannon H bound</text>
+
+            <!-- Bottom Right: HLL + CMS -->
+            <rect x="186" y="82" width="162" height="62" rx="8" fill="var(--surface)" stroke="var(--teal-border)" stroke-width="1.1"/>
+            <text x="196" y="96" font-family="var(--font-mono)" font-size="7.8" font-weight="700" fill="var(--teal)">HLL &amp; COUNT-MIN</text>
+            <text x="196" y="112" font-family="var(--font-mono)" font-size="7.4" fill="var(--ink-secondary)">HLL: 1.5 KB → 10⁹ UV</text>
+            <text x="196" y="125" font-family="var(--font-mono)" font-size="7.4" fill="var(--teal)">CMS: est ≥ exact (100%)</text>
+            <text x="196" y="137" font-family="var(--font-mono)" font-size="7.1" fill="var(--ink-muted)">SECDED(8,4): 1-bit heal</text>
+          </svg>
+        </a>
+
+        <div class="card-body">
+          <h3 class="card-title">StorageEncodingLab</h3>
+          <p class="card-desc" data-i18n="lab8Desc">
+            Round-trip real LZ77 + Huffman DEFLATE against the Shannon entropy wall, smash 3 of 9 Reed-Solomon GF(2⁸) shards and reconstruct bit-exact data, and benchmark HyperLogLog &amp; Count-Min Sketch.
+          </p>
+          <ul class="mechanism-list">
+            <li data-i18n-html="lab8Hi1"><code>DEFLATE</code> lossless LZ77 + Huffman vs incompressible Shannon entropy</li>
+            <li data-i18n-html="lab8Hi2"><code>RS(6+3)</code> over <code>GF(2⁸)</code> heals all 84 3-shard losses + Hamming SECDED</li>
+            <li data-i18n-html="lab8Hi3"><code>HyperLogLog</code> 100× memory cut &amp; <code>Count-Min</code> conservative update</li>
+          </ul>
+          <div class="tag-row">
+            <span class="mini-tag">DEFLATE</span>
+            <span class="mini-tag">Reed-Solomon</span>
+            <span class="mini-tag">HLL &amp; CMS</span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="artifact-meta">109 KB · offline</span>
+          <a class="launch-btn" href="labs/storageencodinglab.html" data-i18n="launchLab">Launch Lab &rarr;</a>
+        </div>
+      </article>
+
+      <!-- LAB 09: CRDTClockLab -->
+      <article class="lab-card" data-section-kind="labs" data-accent="blue"
+               data-topics="distributed-systems database"
+               data-search="crdtclocklab vector clocks lamport causal order concurrent siblings crdt semilattice or-set add-wins rga text collaborative editing offline merge gossip epidemic push push-pull anti-entropy packet loss 向量时钟 因果序 最终一致 离线协同 无冲突">
+        <div class="card-top-meta">
+          <span class="lab-id">LAB 09</span>
+          <span class="lab-badge blue" data-i18n="lab9Badge">3 Simulators · 10 Tests</span>
+        </div>
+
+        <!-- Inline SVG Micro-Preview: Vector Clocks + RGA/OR-Set Convergence + Gossip -->
+        <a class="svg-stage" href="labs/crdtclocklab.html" aria-label="Launch CRDTClockLab">
+          <svg viewBox="0 0 360 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vector Clock concurrency detection, OR-Set/RGA convergence and Epidemic Gossip preview">
+            <!-- Left: Vector Clock Lattice -->
+            <rect x="12" y="14" width="176" height="128" rx="8" fill="var(--surface)" stroke="var(--blue-border)" stroke-width="1.1"/>
+            <text x="21" y="29" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--blue)">VECTOR CLOCK · CAUSAL ||</text>
+
+            <line x1="26" y1="54" x2="176" y2="54" stroke="var(--border-strong)" stroke-width="1.2"/>
+            <line x1="26" y1="88" x2="176" y2="88" stroke="var(--border-strong)" stroke-width="1.2"/>
+            <line x1="26" y1="120" x2="176" y2="120" stroke="var(--border-strong)" stroke-width="1.2"/>
+
+            <circle cx="52" cy="54" r="5" fill="var(--blue)"/>
+            <text x="52" y="44" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="var(--blue)">[1,0,0]</text>
+
+            <path d="M 56 57 L 106 85" fill="none" stroke="var(--blue)" stroke-width="1.4" class="anim-flow"/>
+            <circle cx="110" cy="88" r="5" fill="var(--teal)"/>
+            <text x="110" y="78" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="var(--teal)">[1,1,0]</text>
+
+            <circle cx="110" cy="120" r="5" fill="var(--amber)"/>
+            <text x="110" y="135" text-anchor="middle" font-family="var(--font-mono)" font-size="7" font-weight="700" fill="var(--amber)">[0,0,1] || sibling!</text>
+
+            <circle cx="158" cy="88" r="5" fill="var(--green)"/>
+            <text x="158" y="78" text-anchor="middle" font-family="var(--font-mono)" font-size="7" font-weight="700" fill="var(--green)">[1,1,1]</text>
+
+            <!-- Right Top: OR-Set & RGA -->
+            <rect x="196" y="14" width="152" height="60" rx="8" fill="var(--green-soft)" stroke="var(--green-border)" stroke-width="1.1"/>
+            <text x="206" y="29" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--green)">OR-SET &amp; RGA CRDT</text>
+            <text x="206" y="45" font-family="var(--font-mono)" font-size="7.4" fill="var(--ink-secondary)">A ⊔ B = B ⊔ A (idemp.)</text>
+            <text x="206" y="59" font-family="var(--font-mono)" font-size="7.4" font-weight="700" fill="var(--green)">6/6 merge orders match</text>
+
+            <!-- Right Bottom: Epidemic Gossip -->
+            <rect x="196" y="82" width="152" height="60" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.1"/>
+            <text x="206" y="97" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--violet)">GOSSIP · PUSH-PULL</text>
+            <path d="M 206 130 C 228 129, 242 110, 266 105 L 336 104" fill="none" stroke="var(--violet)" stroke-width="2"/>
+            <path d="M 206 130 C 240 128, 276 118, 336 110" fill="none" stroke="var(--amber)" stroke-width="1.4" stroke-dasharray="3 2"/>
+            <text x="206" y="138" font-family="var(--font-mono)" font-size="7" fill="var(--ink-muted)">N=36 · 25% loss → 100%</text>
+          </svg>
+        </a>
+
+        <div class="card-body">
+          <h3 class="card-title">CRDTClockLab</h3>
+          <p class="card-desc" data-i18n="lab9Desc">
+            Delay messages to expose Vector Clock concurrent siblings, merge offline OR-Set and RGA text edits in any permutation to verify zero-conflict convergence, and race Push vs Push-Pull Gossip under 25% loss.
+          </p>
+          <ul class="mechanism-list">
+            <li data-i18n-html="lab9Hi1"><code>Vector Clocks</code> elementwise max merge &amp; concurrent sibling detection</li>
+            <li data-i18n-html="lab9Hi2"><code>OR-Set</code> Add-Wins &amp; <code>RGA</code> text CRDT bit-identical across all 6 orders</li>
+            <li data-i18n-html="lab9Hi3"><code>Epidemic Gossip</code> Push-Pull convergence under 25% packet drop</li>
+          </ul>
+          <div class="tag-row">
+            <span class="mini-tag">CRDT</span>
+            <span class="mini-tag">Vector Clocks</span>
+            <span class="mini-tag">Gossip</span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="artifact-meta">99 KB · offline</span>
+          <a class="launch-btn" href="labs/crdtclocklab.html" data-i18n="launchLab">Launch Lab &rarr;</a>
+        </div>
+      </article>
+
+      <!-- LAB 10: ParserRegexLab -->
+      <article class="lab-card" data-section-kind="labs" data-accent="red"
+               data-topics="compilers-math cpu-perf sre"
+               data-search="parserregexlab regex redos catastrophic backtracking thompson nfa subset construction dfa automata pratt parser precedence binding power ast compiler russ cox 正则 回溯 灾难性回溯 自动机 语法解析">
+        <div class="card-top-meta">
+          <span class="lab-id">LAB 10</span>
+          <span class="lab-badge red" data-i18n="lab10Badge">3 Simulators · 10 Tests</span>
+        </div>
+
+        <!-- Inline SVG Micro-Preview: ReDoS Exponential vs Thompson Linear + Pratt AST -->
+        <a class="svg-stage" href="labs/parserregexlab.html" aria-label="Launch ParserRegexLab">
+          <svg viewBox="0 0 360 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ReDoS exponential backtracking versus linear Thompson NFA and Pratt AST preview">
+            <!-- Left Chart: ReDoS vs Thompson NFA -->
+            <rect x="12" y="14" width="194" height="128" rx="8" fill="var(--surface)" stroke="var(--red-border)" stroke-width="1.2"/>
+            <text x="21" y="29" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--ink)">(a+)+b · ReDoS vs NFA</text>
+            <line x1="24" y1="118" x2="196" y2="118" stroke="var(--border-strong)"/>
+            <line x1="24" y1="38" x2="24" y2="118" stroke="var(--border-strong)"/>
+            <!-- Exponential curve -->
+            <path d="M 24 117 Q 108 114, 146 42" fill="none" stroke="var(--red)" stroke-width="2.1"/>
+            <rect x="108" y="42" width="84" height="15" rx="3" fill="var(--red-soft)" stroke="var(--red-border)"/>
+            <text x="150" y="52.5" text-anchor="middle" font-family="var(--font-mono)" font-size="7.2" font-weight="700" fill="var(--red)">Backtrack O(2ⁿ)</text>
+            <!-- Linear NFA curve -->
+            <path d="M 24 117 L 192 98" fill="none" stroke="var(--green)" stroke-width="2" class="anim-flow"/>
+            <rect x="104" y="80" width="88" height="14" rx="3" fill="var(--green-soft)" stroke="var(--green-border)"/>
+            <text x="148" y="89.5" text-anchor="middle" font-family="var(--font-mono)" font-size="7.1" font-weight="700" fill="var(--green)">Thompson O(nm)</text>
+            <text x="24" y="133" font-family="var(--font-mono)" font-size="7.2" fill="var(--ink-muted)">Russ Cox a?ⁿaⁿ · NFA→DFA</text>
+
+            <!-- Right Panel: Pratt Precedence AST -->
+            <rect x="214" y="14" width="134" height="128" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.1"/>
+            <text x="223" y="29" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--blue)">PRATT AST · BP</text>
+            <circle cx="281" cy="52" r="11" fill="var(--blue-soft)" stroke="var(--blue)"/>
+            <text x="281" y="55.5" text-anchor="middle" font-family="var(--font-mono)" font-size="10" font-weight="700" fill="var(--blue)">+</text>
+            <line x1="272" y1="60" x2="248" y2="79" stroke="var(--border-strong)" stroke-width="1.2"/>
+            <line x1="290" y1="60" x2="314" y2="79" stroke="var(--border-strong)" stroke-width="1.2"/>
+            <circle cx="244" cy="87" r="10" fill="var(--surface-alt)" stroke="var(--border-strong)"/>
+            <text x="244" y="90.5" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="var(--ink)">1</text>
+            <circle cx="318" cy="87" r="10" fill="var(--violet-soft)" stroke="var(--violet)"/>
+            <text x="318" y="90.5" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700" fill="var(--violet)">^</text>
+            <line x1="311" y1="95" x2="296" y2="112" stroke="var(--border-strong)" stroke-width="1.1"/>
+            <line x1="325" y1="95" x2="336" y2="112" stroke="var(--border-strong)" stroke-width="1.1"/>
+            <text x="294" y="122" text-anchor="middle" font-family="var(--font-mono)" font-size="8.5" font-weight="700" fill="var(--ink)">2</text>
+            <text x="336" y="122" text-anchor="middle" font-family="var(--font-mono)" font-size="8.5" font-weight="700" fill="var(--ink)">3</text>
+            <text x="223" y="135" font-family="var(--font-mono)" font-size="7" fill="var(--ink-muted)">Right-assoc · Unary −</text>
+          </svg>
+        </a>
+
+        <div class="card-body">
+          <h3 class="card-title">ParserRegexLab</h3>
+          <p class="card-desc" data-i18n="lab10Desc">
+            Detonate a ReDoS backtracking explosion side-by-side with Thompson's linear NFA, step through powerset NFA→DFA construction, and watch a Pratt parser build ASTs by binding power.
+          </p>
+          <ul class="mechanism-list">
+            <li data-i18n-html="lab10Hi1"><code>ReDoS</code> <code>(a+)+b</code> &amp; Russ Cox <code>a?ⁿaⁿ</code> exponential blowup vs <code>Thompson NFA</code></li>
+            <li data-i18n-html="lab10Hi2"><code>Subset Construction</code> NFA→DFA exact subset trace &amp; <code>O(n)</code> scan</li>
+            <li data-i18n-html="lab10Hi3"><code>Pratt Parser</code> left/right associativity, unary ops &amp; live AST growth</li>
+          </ul>
+          <div class="tag-row">
+            <span class="mini-tag">ReDoS &amp; NFA</span>
+            <span class="mini-tag">DFA</span>
+            <span class="mini-tag">Pratt AST</span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="artifact-meta">115 KB · offline</span>
+          <a class="launch-btn" href="labs/parserregexlab.html" data-i18n="launchLab">Launch Lab &rarr;</a>
+        </div>
+      </article>
+
+      <!-- LAB 11: MLMathLab -->
+      <article class="lab-card" data-section-kind="labs" data-accent="violet"
+               data-topics="llm-inference compilers-math"
+               data-search="mlmathlab deep learning math optimization race sgd momentum adamw ravine saddle point self-attention scaled dot product sqrt dk softmax entropy vanishing gradient causal mask temperature rope rotary position embedding lora svd low-rank singular value spectrum 优化器 注意力机制 旋转位置编码 低秩微调">
+        <div class="card-top-meta">
+          <span class="lab-id">LAB 11</span>
+          <span class="lab-badge violet" data-i18n="lab11Badge">3 Simulators · 14 Tests</span>
+        </div>
+
+        <!-- Inline SVG Micro-Preview: Ravine Optimizer Race + 1/sqrt(d_k) Attention + LoRA SVD -->
+        <a class="svg-stage" href="labs/mlmathlab.html" aria-label="Launch MLMathLab">
+          <svg viewBox="0 0 360 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SGD vs AdamW ravine optimization, scaled dot-product attention and LoRA SVD spectrum preview">
+            <!-- Left: Ravine Contours & Optimizer Trajectories -->
+            <rect x="12" y="14" width="186" height="128" rx="8" fill="var(--surface)" stroke="var(--violet-border)" stroke-width="1.2"/>
+            <text x="21" y="29" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--violet)">RAVINE · SGD vs ADAMW</text>
+            <ellipse cx="105" cy="82" rx="76" ry="34" fill="none" stroke="var(--border)" stroke-width="1"/>
+            <ellipse cx="105" cy="82" rx="52" ry="20" fill="none" stroke="var(--border)" stroke-width="1"/>
+            <ellipse cx="105" cy="82" rx="26" ry="9" fill="none" stroke="var(--violet-border)" stroke-width="1"/>
+            <!-- SGD zigzag -->
+            <path d="M 32 76 L 52 104 L 68 62 L 84 98 L 98 68" fill="none" stroke="var(--red)" stroke-width="1.6"/>
+            <!-- AdamW smooth -->
+            <path d="M 32 76 Q 68 82, 105 82" fill="none" stroke="var(--green)" stroke-width="2.1" class="anim-flow"/>
+            <circle cx="105" cy="82" r="3.4" fill="var(--green)"/>
+            <text x="22" y="133" font-family="var(--font-mono)" font-size="7.2" fill="var(--red)">SGD zigzag</text>
+            <text x="188" y="133" text-anchor="end" font-family="var(--font-mono)" font-size="7.2" font-weight="700" fill="var(--green)">AdamW min</text>
+
+            <!-- Right Top: Scaled Attention & RoPE -->
+            <rect x="206" y="14" width="142" height="60" rx="8" fill="var(--surface)" stroke="var(--blue-border)" stroke-width="1.1"/>
+            <text x="215" y="28" font-family="var(--font-mono)" font-size="7.8" font-weight="700" fill="var(--blue)">ATTN · 1/√dₖ &amp; RoPE</text>
+            <rect x="215" y="36" width="18" height="10" rx="2" fill="var(--blue)"/>
+            <rect x="236" y="36" width="18" height="10" rx="2" fill="var(--surface-alt)" stroke="var(--border)"/>
+            <rect x="257" y="36" width="18" height="10" rx="2" fill="var(--surface-alt)" stroke="var(--border)"/>
+            <rect x="215" y="49" width="18" height="10" rx="2" fill="var(--blue-soft)" stroke="var(--blue-border)"/>
+            <rect x="236" y="49" width="18" height="10" rx="2" fill="var(--blue)"/>
+            <rect x="257" y="49" width="18" height="10" rx="2" fill="var(--surface-alt)" stroke="var(--border)"/>
+            <text x="282" y="46" font-family="var(--font-mono)" font-size="7" font-weight="700" fill="var(--red)">OFF → grad 0</text>
+            <text x="282" y="58" font-family="var(--font-mono)" font-size="7" fill="var(--blue)">Causal mask</text>
+
+            <!-- Right Bottom: LoRA SVD Spectrum -->
+            <rect x="206" y="82" width="142" height="60" rx="8" fill="var(--violet-soft)" stroke="var(--violet-border)" stroke-width="1.1"/>
+            <text x="215" y="96" font-family="var(--font-mono)" font-size="7.8" font-weight="700" fill="var(--violet)">LoRA · SVD RANK r=2</text>
+            <rect x="216" y="102" width="12" height="28" rx="2" fill="var(--violet)"/>
+            <rect x="232" y="110" width="12" height="20" rx="2" fill="var(--violet)"/>
+            <rect x="248" y="122" width="12" height="8" rx="2" fill="var(--border-strong)"/>
+            <rect x="264" y="125" width="12" height="5" rx="2" fill="var(--border-strong)"/>
+            <rect x="280" y="127" width="12" height="3" rx="2" fill="var(--border-strong)"/>
+            <text x="298" y="116" font-family="var(--font-mono)" font-size="7.4" font-weight="700" fill="var(--green)">&gt;80%</text>
+            <text x="298" y="128" font-family="var(--font-mono)" font-size="7" fill="var(--ink-muted)">energy</text>
+          </svg>
+        </a>
+
+        <div class="card-body">
+          <h3 class="card-title">MLMathLab</h3>
+          <p class="card-desc" data-i18n="lab11Desc">
+            Race SGD, Momentum, and AdamW across ill-conditioned ravines and saddles, turn off 1/√dₖ scaling to watch Softmax entropy and gradients vanish, and inspect LoRA's low-rank SVD energy spectrum.
+          </p>
+          <ul class="mechanism-list">
+            <li data-i18n-html="lab11Hi1"><code>Optimizers</code> SGD vs Momentum vs <code>AdamW</code> on ravines &amp; saddle escapes</li>
+            <li data-i18n-html="lab11Hi2"><code>Self-Attention</code> <code>1/√dₖ</code> collapse, causal mask, temperature <code>τ</code> &amp; <code>RoPE</code></li>
+            <li data-i18n-html="lab11Hi3"><code>LoRA &amp; SVD</code> Jacobi spectrum: r=2 captures &gt;80% FT energy vs noise</li>
+          </ul>
+          <div class="tag-row">
+            <span class="mini-tag">AdamW &amp; SGD</span>
+            <span class="mini-tag">Attention &amp; RoPE</span>
+            <span class="mini-tag">LoRA SVD</span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="artifact-meta">110 KB · offline</span>
+          <a class="launch-btn" href="labs/mlmathlab.html" data-i18n="launchLab">Launch Lab &rarr;</a>
+        </div>
+      </article>
+
+      <!-- LAB 12: GPUComputeLab -->
+      <article class="lab-card" data-section-kind="labs" data-accent="green"
+               data-topics="cpu-perf llm-inference"
+               data-search="gpucomputelab gpu cuda simt warp divergence 32 threads active mask branchless select 128b global memory coalescing aos soa stride 32 shared memory 32 bank conflicts padding 32x33 gcd 显卡 线程束分支发散 合并访存 共享内存冲突">
+        <div class="card-top-meta">
+          <span class="lab-id">LAB 12</span>
+          <span class="lab-badge green" data-i18n="lab12Badge">3 Simulators · 15 Tests</span>
+        </div>
+
+        <!-- Inline SVG Micro-Preview: Warp Divergence + 128B Coalescing + Shared Bank Pad -->
+        <a class="svg-stage" href="labs/gpucomputelab.html" aria-label="Launch GPUComputeLab">
+          <svg viewBox="0 0 360 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CUDA 32-thread warp divergence, 128B memory coalescing and shared memory bank conflict padding preview">
+            <!-- Top: 32-Thread Warp Divergence -->
+            <rect x="12" y="12" width="336" height="58" rx="8" fill="var(--surface)" stroke="var(--green-border)" stroke-width="1.2"/>
+            <text x="22" y="26" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--ink)">SIMT WARP (32 THREADS) · DIVERGENCE</text>
+            <text x="338" y="26" text-anchor="end" font-family="var(--font-mono)" font-size="7.5" font-weight="700" fill="var(--amber)">2× CYCLES · 50% EFF</text>
+            <!-- Alternating active/masked lanes -->
+            <g transform="translate(22,35)">
+              <rect x="0" y="0" width="16" height="11" rx="2" fill="var(--green)"/>
+              <rect x="20" y="0" width="16" height="11" rx="2" fill="var(--surface-alt)" stroke="var(--border)"/>
+              <rect x="40" y="0" width="16" height="11" rx="2" fill="var(--green)"/>
+              <rect x="60" y="0" width="16" height="11" rx="2" fill="var(--surface-alt)" stroke="var(--border)"/>
+              <rect x="80" y="0" width="16" height="11" rx="2" fill="var(--green)"/>
+              <rect x="100" y="0" width="16" height="11" rx="2" fill="var(--surface-alt)" stroke="var(--border)"/>
+              <rect x="120" y="0" width="16" height="11" rx="2" fill="var(--green)"/>
+              <rect x="140" y="0" width="16" height="11" rx="2" fill="var(--surface-alt)" stroke="var(--border)"/>
+              <text x="166" y="9" font-family="var(--font-mono)" font-size="7.4" font-weight="700" fill="var(--green)">Pass 1: 0x55555555</text>
+
+              <rect x="0" y="14" width="16" height="11" rx="2" fill="var(--surface-alt)" stroke="var(--border)"/>
+              <rect x="20" y="14" width="16" height="11" rx="2" fill="var(--amber)"/>
+              <rect x="40" y="14" width="16" height="11" rx="2" fill="var(--surface-alt)" stroke="var(--border)"/>
+              <rect x="60" y="14" width="16" height="11" rx="2" fill="var(--amber)"/>
+              <rect x="80" y="14" width="16" height="11" rx="2" fill="var(--surface-alt)" stroke="var(--border)"/>
+              <rect x="100" y="14" width="16" height="11" rx="2" fill="var(--amber)"/>
+              <rect x="120" y="14" width="16" height="11" rx="2" fill="var(--surface-alt)" stroke="var(--border)"/>
+              <rect x="140" y="14" width="16" height="11" rx="2" fill="var(--amber)"/>
+              <text x="166" y="23" font-family="var(--font-mono)" font-size="7.4" font-weight="700" fill="var(--amber)">Pass 2: 0xAAAAAAAA</text>
+            </g>
+
+            <!-- Bottom Left: 128B Coalescing -->
+            <rect x="12" y="78" width="166" height="66" rx="8" fill="var(--surface)" stroke="var(--blue-border)" stroke-width="1.1"/>
+            <text x="22" y="92" font-family="var(--font-mono)" font-size="7.8" font-weight="700" fill="var(--blue)">128B COALESCING</text>
+            <text x="22" y="108" font-family="var(--font-mono)" font-size="7.4" fill="var(--green)">Stride 1: 1 txn (100%)</text>
+            <text x="22" y="121" font-family="var(--font-mono)" font-size="7.4" fill="var(--amber)">AoS s=4: 4 txns (25%)</text>
+            <text x="22" y="134" font-family="var(--font-mono)" font-size="7.4" fill="var(--red)">Col s=32: 32 txns (3.1%)</text>
+
+            <!-- Bottom Right: Shared Memory Banks -->
+            <rect x="186" y="78" width="162" height="66" rx="8" fill="var(--green-soft)" stroke="var(--green-border)" stroke-width="1.1"/>
+            <text x="196" y="92" font-family="var(--font-mono)" font-size="7.8" font-weight="700" fill="var(--green)">SHARED 32 BANKS</text>
+            <text x="196" y="108" font-family="var(--font-mono)" font-size="7.4" fill="var(--red)">[32][32] col: 32-way!</text>
+            <text x="196" y="121" font-family="var(--font-mono)" font-size="7.4" font-weight="700" fill="var(--green)">[32][33] pad: 1-way ✓</text>
+            <text x="196" y="134" font-family="var(--font-mono)" font-size="7.2" fill="var(--ink-muted)">Conflict = gcd(s, 32)</text>
+          </svg>
+        </a>
+
+        <div class="card-body">
+          <h3 class="card-title">GPUComputeLab</h3>
+          <p class="card-desc" data-i18n="lab12Desc">
+            Split a 32-thread CUDA warp across divergent branches, watch strided AoS reads waste 32× global memory transactions, and cure 32-way Shared Memory bank conflicts with a single [32][33] pad.
+          </p>
+          <ul class="mechanism-list">
+            <li data-i18n-html="lab12Hi1"><code>Warp Divergence</code> 32-lane active masks (2-way/4-way) vs branchless select</li>
+            <li data-i18n-html="lab12Hi2"><code>128B Coalescing</code> stride-1 SoA (1 txn) vs stride-32 column read (32× slower)</li>
+            <li data-i18n-html="lab12Hi3"><code>Shared Banks</code> <code>gcd(s,32)</code> conflict law, broadcast &amp; <code>[32][33]</code> fix</li>
+          </ul>
+          <div class="tag-row">
+            <span class="mini-tag">CUDA &amp; SIMT</span>
+            <span class="mini-tag">128B Coalescing</span>
+            <span class="mini-tag">Shared Banks</span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="artifact-meta">93 KB · offline</span>
+          <a class="launch-btn" href="labs/gpucomputelab.html" data-i18n="launchLab">Launch Lab &rarr;</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- SECTION 02: 3 PERFORMANCE, SRE & DECISION STUDIOS (3x1) -->
+  <section class="section" id="studios" data-section="studios">
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-num">02</span>
+        <h2 class="section-title" data-i18n="secStudiosTitle">Performance, SRE &amp; Decision Studios</h2>
+      </div>
+      <span class="section-sub" data-i18n="secStudiosSub">3 quantitative arenas · USL/Roofline modeling, 12 Staff SRE war-games &amp; 4 decision labs</span>
+    </div>
+
+    <div class="studios-grid" id="studios-grid" data-visible-count="3">
+      <!-- STUDIO 01: PerfQueueLab -->
+      <article class="lab-card" data-section-kind="studios" data-accent="blue"
+               data-topics="cpu-perf sre llm-inference"
+               data-search="perfqueuelab performance queuing theory universal scalability law usl neil gunther amdahl retrograde cliff coherency kingman vut hockey stick erlang-c pooling little law roofline model ridge point memory bandwidth bound compute bound arithmetic intensity continuous batching 排队论 通用可扩展性定律 倒退悬崖 屋顶线 算术强度">
+        <div class="card-top-meta">
+          <span class="lab-id">STUDIO 01</span>
+          <span class="lab-badge blue" data-i18n="studio0Badge">3 Simulators · 12 Tests</span>
+        </div>
+
+        <!-- Inline SVG Micro-Preview: USL Retrograde Cliff + Roofline Model -->
+        <a class="svg-stage" href="labs/perfqueuelab.html" aria-label="Launch PerfQueueLab">
+          <svg viewBox="0 0 360 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Universal Scalability Law retrograde scaling cliff and Roofline ridge point preview">
+            <!-- Left Chart: USL Retrograde Cliff -->
+            <rect x="12" y="14" width="182" height="128" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.1"/>
+            <text x="21" y="29" font-family="var(--font-mono)" font-size="8.1" font-weight="700" fill="var(--ink)">USL C(N) · RETROGRADE</text>
+
+            <!-- Retrograde shade right of peak -->
+            <rect x="104" y="38" width="80" height="82" rx="3" fill="var(--red-soft)" opacity="0.6"/>
+            <line x1="22" y1="120" x2="184" y2="120" stroke="var(--border-strong)" stroke-width="1"/>
+            <line x1="22" y1="38" x2="22" y2="120" stroke="var(--border-strong)" stroke-width="1"/>
+            <line x1="104" y1="38" x2="104" y2="120" stroke="var(--red-border)" stroke-width="1" stroke-dasharray="3 2"/>
+
+            <!-- Amdahl curve (flattening) -->
+            <path d="M 22 119 Q 74 62, 182 52" fill="none" stroke="var(--amber)" stroke-width="1.3" stroke-dasharray="4 3"/>
+
+            <!-- USL rising + retrograde drop -->
+            <path d="M 22 119 Q 60 72, 104 64" fill="none" stroke="var(--blue)" stroke-width="2.1"/>
+            <path d="M 104 64 Q 144 63, 182 96" fill="none" stroke="var(--red)" stroke-width="2.1" class="anim-flow"/>
+            <circle cx="104" cy="64" r="3.2" fill="var(--blue)" stroke="var(--surface)" stroke-width="1"/>
+            <text x="104" y="55" text-anchor="middle" font-family="var(--font-mono)" font-size="7.4" font-weight="700" fill="var(--blue)">Peak N*</text>
+            <text x="145" y="111" text-anchor="middle" font-family="var(--font-mono)" font-size="7.1" font-weight="700" fill="var(--red)">RETRO DROP</text>
+
+            <text x="22" y="134" font-family="var(--font-mono)" font-size="7.3" font-weight="600" fill="var(--ink-muted)">β&gt;0: +nodes → −tput</text>
+
+            <!-- Right Chart: Roofline & Kingman -->
+            <rect x="204" y="14" width="144" height="128" rx="8" fill="var(--surface)" stroke="var(--blue-border)" stroke-width="1.2"/>
+            <text x="213" y="29" font-family="var(--font-mono)" font-size="8.1" font-weight="700" fill="var(--teal)">ROOFLINE · I* RIDGE</text>
+
+            <!-- Axes -->
+            <line x1="215" y1="115" x2="338" y2="115" stroke="var(--border-strong)" stroke-width="1"/>
+            <line x1="215" y1="40" x2="215" y2="115" stroke="var(--border-strong)" stroke-width="1"/>
+
+            <!-- Ridge line -->
+            <line x1="274" y1="54" x2="274" y2="115" stroke="var(--blue-border)" stroke-width="1.1" stroke-dasharray="3 2"/>
+            <text x="274" y="47" text-anchor="middle" font-family="var(--font-mono)" font-size="7.5" font-weight="700" fill="var(--blue)">Ridge I*</text>
+
+            <!-- Roofline ceiling -->
+            <path d="M 216 113 L 274 54 L 337 54" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linejoin="round"/>
+
+            <!-- Optimization shift arrow: Memory-bound -> Compute-bound -->
+            <circle cx="238" cy="96" r="3.4" fill="var(--red)"/>
+            <path d="M 243 93 L 303 65" fill="none" stroke="var(--green)" stroke-width="1.6" stroke-dasharray="3 2"/>
+            <circle cx="308" cy="63" r="3.4" fill="var(--green)"/>
+            <text x="239" y="109" text-anchor="middle" font-family="var(--font-mono)" font-size="6.9" fill="var(--red)">BW-bnd</text>
+            <text x="312" y="77" text-anchor="middle" font-family="var(--font-mono)" font-size="6.9" font-weight="700" fill="var(--green)">Roof</text>
+
+            <text x="213" y="134" font-family="var(--font-mono)" font-size="7.3" font-weight="600" fill="var(--ink-muted)">Kingman ρ/(1−ρ) · VUT</text>
+          </svg>
+        </a>
+
+        <div class="card-body">
+          <h3 class="card-title">PerfQueueLab</h3>
+          <p class="card-desc" data-i18n="studio0Desc">
+            Push Universal Scalability Law past peak N* to watch adding servers lower throughput, ride Kingman's ρ/(1−ρ) hockey-stick cliff, and slide kernels past Roofline ridge point I* via fusion &amp; batching.
+          </p>
+          <ul class="mechanism-list">
+            <li data-i18n-html="studio0Hi1"><code>USL C(N)</code> coherency <code>β</code> retrograde cliff vs Amdahl's Law</li>
+            <li data-i18n-html="studio0Hi2"><code>Kingman VUT</code> &amp; Erlang-C pooling: 16 shared vs 16 isolated queues</li>
+            <li data-i18n-html="studio0Hi3"><code>Roofline I*</code> memory-bandwidth wall vs compute roof (Batch 1 → 64)</li>
+          </ul>
+          <div class="tag-row">
+            <span class="mini-tag">USL &amp; Queuing</span>
+            <span class="mini-tag">Roofline</span>
+            <span class="mini-tag">Capacity Math</span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="artifact-meta">136 KB · offline</span>
+          <a class="launch-btn" href="labs/perfqueuelab.html" data-i18n="launchLab">Launch Lab &rarr;</a>
+        </div>
+      </article>
+
+      <!-- STUDIO 02: SRE Warbook -->
+      <article class="lab-card" data-section-kind="studios" data-accent="red"
+               data-topics="sre distributed-systems go-runtime linux-kernel"
+               data-search="sre warbook staff incident triage war-games sev-0 postmortem telemetry runbook architecture decision cascade retry storm cache stampede connection pool deadlock split brain bgp dns 故障演练 排障 指挥官 事故">
+        <div class="card-top-meta">
+          <span class="lab-id">STUDIO 02</span>
+          <span class="lab-badge red" data-i18n="studio1Badge">12 War-Games · 7 Tests</span>
+        </div>
+
+        <!-- Inline SVG Micro-Preview: SEV-0 Incident Triage & Telemetry Response -->
+        <a class="svg-stage" href="labs/warbook.html" aria-label="Launch SRE Warbook">
+          <svg viewBox="0 0 360 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SRE Warbook SEV-0 telemetry spike and incident triage decision flow">
+            <defs>
+              <marker id="arr-wb" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                <path d="M 0 1 L 7 4 L 0 7 z" fill="var(--ink-muted)"/>
+              </marker>
+            </defs>
+            <!-- Top Alert Header -->
+            <rect x="12" y="12" width="336" height="24" rx="6" fill="var(--red-soft)" stroke="var(--red-border)"/>
+            <circle cx="25" cy="24" r="4" fill="var(--red)" class="anim-pulse"/>
+            <text x="35" y="27.5" font-family="var(--font-mono)" font-size="8.6" font-weight="700" fill="var(--red)">SEV-0 · INC-101</text>
+            <text x="148" y="27.5" font-family="var(--font-mono)" font-size="8.2" fill="var(--ink-secondary)">P99: 4.8s · Err: 38.2%</text>
+            <text x="338" y="27.5" text-anchor="end" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--ink-muted)">12 SCENARIOS</text>
+
+            <!-- Telemetry Sparkline Box -->
+            <rect x="12" y="44" width="184" height="98" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/>
+            <text x="22" y="59" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--ink-muted)">LIVE TELEMETRY · P99 LATENCY</text>
+            <line x1="22" y1="84" x2="186" y2="84" stroke="var(--border)" stroke-dasharray="3 3"/>
+            <line x1="22" y1="114" x2="186" y2="114" stroke="var(--border)" stroke-dasharray="3 3"/>
+            <path d="M 22 118 L 48 117 L 64 114 L 78 68 L 96 63 L 112 66 L 126 70 L 142 104 L 160 115 L 186 116"
+                  fill="none" stroke="var(--red)" stroke-width="2" stroke-linejoin="round"/>
+            <line x1="126" y1="62" x2="126" y2="126" stroke="var(--green)" stroke-width="1.3" stroke-dasharray="3 2"/>
+            <rect x="114" y="123" width="66" height="14" rx="3" fill="var(--green-soft)" stroke="var(--green-border)"/>
+            <text x="147" y="132.5" text-anchor="middle" font-family="var(--font-mono)" font-size="7.4" font-weight="700" fill="var(--green)">MITIGATED</text>
+
+            <!-- Right Decision Branches -->
+            <rect x="208" y="44" width="140" height="28" rx="6" fill="var(--surface)" stroke="var(--red-border)"/>
+            <text x="217" y="56" font-family="var(--font-mono)" font-size="7.8" font-weight="700" fill="var(--red)">× Blind Restart</text>
+            <text x="217" y="67" font-family="var(--font-mono)" font-size="7.2" fill="var(--ink-muted)">Cold cache → cascade ×2</text>
+
+            <rect x="208" y="79" width="140" height="28" rx="6" fill="var(--green-soft)" stroke="var(--green-border)" stroke-width="1.3"/>
+            <text x="217" y="91" font-family="var(--font-mono)" font-size="7.8" font-weight="700" fill="var(--green)">✓ Shed + Circuit Break</text>
+            <text x="217" y="102" font-family="var(--font-mono)" font-size="7.2" fill="var(--green)">P99 recovers in 18s</text>
+
+            <rect x="208" y="114" width="140" height="28" rx="6" fill="var(--surface)" stroke="var(--blue-border)"/>
+            <text x="217" y="126" font-family="var(--font-mono)" font-size="7.8" font-weight="700" fill="var(--blue)">Postmortem Score</text>
+            <text x="217" y="137" font-family="var(--font-mono)" font-size="7.2" fill="var(--ink-muted)">MTTR · Blast Radius · RCA</text>
+          </svg>
+        </a>
+
+        <div class="card-body">
+          <h3 class="card-title">SRE Warbook</h3>
+          <p class="card-desc" data-i18n="studio1Desc">
+            Take the incident commander seat across 12 Staff-level production war-games. Inspect telemetry, pick diagnostic commands, and see whether your mitigation heals the outage or amplifies the blast radius.
+          </p>
+          <ul class="mechanism-list">
+            <li data-i18n-html="studio1Hi1"><code>12 SEV-0/SEV-1</code> scenarios spanning Runtime, Cache, Data, Mesh &amp; Protocols</li>
+            <li data-i18n-html="studio1Hi2">Interactive multi-stage triage with live metrics, logs &amp; trade-off scoring</li>
+            <li data-i18n-html="studio1Hi3">Immediate postmortem breakdown comparing optimal vs trap mitigations</li>
+          </ul>
+          <div class="tag-row">
+            <span class="mini-tag">SRE War-Games</span>
+            <span class="mini-tag">Incident Triage</span>
+            <span class="mini-tag">System Design</span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="artifact-meta">141 KB · offline</span>
+          <a class="launch-btn" href="labs/warbook.html" data-i18n="launchStudio">Enter Studio &rarr;</a>
+        </div>
+      </article>
+
+      <!-- STUDIO 03: DecisionLab -->
+      <article class="lab-card" data-section-kind="studios" data-accent="violet"
+               data-topics="decision-theory sre"
+               data-search="decisionlab decision theory kelly criterion ergodicity ensemble average time average median ruin bayes theorem base rate fallacy alert fatigue iterated prisoner dilemma tit for tat noise cooperation multi-armed bandit 37% secretary problem ucb thompson sampling 凯利 遍历性 贝叶斯 告警疲劳 囚徒博弈 多臂老虎机">
+        <div class="card-top-meta">
+          <span class="lab-id">STUDIO 03</span>
+          <span class="lab-badge violet" data-i18n="studio2Badge">4 Simulators · 8 Tests</span>
+        </div>
+
+        <!-- Inline SVG Micro-Preview: Kelly Ergodicity Mean vs Median + 4 Laws -->
+        <a class="svg-stage" href="labs/decisionlab.html" aria-label="Launch DecisionLab">
+          <svg viewBox="0 0 360 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="DecisionLab Kelly ergodicity ensemble mean versus individual median trajectory">
+            <!-- Left chart: Kelly Mean vs Median -->
+            <rect x="12" y="14" width="214" height="128" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/>
+            <text x="22" y="29" font-family="var(--font-mono)" font-size="8.2" font-weight="700" fill="var(--ink)">KELLY · 150 PARALLEL PATHS</text>
+
+            <!-- Baseline 1.0x -->
+            <line x1="22" y1="86" x2="216" y2="86" stroke="var(--border-strong)" stroke-dasharray="3 3"/>
+            <text x="214" y="83" text-anchor="end" font-family="var(--font-mono)" font-size="7.2" fill="var(--ink-muted)">1.0× start</text>
+
+            <!-- Background individual paths -->
+            <path d="M 22 86 L 56 78 L 90 95 L 128 112 L 166 124 L 214 132" fill="none" stroke="var(--border-strong)" stroke-width="0.9" opacity="0.7"/>
+            <path d="M 22 86 L 56 96 L 90 108 L 128 119 L 166 128 L 214 135" fill="none" stroke="var(--border-strong)" stroke-width="0.9" opacity="0.6"/>
+            <path d="M 22 86 L 56 72 L 90 66 L 128 82 L 166 98 L 214 114" fill="none" stroke="var(--border-strong)" stroke-width="0.9" opacity="0.65"/>
+
+            <!-- Ensemble Mean skyrocketing -->
+            <path d="M 22 86 C 72 80, 134 68, 214 54" fill="none" stroke="var(--green)" stroke-width="2" stroke-dasharray="5 3" class="anim-flow"/>
+            <rect x="134" y="34" width="76" height="14" rx="3" fill="var(--green-soft)" stroke="var(--green-border)"/>
+            <text x="172" y="43.5" text-anchor="middle" font-family="var(--font-mono)" font-size="7.4" font-weight="700" fill="var(--green)">Mean +131×</text>
+
+            <!-- Median collapsing to ruin -->
+            <path d="M 22 86 C 72 95, 132 108, 214 114" fill="none" stroke="var(--red)" stroke-width="2.1"/>
+            <rect x="122" y="121" width="88" height="15" rx="3" fill="var(--red-soft)" stroke="var(--red-border)"/>
+            <text x="166" y="131.5" text-anchor="middle" font-family="var(--font-mono)" font-size="7.4" font-weight="700" fill="var(--red)">Median → 0.02×</text>
+
+            <!-- Right 3 Compact Law Cards -->
+            <rect x="236" y="14" width="112" height="38" rx="6" fill="var(--violet-soft)" stroke="var(--violet-border)"/>
+            <text x="245" y="29" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--violet)">02 · BAYES</text>
+            <text x="245" y="43" font-family="var(--font-mono)" font-size="7.4" fill="var(--ink-secondary)">Base-Rate Alert Trap</text>
+
+            <rect x="236" y="59" width="112" height="38" rx="6" fill="var(--blue-soft)" stroke="var(--blue-border)"/>
+            <text x="245" y="74" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--blue)">03 · NOISY IPD</text>
+            <text x="245" y="88" font-family="var(--font-mono)" font-size="7.4" fill="var(--ink-secondary)">Generous TFT Wins</text>
+
+            <rect x="236" y="104" width="112" height="38" rx="6" fill="var(--amber-soft)" stroke="var(--amber-border)"/>
+            <text x="245" y="119" font-family="var(--font-mono)" font-size="8" font-weight="700" fill="var(--amber)">04 · BANDITS</text>
+            <text x="245" y="133" font-family="var(--font-mono)" font-size="7.4" fill="var(--ink-secondary)">37% Rule · Thompson</text>
+          </svg>
+        </a>
+
+        <div class="card-body">
+          <h3 class="card-title">DecisionLab</h3>
+          <p class="card-desc" data-i18n="studio2Desc">
+            Explore four counter-intuitive mathematical laws governing engineering &amp; risk decisions: Kelly non-ergodicity, Bayesian alert fatigue, noisy iterated game theory, and explore-exploit bandits.
+          </p>
+          <ul class="mechanism-list">
+            <li data-i18n-html="studio2Hi1"><code>Kelly &amp; Ergodicity</code>: positive expected value (+5%/round) still ruins the median player</li>
+            <li data-i18n-html="studio2Hi2"><code>Bayes Base-Rate</code> alert fatigue + <code>Noisy IPD</code> forgiveness tournaments</li>
+            <li data-i18n-html="studio2Hi3"><code>37%</code> optimal stopping vs <code>UCB1 / Thompson</code> bandit regret curves</li>
+          </ul>
+          <div class="tag-row">
+            <span class="mini-tag">Decision Theory</span>
+            <span class="mini-tag">Game Theory</span>
+            <span class="mini-tag">Bayes &amp; Kelly</span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="artifact-meta">86 KB · offline</span>
+          <a class="launch-btn" href="labs/decisionlab.html" data-i18n="launchStudio">Enter Studio &rarr;</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- SECTION 03: 7 CLEAN-ROOM DEEP-DIVE TECHNICAL ESSAYS (3 + 2 + 2 BALANCED BENTO) -->
+  <section class="section" id="essays" data-section="essays">
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-num">03</span>
+        <h2 class="section-title" data-i18n="secEssaysTitle">Deep-Dive Technical Essays</h2>
+      </div>
+      <span class="section-sub" data-i18n="secEssaysSub">7 clean-room production field guides paired with interactive labs</span>
+    </div>
+
+    <div class="essays-grid" id="essays-grid" data-visible-count="7">
+      <!-- ESSAY 01 -->
+      <article class="essay-card" data-section-kind="essays"
+               data-topics="llm-inference"
+               data-search="long-horizon coding agent reliability engineering prefix cache context rot mea externalized state machine swarm adversarial falsification deterministic oracle prefill o(n2) 长程自主 coding agent 可靠性工程 前缀缓存 上下文腐烂 对抗证伪 确定性神谕">
+        <div class="essay-meta">
+          <div class="essay-meta-left">
+            <span class="lab-id">ESSAY 01</span>
+            <span class="lab-badge amber" data-i18n="essayLangBadge">中文深度长文</span>
+          </div>
+          <span class="artifact-meta" data-i18n="essay1Meta">~18 min · 65 KB</span>
+        </div>
+
+        <h3 class="essay-title">
+          <a href="essays/long-horizon-agent-reliability.html" data-i18n="essay1Title">
+            Reliability Engineering for Long-Horizon Coding Agents: Prefix Caching, Context Rot &amp; Adversarial Falsification
+          </a>
+        </h3>
+
+        <p class="essay-abstract" data-i18n="essay1Desc">
+          Why model leaderboard deltas are shrinking while production agent reliability still diverges wildly: dissecting compound error math, quadratic prefill traps, and why externalized state machines beat unconstrained swarms.
+        </p>
+
+        <div class="essay-points">
+          <div class="essay-point">
+            <span class="essay-point-idx">01</span>
+            <span data-i18n-html="essay1P1">Compound error math: a 95%-accurate 10-step chain drops to <strong>59.9%</strong> reliability.</span>
+          </div>
+          <div class="essay-point">
+            <span class="essay-point-idx">02</span>
+            <span data-i18n-html="essay1P2">Prefix cache bust &amp; <strong>O(N²)</strong> prefill explosion in multi-turn tool loops.</span>
+          </div>
+          <div class="essay-point">
+            <span class="essay-point-idx">03</span>
+            <span data-i18n-html="essay1P3"><strong>MEA</strong> externalized state machines &amp; adversarial falsification oracles.</span>
+          </div>
+        </div>
+
+        <div class="essay-footer">
+          <a class="companion-link" href="labs/llmenginelab.html" data-i18n="essay1Comp">Lab: LLMEngineLab &nearr;</a>
+          <a class="read-btn" href="essays/long-horizon-agent-reliability.html" data-i18n="readEssay">Read Essay &rarr;</a>
+        </div>
+      </article>
+
+      <!-- ESSAY 02 -->
+      <article class="essay-card" data-section-kind="essays"
+               data-topics="go-runtime sre"
+               data-search="go runtime metastable failure field guide gmp preemption sysmon tri-color write barrier gomemlimit death spiral retry storm little law p99 latency 高并发 go 服务 隐形杀手 gmp 抢占 写屏障 死亡螺旋 亚稳态 重试风暴">
+        <div class="essay-meta">
+          <div class="essay-meta-left">
+            <span class="lab-id">ESSAY 02</span>
+            <span class="lab-badge blue" data-i18n="essayLangBadge">中文深度长文</span>
+          </div>
+          <span class="artifact-meta" data-i18n="essay2Meta">~16 min · 64 KB</span>
+        </div>
+
+        <h3 class="essay-title">
+          <a href="essays/go-runtime-metastable-failure.html" data-i18n="essay2Title">
+            Three Silent Killers of High-Concurrency Go Services: GMP Preemption, GOMEMLIMIT Death Spirals &amp; Metastable Retry Storms
+          </a>
+        </h3>
+
+        <p class="essay-abstract" data-i18n="essay2Desc">
+          CPU sits at 42%, container memory has 15% headroom, and the database recovered 30 seconds ago — yet P99 stays pinned at 2.8s. A first-principles anatomy of three hidden Go failure modes with an on-call triage table.
+        </p>
+
+        <div class="essay-points">
+          <div class="essay-point">
+            <span class="essay-point-idx">01</span>
+            <span data-i18n-html="essay2P1">GMP long-tail traps: runq starvation, <strong>10ms sysmon</strong> preemption &amp; M explosion.</span>
+          </div>
+          <div class="essay-point">
+            <span class="essay-point-idx">02</span>
+            <span data-i18n-html="essay2P2">Hybrid write barriers &amp; tight <strong>GOMEMLIMIT</strong> GC CPU thrashing spirals.</span>
+          </div>
+          <div class="essay-point">
+            <span class="essay-point-idx">03</span>
+            <span data-i18n-html="essay2P3"><strong>Metastable</strong> retry amplification after trigger clears &amp; load shedding.</span>
+          </div>
+        </div>
+
+        <div class="essay-footer">
+          <a class="companion-link" href="labs/goruntimelab.html" data-i18n="essay2Comp">Lab: GoRuntimeLab &nearr;</a>
+          <a class="read-btn" href="essays/go-runtime-metastable-failure.html" data-i18n="readEssay">Read Essay &rarr;</a>
+        </div>
+      </article>
+
+      <!-- ESSAY 03 -->
+      <article class="essay-card" data-section-kind="essays"
+               data-topics="linux-kernel sre"
+               data-search="linux network stack tcp cubic bbr bufferbloat bdp syn accept queue somaxconn syncookies time_wait eaddrnotavail epoll epollet deadlock eagain io_uring sq cq ss nstat 高并发 linux 网络栈 拥塞控制 全连接队列 静默丢包 边缘触发 死锁">
+        <div class="essay-meta">
+          <div class="essay-meta-left">
+            <span class="lab-id">ESSAY 03</span>
+            <span class="lab-badge green" data-i18n="essayLangBadge">中文深度长文</span>
+          </div>
+          <span class="artifact-meta" data-i18n="essay3Meta">~17 min · 71 KB</span>
+        </div>
+
+        <h3 class="essay-title">
+          <a href="essays/linux-network-stack-field-guide.html" data-i18n="essay3Title">
+            Three Production Traps of High-Concurrency Linux Networking: CUBIC Bufferbloat, Accept Queue Drops &amp; epoll ET / io_uring
+          </a>
+        </h3>
+
+        <p class="essay-abstract" data-i18n="essay3Desc">
+          NIC bandwidth sits at 35% and app logs are completely clean — yet tail latency jumps 5×, handshakes stall for exact 1s/3s intervals, and long-lived connections hang forever. Three kernel boundary traps with <code>ss</code>/<code>nstat</code> triage recipes.
+        </p>
+
+        <div class="essay-points">
+          <div class="essay-point">
+            <span class="essay-point-idx">01</span>
+            <span data-i18n-html="essay3P1">Deep-buffer <strong>CUBIC Bufferbloat</strong> vs BBR <strong>BDP</strong> pacing &amp; random loss collapse.</span>
+          </div>
+          <div class="essay-point">
+            <span class="essay-point-idx">02</span>
+            <span data-i18n-html="essay3P2"><strong>SYN/Accept</strong> queue silent ACK drops (1s/3s/7s stalls) &amp; <code>TIME_WAIT</code> port exhaustion.</span>
+          </div>
+          <div class="essay-point">
+            <span class="essay-point-idx">03</span>
+            <span data-i18n-html="essay3P3"><strong>EPOLLET</strong> non-drain hung sockets &amp; crossing the syscall wall with <strong>io_uring</strong>.</span>
+          </div>
+        </div>
+
+        <div class="essay-footer">
+          <a class="companion-link" href="labs/kernelnetlab.html" data-i18n="essay3Comp">Lab: KernelNetLab &nearr;</a>
+          <a class="read-btn" href="essays/linux-network-stack-field-guide.html" data-i18n="readEssay">Read Essay &rarr;</a>
+        </div>
+      </article>
+
+      <!-- ESSAY 04 -->
+      <article class="essay-card is-wide" data-section-kind="essays"
+               data-topics="database distributed-systems"
+               data-search="database internals mysql postgres innodb b+tree btree page split uuidv4 uuidv7 snowflake fill factor mvcc snapshot isolation repeatable read write skew ssi select for update optimizer plan regression stale statistics nested loop hash join analyze explain 数据库 页分裂 写偏斜 事务隔离 优化器 统计信息">
+        <div class="essay-meta">
+          <div class="essay-meta-left">
+            <span class="lab-id">ESSAY 04</span>
+            <span class="lab-badge violet" data-i18n="essayLangBadge">中文深度长文</span>
+          </div>
+          <span class="artifact-meta" data-i18n="essay4Meta">~18 min · 76 KB</span>
+        </div>
+
+        <h3 class="essay-title">
+          <a href="essays/database-internals-field-guide.html" data-i18n="essay4Title">
+            Three Production Blind Spots of MySQL &amp; Postgres: B+Tree Page Splits, MVCC Write Skew &amp; Optimizer Plan Regressions
+          </a>
+        </h3>
+
+        <p class="essay-abstract" data-i18n="essay4Desc">
+          QPS barely moved, yet disk IOPS doubles on UUIDv4 writes, two concurrent Repeatable Read transactions break a business invariant without a single lock conflict, and a quiet 3 AM stats drift flips a 40ms query into a 20× Nested Loop meltdown.
+        </p>
+
+        <div class="essay-points">
+          <div class="essay-point">
+            <span class="essay-point-idx">01</span>
+            <span data-i18n-html="essay4P1">Why <strong>UUIDv4</strong> primary keys crush InnoDB write throughput via 50% B+Tree page splits vs UUIDv7.</span>
+          </div>
+          <div class="essay-point">
+            <span class="essay-point-idx">02</span>
+            <span data-i18n-html="essay4P2"><strong>REPEATABLE READ ≠ Serializable</strong>: MVCC Snapshot Isolation Write Skew &amp; <code>FOR UPDATE / SSI</code> fixes.</span>
+          </div>
+          <div class="essay-point">
+            <span class="essay-point-idx">03</span>
+            <span data-i18n-html="essay4P3">Stale cardinality stats triggering <strong>20× Nested Loop</strong> plan cliffs + <code>EXPLAIN ANALYZE</code> triage checklist.</span>
+          </div>
+        </div>
+
+        <div class="essay-footer">
+          <a class="companion-link" href="labs/dbinternalslab.html" data-i18n="essay4Comp">Lab: DBInternalsLab &nearr;</a>
+          <a class="read-btn" href="essays/database-internals-field-guide.html" data-i18n="readEssay">Read Essay &rarr;</a>
+        </div>
+      </article>
+
+      <!-- ESSAY 05 -->
+      <article class="essay-card is-wide" data-section-kind="essays"
+               data-topics="cpu-perf linux-kernel"
+               data-search="modern cpu microarchitecture go c++ 64b cache line mesi false sharing alignas padding perf c2c branch predictor 15-cycle pipeline flush cmov branchless store buffer x86 tso arm64 weak memory ordering ldar stlr dmb lock-free 现代 cpu 微架构 伪共享 分支预测 流水线冲刷 无锁 内存序">
+        <div class="essay-meta">
+          <div class="essay-meta-left">
+            <span class="lab-id">ESSAY 05</span>
+            <span class="lab-badge red" data-i18n="essayLangBadge">中文深度长文</span>
+          </div>
+          <span class="artifact-meta" data-i18n="essay5Meta">~17 min · 70 KB</span>
+        </div>
+
+        <h3 class="essay-title">
+          <a href="essays/cpu-microarchitecture-field-guide.html" data-i18n="essay5Title">
+            Modern CPU Microarchitecture for Go &amp; C++ Engineers: 64B False Sharing, Branch Flushes &amp; Lock-Free Memory Ordering
+          </a>
+        </h3>
+
+        <p class="essay-abstract" data-i18n="essay5Desc">
+          Zero mutexes, zero syscalls, and lock-free atomics everywhere — yet scaling from 1 to 8 cores runs slower, sorting an array speeds up a loop by 3×, and code that survived x86 for years silently corrupts state on ARM64.
+        </p>
+
+        <div class="essay-points">
+          <div class="essay-point">
+            <span class="essay-point-idx">01</span>
+            <span data-i18n-html="essay5P1"><strong>64-byte cache line</strong> MESI RFO storms, <code>alignas(64)</code> padding &amp; Linux <code>perf c2c</code> hunting.</span>
+          </div>
+          <div class="essay-point">
+            <span class="essay-point-idx">02</span>
+            <span data-i18n-html="essay5P2"><strong>15-cycle</strong> branch misprediction pipeline flushes &amp; when branchless <code>CMOV</code> pays off.</span>
+          </div>
+          <div class="essay-point">
+            <span class="essay-point-idx">03</span>
+            <span data-i18n-html="essay5P3"><strong>Store Buffer</strong> reordering: why x86 TSO hides bugs that explode on <strong>ARM64</strong> without <code>LDAR/STLR</code>.</span>
+          </div>
+        </div>
+
+        <div class="essay-footer">
+          <a class="companion-link" href="labs/cpuarchlab.html" data-i18n="essay5Comp">Lab: CPUArchLab &nearr;</a>
+          <a class="read-btn" href="essays/cpu-microarchitecture-field-guide.html" data-i18n="readEssay">Read Essay &rarr;</a>
+        </div>
+      </article>
+
+      <!-- ESSAY 06 -->
+      <article class="essay-card is-wide" data-section-kind="essays"
+               data-topics="distributed-systems database"
+               data-search="raft crdt eventual consistency vector clocks lamport dvv causal order semilattice or-set rga offline collaboration gossip push-pull anti-entropy 强一致 最终一致 向量时钟 因果序 半格 离线协同">
+        <div class="essay-meta">
+          <div class="essay-meta-left">
+            <span class="lab-id">ESSAY 06</span>
+            <span class="lab-badge teal" data-i18n="essayLangBadge">中文深度长文</span>
+          </div>
+          <span class="artifact-meta" data-i18n="essay6Meta">~18 min · 73 KB</span>
+        </div>
+
+        <h3 class="essay-title">
+          <a href="essays/raft-to-crdt-clocks-gossip.html" data-i18n="essay6Title">
+            From Raft Strong Consistency to CRDT Eventual Consistency: Vector Clocks, Semilattices &amp; Epidemic Gossip
+          </a>
+        </h3>
+
+        <p class="essay-abstract" data-i18n="essay6Desc">
+          When cross-continent RTT and offline clients break synchronous quorums: moving from Raft leader serialization to Lamport/Vector Clocks, algebraic join-semilattice CRDTs (OR-Set &amp; RGA), and Push-Pull Gossip.
+        </p>
+
+        <div class="essay-points">
+          <div class="essay-point">
+            <span class="essay-point-idx">01</span>
+            <span data-i18n-html="essay6P1">Where <strong>Raft</strong> consensus hits physics: cross-region RTT &amp; offline partition trade-offs.</span>
+          </div>
+          <div class="essay-point">
+            <span class="essay-point-idx">02</span>
+            <span data-i18n-html="essay6P2">Causal order without synchronized wall clocks: <strong>Vector Clocks</strong>, DVV &amp; sibling conflicts.</span>
+          </div>
+          <div class="essay-point">
+            <span class="essay-point-idx">03</span>
+            <span data-i18n-html="essay6P3">Join-semilattice <strong>OR-Set / RGA</strong> offline merge &amp; <strong>Push-Pull Gossip</strong> fan-out math.</span>
+          </div>
+        </div>
+
+        <div class="essay-footer">
+          <a class="companion-link" href="labs/crdtclocklab.html" data-i18n="essay6Comp">Labs: DistSysLab &amp; CRDTClockLab &nearr;</a>
+          <a class="read-btn" href="essays/raft-to-crdt-clocks-gossip.html" data-i18n="readEssay">Read Essay &rarr;</a>
+        </div>
+      </article>
+
+      <!-- ESSAY 07 -->
+      <article class="essay-card is-wide" data-section-kind="essays"
+               data-topics="database cpu-perf compilers-math"
+               data-search="storage coding sketches scalability deflate lz77 huffman shannon entropy reed-solomon gf(2^8) erasure coding hyperloglog hll count-min sketch usl kingman roofline 高密度存储 压缩 纠删码 伽罗瓦域 基数估计 扩展定律">
+        <div class="essay-meta">
+          <div class="essay-meta-left">
+            <span class="lab-id">ESSAY 07</span>
+            <span class="lab-badge amber" data-i18n="essayLangBadge">中文深度长文</span>
+          </div>
+          <span class="artifact-meta" data-i18n="essay7Meta">~18 min · 73 KB</span>
+        </div>
+
+        <h3 class="essay-title">
+          <a href="essays/storage-coding-sketches-scalability.html" data-i18n="essay7Title">
+            Mathematical Foundations of High-Density Storage &amp; Throughput: DEFLATE, Reed-Solomon, HyperLogLog &amp; USL
+          </a>
+        </h3>
+
+        <p class="essay-abstract" data-i18n="essay7Desc">
+          Cutting storage redundancy from 3× replication to 1.5× Reed-Solomon, counting a billion unique users in 1.5 KB with HyperLogLog, and connecting Shannon entropy to USL retrograde cliffs and Roofline ridge points.
+        </p>
+
+        <div class="essay-points">
+          <div class="essay-point">
+            <span class="essay-point-idx">01</span>
+            <span data-i18n-html="essay7P1"><strong>Shannon entropy</strong>, LZ77 + Huffman DEFLATE &amp; avoiding negative-compression traps.</span>
+          </div>
+          <div class="essay-point">
+            <span class="essay-point-idx">02</span>
+            <span data-i18n-html="essay7P2">Replacing 3× replicas with 1.5× <strong>Reed-Solomon</strong> over <code>GF(2⁸)</code> &amp; <strong>1.5 KB HyperLogLog</strong>.</span>
+          </div>
+          <div class="essay-point">
+            <span class="essay-point-idx">03</span>
+            <span data-i18n-html="essay7P3">Three performance laws: <strong>USL</strong> retrograde drop, <strong>Kingman</strong> hockey stick &amp; <strong>Roofline</strong> ridge.</span>
+          </div>
+        </div>
+
+        <div class="essay-footer">
+          <a class="companion-link" href="labs/storageencodinglab.html" data-i18n="essay7Comp">Labs: StorageEncodingLab &amp; PerfQueueLab &nearr;</a>
+          <a class="read-btn" href="essays/storage-coding-sketches-scalability.html" data-i18n="readEssay">Read Essay &rarr;</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- SECTION 04: METHODOLOGY COLOPHON -->
+  <section class="section" id="methodology">
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-num">04</span>
+        <h2 class="section-title" data-i18n="secMethodTitle">How Every Exhibit Is Built</h2>
+      </div>
+      <span class="section-sub" data-i18n="secMethodSub">Deterministic verification over hand-wavy animations</span>
+    </div>
+
+    <div class="principles-grid">
+      <div class="principle-card">
+        <div class="principle-num">01 · DETERMINISTIC STATE MACHINES</div>
+        <h3 class="principle-title" data-i18n="prin1Title">Tested Like Production Engines</h3>
+        <p class="principle-text" data-i18n="prin1Text">
+          Each playground runs a real discrete-tick simulation engine rather than pre-baked keyframes. Every core invariant — from schedtick%61 GRQ checks, Raft rollbacks, and B+Tree splits to RS(6+3) GF(2⁸) recovery, ReDoS curves, RoPE attention, CUDA bank conflicts, and USL cliffs — is asserted by 148 automated unit tests.
+        </p>
+      </div>
+
+      <div class="principle-card">
+        <div class="principle-num">02 · BREAK-FIRST PEDAGOGY</div>
+        <h3 class="principle-title" data-i18n="prin2Title">Sabotage Before You Optimize</h3>
+        <p class="principle-text" data-i18n="prin2Text">
+          Every app exposes deliberate fault switches: turn the GC write barrier OFF, sever a Raft minority leader, trigger MVCC Write Skew, pack hot counters onto one 64B cache line, push USL past N*, or skip draining an EPOLLET socket. Watching the invariant break builds sharper intuition than static diagrams.
+        </p>
+      </div>
+
+      <div class="principle-card">
+        <div class="principle-num">03 · ZERO-CDN ARCHIVAL ARTIFACTS</div>
+        <h3 class="principle-title" data-i18n="prin3Title">Single-File, Offline Forever</h3>
+        <p class="principle-text" data-i18n="prin3Text">
+          Zero third-party scripts, zero remote web fonts, zero trackers. Every lab, performance/SRE studio, and field guide is a standalone HTML document that opens identically on GitHub Pages, inside an airplane, or archived on a USB stick ten years from now.
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <strong>SystemsLabs</strong> · <span data-i18n="footerNote">MIT License · 15 Apps + 7 Essays · 100% Static &amp; Offline</span>
+    </div>
+    <div class="footer-links">
+      <a href="labs/goruntimelab.html">GoRuntimeLab</a>
+      <a href="labs/distsyslab.html">DistSysLab</a>
+      <a href="labs/llmenginelab.html">LLMEngineLab</a>
+      <a href="labs/kernelnetlab.html">KernelNetLab</a>
+      <a href="labs/dbinternalslab.html">DBInternalsLab</a>
+      <a href="labs/cpuarchlab.html">CPUArchLab</a>
+      <a href="labs/osschedvmlab.html">OSSchedVMLab</a>
+      <a href="labs/storageencodinglab.html">StorageEncodingLab</a>
+      <a href="labs/crdtclocklab.html">CRDTClockLab</a>
+      <a href="labs/parserregexlab.html">ParserRegexLab</a>
+      <a href="labs/mlmathlab.html">MLMathLab</a>
+      <a href="labs/gpucomputelab.html">GPUComputeLab</a>
+      <a href="labs/perfqueuelab.html">PerfQueueLab</a>
+      <a href="labs/warbook.html">SRE Warbook</a>
+      <a href="labs/decisionlab.html">DecisionLab</a>
+      <a href="essays/long-horizon-agent-reliability.html" data-i18n="footerEssay1">Agent Essay</a>
+      <a href="essays/go-runtime-metastable-failure.html" data-i18n="footerEssay2">Go Essay</a>
+      <a href="essays/linux-network-stack-field-guide.html" data-i18n="footerEssay3">Linux Net</a>
+      <a href="essays/database-internals-field-guide.html" data-i18n="footerEssay4">Database</a>
+      <a href="essays/cpu-microarchitecture-field-guide.html" data-i18n="footerEssay5">CPU Arch</a>
+      <a href="essays/raft-to-crdt-clocks-gossip.html" data-i18n="footerEssay6">Raft &amp; CRDT</a>
+      <a href="essays/storage-coding-sketches-scalability.html" data-i18n="footerEssay7">Storage &amp; USL</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const I18N = {
+    en: {
+      brandSub: "Interactive Systems & Performance Book",
+      navLabs: "Core Labs",
+      navStudios: "Perf & SRE Studios",
+      navEssays: "Field Guides",
+      navMethod: "Methodology",
+      themeDark: "Dark",
+      themeLight: "Light",
+      eyebrow: "ZERO-CDN · 15 INTERACTIVE APPS + 7 FIELD GUIDES",
+      heroTitle: "Interactive Visual Laboratories for Systems Engineers",
+      heroThesis: "<strong>Break the runtime, watch the invariant fail, fix it live.</strong> Twelve core systems &amp; AI laboratories, three quantitative performance, incident &amp; decision studios, and seven clean-room field guides covering Go Runtime, Distributed Systems &amp; CRDTs, LLM Inference &amp; ML Math, GPU/CUDA SIMT, Linux Kernel &amp; Scheduling, Databases &amp; Storage Encoding, CPU Microarchitecture, Compilers, Scalability Laws, Staff SRE War-Games, and Decision Theory — 100% offline.",
+      statSims: "Interactive Simulations",
+      statWargames: "SRE Incident War-Games",
+      statTests: "Deterministic Unit Tests",
+      statEssays: "Deep Technical Essays",
+      topicAll: "All (22)",
+      topicGo: "Go Runtime",
+      topicKernel: "Linux & OS",
+      topicDist: "Distributed",
+      topicDb: "Database & Storage",
+      topicCpuPerf: "CPU, GPU & Perf",
+      topicLlm: "AI, ML & LLM",
+      topicCompilers: "Parsers & Coding",
+      topicSre: "SRE & War-Games",
+      topicDecision: "Decision Theory",
+      searchPlaceholder: "Search BBR, CRDT, CFS, RoPE, Warp, ReDoS...",
+      resetFilter: "Reset filters",
+      emptyTitle: "No matching exhibits",
+      emptyDesc: "Try clearing the search query or switching back to All topics.",
+      secLabsTitle: "Core Systems & AI Engineering Laboratories",
+      secLabsSub: "12 self-contained playgrounds · 36 runtime, kernel, storage, GPU & ML state machines",
+      lab1Badge: "3 Simulators · 8 Tests",
+      lab1Desc: "Step through Go's GMP scheduler, deliberately turn off the GC hybrid write barrier to corrupt a live object, and trigger a post-incident metastable retry storm.",
+      lab1Hi1: "<code>GMP</code> work-stealing, <code>schedtick%61</code> GRQ fairness &amp; <code>handoffp</code>",
+      lab1Hi2: "<code>Write Barrier OFF</code> dangling pointer + <code>GOMEMLIMIT</code> CPU spiral",
+      lab1Hi3: "Metastable retry storm collapse &amp; token-bucket recovery",
+      lab2Badge: "3 Simulators · 10 Tests",
+      lab2Desc: "Cut a 5-node Raft cluster in half and watch stale leaders roll back on heal, race LSM compaction against write stalls, and salt Zipfian hot shards live.",
+      lab2Hi1: "<code>LSM-Tree</code> compaction, Bloom probes &amp; L0 hard-stop write stall",
+      lab2Hi2: "<code>Raft §8</code> partition split, NOOP commit &amp; divergent log rollback",
+      lab2Hi3: "Consistent hash <code>VNodes</code> vs modulo + Zipfian hot-shard salting",
+      lab3Badge: "3 Simulators · 8 Tests",
+      lab3Desc: "Mutate token #1 in a system prompt to watch RadixAttention KV cache collapse, suppress 16k-prompt ITL spikes with Chunked Prefill, and verify lossless speculative decoding.",
+      lab3Hi1: "<code>PagedAttention</code> CoW blocks &amp; <code>Radix</code> token-1 cache bust",
+      lab3Hi2: "Static vs Continuous Batching vs <code>Chunked Prefill</code> ITL",
+      lab3Hi3: "Speculative decoding <code>p'(x) = norm(max(0, p-q))</code> math",
+      lab4Badge: "3 Simulators · 8 Tests",
+      lab4Desc: "Pit TCP CUBIC against BBR on deep-buffered lossy pipes, overflow SYN/Accept queues and TIME_WAIT ports, and intentionally hang an EPOLLET socket before contrasting it with io_uring.",
+      lab4Hi1: "<code>CUBIC</code> Bufferbloat sawtooth vs <code>BBR</code> pacing under random loss",
+      lab4Hi2: "<code>SYN / Accept</code> silent drops, <code>syncookies</code> &amp; <code>TIME_WAIT</code> exhaustion",
+      lab4Hi3: "<code>EPOLLET</code> non-drain deadlock vs <code>io_uring</code> SQ/CQ batching",
+      lab5Badge: "3 Simulators · 10 Tests",
+      lab5Desc: "Hammer a B+Tree with UUIDv4 keys to watch 50% page splits wreck write amplification, trigger an MVCC Write Skew under Repeatable Read, and watch stale optimizer stats pick a 20× slower Nested Loop Join.",
+      lab5Hi1: "<code>B+Tree</code> UUIDv4 vs sequential page splits, fill factor &amp; leaf I/O",
+      lab5Hi2: "<code>MVCC</code> Snapshot Isolation <code>Write Skew</code> vs <code>FOR UPDATE / SSI</code>",
+      lab5Hi3: "<code>Join Optimizer</code> stale-stats Nested Loop cliff vs Hash Join &amp; <code>ANALYZE</code>",
+      lab6Badge: "3 Simulators · 7 Tests",
+      lab6Desc: "Pack two hot atomic counters onto one 64-byte cache line to trigger MESI RFO storms, flush a 15-stage pipeline on unsorted branches, and observe Store Buffer reordering on x86 TSO vs ARM64.",
+      lab6Hi1: "<code>64B Cache Line</code> MESI <code>M↔I</code> false sharing vs <code>alignas(64)</code> padding",
+      lab6Hi2: "2-bit branch predictor <code>15-cycle</code> pipeline flush vs branchless <code>CMOV</code>",
+      lab6Hi3: "<code>Store Buffer</code> Dekker <code>r1=0, r2=0</code> anomaly &amp; <code>MFENCE / LDAR</code>",
+      lab7Badge: "3 Simulators · 9 Tests",
+      lab7Desc: "Run 8 threads inside a 2-core container to trigger 75ms CFS quota freezes, trace 48-bit 4-level page walks vs 2MB HugePages, and pit S3-FIFO against LRU under sequential scan storms.",
+      lab7Hi1: "<code>CFS Quota</code> throttling freeze vs <code>GOMAXPROCS</code> &amp; <code>20ms</code> period",
+      lab7Hi2: "<code>48-bit VM</code> 9-9-9-9-12 page walk vs <code>2MB HugePages</code> TLB win",
+      lab7Hi3: "<code>S3-FIFO</code> Small/Main/Ghost queues vs LRU scan pollution",
+      lab8Badge: "3 Simulators · 12 Tests",
+      lab8Desc: "Round-trip real LZ77 + Huffman DEFLATE against the Shannon entropy wall, smash 3 of 9 Reed-Solomon GF(2⁸) shards and reconstruct bit-exact data, and benchmark HyperLogLog & Count-Min Sketch.",
+      lab8Hi1: "<code>DEFLATE</code> lossless LZ77 + Huffman vs incompressible Shannon entropy",
+      lab8Hi2: "<code>RS(6+3)</code> over <code>GF(2⁸)</code> heals all 84 3-shard losses + Hamming SECDED",
+      lab8Hi3: "<code>HyperLogLog</code> 100× memory cut &amp; <code>Count-Min</code> conservative update",
+      lab9Badge: "3 Simulators · 10 Tests",
+      lab9Desc: "Delay messages to expose Vector Clock concurrent siblings, merge offline OR-Set and RGA text edits in any permutation to verify zero-conflict convergence, and race Push vs Push-Pull Gossip under 25% loss.",
+      lab9Hi1: "<code>Vector Clocks</code> elementwise max merge &amp; concurrent sibling detection",
+      lab9Hi2: "<code>OR-Set</code> Add-Wins &amp; <code>RGA</code> text CRDT bit-identical across all 6 orders",
+      lab9Hi3: "<code>Epidemic Gossip</code> Push-Pull convergence under 25% packet drop",
+      lab10Badge: "3 Simulators · 10 Tests",
+      lab10Desc: "Detonate a ReDoS backtracking explosion side-by-side with Thompson's linear NFA, step through powerset NFA→DFA construction, and watch a Pratt parser build ASTs by binding power.",
+      lab10Hi1: "<code>ReDoS</code> <code>(a+)+b</code> &amp; Russ Cox <code>a?ⁿaⁿ</code> exponential blowup vs <code>Thompson NFA</code>",
+      lab10Hi2: "<code>Subset Construction</code> NFA→DFA exact subset trace &amp; <code>O(n)</code> scan",
+      lab10Hi3: "<code>Pratt Parser</code> left/right associativity, unary ops &amp; live AST growth",
+      lab11Badge: "3 Simulators · 14 Tests",
+      lab11Desc: "Race SGD, Momentum, and AdamW across ill-conditioned ravines and saddles, turn off 1/√dₖ scaling to watch Softmax entropy and gradients vanish, and inspect LoRA's low-rank SVD energy spectrum.",
+      lab11Hi1: "<code>Optimizers</code> SGD vs Momentum vs <code>AdamW</code> on ravines &amp; saddle escapes",
+      lab11Hi2: "<code>Self-Attention</code> <code>1/√dₖ</code> collapse, causal mask, temperature <code>τ</code> &amp; <code>RoPE</code>",
+      lab11Hi3: "<code>LoRA &amp; SVD</code> Jacobi spectrum: r=2 captures &gt;80% FT energy vs noise",
+      lab12Badge: "3 Simulators · 15 Tests",
+      lab12Desc: "Split a 32-thread CUDA warp across divergent branches, watch strided AoS reads waste 32× global memory transactions, and cure 32-way Shared Memory bank conflicts with a single [32][33] pad.",
+      lab12Hi1: "<code>Warp Divergence</code> 32-lane active masks (2-way/4-way) vs branchless select",
+      lab12Hi2: "<code>128B Coalescing</code> stride-1 SoA (1 txn) vs stride-32 column read (32× slower)",
+      lab12Hi3: "<code>Shared Banks</code> <code>gcd(s,32)</code> conflict law, broadcast &amp; <code>[32][33]</code> fix",
+      launchLab: "Launch Lab →",
+      secStudiosTitle: "Performance, SRE & Decision Studios",
+      secStudiosSub: "3 quantitative arenas · USL/Roofline modeling, 12 Staff SRE war-games & 4 decision labs",
+      studio0Badge: "3 Simulators · 12 Tests",
+      studio0Desc: "Push Universal Scalability Law past peak N* to watch adding servers lower throughput, ride Kingman's ρ/(1−ρ) hockey-stick cliff, and slide kernels past Roofline ridge point I* via fusion & batching.",
+      studio0Hi1: "<code>USL C(N)</code> coherency <code>β</code> retrograde cliff vs Amdahl's Law",
+      studio0Hi2: "<code>Kingman VUT</code> &amp; Erlang-C pooling: 16 shared vs 16 isolated queues",
+      studio0Hi3: "<code>Roofline I*</code> memory-bandwidth wall vs compute roof (Batch 1 → 64)",
+      studio1Badge: "12 War-Games · 7 Tests",
+      studio1Desc: "Take the incident commander seat across 12 Staff-level production war-games. Inspect telemetry, pick diagnostic commands, and see whether your mitigation heals the outage or amplifies the blast radius.",
+      studio1Hi1: "<code>12 SEV-0/SEV-1</code> scenarios spanning Runtime, Cache, Data, Mesh &amp; Protocols",
+      studio1Hi2: "Interactive multi-stage triage with live metrics, logs &amp; trade-off scoring",
+      studio1Hi3: "Immediate postmortem breakdown comparing optimal vs trap mitigations",
+      studio2Badge: "4 Simulators · 8 Tests",
+      studio2Desc: "Explore four counter-intuitive mathematical laws governing engineering & risk decisions: Kelly non-ergodicity, Bayesian alert fatigue, noisy iterated game theory, and explore-exploit bandits.",
+      studio2Hi1: "<code>Kelly &amp; Ergodicity</code>: positive expected value (+5%/round) still ruins the median player",
+      studio2Hi2: "<code>Bayes Base-Rate</code> alert fatigue + <code>Noisy IPD</code> forgiveness tournaments",
+      studio2Hi3: "<code>37%</code> optimal stopping vs <code>UCB1 / Thompson</code> bandit regret curves",
+      launchStudio: "Enter Studio →",
+      secEssaysTitle: "Deep-Dive Technical Essays",
+      secEssaysSub: "7 clean-room production field guides paired with interactive labs",
+      essayLangBadge: "中文深度长文",
+      essay1Meta: "~18 min · 65 KB",
+      essay1Title: "Reliability Engineering for Long-Horizon Coding Agents: Prefix Caching, Context Rot & Adversarial Falsification",
+      essay1Desc: "Why model leaderboard deltas are shrinking while production agent reliability still diverges wildly: dissecting compound error math, quadratic prefill traps, and why externalized state machines beat unconstrained swarms.",
+      essay1P1: "Compound error math: a 95%-accurate 10-step chain drops to <strong>59.9%</strong> reliability.",
+      essay1P2: "Prefix cache bust &amp; <strong>O(N²)</strong> prefill explosion in multi-turn tool loops.",
+      essay1P3: "<strong>MEA</strong> externalized state machines &amp; adversarial falsification oracles.",
+      essay1Comp: "Lab: LLMEngineLab ↗",
+      essay2Meta: "~16 min · 64 KB",
+      essay2Title: "Three Silent Killers of High-Concurrency Go Services: GMP Preemption, GOMEMLIMIT Death Spirals & Metastable Retry Storms",
+      essay2Desc: "CPU sits at 42%, container memory has 15% headroom, and the database recovered 30 seconds ago — yet P99 stays pinned at 2.8s. A first-principles anatomy of three hidden Go failure modes with an on-call triage table.",
+      essay2P1: "GMP long-tail traps: runq starvation, <strong>10ms sysmon</strong> preemption &amp; M explosion.",
+      essay2P2: "Hybrid write barriers &amp; tight <strong>GOMEMLIMIT</strong> GC CPU thrashing spirals.",
+      essay2P3: "<strong>Metastable</strong> retry amplification after trigger clears &amp; load shedding.",
+      essay2Comp: "Lab: GoRuntimeLab ↗",
+      essay3Meta: "~17 min · 71 KB",
+      essay3Title: "Three Production Traps of High-Concurrency Linux Networking: CUBIC Bufferbloat, Accept Queue Drops & epoll ET / io_uring",
+      essay3Desc: "NIC bandwidth sits at 35% and app logs are clean — yet tail latency jumps 5×, handshakes stall for exact 1s/3s intervals, and long-lived connections hang forever. Three kernel boundary traps with ss/nstat triage recipes.",
+      essay3P1: "Deep-buffer <strong>CUBIC Bufferbloat</strong> vs BBR <strong>BDP</strong> pacing &amp; random loss collapse.",
+      essay3P2: "<strong>SYN/Accept</strong> queue silent ACK drops (1s/3s/7s stalls) &amp; <code>TIME_WAIT</code> port exhaustion.",
+      essay3P3: "<strong>EPOLLET</strong> non-drain hung sockets &amp; crossing the syscall wall with <strong>io_uring</strong>.",
+      essay3Comp: "Lab: KernelNetLab ↗",
+      essay4Meta: "~18 min · 76 KB",
+      essay4Title: "Three Production Blind Spots of MySQL & Postgres: B+Tree Page Splits, MVCC Write Skew & Optimizer Plan Regressions",
+      essay4Desc: "QPS barely moved, yet disk IOPS doubles on UUIDv4 writes, two concurrent Repeatable Read transactions break a business invariant without a single lock conflict, and a quiet 3 AM stats drift flips a 40ms query into a 20× Nested Loop meltdown.",
+      essay4P1: "Why <strong>UUIDv4</strong> primary keys crush InnoDB write throughput via 50% B+Tree page splits vs UUIDv7.",
+      essay4P2: "<strong>REPEATABLE READ ≠ Serializable</strong>: MVCC Snapshot Isolation Write Skew &amp; <code>FOR UPDATE / SSI</code> fixes.",
+      essay4P3: "Stale cardinality stats triggering <strong>20× Nested Loop</strong> plan cliffs + <code>EXPLAIN ANALYZE</code> triage checklist.",
+      essay4Comp: "Lab: DBInternalsLab ↗",
+      essay5Meta: "~17 min · 70 KB",
+      essay5Title: "Modern CPU Microarchitecture for Go & C++ Engineers: 64B False Sharing, Branch Flushes & Lock-Free Memory Ordering",
+      essay5Desc: "Zero mutexes, zero syscalls, and lock-free atomics everywhere — yet scaling from 1 to 8 cores runs slower, sorting an array speeds up a loop by 3×, and code that survived x86 for years silently corrupts state on ARM64.",
+      essay5P1: "<strong>64-byte cache line</strong> MESI RFO storms, <code>alignas(64)</code> padding &amp; Linux <code>perf c2c</code> hunting.",
+      essay5P2: "<strong>15-cycle</strong> branch misprediction pipeline flushes &amp; when branchless <code>CMOV</code> pays off.",
+      essay5P3: "<strong>Store Buffer</strong> reordering: why x86 TSO hides bugs that explode on <strong>ARM64</strong> without <code>LDAR/STLR</code>.",
+      essay5Comp: "Lab: CPUArchLab ↗",
+      essay6Meta: "~18 min · 73 KB",
+      essay6Title: "From Raft Strong Consistency to CRDT Eventual Consistency: Vector Clocks, Semilattices & Epidemic Gossip",
+      essay6Desc: "When cross-continent RTT and offline clients break synchronous quorums: moving from Raft leader serialization to Lamport/Vector Clocks, algebraic join-semilattice CRDTs (OR-Set & RGA), and Push-Pull Gossip.",
+      essay6P1: "Where <strong>Raft</strong> consensus hits physics: cross-region RTT &amp; offline partition trade-offs.",
+      essay6P2: "Causal order without synchronized wall clocks: <strong>Vector Clocks</strong>, DVV &amp; sibling conflicts.",
+      essay6P3: "Join-semilattice <strong>OR-Set / RGA</strong> offline merge &amp; <strong>Push-Pull Gossip</strong> fan-out math.",
+      essay6Comp: "Labs: DistSysLab & CRDTClockLab ↗",
+      essay7Meta: "~18 min · 73 KB",
+      essay7Title: "Mathematical Foundations of High-Density Storage & Throughput: DEFLATE, Reed-Solomon, HyperLogLog & USL",
+      essay7Desc: "Cutting storage redundancy from 3× replication to 1.5× Reed-Solomon, counting a billion unique users in 1.5 KB with HyperLogLog, and connecting Shannon entropy to USL retrograde cliffs and Roofline ridge points.",
+      essay7P1: "<strong>Shannon entropy</strong>, LZ77 + Huffman DEFLATE &amp; avoiding negative-compression traps.",
+      essay7P2: "Replacing 3× replicas with 1.5× <strong>Reed-Solomon</strong> over <code>GF(2⁸)</code> &amp; <strong>1.5 KB HyperLogLog</strong>.",
+      essay7P3: "Three performance laws: <strong>USL</strong> retrograde drop, <strong>Kingman</strong> hockey stick &amp; <strong>Roofline</strong> ridge.",
+      essay7Comp: "Labs: StorageEncodingLab & PerfQueueLab ↗",
+      readEssay: "Read Essay →",
+      secMethodTitle: "How Every Exhibit Is Built",
+      secMethodSub: "Deterministic verification over hand-wavy animations",
+      prin1Title: "Tested Like Production Engines",
+      prin1Text: "Each playground runs a real discrete-tick simulation engine rather than pre-baked keyframes. Every core invariant — from schedtick%61 GRQ checks, Raft rollbacks, and B+Tree splits to RS(6+3) GF(2⁸) recovery, ReDoS curves, RoPE attention, CUDA bank conflicts, and USL cliffs — is asserted by 148 automated unit tests.",
+      prin2Title: "Sabotage Before You Optimize",
+      prin2Text: "Every app exposes deliberate fault switches: turn the GC write barrier OFF, sever a Raft minority leader, trigger MVCC Write Skew, pack hot counters onto one 64B cache line, push USL past N*, or skip draining an EPOLLET socket. Watching the invariant break builds sharper intuition than static diagrams.",
+      prin3Title: "Single-File, Offline Forever",
+      prin3Text: "Zero third-party scripts, zero remote web fonts, zero trackers. Every lab, performance/SRE studio, and field guide is a standalone HTML document that opens identically on GitHub Pages, inside an airplane, or archived on a USB stick ten years from now.",
+      footerNote: "MIT License · 15 Apps + 7 Essays · 100% Static & Offline",
+      footerEssay1: "Agent Essay",
+      footerEssay2: "Go Essay",
+      footerEssay3: "Linux Net",
+      footerEssay4: "Database",
+      footerEssay5: "CPU Arch",
+      footerEssay6: "Raft & CRDT",
+      footerEssay7: "Storage & USL",
+      filterShowing: (n, total) => `Showing ${n} of ${total} exhibits`
+    },
+    zh: {
+      brandSub: "交互式系统工程与性能实验书",
+      navLabs: "核心实验室",
+      navStudios: "性能与演练室",
+      navEssays: "深度长文",
+      navMethod: "构建方法论",
+      themeDark: "深色",
+      themeLight: "浅色",
+      eyebrow: "零外部 CDN · 15 套交互应用 + 7 篇生产排障长文",
+      heroTitle: "面向系统工程师的交互式可视化实验室",
+      heroThesis: "<strong>亲手击穿运行时、亲眼目睹不变量失守、现场修复看曲线回稳。</strong> 12 套核心系统与 AI 工程实验室、3 套量化性能建模与故障决策演练室，以及 7 篇脱敏生产排障长文，覆盖 Go 运行时、分布式共识与 CRDT、大模型推理与深度学习数学、GPU/CUDA、Linux 内核与调度、数据库与存储编码、CPU 微架构、编译与正则、可扩展性排队论、Staff 级故障演练与决策数学——100% 离线单文件运行。",
+      statSims: "交互式仿真实验",
+      statWargames: "SRE 故障演练剧本",
+      statTests: "确定性单元测试",
+      statEssays: "深度技术长文",
+      topicAll: "全部 (22)",
+      topicGo: "Go 运行时",
+      topicKernel: "Linux 与内核",
+      topicDist: "分布式系统",
+      topicDb: "数据库与存储",
+      topicCpuPerf: "CPU / GPU 与性能",
+      topicLlm: "AI 与大模型",
+      topicCompilers: "解析与编码",
+      topicSre: "SRE 与排障演练",
+      topicDecision: "决策与博弈论",
+      searchPlaceholder: "搜索 BBR、CRDT、CFS、RoPE、Warp、ReDoS...",
+      resetFilter: "重置筛选",
+      emptyTitle: "没有匹配的展品",
+      emptyDesc: "尝试清空搜索词，或切回「全部」主题查看全部实验室、演练室与长文。",
+      secLabsTitle: "核心系统与 AI 工程实验室",
+      secLabsSub: "12 套独立单文件实验室 · 36 个运行时、内核、存储、GPU 与 ML 数学状态机",
+      lab1Badge: "3 个仿真器 · 8 项单测",
+      lab1Desc: "单步观察 Go GMP 调度与工作窃取，亲手关掉混合写屏障制造悬垂指针，并在依赖恢复后复现无法自愈的亚稳态重试风暴。",
+      lab1Hi1: "<code>GMP</code> 工作窃取、<code>schedtick%61</code> 防饿死与 <code>handoffp</code> 解绑",
+      lab1Hi2: "<code>关闭写屏障</code> 漏标悬垂指针 + <code>GOMEMLIMIT</code> GC CPU 死亡螺旋",
+      lab1Hi3: "亚稳态重试风暴自锁崩塌与令牌桶退避自愈",
+      lab2Badge: "3 个仿真器 · 10 项单测",
+      lab2Desc: "手动切分 5 节点 Raft 集群观察旧 Leader 愈合回滚，实时压测 LSM Compaction 与 L0 写停顿，动态加盐打散 Zipf 热点分片。",
+      lab2Hi1: "<code>LSM-Tree</code> 压缩放大、Bloom 过滤探针与 L0 硬停写",
+      lab2Hi2: "<code>Raft §8</code> 网络分区、NOOP 提交与孤立分叉日志回滚",
+      lab2Hi3: "一致性哈希 <code>VNodes</code> 对比取模 + Zipf 热点 Key 加盐",
+      lab3Badge: "3 个仿真器 · 8 项单测",
+      lab3Desc: "篡改 System Prompt 第 1 个 Token 目睹 RadixAttention 缓存雪崩，用 Chunked Prefill 削平 16k 长输入 ITL 毛刺，验证投机解码无损数学。",
+      lab3Hi1: "<code>PagedAttention</code> CoW 块共享与 <code>Radix</code> 头部改动击穿",
+      lab3Hi2: "静态批处理 vs 连续批处理 vs <code>Chunked Prefill</code> 削峰",
+      lab3Hi3: "投机解码残差重采样 <code>p'(x) = norm(max(0, p-q))</code> 实证",
+      lab4Badge: "3 个仿真器 · 8 项单测",
+      lab4Desc: "在深缓冲与随机丢包管道中同屏对比 TCP CUBIC 与 BBR，亲手压爆 SYN/Accept 双队列与 TIME_WAIT 端口池，并在 EPOLLET 下故意漏读制造永久挂死。",
+      lab4Hi1: "<code>CUBIC</code> Bufferbloat 锯齿 vs <code>BBR</code> 锚定 BDP 稳态",
+      lab4Hi2: "<code>SYN / Accept</code> 静默丢包、<code>syncookies</code> 与 <code>TIME_WAIT</code> 耗尽",
+      lab4Hi3: "<code>EPOLLET</code> 未抽干永久死锁 vs <code>io_uring</code> 双环批量零拷贝",
+      lab5Badge: "3 个仿真器 · 10 项单测",
+      lab5Desc: "用 UUIDv4 主键猛砸 B+Tree 观察 50% 页分裂与 2 倍写放大，在可重复读下亲手触发 MVCC 写偏斜，再用陈旧统计信息诱导优化器翻车选出慢 20 倍的 Nested Loop。",
+      lab5Hi1: "<code>B+Tree</code> UUIDv4 vs 顺序写入页分裂、填充率与范围扫描 I/O",
+      lab5Hi2: "<code>MVCC</code> 快照隔离 <code>Write Skew</code> 写偏斜 vs <code>FOR UPDATE / SSI</code>",
+      lab5Hi3: "<code>Join 优化器</code> 过期统计信息计划翻车 vs Hash Join 与 <code>ANALYZE</code>",
+      lab6Badge: "3 个仿真器 · 7 项单测",
+      lab6Desc: "把两个高频原子计数器塞进同一条 64 字节缓存行引爆 MESI RFO 风暴，用无序数组打爆 2-bit 分支预测 15 周期流水线冲刷，同屏对比 x86 TSO 与 ARM64 弱内存序。",
+      lab6Hi1: "<code>64B 缓存行</code> MESI <code>M↔I</code> 伪共享风暴 vs <code>alignas(64)</code> 填充隔离",
+      lab6Hi2: "2-bit 分支预测器 <code>15 周期</code> 流水线冲刷 vs 无分支 <code>CMOV</code>",
+      lab6Hi3: "<code>Store Buffer</code> Dekker <code>r1=0, r2=0</code> 重排异常与 <code>MFENCE / LDAR</code>",
+      lab7Badge: "3 个仿真器 · 9 项单测",
+      lab7Desc: "在 2 核容器内塞进 8 个线程亲手触发 75ms CFS 配额冻结，逐级拆解 48 位四级页表与 2MB 大页 TLB 命中差距，并在顺序扫描风暴下对比 S3-FIFO 与 LRU。",
+      lab7Hi1: "<code>CFS 配额</code> 容器限流冻结 vs <code>GOMAXPROCS</code> 对齐与 <code>20ms</code> 周期",
+      lab7Hi2: "<code>48 位虚拟内存</code> 9-9-9-9-12 页表遍历 vs <code>2MB 大页</code> TLB 跃升",
+      lab7Hi3: "<code>S3-FIFO</code> Small/Main/Ghost 队列抵御扫描污染，完胜 LRU/LFU",
+      lab8Badge: "3 个仿真器 · 12 项单测",
+      lab8Desc: "真实往返 LZ77 + 哈夫曼 DEFLATE 触摸香农熵极限，手撕 9 块 Reed-Solomon GF(2⁸) 分片中的任意 3 块并逐字节无损重建，实测 HyperLogLog 与 Count-Min Sketch 误差边界。",
+      lab8Hi1: "<code>DEFLATE</code> 无损 LZ77 + 哈夫曼压缩 vs 不可压缩香农熵下界",
+      lab8Hi2: "<code>RS(6+3)</code> <code>GF(2⁸)</code> 恢复全部 84 种 3 盘损毁组合 + Hamming SECDED",
+      lab8Hi3: "<code>HyperLogLog</code> 百倍内存压缩 &amp; <code>Count-Min</code> 保守更新压低高估",
+      lab9Badge: "3 个仿真器 · 10 项单测",
+      lab9Desc: "制造消息乱序延迟让向量时钟抓出并发分叉兄弟节点，按任意顺序合并离线 OR-Set 与 RGA 文本编辑验证零冲突收敛，在 25% 丢包下对比 Push 与 Push-Pull Gossip。",
+      lab9Hi1: "<code>向量时钟</code> 逐分量取 max 合并与并发分叉 <code>||</code> 精确判定",
+      lab9Hi2: "<code>OR-Set</code> Add-Wins 与 <code>RGA</code> 协同文本 6 种合并顺序逐字节一致",
+      lab9Hi3: "<code>流行病 Gossip</code> Push-Pull 在 25% 丢包下仍实现 100% 全网收敛",
+      lab10Badge: "3 个仿真器 · 10 项单测",
+      lab10Desc: "同屏引爆回溯正则 ReDoS 指数爆炸与 Thompson 线性 NFA，单步推演 NFA→DFA 子集构造状态转移表，并实时观察 Pratt 绑定力解析器逐节点长出 AST。",
+      lab10Hi1: "<code>ReDoS</code> <code>(a+)+b</code> 与 Russ Cox <code>a?ⁿaⁿ</code> 指数崩塌 vs <code>Thompson NFA</code>",
+      lab10Hi2: "<code>子集构造</code> NFA→DFA 状态映射追踪与精确 <code>O(n)</code> 步扫描",
+      lab10Hi3: "<code>Pratt 解析器</code> 左右结合性、一元运算符与逐步生长的 AST 树",
+      lab11Badge: "3 个仿真器 · 14 项单测",
+      lab11Desc: "让 SGD、Momentum 与 AdamW 在病态峡谷与鞍点同场竞速，关掉 1/√dₖ 缩放亲眼看 Softmax 熵塌缩与梯度消失，并用 Jacobi SVD 透视 LoRA 低秩谱能量分布。",
+      lab11Hi1: "<code>优化器竞速</code> SGD vs Momentum vs <code>AdamW</code> 穿越病态峡谷与逃离鞍点",
+      lab11Hi2: "<code>自注意力</code> 关闭 <code>1/√dₖ</code> 梯度塌缩、因果掩码、温度 <code>τ</code> 与 <code>RoPE</code>",
+      lab11Hi3: "<code>LoRA 与 SVD</code> 奇异值谱：指令微调 r=2 捕获 &gt;80% 能量 vs 白噪声",
+      lab12Badge: "3 个仿真器 · 15 项单测",
+      lab12Desc: "把 32 线程 CUDA Warp 劈进发散分支看掩码串行化，用跨步 AoS 访存浪费 32 倍全局内存事务，再用一行 [32][33] 填充彻底消除共享内存 32 路 Bank 冲突。",
+      lab12Hi1: "<code>Warp 分支发散</code> 32 线程掩码串行（2 路/4 路）vs 无分支 Select",
+      lab12Hi2: "<code>128B 合并访存</code> 步长 1 SoA（1 次事务）vs 步长 32 列读（慢 32 倍）",
+      lab12Hi3: "<code>共享内存 Bank</code> <code>gcd(s,32)</code> 冲突定律、广播机制与 <code>[32][33]</code> 填充修复",
+      launchLab: "进入实验室 →",
+      secStudiosTitle: "性能建模、SRE 演练与决策工作室",
+      secStudiosSub: "3 座动手竞技场 · USL/排队论/屋顶线建模、12 场 Staff 级故障推演与 4 套决策数学实验",
+      studio0Badge: "3 个仿真器 · 12 项单测",
+      studio0Desc: "把通用可扩展性定律（USL）推过拐点 N* 亲眼看「加机器反降吞吐」，拉高利用率触发 Kingman 曲棍球棒悬崖，并用融合与批处理把算子推过 Roofline 屋顶线脊点 I*。",
+      studio0Hi1: "<code>USL C(N)</code> 一致性开销 <code>β</code> 倒退悬崖对比 Amdahl 定律",
+      studio0Hi2: "<code>Kingman VUT</code> 与 Erlang-C 池化：16 共享池 vs 16 独立队列",
+      studio0Hi3: "<code>Roofline I*</code> 内存带宽墙 vs 算力屋顶（Batch 1 → 64 跃迁）",
+      studio1Badge: "12 场演练 · 7 项单测",
+      studio1Desc: "化身 SEV-0 事故总指挥，在 12 场 Staff 级真实架构故障中读监控、查命令、做决策——亲眼检验你的止血动作究竟是拉回 P99，还是触发二次雪崩。",
+      studio1Hi1: "覆盖运行时、缓存、数据存储、服务网格与协议层的 <code>12 个故障剧本</code>",
+      studio1Hi2: "多阶段互动排障：实时指标曲线、现场诊断命令与决策权衡评分",
+      studio1Hi3: "即时复盘拆解：对比最优止血方案与常见「重启陷阱」的爆炸半径",
+      studio2Badge: "4 个仿真器 · 8 项单测",
+      studio2Desc: "亲手调参验证决定工程与风险判断的四大反直觉数学法则：凯利公式非遍历性、贝叶斯基率与告警疲劳、噪声囚徒博弈与探索-利用老虎机。",
+      studio2Hi1: "<code>凯利与遍历性</code>：单轮期望 +5% 为何仍让绝大多数人滑向归零",
+      studio2Hi2: "<code>贝叶斯基率</code> 告警假阳性陷阱 + <code>噪声囚徒博弈</code> 宽容策略胜出",
+      studio2Hi3: "<code>37%</code> 最优停止法则 vs <code>UCB1 / Thompson</code> 多臂老虎机遗憾曲线",
+      launchStudio: "进入演练室 →",
+      secEssaysTitle: "深度技术长文",
+      secEssaysSub: "7 篇脱敏生产级排障指南，均配对应交互实验室",
+      essayLangBadge: "中文深度长文",
+      essay1Meta: "约 18 分钟 · 65 KB",
+      essay1Title: "长程自主 Coding Agent 的可靠性工程：前缀缓存、上下文腐烂与对抗证伪",
+      essay1Desc: "为什么头部模型榜单差距缩小到几个百分点，真实长程任务稳定性却天差地别？从复合可靠性数学、O(N²) Prefill 击穿解剖，到 MEA 外置状态机与对抗证伪检查清单。",
+      essay1P1: "复合可靠性数学：单步 95% 准确率的 10 步链条，端到端只剩 <strong>59.9%</strong>。",
+      essay1P2: "Prefill 的 <strong>O(N²)</strong> 成本陷阱与多轮工具调用中的前缀缓存击穿根因。",
+      essay1P3: "用 <strong>MEA</strong> 外置状态机与确定性神谕替代无约束多 Agent Swarm。",
+      essay1Comp: "配套实验：LLMEngineLab ↗",
+      essay2Meta: "约 16 分钟 · 64 KB",
+      essay2Title: "高并发 Go 服务的三个隐形杀手：GMP 抢占、GOMEMLIMIT 死亡螺旋与亚稳态重试风暴",
+      essay2Desc: "CPU 停在 42%、容器内存还有 15% 余量、下游数据库 30 秒前已恢复，但 P99 仍死锁在 2.8 秒？从第一性原理拆解三大隐蔽故障模式，并附线上排障速查表。",
+      essay2P1: "GMP 长尾陷阱：运行队列饿死、<strong>10ms sysmon</strong> 抢占与系统调用 M 暴涨。",
+      essay2P2: "三色标记混合写屏障原理，以及 <strong>GOMEMLIMIT</strong> 逼近活集引发的 GC CPU 颠簸。",
+      essay2P3: "故障结束后为何仍起不来：<strong>亚稳态</strong>重试放大正反馈与优雅降级止血。",
+      essay2Comp: "配套实验：GoRuntimeLab ↗",
+      essay3Meta: "约 17 分钟 · 71 KB",
+      essay3Title: "高并发 Linux 网络栈的三个生产陷阱：从 CUBIC Bufferbloat、Accept 队列静默丢包到 epoll ET 死锁与 io_uring",
+      essay3Desc: "网卡带宽只跑 35%、应用日志干干净净，却同时爆发 5 倍尾延迟、整 1s/3s 建连卡顿与连接永久挂死？从内核源码边界与 ss/nstat 现场命令逐一解剖。",
+      essay3P1: "深缓冲 <strong>CUBIC Bufferbloat</strong> 锯齿、随机丢包坍塌与 <strong>BBR</strong> 锚定 BDP 稳态。",
+      essay3P2: "<strong>SYN/Accept</strong> 双队列静默丢 ACK（1s/3s/7s 卡顿）与 <code>TIME_WAIT</code> 端口耗尽。",
+      essay3P3: "<strong>EPOLLET</strong> 未抽干永久死锁铁律，以及 <strong>io_uring</strong> 共享双环跨越系统调用墙。",
+      essay3Comp: "配套实验：KernelNetLab ↗",
+      essay4Meta: "约 18 分钟 · 76 KB",
+      essay4Title: "MySQL/Postgres 事务隔离与查询引擎的三个生产盲区：B+Tree 页分裂、MVCC 写偏斜与统计信息计划翻车",
+      essay4Desc: "QPS 没涨磁盘 IOPS 却翻倍、可重复读下并发事务零锁冲突却打破业务不变量、凌晨三点统计信息轻微漂移让 40ms 查询陡变慢 20 倍？附线上数据库排障速查表。",
+      essay4P1: "为什么 <strong>UUIDv4</strong> 主键会把 InnoDB 写性能打残：50% B+Tree 页分裂 vs UUIDv7。",
+      essay4P2: "<strong>REPEATABLE READ ≠ 串行化</strong>：MVCC 快照隔离写偏斜与 <code>FOR UPDATE / SSI</code> 防护。",
+      essay4P3: "过期基数统计触发 <strong>20× Nested Loop</strong> 计划悬崖 + <code>EXPLAIN ANALYZE</code> 定位清单。",
+      essay4Comp: "配套实验：DBInternalsLab ↗",
+      essay5Meta: "约 17 分钟 · 70 KB",
+      essay5Title: "写给 Go/C++ 工程师的现代 CPU 微架构实战：64 字节伪共享、分支预测冲刷与无锁内存序",
+      essay5Desc: "没有锁、没有系统调用、全是无锁原子操作，为什么 8 核跑得比单核慢、先排序能让循环快 3 倍、在 x86 稳跑三年的代码迁到 ARM64 却静默数据损坏？",
+      essay5P1: "<strong>64 字节缓存行</strong> MESI 伪共享风暴、<code>alignas(64)</code> 填充与 Linux <code>perf c2c</code> 定位。",
+      essay5P2: "<strong>15 周期</strong> 分支预测失败流水线冲刷，以及无分支 <code>CMOV</code> 的收益边界。",
+      essay5P3: "<strong>Store Buffer</strong> 写重排：为何 x86 TSO 掩盖的并发缺陷在 <strong>ARM64</strong> 必须靠 <code>LDAR/STLR</code> 修复。",
+      essay5Comp: "配套实验：CPUArchLab ↗",
+      essay6Meta: "约 18 分钟 · 73 KB",
+      essay6Title: "从 Raft 强一致到 CRDT 最终一致：分布式系统的时空秩序、向量时钟与离线零冲突协同",
+      essay6Desc: "当跨洲 RTT 与离线终端击穿同步多数派共识：从 Raft 串行化边界出发，系统拆解 Lamport/向量时钟与 DVV 因果序、半格代数 OR-Set/RGA 离线零冲突收敛，以及大规模 Push-Pull Gossip 广播。",
+      essay6P1: "强一致的物理边界：<strong>Raft</strong> 为什么必须在跨洲高延迟与离线协同场景让位。",
+      essay6P2: "脱离不可靠物理时钟定义因果秩序：<strong>向量时钟</strong>、DVV 与并发冲突探测。",
+      essay6P3: "半格代数 <strong>OR-Set / RGA</strong> 离线收敛密码与 <strong>Push-Pull Gossip</strong> 传播数学。",
+      essay6Comp: "配套实验：DistSysLab & CRDTClockLab ↗",
+      essay7Meta: "约 18 分钟 · 73 KB",
+      essay7Title: "高密度存储与高吞吐系统的数学基石：DEFLATE、Reed-Solomon 纠删码、HyperLogLog 与 USL 扩展定律",
+      essay7Desc: "从香农熵与 LZ77 压缩边界，到用 1.5× Reed-Solomon 纠删码替代 3× 三副本、用 1.5 KB HyperLogLog 统计十亿级 UV，再到 USL 倒退悬崖、Kingman 排队论与 Roofline 屋顶线工程决策表。",
+      essay7P1: "压缩极限与直觉：<strong>香农熵</strong>、LZ77 + 哈夫曼 DEFLATE 与 gzip 负优化陷阱。",
+      essay7P2: "1.5× 冗余替代 3× 副本：<code>GF(2⁸)</code> <strong>Reed-Solomon</strong> 与 <strong>1.5 KB HyperLogLog</strong>。",
+      essay7P3: "系统性能三条铁律：<strong>USL</strong> 倒退悬崖、<strong>Kingman</strong> 曲棍球杆与 <strong>Roofline</strong> 脊点。",
+      essay7Comp: "配套实验：StorageEncodingLab & PerfQueueLab ↗",
+      readEssay: "阅读长文 →",
+      secMethodTitle: "展品构建方法论",
+      secMethodSub: "用确定性仿真与单元测试替代「示意图式动画」",
+      prin1Title: "像生产引擎一样做单测",
+      prin1Text: "每个实验室背后都是离散步进的真实状态机，而非写死的关键帧动画。从 schedtick%61 全局队列检查、Raft 回滚、B+Tree 页分裂，到 RS(6+3) GF(2⁸) 恢复、ReDoS 曲线、RoPE 注意力、CUDA Bank 冲突与 USL 悬崖，全部由 148 个自动化单测锁死不变量。",
+      prin2Title: "先亲手搞坏，再动手修复",
+      prin2Text: "每个应用都内置一键破坏开关：关闭 GC 写屏障、劈裂 Raft 少数派、触发 MVCC 写偏斜、把高频计数器塞进同一条 64B 缓存行、把 USL 推过拐点 N* 或漏读 EPOLLET 半包。只有亲眼看见不变量失守，才能把教材机制变成排障直觉。",
+      prin3Title: "单文件架构，离线永不过期",
+      prin3Text: "零第三方脚本、零远程字体、零统计埋点。每份实验室、演练室与长文都是完全自包含的单个 HTML 文件，无论托管在 GitHub Pages 还是离线存档，打开体验分毫不差。",
+      footerNote: "MIT 协议 · 15 套应用 + 7 篇长文 · 100% 静态离线",
+      footerEssay1: "Agent 可靠性",
+      footerEssay2: "Go 排障指南",
+      footerEssay3: "Linux 网络栈",
+      footerEssay4: "数据库内核",
+      footerEssay5: "CPU 微架构",
+      footerEssay6: "Raft 与 CRDT",
+      footerEssay7: "存储与 USL",
+      filterShowing: (n, total) => `已筛选出 ${n} / ${total} 项展品`
+    }
+  };
+
+  const state = {
+    lang: "en",
+    theme: "light",
+    topic: "all",
+    query: ""
+  };
+
+  const root = document.documentElement;
+  const searchInput = document.getElementById("search-input");
+  const filterStatus = document.getElementById("filter-status");
+  const filterCount = document.getElementById("filter-count");
+  const emptyState = document.getElementById("empty-state");
+  const allCards = Array.from(document.querySelectorAll("[data-section-kind]"));
+  const sections = {
+    labs: document.querySelector('[data-section="labs"]'),
+    studios: document.querySelector('[data-section="studios"]'),
+    essays: document.querySelector('[data-section="essays"]')
+  };
+  const grids = {
+    labs: document.getElementById("labs-grid"),
+    studios: document.getElementById("studios-grid"),
+    essays: document.getElementById("essays-grid")
+  };
+  const pills = Array.from(document.querySelectorAll(".topic-pills .pill"));
+
+  function applyTheme(theme) {
+    state.theme = theme === "dark" ? "dark" : "light";
+    root.setAttribute("data-theme", state.theme);
+    const icon = document.getElementById("theme-icon");
+    const label = document.getElementById("theme-label");
+    if (state.theme === "dark") {
+      icon.innerHTML = "&#9728;";
+      label.setAttribute("data-i18n", "themeLight");
+    } else {
+      icon.innerHTML = "&#9790;";
+      label.setAttribute("data-i18n", "themeDark");
+    }
+    label.textContent = I18N[state.lang][state.theme === "dark" ? "themeLight" : "themeDark"];
+    try { localStorage.setItem("systemslabs.theme", state.theme); } catch (_) {}
+  }
+
+  function applyLang(lang) {
+    state.lang = lang === "zh" ? "zh" : "en";
+    root.setAttribute("lang", state.lang === "zh" ? "zh-CN" : "en");
+    const dict = I18N[state.lang];
+
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const k = el.getAttribute("data-i18n");
+      if (dict[k] !== undefined) el.textContent = dict[k];
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+      const k = el.getAttribute("data-i18n-html");
+      if (dict[k] !== undefined) el.innerHTML = dict[k];
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const k = el.getAttribute("data-i18n-placeholder");
+      if (dict[k] !== undefined) el.setAttribute("placeholder", dict[k]);
+    });
+
+    document.getElementById("lang-en").classList.toggle("active", state.lang === "en");
+    document.getElementById("lang-zh").classList.toggle("active", state.lang === "zh");
+    applyFilter();
+    try { localStorage.setItem("systemslabs.lang", state.lang); } catch (_) {}
+  }
+
+  function applyFilter() {
+    const q = state.query.trim().toLowerCase();
+    const topic = state.topic;
+    const visibleByKind = { labs: [], studios: [], essays: [] };
+
+    allCards.forEach((card) => {
+      const topics = (card.getAttribute("data-topics") || "").split(/\s+/);
+      const hay = ((card.getAttribute("data-search") || "") + " " + card.textContent).toLowerCase();
+      const matchTopic = topic === "all" || topics.includes(topic);
+      const matchQuery = !q || q.split(/\s+/).every((tok) => hay.includes(tok));
+      const visible = matchTopic && matchQuery;
+      card.classList.toggle("hidden", !visible);
+      card.classList.remove("is-wide");
+      if (visible) {
+        const kind = card.getAttribute("data-section-kind");
+        if (visibleByKind[kind]) visibleByKind[kind].push(card);
+      }
+    });
+
+    Object.keys(visibleByKind).forEach((kind) => {
+      const list = visibleByKind[kind];
+      const grid = grids[kind];
+      if (grid) {
+        grid.setAttribute("data-visible-count", String(list.length));
+        if (list.length === 5) {
+          list[3].classList.add("is-wide");
+          list[4].classList.add("is-wide");
+        } else if (list.length === 7) {
+          list[3].classList.add("is-wide");
+          list[4].classList.add("is-wide");
+          list[5].classList.add("is-wide");
+          list[6].classList.add("is-wide");
+        } else if (list.length === 8) {
+          list[6].classList.add("is-wide");
+          list[7].classList.add("is-wide");
+        } else if (list.length === 10) {
+          list[6].classList.add("is-wide");
+          list[7].classList.add("is-wide");
+          list[8].classList.add("is-wide");
+          list[9].classList.add("is-wide");
+        } else if (list.length === 11) {
+          list[9].classList.add("is-wide");
+          list[10].classList.add("is-wide");
+        }
+      }
+    });
+
+    const totalShown = visibleByKind.labs.length + visibleByKind.studios.length + visibleByKind.essays.length;
+    sections.labs.classList.toggle("hidden", visibleByKind.labs.length === 0);
+    sections.studios.classList.toggle("hidden", visibleByKind.studios.length === 0);
+    sections.essays.classList.toggle("hidden", visibleByKind.essays.length === 0);
+    emptyState.classList.toggle("visible", totalShown === 0);
+
+    const filtering = topic !== "all" || q.length > 0;
+    filterStatus.classList.toggle("hidden", !filtering);
+    if (filtering) {
+      filterCount.textContent = I18N[state.lang].filterShowing(totalShown, allCards.length);
+    }
+  }
+
+  function resetFilters() {
+    state.topic = "all";
+    state.query = "";
+    searchInput.value = "";
+    pills.forEach((p) => p.classList.toggle("active", p.getAttribute("data-topic") === "all"));
+    applyFilter();
+  }
+
+  document.querySelectorAll("[data-lang-set]").forEach((btn) => {
+    btn.addEventListener("click", () => applyLang(btn.getAttribute("data-lang-set")));
+  });
+
+  document.getElementById("theme-toggle").addEventListener("click", () => {
+    applyTheme(state.theme === "dark" ? "light" : "dark");
+  });
+
+  pills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      state.topic = pill.getAttribute("data-topic");
+      pills.forEach((p) => p.classList.toggle("active", p === pill));
+      applyFilter();
+    });
+  });
+
+  searchInput.addEventListener("input", (e) => {
+    state.query = e.target.value;
+    applyFilter();
+  });
+
+  document.getElementById("filter-reset").addEventListener("click", resetFilters);
+  document.getElementById("empty-reset").addEventListener("click", resetFilters);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault();
+      searchInput.focus();
+    } else if (e.key === "Escape" && (document.activeElement === searchInput || state.query || state.topic !== "all")) {
+      resetFilters();
+      searchInput.blur();
+    }
+  });
+
+  const params = new URLSearchParams(window.location.search);
+  let initTheme = params.get("theme");
+  let initLang = params.get("lang");
+  try {
+    if (!initTheme) initTheme = localStorage.getItem("systemslabs.theme");
+    if (!initLang) initLang = localStorage.getItem("systemslabs.lang");
+  } catch (_) {}
+  if (!initTheme && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+    initTheme = "dark";
+  }
+
+  applyLang(initLang === "zh" ? "zh" : "en");
+  applyTheme(initTheme === "dark" ? "dark" : "light");
+})();
+</script>
+</body>
+</html>

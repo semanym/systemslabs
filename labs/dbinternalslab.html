@@ -1,0 +1,2692 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DBInternalsLab — Interactive Database Storage, MVCC &amp; Query Optimizer Lab</title>
+  <style>
+/* =========================================================================
+ * DBInternalsLab — Editorial Daylight Paper + Ink Dark Design System
+ * Harmonized with SystemsLabs visual language (100% offline, zero CDN)
+ * ========================================================================= */
+
+:root {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --surface-alt: #f4f3ee;
+  --surface-subtle: #eeede7;
+  --ink: #111318;
+  --ink-secondary: #3f4552;
+  --ink-muted: #676e7c;
+  --border: #dfddd4;
+  --border-strong: #c8c5b9;
+
+  --blue: #1d4ed8;
+  --blue-solid: #1d4ed8;
+  --blue-soft: #eff4ff;
+  --blue-border: #bfdbfe;
+
+  --teal: #0f766e;
+  --teal-soft: #ecfdf8;
+  --teal-border: #99f6e4;
+
+  --green: #15803d;
+  --green-soft: #f0fdf4;
+  --green-border: #bbf7d0;
+
+  --amber: #b45309;
+  --amber-soft: #fffbeb;
+  --amber-border: #fde68a;
+
+  --red: #dc2626;
+  --red-solid: #dc2626;
+  --red-soft: #fef2f2;
+  --red-border: #fecaca;
+
+  --purple: #6d28d9;
+  --purple-soft: #f5f3ff;
+  --purple-border: #ddd6fe;
+
+  --shadow-card: 0 1px 2px rgba(17, 19, 24, 0.04), 0 4px 12px rgba(17, 19, 24, 0.03);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+
+  --svg-bg: #ffffff;
+  --svg-panel: #f8f7f3;
+  --svg-panel-stroke: #dad8ce;
+  --svg-grid: #eceae2;
+  --svg-ink: #111318;
+  --svg-muted: #676e7c;
+  --svg-track: #e9e7de;
+}
+
+[data-theme="dark"] {
+  --bg: #111318;
+  --surface: #181b22;
+  --surface-alt: #1f232c;
+  --surface-subtle: #262b36;
+  --ink: #f3f2ed;
+  --ink-secondary: #c5c9d4;
+  --ink-muted: #8b93a6;
+  --border: #2a303d;
+  --border-strong: #3d4556;
+
+  --blue: #60a5fa;
+  --blue-solid: #2563eb;
+  --blue-soft: rgba(59, 130, 246, 0.14);
+  --blue-border: rgba(96, 165, 250, 0.35);
+
+  --teal: #2dd4bf;
+  --teal-soft: rgba(20, 184, 166, 0.14);
+  --teal-border: rgba(45, 212, 191, 0.35);
+
+  --green: #4ade80;
+  --green-soft: rgba(34, 197, 94, 0.14);
+  --green-border: rgba(74, 222, 128, 0.35);
+
+  --amber: #fbbf24;
+  --amber-soft: rgba(245, 158, 11, 0.15);
+  --amber-border: rgba(251, 191, 36, 0.35);
+
+  --red: #f87171;
+  --red-solid: #dc2626;
+  --red-soft: rgba(239, 68, 68, 0.16);
+  --red-border: rgba(248, 113, 113, 0.42);
+
+  --purple: #a78bfa;
+  --purple-soft: rgba(139, 92, 246, 0.16);
+  --purple-border: rgba(167, 139, 250, 0.38);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+
+  --svg-bg: #181b22;
+  --svg-panel: #1f232c;
+  --svg-panel-stroke: #313847;
+  --svg-grid: #272c38;
+  --svg-ink: #f3f2ed;
+  --svg-muted: #8b93a6;
+  --svg-track: #2a303d;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Topbar */
+.topbar { position: sticky; top: 0; z-index: 40; background: var(--surface); border-bottom: 1px solid var(--border); }
+.topbar-inner {
+  max-width: 1240px; margin: 0 auto; padding: 0 24px; min-height: 58px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-mark {
+  width: 32px; height: 32px; border-radius: 7px; background: var(--ink); color: var(--bg);
+  font-family: var(--font-mono); font-weight: 700; font-size: 13px;
+  display: flex; align-items: center; justify-content: center; letter-spacing: -0.04em;
+}
+.brand-name { font-weight: 700; font-size: 15px; letter-spacing: -0.02em; line-height: 1.2; }
+.brand-sub { font-size: 11px; color: var(--ink-muted); line-height: 1.2; }
+
+.lab-tabs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.lab-tab {
+  appearance: none; border: 1px solid transparent; background: transparent; color: var(--ink-muted);
+  padding: 7px 12px; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; transition: background 120ms, color 120ms, border-color 120ms;
+}
+.lab-tab:hover { background: var(--surface-alt); color: var(--ink); }
+.lab-tab.active { background: var(--surface-alt); border-color: var(--border-strong); color: var(--ink); font-weight: 600; }
+.tab-num { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
+.lab-tab.active .tab-num { color: var(--blue); font-weight: 700; }
+
+.topbar-utils { display: flex; align-items: center; gap: 8px; }
+.segmented {
+  display: inline-flex; background: var(--surface-alt); border: 1px solid var(--border);
+  border-radius: 7px; padding: 2px; gap: 2px;
+}
+.seg-btn {
+  appearance: none; border: none; background: transparent; color: var(--ink-muted);
+  padding: 4px 9px; border-radius: 5px; font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.seg-btn.active { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+.util-btn {
+  appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+  padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 500; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.util-btn:hover { background: var(--surface-alt); }
+.theme-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+
+/* Layout */
+.container { max-width: 1240px; margin: 0 auto; padding: 20px 24px 44px; }
+.lab-panel { display: none; }
+.lab-panel.active { display: block; }
+.lab-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+.eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--ink-muted); margin-bottom: 4px; }
+.lab-title { margin: 0 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.25; }
+.lab-lead { margin: 0; max-width: 92ch; color: var(--ink-secondary); font-size: 13.5px; line-height: 1.55; }
+.kbd-hint {
+  font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted);
+  background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 4px 9px; white-space: nowrap;
+}
+
+/* KPI Grid */
+.kpi-grid { display: grid; gap: 10px; margin-bottom: 12px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; box-shadow: var(--shadow-card); }
+.kpi-label { font-size: 11px; font-weight: 500; color: var(--ink-muted); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 16.5px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+.accent-blue { color: var(--blue); }
+.accent-teal { color: var(--teal); }
+.accent-green { color: var(--green); }
+.accent-amber { color: var(--amber); }
+.accent-red { color: var(--red); }
+.accent-purple { color: var(--purple); }
+
+/* Toolbars & Inputs */
+.toolbar {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
+  padding: 10px 14px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 9px; box-shadow: var(--shadow-card);
+}
+.toolbar-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.toolbar-divider { padding-top: 8px; border-top: 1px solid var(--border); }
+.btn-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.btn {
+  appearance: none; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+  padding: 6px 11px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: var(--surface-alt); }
+.btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.btn-primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn-primary:hover:not(:disabled) { opacity: 0.9; background: var(--ink); }
+.btn-blue { background: var(--blue-soft); border-color: var(--blue-border); color: var(--blue); }
+.btn-teal { background: var(--teal-soft); border-color: var(--teal-border); color: var(--teal); }
+.btn-amber { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
+.btn-red { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
+.btn-danger { background: var(--red-solid); color: #ffffff; border-color: var(--red-solid); }
+.btn.is-active { box-shadow: inset 0 0 0 1.5px currentColor; }
+
+.num-input {
+  width: 68px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border-strong);
+  background: var(--surface-alt); color: var(--ink); font-family: var(--font-mono); font-size: 12.5px;
+}
+.slider-inline {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-secondary);
+  background: var(--surface-alt); border: 1px solid var(--border); padding: 4px 8px; border-radius: 6px;
+}
+.slider-inline strong { font-family: var(--font-mono); color: var(--ink); min-width: 44px; display: inline-block; text-align: right; }
+.slider-inline input[type="range"] { width: 78px; accent-color: var(--blue); cursor: pointer; }
+
+.toggle-pill {
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px; border-radius: 7px;
+  border: 1px solid var(--border-strong); background: var(--surface-alt); cursor: pointer;
+  user-select: none; font-size: 12px; font-weight: 600;
+}
+.toggle-pill input { position: absolute; opacity: 0; width: 0; height: 0; }
+.toggle-track { width: 32px; height: 18px; border-radius: 99px; background: var(--border-strong); position: relative; flex-shrink: 0; transition: background 140ms; }
+.toggle-thumb { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #ffffff; transition: transform 140ms; }
+.toggle-pill input:checked + .toggle-track { background: var(--green); }
+.toggle-pill input:checked + .toggle-track .toggle-thumb { transform: translateX(14px); }
+.toggle-pill.danger-pill input:checked + .toggle-track { background: var(--red-solid); }
+.toggle-pill.danger-pill.is-on { border-color: var(--red-border); background: var(--red-soft); color: var(--red); }
+
+/* Cards & Grids */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; box-shadow: var(--shadow-card); margin-bottom: 12px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.card-title { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
+.legend-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--ink-muted); }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+.grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; margin-bottom: 12px; }
+.grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.svg-wrap { width: 100%; overflow-x: auto; }
+.svg-wrap svg { display: block; width: 100%; height: auto; }
+
+/* Alert Banners & Callouts */
+.alert-banner {
+  border-radius: 9px; padding: 11px 14px; margin-bottom: 12px;
+  border: 1px solid var(--border); background: var(--surface-alt);
+}
+.alert-banner.is-danger { background: var(--red-soft); border-color: var(--red-border); border-left: 4px solid var(--red-solid); }
+.alert-banner.is-safe { background: var(--green-soft); border-color: var(--green-border); border-left: 4px solid var(--green); }
+.alert-banner.is-info { background: var(--blue-soft); border-color: var(--blue-border); border-left: 4px solid var(--blue); }
+.alert-title { font-weight: 700; font-size: 13.5px; margin-bottom: 3px; }
+.alert-banner.is-danger .alert-title { color: var(--red); }
+.alert-banner.is-safe .alert-title { color: var(--green); }
+.alert-body { font-size: 12.5px; color: var(--ink-secondary); line-height: 1.5; }
+
+.status-strip {
+  font-family: var(--font-mono); font-size: 12px; color: var(--ink-secondary);
+  background: var(--surface-alt); border: 1px solid var(--border); border-radius: 7px;
+  padding: 7px 11px; margin-top: 8px;
+}
+
+/* MVCC Cards & Timeline */
+.rv-card { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+.rv-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; font-weight: 700; font-size: 12.5px; }
+.badge { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px; border: 1px solid var(--border); }
+.badge-active { background: var(--blue-soft); color: var(--blue); border-color: var(--blue-border); }
+.badge-blocked { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-border); }
+.badge-committed { background: var(--green-soft); color: var(--green); border-color: var(--green-border); }
+.badge-aborted { background: var(--red-soft); color: var(--red); border-color: var(--red-border); }
+.badge-idle { background: var(--surface); color: var(--ink-muted); }
+.rv-meta { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-secondary); line-height: 1.55; }
+
+.timeline-list { display: flex; flex-direction: column; gap: 5px; max-height: 250px; overflow-y: auto; }
+.tl-row {
+  display: grid; grid-template-columns: 28px 46px 1fr auto; align-items: center; gap: 8px;
+  padding: 6px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-alt); font-size: 12px;
+}
+.tl-row.is-violation { background: var(--red-soft); border-color: var(--red-border); }
+.tl-row.is-blocked { background: var(--amber-soft); border-color: var(--amber-border); }
+.tl-row.is-safe { background: var(--teal-soft); border-color: var(--teal-border); }
+.tl-sql { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink); overflow-wrap: anywhere; }
+
+/* Join Breakdown Bars */
+.algo-row { padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-alt); margin-bottom: 8px; }
+.algo-row.is-chosen { border-color: var(--blue-border); background: var(--blue-soft); }
+.algo-row.is-disaster { border-color: var(--red-border); background: var(--red-soft); }
+.algo-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 12.5px; font-weight: 700; }
+.bar-track { width: 100%; height: 10px; border-radius: 99px; background: var(--svg-track); overflow: hidden; display: flex; }
+.bar-io { background: var(--blue-solid); height: 100%; }
+.bar-cpu { background: var(--teal); height: 100%; }
+.algo-sub { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); margin-top: 4px; }
+
+@media (max-width: 960px) {
+  .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid-2, .grid-2-eq { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+  
+/* SystemsLabs Portal Breadcrumb */
+.sl-portal-bar{background:var(--surface-alt,#f4f3ee);border-bottom:1px solid var(--border,#dfddd4);font-size:11px;line-height:1.25}
+.sl-portal-bar-inner{max-width:1320px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.sl-portal-back{display:inline-flex;align-items:center;gap:6px;color:var(--ink,#111318);text-decoration:none;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;flex-shrink:0}
+.sl-portal-back:hover{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-portal-siblings a{color:var(--ink-muted,var(--ink-2,var(--muted,#676e7c)));text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-portal-siblings a:hover,.sl-portal-siblings a.sl-cur{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings a.sl-cur{font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html" class="sl-cur">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">DB</div>
+        <div>
+          <div class="brand-name">DBInternalsLab</div>
+          <div class="brand-sub" data-i18n="brandSubtitle">Interactive Database Storage, MVCC &amp; Query Optimizer Laboratory</div>
+        </div>
+      </div>
+
+      <nav class="lab-tabs" role="tablist" aria-label="Database Internals Labs">
+        <button class="lab-tab active" role="tab" aria-selected="true" data-tab="btree" id="tab-btree" type="button">
+          <span class="tab-num">01</span>
+          <span data-i18n="tabs.btree">B+Tree Splits &amp; Scan</span>
+        </button>
+        <button class="lab-tab" role="tab" aria-selected="false" data-tab="mvcc" id="tab-mvcc" type="button">
+          <span class="tab-num">02</span>
+          <span data-i18n="tabs.mvcc">MVCC &amp; Write Skew</span>
+        </button>
+        <button class="lab-tab" role="tab" aria-selected="false" data-tab="join" id="tab-join" type="button">
+          <span class="tab-num">03</span>
+          <span data-i18n="tabs.join">Join Cost &amp; Stale Stats</span>
+        </button>
+      </nav>
+
+      <div class="topbar-utils">
+        <div class="segmented" role="group" aria-label="Language">
+          <button class="seg-btn active" id="lang-en" data-lang="en" type="button">EN</button>
+          <button class="seg-btn" id="lang-zh" data-lang="zh" type="button">中文</button>
+        </div>
+        <button class="util-btn" id="theme-toggle" type="button">
+          <span class="theme-dot" aria-hidden="true"></span>
+          <span id="theme-label" data-i18n="common.themeDark">Ink Dark</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- =================================================================== -->
+    <!-- LAB 01: B+TREE PAGE SPLITS, FILL FACTOR & RANGE SCAN                -->
+    <!-- =================================================================== -->
+    <section class="lab-panel active" id="panel-btree" data-panel="btree">
+      <div class="lab-header">
+        <div>
+          <div class="eyebrow" data-i18n="btree.eyebrow">LAB 01 · STORAGE ENGINE B+TREE INTERNALS</div>
+          <h1 class="lab-title" data-i18n="btree.title">B+Tree Page Splits, Fill Factor &amp; Range Scan</h1>
+          <p class="lab-lead" data-i18n="btree.lead"></p>
+        </div>
+        <div class="kbd-hint" data-i18n="common.kbdHint">1-3: Switch Labs · Step / Reset</div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="btree.kpiFill">Leaf Fill Factor</div>
+          <div class="kpi-value accent-teal" id="bt-kpi-fill">0%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="btree.kpiSplits">Total Page Splits</div>
+          <div class="kpi-value accent-purple" id="bt-kpi-splits">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="btree.kpiHeight">Tree Height</div>
+          <div class="kpi-value accent-blue" id="bt-kpi-height">1</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="btree.kpiLeaves">Leaf Pages · Keys</div>
+          <div class="kpi-value" id="bt-kpi-leaves">1 · 0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="btree.kpiReads">Last Scan Page Reads</div>
+          <div class="kpi-value accent-amber" id="bt-kpi-reads">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="btree.kpiMode">Order (Max Keys)</div>
+          <div class="kpi-value" id="bt-kpi-order">M=4 (3)</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="segmented" role="group" aria-label="B+Tree Order">
+            <button class="seg-btn active" id="bt-order-4" type="button" data-i18n="btree.order4">Order-4 (max 3)</button>
+            <button class="seg-btn" id="bt-order-5" type="button" data-i18n="btree.order5">Order-5 (max 4)</button>
+          </div>
+          <button class="btn btn-teal" id="bt-seq-batch" type="button" data-i18n="btree.seqBatch">Sequential +12 (UUIDv7)</button>
+          <button class="btn btn-amber" id="bt-rand-batch" type="button" data-i18n="btree.randBatch">Random +12 (UUIDv4)</button>
+          <button class="btn" id="bt-reset" type="button" data-i18n="common.reset">Reset</button>
+        </div>
+        <div class="toolbar-row toolbar-divider">
+          <input class="num-input" id="bt-key-input" type="number" value="42" min="1" max="9999" aria-label="Key value" />
+          <button class="btn btn-primary" id="bt-insert-btn" type="button" data-i18n="btree.insertBtn">Insert Key</button>
+          <button class="btn btn-red" id="bt-delete-btn" type="button" data-i18n="btree.deleteBtn">Delete Key</button>
+          <span style="color:var(--border-strong)">|</span>
+          <input class="num-input" id="bt-range-lo" type="number" value="20" min="0" max="9999" aria-label="Range low" />
+          <span class="mono" style="color:var(--ink-muted)">..</span>
+          <input class="num-input" id="bt-range-hi" type="number" value="55" min="0" max="9999" aria-label="Range high" />
+          <button class="btn btn-blue" id="bt-range-btn" type="button" data-i18n="btree.rangeBtn">Range Scan</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title" data-i18n="btree.canvasTitle">B+Tree Structure &amp; Leaf Linked List</div>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span><span data-i18n="btree.legendDescent">Root→Leaf Descent</span></span>
+            <span class="legend-item"><span class="swatch" style="background:var(--teal)"></span><span data-i18n="btree.legendLeafScan">Horizontal next Scan</span></span>
+            <span class="legend-item"><span class="swatch" style="background:var(--purple)"></span><span data-i18n="btree.legendSplit">Split Page</span></span>
+          </div>
+        </div>
+        <div class="svg-wrap" id="bt-svg-host"></div>
+        <div class="status-strip" id="bt-status"></div>
+      </div>
+
+      <div class="alert-banner is-info">
+        <div class="alert-title" data-i18n="btree.calloutTitle"></div>
+        <div class="alert-body" data-i18n="btree.calloutBody"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LAB 02: MVCC SNAPSHOT ISOLATION & WRITE SKEW ANOMALY                -->
+    <!-- =================================================================== -->
+    <section class="lab-panel" id="panel-mvcc" data-panel="mvcc">
+      <div class="lab-header">
+        <div>
+          <div class="eyebrow" data-i18n="mvcc.eyebrow">LAB 02 · CONCURRENCY CONTROL &amp; SNAPSHOT ISOLATION</div>
+          <h1 class="lab-title" data-i18n="mvcc.title">MVCC Version Chains, ReadViews &amp; The Write Skew Anomaly</h1>
+          <p class="lab-lead" data-i18n="mvcc.lead"></p>
+        </div>
+        <div class="kbd-hint" data-i18n="common.kbdHint">1-3: Switch Labs · Step / Reset</div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="mvcc.kpiInvariant">Business Invariant (≥1)</div>
+          <div class="kpi-value accent-green" id="mv-kpi-inv">PRESERVED</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="mvcc.kpiOnCall">Committed On-Call</div>
+          <div class="kpi-value accent-teal" id="mv-kpi-count">2</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="mvcc.kpiTxA">Tx A (trx=101)</div>
+          <div class="kpi-value accent-blue" id="mv-kpi-txa">IDLE</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="mvcc.kpiTxB">Tx B (trx=102)</div>
+          <div class="kpi-value accent-teal" id="mv-kpi-txb">IDLE</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="mvcc.kpiRw">SSI RW-Antidependencies</div>
+          <div class="kpi-value accent-purple" id="mv-kpi-rw">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="mvcc.kpiStep">Timeline Progress</div>
+          <div class="kpi-value" id="mv-kpi-step">0 / 8</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="segmented" role="group" aria-label="Isolation Mode">
+            <button class="seg-btn active" id="mv-mode-si" data-mode="si" type="button" data-i18n="mvcc.modeSi">REPEATABLE READ / SI (Bug)</button>
+            <button class="seg-btn" id="mv-mode-fu" data-mode="for_update" type="button" data-i18n="mvcc.modeForUpdate">SELECT ... FOR UPDATE</button>
+            <button class="seg-btn" id="mv-mode-ssi" data-mode="ssi" type="button" data-i18n="mvcc.modeSsi">SSI (PG SERIALIZABLE)</button>
+          </div>
+          <button class="btn btn-danger" id="mv-run-all" type="button" data-i18n="mvcc.runClassic">Run Classic Write Skew</button>
+          <button class="btn btn-primary" id="mv-step" type="button" data-i18n="common.step">Step</button>
+          <button class="btn" id="mv-reset" type="button" data-i18n="common.reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="alert-banner is-info" id="mv-alert">
+        <div class="alert-title" id="mv-alert-title"></div>
+        <div class="alert-body" id="mv-alert-body"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title" data-i18n="mvcc.tableTitle">Table Rows &amp; Undo Log Version Chains</div>
+          </div>
+          <div class="svg-wrap" id="mv-chains-host"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title" data-i18n="mvcc.readViewTitle">Active Transaction ReadViews &amp; Conflict Graph</div>
+          </div>
+          <div id="mv-rv-host"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title" data-i18n="mvcc.timelineTitle">Execution Interleaving Timeline</div>
+        </div>
+        <div class="timeline-list" id="mv-timeline-host"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LAB 03: SQL QUERY OPTIMIZER JOIN COST & STALE-STATS CLIFF           -->
+    <!-- =================================================================== -->
+    <section class="lab-panel" id="panel-join" data-panel="join">
+      <div class="lab-header">
+        <div>
+          <div class="eyebrow" data-i18n="join.eyebrow">LAB 03 · QUERY OPTIMIZER PHYSICAL JOIN COST MODEL</div>
+          <h1 class="lab-title" data-i18n="join.title">SQL Join Cost Showdown &amp; The Stale-Stats Plan Flip Cliff</h1>
+          <p class="lab-lead" data-i18n="join.lead"></p>
+        </div>
+        <div class="kbd-hint" data-i18n="common.kbdHint">1-3: Switch Labs · Step / Reset</div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="join.kpiChosen">Planner Choice</div>
+          <div class="kpi-value accent-blue" id="jn-kpi-chosen">Hash Join</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="join.kpiOptimal">True Optimal Plan</div>
+          <div class="kpi-value accent-teal" id="jn-kpi-optimal">Hash Join</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="join.kpiPenalty">Actual Penalty vs Optimal</div>
+          <div class="kpi-value accent-green" id="jn-kpi-penalty">1.0×</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="join.kpiCrossover">INLJ / Hash Crossover</div>
+          <div class="kpi-value accent-amber" id="jn-kpi-cross">1.5%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="join.kpiRows">Actual vs Est Filtered |R|</div>
+          <div class="kpi-value" id="jn-kpi-rows">35k / 35k</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="join.kpiHashMem">Grace Hash Memory</div>
+          <div class="kpi-value accent-teal" id="jn-kpi-mem">In-RAM</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="slider-inline">
+            <label for="jn-outer"><span data-i18n="join.outerLabel">Outer |R|</span> <strong id="jn-outer-val">100k</strong></label>
+            <input type="range" id="jn-outer" min="2" max="5" step="0.05" value="5" />
+          </div>
+          <div class="slider-inline">
+            <label for="jn-inner"><span data-i18n="join.innerLabel">Inner |S|</span> <strong id="jn-inner-val">400k</strong></label>
+            <input type="range" id="jn-inner" min="3" max="6" step="0.05" value="5.602" />
+          </div>
+          <div class="slider-inline">
+            <label for="jn-sel"><span data-i18n="join.selLabel">Filter Sel</span> <strong id="jn-sel-val">35%</strong></label>
+            <input type="range" id="jn-sel" min="-3" max="0" step="0.05" value="-0.456" />
+          </div>
+          <div class="slider-inline">
+            <label for="jn-mem"><span data-i18n="join.memLabel">work_mem</span> <strong id="jn-mem-val">12 MB</strong></label>
+            <input type="range" id="jn-mem" min="1" max="64" step="1" value="12" />
+          </div>
+        </div>
+        <div class="toolbar-row toolbar-divider">
+          <label class="toggle-pill" id="jn-idx-pill">
+            <input type="checkbox" id="jn-has-index" checked />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span data-i18n="join.indexToggle">Index on S.key</span>
+          </label>
+          <label class="toggle-pill danger-pill" id="jn-stale-pill">
+            <input type="checkbox" id="jn-stale-stats" />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span data-i18n="join.staleToggle">Inject Stale Stats (ANALYZE 50× outdated)</span>
+          </label>
+          <button class="btn" id="jn-reset" type="button" data-i18n="common.reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="alert-banner is-safe" id="jn-alert">
+        <div class="alert-title" id="jn-alert-title"></div>
+        <div class="alert-body" id="jn-alert-body"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title" data-i18n="join.chartTitle">Log-Scale Cost Crossover Curve</div>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>INLJ</span>
+              <span class="legend-item"><span class="swatch" style="background:var(--teal)"></span>Hash</span>
+              <span class="legend-item"><span class="swatch" style="background:var(--blue)"></span>Sort-Merge</span>
+              <span class="legend-item"><span class="swatch" style="background:var(--purple)"></span>BNLJ</span>
+            </div>
+          </div>
+          <div class="svg-wrap" id="jn-chart-host"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title" data-i18n="join.breakdownTitle">Physical Join Operator Cost Breakdown</div>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch" style="background:var(--blue-solid)"></span>I/O</span>
+              <span class="legend-item"><span class="swatch" style="background:var(--teal)"></span>CPU</span>
+            </div>
+          </div>
+          <div id="jn-breakdown-host"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+(function() {
+  'use strict';
+  const __defs = Object.create(null);
+  const __cache = Object.create(null);
+  function __require(id) {
+    if (__cache[id]) return __cache[id];
+    const fn = __defs[id];
+    if (!fn) throw new Error('Missing bundled module: ' + id);
+    const exp = {};
+    __cache[id] = exp;
+    fn(exp, __require);
+    return exp;
+  }
+
+  __defs['./i18n.js'] = function(__exports, __require) {
+/**
+ * Bilingual EN / 中文 Dictionary for DBInternalsLab (zero external deps)
+ */
+const I18N = {
+  en: {
+    brandSubtitle: 'Interactive Database Storage, MVCC & Query Optimizer Laboratory',
+    tabs: {
+      btree: 'B+Tree Splits & Scan',
+      mvcc: 'MVCC & Write Skew',
+      join: 'Join Cost & Stale Stats',
+    },
+    common: {
+      themeDark: 'Ink Dark',
+      themeLight: 'Daylight Paper',
+      kbdHint: '1-3: Switch Labs · Step / Reset',
+      reset: 'Reset',
+      step: 'Step',
+      on: 'ON',
+      off: 'OFF',
+    },
+    btree: {
+      eyebrow: 'LAB 01 · STORAGE ENGINE B+TREE INTERNALS',
+      title: 'B+Tree Page Splits, Fill Factor & Range Scan',
+      lead: 'Compare sequential UUIDv7 / Auto-Inc appends (InnoDB/PG rightmost-page split keeps leaves ~85–100% full) against random UUIDv4 mid-page splits (~60–72% fill factor), then trace a Range Scan across leaf sibling next pointers.',
+      kpiFill: 'Leaf Fill Factor',
+      kpiSplits: 'Total Page Splits',
+      kpiHeight: 'Tree Height',
+      kpiLeaves: 'Leaf Pages · Keys',
+      kpiReads: 'Last Scan Page Reads',
+      kpiMode: 'Order (Max Keys)',
+      order4: 'Order-4 (max 3)',
+      order5: 'Order-5 (max 4)',
+      insertBtn: 'Insert Key',
+      deleteBtn: 'Delete Key',
+      seqBatch: 'Sequential +12 (UUIDv7)',
+      randBatch: 'Random +12 (UUIDv4)',
+      rangeBtn: 'Range Scan',
+      canvasTitle: 'B+Tree Structure & Leaf Linked List',
+      legendDescent: 'Root→Leaf Descent',
+      legendLeafScan: 'Horizontal next Scan',
+      legendSplit: 'Split Page',
+      legendMatch: 'Range Match',
+      emptyHint: 'Tree is empty. Insert keys or click Sequential +12 / Random +12.',
+      calloutTitle: 'Why UUIDv4 Fragments Your Buffer Pool',
+      calloutBody: 'Random keys hit middle leaves and trigger 50/50 splits, wasting ~30–40% of every 16KB page in RAM and on disk. Sequential keys (Auto-Inc / UUIDv7) trigger the rightmost-append optimization, leaving prior leaves tightly packed.',
+      evReset: 'Tree reset.',
+      evInsert: (k) => `Inserted key ${k} without splitting.`,
+      evSplitSeq: (k, n) => `Inserted ${k} → Rightmost-append split (${n} split${n > 1 ? 's' : ''}) preserving full left leaf.`,
+      evSplitMid: (k, n) => `Inserted ${k} → Mid-page 50/50 split (${n} split${n > 1 ? 's' : ''}) causing fragmentation.`,
+      evDup: (k) => `Key ${k} already exists (duplicate ignored).`,
+      evBatchSeq: (c, s) => `Appended ${c} sequential keys (${s} splits). Notice high leaf fill factor!`,
+      evBatchRand: (c, s) => `Inserted ${c} random keys (${s} splits). Notice 50/50 split fragmentation!`,
+      evDel: (k, act) => `Deleted key ${k} (rebalance: ${act}).`,
+      evDelMiss: (k) => `Key ${k} not found in tree.`,
+      evRange: (lo, hi, cnt, r) => `Range [${lo}..${hi}]: ${cnt} keys matched in ${r} page reads (amber descent + teal next walk).`,
+    },
+    mvcc: {
+      eyebrow: 'LAB 02 · CONCURRENCY CONTROL & SNAPSHOT ISOLATION',
+      title: 'MVCC Version Chains, ReadViews & The Write Skew Anomaly',
+      lead: 'Alice and Bob are both on call (invariant: COUNT(on_call) ≥ 1). Step through concurrent transactions inspecting Undo Log chains and ReadViews to see why Snapshot Isolation breaks the invariant — and how FOR UPDATE or PostgreSQL SSI prevents it.',
+      modeSi: 'REPEATABLE READ / SI (Bug)',
+      modeForUpdate: 'SELECT ... FOR UPDATE',
+      modeSsi: 'SSI (PG SERIALIZABLE)',
+      runClassic: 'Run Classic Write Skew',
+      kpiInvariant: 'Business Invariant (≥1)',
+      kpiOnCall: 'Committed On-Call',
+      kpiTxA: 'Tx A (trx=101)',
+      kpiTxB: 'Tx B (trx=102)',
+      kpiRw: 'SSI RW-Antidependencies',
+      kpiStep: 'Timeline Progress',
+      okBadge: 'PRESERVED',
+      violatedBadge: 'VIOLATED (0!)',
+      tableTitle: 'Table Rows & Undo Log Version Chains (trx_id → roll_ptr)',
+      readViewTitle: 'Active Transaction ReadViews & Conflict Graph',
+      timelineTitle: 'Execution Interleaving Timeline',
+      alertViolationTitle: 'RED INVARIANT VIOLATION: 0 DOCTORS ON CALL (WRITE SKEW!)',
+      alertViolationBody: 'Both Tx A and Tx B read count=2 from their Snapshot ReadViews and updated disjoint rows (Alice vs Bob), so row-level X-locks never conflicted. Both committed cleanly — violating COUNT(on_call) ≥ 1.',
+      alertSafeForUpdateTitle: 'INVARIANT PRESERVED BY PESSIMISTIC ROW LOCKS (FOR UPDATE)',
+      alertSafeForUpdateBody: 'Tx A acquired X-locks on both Alice & Bob during SELECT ... FOR UPDATE. Tx B blocked until Tx A committed, then performed a Current Read seeing count=1 and safely rolled back.',
+      alertSafeSsiTitle: 'INVARIANT PRESERVED BY SSI (ERROR 40001 serialization_failure)',
+      alertSafeSsiBody: 'Non-blocking SIREAD locks tracked an RW-antidependency cycle (Tx A --rw--> Tx B --rw--> Tx A). When Tx A committed first, PostgreSQL SSI aborted Tx B with ERROR 40001 to guarantee serializability.',
+      alertReadyTitle: 'Ready to Replay Classic Doctor On-Call Interleaving',
+      alertReadyBody: 'Click "Run Classic Write Skew" or press Step to watch ReadViews, Undo Log version chains, locks, and RW-antidependency edges evolve.',
+      noReadView: 'ReadView not yet created (awaiting first SELECT)',
+      noRwEdges: 'No RW-antidependency edges',
+      rwCycleWarn: 'CYCLE DETECTED: Tx A ⇄ Tx B',
+      currentHead: 'HEAD',
+      undoNode: 'UNDO',
+      rolledBack: 'ROLLED BACK',
+      uncommitted: 'UNCOMMITTED',
+      committed: 'COMMITTED',
+      xLockLabel: 'X-LOCK',
+      sireadLabel: 'SIREAD',
+    },
+    join: {
+      eyebrow: 'LAB 03 · QUERY OPTIMIZER PHYSICAL JOIN COST MODEL',
+      title: 'SQL Join Cost Showdown & The Stale-Stats Plan Flip Cliff',
+      lead: 'Explore PostgreSQL/InnoDB I/O + CPU costs across 4 physical join operators. Shrink work_mem to trigger Grace Hash Join disk spill, or inject 50× outdated ANALYZE statistics to witness a catastrophic Index Nested Loop plan flip.',
+      outerLabel: 'Outer |R|',
+      innerLabel: 'Inner |S|',
+      selLabel: 'Filter Sel',
+      memLabel: 'work_mem',
+      indexToggle: 'Index on S.key',
+      staleToggle: 'Inject Stale Stats (ANALYZE 50× outdated)',
+      kpiChosen: 'Planner Choice',
+      kpiOptimal: 'True Optimal Plan',
+      kpiPenalty: 'Actual Penalty vs Optimal',
+      kpiCrossover: 'INLJ / Hash Crossover',
+      kpiRows: 'Actual vs Est Filtered |R|',
+      kpiHashMem: 'Grace Hash Memory',
+      inRam: 'In-RAM (1 batch)',
+      spilled: (b) => `SPILL TO DISK (${b} batches)`,
+      chartTitle: 'Log-Scale Cost Crossover Curve (Selectivity 0.1% → 100%)',
+      breakdownTitle: 'Physical Join Operator Cost Breakdown (I/O vs CPU)',
+      disasterTitle: (ratio) => `PLAN FLIP DISASTER: ACTUAL COST = ${ratio}× SLOWER THAN HASH JOIN!`,
+      disasterBody: (est, act) => `Stale ANALYZE stats convinced the planner only ${est} rows pass the filter (picking Index Nested Loop), when actually ${act} rows arrive — turning a sequential Hash Join into tens of thousands of random index+heap page fetches!`,
+      healthyTitle: 'Healthy Cost-Based Plan Selection',
+      healthyBody: (algo, sel) => `With accurate statistics at ${sel} selectivity, the optimizer picks ${algo}. Toggle "Inject Stale Stats" to simulate an outdated ANALYZE table.`,
+      unavailable: 'No Index',
+      ioTag: 'I/O',
+      cpuTag: 'CPU',
+      xAxis: 'Filter Selectivity (log scale)',
+      yAxis: 'Optimizer Cost (log10)',
+      algoNames: {
+        bnlj: 'Block Nested Loop',
+        inlj: 'Index Nested Loop',
+        hash: 'Grace Hash Join',
+        merge: 'Sort-Merge Join',
+      },
+      algoShort: {
+        bnlj: 'BNLJ',
+        inlj: 'INLJ',
+        hash: 'Hash Join',
+        merge: 'Sort-Merge',
+      },
+    },
+  },
+  zh: {
+    brandSubtitle: '数据库存储引擎、MVCC 与查询优化器交互实验台',
+    tabs: {
+      btree: 'B+Tree 分裂与扫描',
+      mvcc: 'MVCC 与写偏斜',
+      join: 'Join 代价与统计过期',
+    },
+    common: {
+      themeDark: '墨色暗夜',
+      themeLight: '日光纸感',
+      kbdHint: '1-3: 切换实验 · 单步 / 重置',
+      reset: '重置',
+      step: '单步执行',
+      on: '开启',
+      off: '关闭',
+    },
+    btree: {
+      eyebrow: '实验 01 · 存储引擎 B+TREE 页分裂与范围扫描',
+      title: 'B+Tree 页分裂、页填充率与范围扫描',
+      lead: '对比顺序写入（UUIDv7 / 自增主键触发 InnoDB/PG 最右页追加优化，填充率 ~85–100%）与随机写入（UUIDv4 触发页中 50/50 分裂，填充率跌至 ~60–72%），并用范围扫描追踪叶子 next 指针读取页数。',
+      kpiFill: '叶子页填充率',
+      kpiSplits: '累计页分裂',
+      kpiHeight: '树高 (层)',
+      kpiLeaves: '叶子页 · 键数',
+      kpiReads: '上次扫描读页',
+      kpiMode: '阶数 (最大键数)',
+      order4: '4 阶 (最多 3 键)',
+      order5: '5 阶 (最多 4 键)',
+      insertBtn: '插入键',
+      deleteBtn: '删除键',
+      seqBatch: '顺序插入 +12 (UUIDv7)',
+      randBatch: '随机插入 +12 (UUIDv4)',
+      rangeBtn: '范围扫描',
+      canvasTitle: 'B+Tree 页结构与叶子双向/单向链',
+      legendDescent: '根→叶下行路径',
+      legendLeafScan: '叶子 next 横向扫描',
+      legendSplit: '刚分裂页',
+      legendMatch: '命中键',
+      emptyHint: '当前为空树，请插入键或点击「顺序插入 +12」/「随机插入 +12」。',
+      calloutTitle: '为什么 UUIDv4 会打碎你的 Buffer Pool？',
+      calloutBody: '随机主键持续命中中间叶子页，触发 50/50 页分裂，导致每个 16KB 数据页浪费 30–40% 的内存与磁盘空间；而自增/UUIDv7 触发最右追加优化，旧页保持满载。',
+      evReset: '已重置 B+Tree。',
+      evInsert: (k) => `插入键 ${k}，未触发页分裂。`,
+      evSplitSeq: (k, n) => `插入 ${k} → 触发最右追加分裂（${n} 次），旧叶子页保持满载。`,
+      evSplitMid: (k, n) => `插入 ${k} → 触发页中 50/50 分裂（${n} 次），产生页碎片。`,
+      evDup: (k) => `键 ${k} 已存在（忽略重复写入）。`,
+      evBatchSeq: (c, s) => `顺序追加 ${c} 个键（分裂 ${s} 次），观察高叶子页填充率！`,
+      evBatchRand: (c, s) => `随机写入 ${c} 个键（分裂 ${s} 次），观察 50/50 页分裂碎片化！`,
+      evDel: (k, act) => `删除键 ${k}（再平衡：${act}）。`,
+      evDelMiss: (k) => `键 ${k} 不在树中。`,
+      evRange: (lo, hi, cnt, r) => `范围 [${lo}..${hi}]：命中 ${cnt} 个键，共读取 ${r} 个页（琥珀下行 + 青色 next 扫描）。`,
+    },
+    mvcc: {
+      eyebrow: '实验 02 · 并发控制、快照隔离与写偏斜异常',
+      title: 'MVCC 版本链、ReadView 与写偏斜 (Write Skew) 异常',
+      lead: 'Alice 与 Bob 均在值班（业务不变量：在岗医生 ≥ 1）。单步追踪 Undo Log 版本链与 ReadView 可见性判定，亲眼见证快照隔离如何击穿不变量，以及 FOR UPDATE 与 PostgreSQL SSI 如何堵住漏洞。',
+      modeSi: '可重复读 / 快照隔离 (有漏洞)',
+      modeForUpdate: 'SELECT ... FOR UPDATE 悲观锁',
+      modeSsi: 'SSI 可串行化快照隔离 (PG)',
+      runClassic: '一键运行经典写偏斜',
+      kpiInvariant: '业务不变量 (≥1)',
+      kpiOnCall: '已提交在岗人数',
+      kpiTxA: '事务 A (trx=101)',
+      kpiTxB: '事务 B (trx=102)',
+      kpiRw: 'SSI 读写反依赖边',
+      kpiStep: '执行进度',
+      okBadge: '安全守恒',
+      violatedBadge: '被击穿 (0人!)',
+      tableTitle: '数据行与 Undo Log 版本链 (trx_id → roll_ptr)',
+      readViewTitle: '事务 ReadView 与读写反依赖图',
+      timelineTitle: '并发交错执行时间线',
+      alertViolationTitle: '红色警报：业务不变量被击穿 — 0 名医生在岗（写偏斜异常！）',
+      alertViolationBody: 'Tx A 与 Tx B 均从各自 ReadView 读到 count=2，但分别修改不同行（Alice vs Bob），行级排他锁互不冲突，最终双双提交成功，导致在岗人数归零！',
+      alertSafeForUpdateTitle: '悲观行锁 (FOR UPDATE) 成功守住不变量',
+      alertSafeForUpdateBody: 'Tx A 执行 SELECT ... FOR UPDATE 锁住 Alice 与 Bob 两行；Tx B 阻塞等待至 Tx A 提交后执行当前读，看到 count=1 并由业务守卫安全回滚。',
+      alertSafeSsiTitle: 'SSI 成功拦截环路 (ERROR 40001 serialization_failure)',
+      alertSafeSsiBody: '非阻塞 SIREAD 锁追踪到读写反依赖环（Tx A --rw--> Tx B --rw--> Tx A）。Tx A 率先提交后，PostgreSQL SSI 以 ERROR 40001 中止 Tx B，严格保证可串行化。',
+      alertReadyTitle: '就绪：回放经典「医生值班」写偏斜交错',
+      alertReadyBody: '点击「一键运行经典写偏斜」或「单步执行」，观察 ReadView、Undo 版本链、行锁与 RW 反依赖边的实时变化。',
+      noReadView: '尚未生成 ReadView（等待首次 SELECT）',
+      noRwEdges: '暂无读写反依赖边',
+      rwCycleWarn: '检测到环路：Tx A ⇄ Tx B',
+      currentHead: '当前版',
+      undoNode: '历史版',
+      rolledBack: '已回滚',
+      uncommitted: '未提交',
+      committed: '已提交',
+      xLockLabel: '排他锁 X',
+      sireadLabel: 'SIREAD 锁',
+    },
+    join: {
+      eyebrow: '实验 03 · 查询优化器物理 Join 代价模型',
+      title: 'SQL 物理 Join 代价对决与「过期统计信息」悬崖',
+      lead: '基于 PostgreSQL/InnoDB I/O + CPU 代价模型实时对比 4 种物理连接算法。调小 work_mem 观察 Grace Hash Join 落盘代价骤增，或开启「统计信息过期 50×」直击执行计划翻车！',
+      outerLabel: '外表 |R|',
+      innerLabel: '内表 |S|',
+      selLabel: '过滤选择率',
+      memLabel: 'work_mem',
+      indexToggle: 'S.key 存在索引',
+      staleToggle: '注入过期统计信息 (ANALYZE 落后 50×)',
+      kpiChosen: '优化器选择计划',
+      kpiOptimal: '真实最优计划',
+      kpiPenalty: '实际代价劣化倍数',
+      kpiCrossover: 'INLJ / Hash 交叉点',
+      kpiRows: '真实 vs 估算过滤 |R|',
+      kpiHashMem: 'Grace Hash 内存态',
+      inRam: '全内存 (1 批)',
+      spilled: (b) => `磁盘溢出 (${b} 批)`,
+      chartTitle: '对数坐标代价交叉曲线（选择率 0.1% → 100%）',
+      breakdownTitle: '4 种物理 Join 代价拆解（I/O vs CPU）',
+      disasterTitle: (ratio) => `执行计划翻车警报：实际代价竟比 Hash Join 慢 ${ratio}×！`,
+      disasterBody: (est, act) => `过期 ANALYZE 统计信息让优化器误以为只有 ${est} 行通过过滤（从而选择 Index Nested Loop），但实际涌入 ${act} 行——把一次顺序 Hash Join 变成了数万次随机索引+回表 I/O！`,
+      healthyTitle: '统计信息准确：优化器命中真实最优计划',
+      healthyBody: (algo, sel) => `在 ${sel} 选择率下统计信息准确，优化器选择了 ${algo}。打开「注入过期统计信息」体验经典的线上计划跳变事故。`,
+      unavailable: '无索引',
+      ioTag: 'I/O',
+      cpuTag: 'CPU',
+      xAxis: '过滤选择率 (对数刻度)',
+      yAxis: '优化器代价 (log10)',
+      algoNames: {
+        bnlj: '块嵌套循环 (BNLJ)',
+        inlj: '索引嵌套循环 (INLJ)',
+        hash: 'Grace 哈希连接',
+        merge: '排序归并连接',
+      },
+      algoShort: {
+        bnlj: 'BNLJ',
+        inlj: 'INLJ',
+        hash: 'Hash Join',
+        merge: 'Sort-Merge',
+      },
+    },
+  },
+};
+function createTranslator(getLang) {
+  return function t(path, ...args) {
+    const lang = getLang();
+    const parts = path.split('.');
+    let node = I18N[lang] || I18N.en;
+    for (const p of parts) {
+      node = node?.[p];
+    }
+    if (typeof node === 'function') return node(...args);
+    return node !== undefined ? node : path;
+  };
+}
+
+__exports.I18N = I18N;
+__exports.createTranslator = createTranslator;
+
+  };
+
+  __defs['./sim-btree.js'] = function(__exports, __require) {
+/**
+ * Lab 01 Engine — Deterministic B+Tree with Page Splits, Fill Factor & Range Scan
+ * Supports Order-4 (max 3 keys) & Order-5 (max 4 keys), leaf sibling `next` pointers,
+ * InnoDB/PG rightmost-append split optimization vs random 50/50 splits, and delete borrow/merge.
+ */
+const DEFAULT_ORDER = 4;
+const DEFAULT_PRNG_SEED = 147;
+const RANDOM_KEY_SPACE = 899;
+const RANDOM_KEY_OFFSET = 100;
+function createMulberry32(seed = DEFAULT_PRNG_SEED) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+class BPlusTree {
+  constructor(order = DEFAULT_ORDER) {
+    this.setOrder(order);
+  }
+
+  setOrder(order) {
+    this.order = order === 5 ? 5 : 4;
+    this.maxKeys = this.order - 1;
+    this.minLeafKeys = Math.floor(this.order / 2);
+    this.minInternalKeys = Math.ceil(this.order / 2) - 1;
+    this.reset();
+  }
+
+  reset() {
+    this.nextNodeId = 1;
+    this.root = this._createNode(true);
+    this.totalSplits = 0;
+    this.rightmostSplits = 0;
+    this.midPageSplits = 0;
+    this.rightmostStreak = 0;
+    this.lastSeqKey = 0;
+    this.rng = createMulberry32(DEFAULT_PRNG_SEED);
+    this._setHighlight('idle');
+    this.lastEvent = { type: 'reset', detail: '' };
+  }
+
+  _setHighlight(kind, overrides = {}) {
+    this.highlight = {
+      kind, descentPath: [], leafScanPath: [], splitNodes: [], touchedKeys: [],
+      matchedKeys: [], pageReads: 0, range: null, ...overrides,
+    };
+  }
+  _createNode(isLeaf) { return { id: this.nextNodeId++, isLeaf, keys: [], children: [], next: null }; }
+  _minSubtreeKey(node) { let cur = node; while (!cur.isLeaf) cur = cur.children[0]; return cur.keys[0]; }
+
+  _descend(key) {
+    const stack = [];
+    const descentPath = [];
+    let cur = this.root;
+    while (!cur.isLeaf) {
+      descentPath.push(cur.id);
+      let idx = 0;
+      while (idx < cur.keys.length && key >= cur.keys[idx]) idx++;
+      stack.push({ node: cur, childIdx: idx });
+      cur = cur.children[idx];
+    }
+    descentPath.push(cur.id);
+    return { leaf: cur, stack, descentPath };
+  }
+
+  insert(rawKey) {
+    const key = Number(rawKey);
+    if (!Number.isFinite(key)) return { inserted: false, reason: 'invalid' };
+    const intKey = Math.trunc(key);
+    const { leaf, stack, descentPath } = this._descend(intKey);
+
+    if (leaf.keys.includes(intKey)) {
+      this._setHighlight('duplicate', { descentPath, touchedKeys: [intKey], pageReads: descentPath.length });
+      this.lastEvent = { type: 'duplicate', key: intKey };
+      return { inserted: false, reason: 'duplicate', key: intKey };
+    }
+
+    let pos = 0;
+    while (pos < leaf.keys.length && leaf.keys[pos] < intKey) pos++;
+    const appendedAtRightmost = leaf.next === null && pos === leaf.keys.length;
+    leaf.keys.splice(pos, 0, intKey);
+    this.rightmostStreak = appendedAtRightmost ? this.rightmostStreak + 1 : 0;
+    if (intKey > this.lastSeqKey) this.lastSeqKey = intKey;
+
+    const splitNodes = [];
+    let splitsInOp = 0;
+    let usedRightmostOpt = false;
+
+    if (leaf.keys.length > this.maxKeys) {
+      // InnoDB PAGE_N_DIRECTION / PostgreSQL P_RIGHTMOST sequential-append optimization
+      const isRightmostAppend = appendedAtRightmost && this.rightmostStreak >= 2;
+      const splitIdx = isRightmostAppend ? this.maxKeys : Math.floor(leaf.keys.length / 2);
+      const rightLeaf = this._createNode(true);
+      rightLeaf.keys = leaf.keys.splice(splitIdx);
+      rightLeaf.next = leaf.next;
+      leaf.next = rightLeaf;
+
+      this.totalSplits++;
+      splitsInOp++;
+      if (isRightmostAppend) { this.rightmostSplits++; usedRightmostOpt = true; }
+      else { this.midPageSplits++; }
+      splitNodes.push(leaf.id, rightLeaf.id);
+      splitsInOp += this._insertIntoParent(stack, rightLeaf.keys[0], rightLeaf, splitNodes);
+    }
+
+    this._setHighlight(splitsInOp > 0 ? 'split' : 'insert', {
+      descentPath, splitNodes, touchedKeys: [intKey], pageReads: descentPath.length,
+    });
+    this.lastEvent = {
+      type: splitsInOp > 0 ? (usedRightmostOpt ? 'split-seq' : 'split-mid') : 'insert',
+      key: intKey,
+      splitsInOp,
+    };
+    return { inserted: true, key: intKey, splitsInOp, usedRightmostOpt };
+  }
+
+  _insertIntoParent(stack, promotedKey, rightChild, splitNodes) {
+    let key = promotedKey;
+    let right = rightChild;
+    let splits = 0;
+
+    while (stack.length > 0) {
+      const { node: parent, childIdx } = stack.pop();
+      parent.keys.splice(childIdx, 0, key);
+      parent.children.splice(childIdx + 1, 0, right);
+      if (parent.keys.length <= this.maxKeys) return splits;
+
+      const midIdx = Math.floor(parent.keys.length / 2);
+      const upKey = parent.keys[midIdx];
+      const rightInternal = this._createNode(false);
+      rightInternal.keys = parent.keys.splice(midIdx + 1);
+      parent.keys.pop();
+      rightInternal.children = parent.children.splice(midIdx + 1);
+
+      this.totalSplits++;
+      this.midPageSplits++;
+      splits++;
+      splitNodes.push(parent.id, rightInternal.id);
+      key = upKey;
+      right = rightInternal;
+    }
+
+    const newRoot = this._createNode(false);
+    newRoot.keys = [key];
+    newRoot.children = [this.root, right];
+    this.root = newRoot;
+    splitNodes.push(newRoot.id);
+    return splits;
+  }
+
+  insertSequentialBatch(count = 12) {
+    const start = this.lastSeqKey === 0 ? 10 : this.lastSeqKey + 5;
+    const keys = [];
+    for (let i = 0; i < count; i++) keys.push(start + i * 5);
+    return this._insertBatch(keys, 'batch-seq');
+  }
+
+  insertRandomBatch(count = 12) {
+    const existing = new Set(this.getAllKeys());
+    const keys = [];
+    for (let attempts = 0; keys.length < count && attempts < count * 40; attempts++) {
+      const k = RANDOM_KEY_OFFSET + Math.floor(this.rng() * RANDOM_KEY_SPACE);
+      if (!existing.has(k)) { existing.add(k); keys.push(k); }
+    }
+    return this._insertBatch(keys, 'batch-rand');
+  }
+
+  _insertBatch(keys, kind) {
+    const insertedKeys = [];
+    const splitNodes = [];
+    let splits = 0;
+    for (const k of keys) {
+      const res = this.insert(k);
+      if (res.inserted) {
+        insertedKeys.push(res.key);
+        splits += res.splitsInOp;
+        splitNodes.push(...this.highlight.splitNodes);
+      }
+    }
+    this._setHighlight(kind, { splitNodes: [...new Set(splitNodes)], touchedKeys: insertedKeys.slice(-3) });
+    this.lastEvent = { type: kind, count: insertedKeys.length, splits };
+    return { insertedKeys, splits };
+  }
+
+  delete(rawKey) {
+    const key = Math.trunc(Number(rawKey));
+    if (!Number.isFinite(key)) return { deleted: false, reason: 'invalid' };
+    const { leaf, stack, descentPath } = this._descend(key);
+    const pos = leaf.keys.indexOf(key);
+    if (pos === -1) {
+      this.lastEvent = { type: 'delete-miss', key };
+      return { deleted: false, reason: 'not-found', key };
+    }
+
+    leaf.keys.splice(pos, 1);
+    const rebalanceAction = leaf !== this.root && leaf.keys.length < this.minLeafKeys
+      ? this._rebalanceLeaf(leaf, stack)
+      : 'none';
+    this._refreshAncestorSeparators(this.root);
+    this._setHighlight('delete', { descentPath, touchedKeys: [key], pageReads: descentPath.length });
+    this.lastEvent = { type: 'delete', key, rebalanceAction };
+    return { deleted: true, key, rebalanceAction };
+  }
+
+  _rebalanceLeaf(leaf, stack) {
+    const { node: parent, childIdx } = stack.pop();
+    const left = childIdx > 0 ? parent.children[childIdx - 1] : null;
+    const right = childIdx < parent.children.length - 1 ? parent.children[childIdx + 1] : null;
+
+    if (left && left.keys.length > this.minLeafKeys) {
+      leaf.keys.unshift(left.keys.pop());
+      parent.keys[childIdx - 1] = leaf.keys[0];
+      return 'borrow-left';
+    }
+    if (right && right.keys.length > this.minLeafKeys) {
+      leaf.keys.push(right.keys.shift());
+      parent.keys[childIdx] = right.keys[0];
+      return 'borrow-right';
+    }
+    if (left) {
+      left.keys.push(...leaf.keys);
+      left.next = leaf.next;
+      parent.keys.splice(childIdx - 1, 1);
+      parent.children.splice(childIdx, 1);
+    } else if (right) {
+      leaf.keys.push(...right.keys);
+      leaf.next = right.next;
+      parent.keys.splice(childIdx, 1);
+      parent.children.splice(childIdx + 1, 1);
+    }
+    this._rebalanceInternal(parent, stack);
+    return 'merge';
+  }
+
+  _rebalanceInternal(node, stack) {
+    if (node === this.root) {
+      if (!node.isLeaf && node.keys.length === 0 && node.children.length === 1) this.root = node.children[0];
+      return;
+    }
+    if (node.keys.length >= this.minInternalKeys) return;
+
+    const { node: parent, childIdx } = stack.pop();
+    const left = childIdx > 0 ? parent.children[childIdx - 1] : null;
+    const right = childIdx < parent.children.length - 1 ? parent.children[childIdx + 1] : null;
+
+    if (left && left.keys.length > this.minInternalKeys) {
+      node.keys.unshift(parent.keys[childIdx - 1]);
+      parent.keys[childIdx - 1] = left.keys.pop();
+      node.children.unshift(left.children.pop());
+      return;
+    }
+    if (right && right.keys.length > this.minInternalKeys) {
+      node.keys.push(parent.keys[childIdx]);
+      parent.keys[childIdx] = right.keys.shift();
+      node.children.push(right.children.shift());
+      return;
+    }
+    if (left) {
+      left.keys.push(parent.keys[childIdx - 1], ...node.keys);
+      left.children.push(...node.children);
+      parent.keys.splice(childIdx - 1, 1);
+      parent.children.splice(childIdx, 1);
+    } else if (right) {
+      node.keys.push(parent.keys[childIdx], ...right.keys);
+      node.children.push(...right.children);
+      parent.keys.splice(childIdx, 1);
+      parent.children.splice(childIdx + 1, 1);
+    }
+    this._rebalanceInternal(parent, stack);
+  }
+
+  _refreshAncestorSeparators(node) {
+    if (node.isLeaf) return;
+    for (let i = 0; i < node.keys.length; i++) node.keys[i] = this._minSubtreeKey(node.children[i + 1]);
+    for (const child of node.children) this._refreshAncestorSeparators(child);
+  }
+
+  rangeScan(lowRaw, highRaw) {
+    const low = Math.min(Math.trunc(Number(lowRaw)), Math.trunc(Number(highRaw)));
+    const high = Math.max(Math.trunc(Number(lowRaw)), Math.trunc(Number(highRaw)));
+    const { leaf: startLeaf, descentPath } = this._descend(low);
+
+    const leafScanPath = [];
+    const matchedKeys = [];
+    let leaf = startLeaf;
+    while (leaf) {
+      leafScanPath.push(leaf.id);
+      let passedHigh = false;
+      for (const k of leaf.keys) {
+        if (k >= low && k <= high) matchedKeys.push(k);
+        if (k > high) passedHigh = true;
+      }
+      if (passedHigh || !leaf.next) break;
+      leaf = leaf.next;
+    }
+    const pageReads = descentPath.length + Math.max(0, leafScanPath.length - 1);
+    this._setHighlight('range', { descentPath, leafScanPath, matchedKeys, pageReads, range: [low, high] });
+    this.lastEvent = { type: 'range', low, high, matchedCount: matchedKeys.length, pageReads };
+    return { low, high, matchedKeys, descentPath, leafScanPath, pageReads };
+  }
+
+  getLevels() {
+    const levels = [];
+    let current = [this.root];
+    while (current.length > 0) {
+      levels.push(current);
+      const next = [];
+      for (const n of current) if (!n.isLeaf) next.push(...n.children);
+      current = next;
+    }
+    return levels;
+  }
+
+  getAllKeys() {
+    let leaf = this.root;
+    while (!leaf.isLeaf) leaf = leaf.children[0];
+    const keys = [];
+    while (leaf) { keys.push(...leaf.keys); leaf = leaf.next; }
+    return keys;
+  }
+
+  getStats() {
+    const levels = this.getLevels();
+    const leaves = levels[levels.length - 1];
+    const totalNodes = levels.reduce((acc, lvl) => acc + lvl.length, 0);
+    const leafKeys = leaves.reduce((acc, n) => acc + n.keys.length, 0);
+    const leafCapacity = leaves.length * this.maxKeys;
+    return {
+      order: this.order, maxKeys: this.maxKeys, height: levels.length, totalKeys: leafKeys,
+      totalNodes, leafCount: leaves.length, internalCount: totalNodes - leaves.length,
+      leafFillFactor: leafCapacity > 0 ? leafKeys / leafCapacity : 0,
+      totalSplits: this.totalSplits, rightmostSplits: this.rightmostSplits,
+      midPageSplits: this.midPageSplits, pageReads: this.highlight.pageReads, lastEvent: this.lastEvent,
+    };
+  }
+
+  validateInvariants() {
+    const errors = [];
+    const levels = this.getLevels();
+    const leaves = levels[levels.length - 1];
+    for (const leaf of leaves) if (!leaf.isLeaf) errors.push(`Non-leaf at bottom: ${leaf.id}`);
+    for (let i = 0; i < leaves.length - 1; i++) {
+      if (leaves[i].next !== leaves[i + 1]) errors.push(`Broken next at ${leaves[i].id}`);
+    }
+    if (leaves[leaves.length - 1].next !== null) errors.push('Last leaf next not null');
+    const allKeys = this.getAllKeys();
+    for (let i = 1; i < allKeys.length; i++) {
+      if (allKeys[i] <= allKeys[i - 1]) errors.push(`Keys unsorted: ${allKeys[i - 1]} >= ${allKeys[i]}`);
+    }
+    for (const lvl of levels) {
+      for (const n of lvl) {
+        if (n.keys.length > this.maxKeys) errors.push(`Node ${n.id} overflow`);
+        if (!n.isLeaf && n.children.length !== n.keys.length + 1) errors.push(`Node ${n.id} child mismatch`);
+      }
+    }
+    return { valid: errors.length === 0, errors };
+  }
+}
+
+__exports.DEFAULT_ORDER = DEFAULT_ORDER;
+__exports.createMulberry32 = createMulberry32;
+__exports.BPlusTree = BPlusTree;
+
+  };
+
+  __defs['./sim-mvcc.js'] = function(__exports, __require) {
+/**
+ * Lab 02 Engine — MVCC Snapshot Isolation & The Write Skew Anomaly
+ * Classic Doctor On-Call Scenario: Alice & Bob start on_call = true.
+ * Business Invariant: COUNT(*) WHERE on_call = true >= 1.
+ * Modes: 'si' (Snapshot Isolation bug), 'for_update' (Pessimistic locks), 'ssi' (Postgres SERIALIZABLE)
+ */
+const ISOLATION_MODES = ['si', 'for_update', 'ssi'];
+const INITIAL_TRX_ID = 100;
+const TX_A_ID = 101;
+const TX_B_ID = 102;
+function isVersionVisible(versionTrxId, readView) {
+  if (!readView) return true;
+  if (versionTrxId === readView.creator) return true;
+  if (versionTrxId < readView.min_trx_id) return true;
+  if (versionTrxId >= readView.max_trx_id) return false;
+  return !readView.active_ids.includes(versionTrxId);
+}
+function readVisibleVersion(row, readView) {
+  for (let i = 0; i < row.versions.length; i++) {
+    const v = row.versions[i];
+    if (v.rolledBack) continue;
+    if (isVersionVisible(v.trx_id, readView)) return { version: v, undoSteps: i };
+  }
+  return { version: row.versions[row.versions.length - 1], undoSteps: row.versions.length - 1 };
+}
+class MvccEngine {
+  constructor(mode = 'si') {
+    this.mode = ISOLATION_MODES.includes(mode) ? mode : 'si';
+    this.reset();
+  }
+
+  setMode(mode) {
+    if (!ISOLATION_MODES.includes(mode)) return;
+    this.mode = mode;
+    this.reset();
+  }
+
+  reset() {
+    this.nextTrxId = TX_A_ID;
+    this.stepIndex = 0;
+    this.rows = [
+      { id: 1, name: 'Alice', xLock: null, sireadLocks: [], versions: [{ trx_id: INITIAL_TRX_ID, on_call: true, roll_ptr: null, committed: true, rolledBack: false }] },
+      { id: 2, name: 'Bob', xLock: null, sireadLocks: [], versions: [{ trx_id: INITIAL_TRX_ID, on_call: true, roll_ptr: null, committed: true, rolledBack: false }] },
+    ];
+    this.txA = { id: TX_A_ID, label: 'Tx A', doctor: 'Alice', status: 'IDLE', readView: null, lastReadCount: null, error: null };
+    this.txB = { id: TX_B_ID, label: 'Tx B', doctor: 'Bob', status: 'IDLE', readView: null, lastReadCount: null, error: null };
+    this.rwEdges = [];
+    this.timeline = [];
+    this.errorCode = null;
+    this.script = this._buildScript(this.mode);
+  }
+
+  _buildScript(mode) {
+    if (mode === 'for_update') {
+      return [
+        { id: 'txA_begin', tx: 'A', sql: 'BEGIN;', kind: 'begin' },
+        { id: 'txB_begin', tx: 'B', sql: 'BEGIN;', kind: 'begin' },
+        { id: 'txA_select_fu', tx: 'A', sql: 'SELECT COUNT(*) FROM doctors WHERE on_call=true FOR UPDATE;', kind: 'select_fu' },
+        { id: 'txB_select_fu_block', tx: 'B', sql: 'SELECT COUNT(*) FROM doctors WHERE on_call=true FOR UPDATE;', kind: 'select_fu_block' },
+        { id: 'txA_update', tx: 'A', sql: "UPDATE doctors SET on_call=false WHERE name='Alice';", kind: 'update', target: 'Alice' },
+        { id: 'txA_commit', tx: 'A', sql: 'COMMIT;', kind: 'commit' },
+        { id: 'txB_select_fu_unblock', tx: 'B', sql: '[UNBLOCKED] SELECT COUNT(*) ... FOR UPDATE → count = 1', kind: 'select_fu_unblock' },
+        { id: 'txB_abort_guard', tx: 'B', sql: 'ROLLBACK; -- App guard: count=1 < 2, cannot go off call', kind: 'rollback_guard' },
+      ];
+    }
+    if (mode === 'ssi') {
+      return [
+        { id: 'txA_begin', tx: 'A', sql: 'BEGIN ISOLATION LEVEL SERIALIZABLE;', kind: 'begin' },
+        { id: 'txB_begin', tx: 'B', sql: 'BEGIN ISOLATION LEVEL SERIALIZABLE;', kind: 'begin' },
+        { id: 'txA_select', tx: 'A', sql: 'SELECT COUNT(*) FROM doctors WHERE on_call=true;', kind: 'select_ssi' },
+        { id: 'txB_select', tx: 'B', sql: 'SELECT COUNT(*) FROM doctors WHERE on_call=true;', kind: 'select_ssi' },
+        { id: 'txA_update', tx: 'A', sql: "UPDATE doctors SET on_call=false WHERE name='Alice';", kind: 'update_ssi', target: 'Alice' },
+        { id: 'txB_update', tx: 'B', sql: "UPDATE doctors SET on_call=false WHERE name='Bob';", kind: 'update_ssi', target: 'Bob' },
+        { id: 'txA_commit', tx: 'A', sql: 'COMMIT;', kind: 'commit' },
+        { id: 'txB_commit_ssi', tx: 'B', sql: 'COMMIT; → ERROR 40001 serialization_failure!', kind: 'commit_ssi_abort' },
+      ];
+    }
+    return [
+      { id: 'txA_begin', tx: 'A', sql: 'BEGIN; -- REPEATABLE READ (Snapshot Isolation)', kind: 'begin' },
+      { id: 'txB_begin', tx: 'B', sql: 'BEGIN; -- REPEATABLE READ (Snapshot Isolation)', kind: 'begin' },
+      { id: 'txA_select', tx: 'A', sql: 'SELECT COUNT(*) FROM doctors WHERE on_call=true;', kind: 'select_si' },
+      { id: 'txB_select', tx: 'B', sql: 'SELECT COUNT(*) FROM doctors WHERE on_call=true;', kind: 'select_si' },
+      { id: 'txA_update', tx: 'A', sql: "UPDATE doctors SET on_call=false WHERE name='Alice';", kind: 'update', target: 'Alice' },
+      { id: 'txB_update', tx: 'B', sql: "UPDATE doctors SET on_call=false WHERE name='Bob';", kind: 'update', target: 'Bob' },
+      { id: 'txA_commit', tx: 'A', sql: 'COMMIT;', kind: 'commit' },
+      { id: 'txB_commit', tx: 'B', sql: 'COMMIT;', kind: 'commit' },
+    ];
+  }
+
+  _activeTrxIds() {
+    const ids = [];
+    if (this.txA.status === 'ACTIVE' || this.txA.status === 'BLOCKED') ids.push(this.txA.id);
+    if (this.txB.status === 'ACTIVE' || this.txB.status === 'BLOCKED') ids.push(this.txB.id);
+    return ids;
+  }
+
+  _createReadView(creatorId) {
+    const active = this._activeTrxIds();
+    return {
+      creator: creatorId,
+      min_trx_id: active.length ? Math.min(...active) : this.nextTrxId,
+      max_trx_id: this.nextTrxId,
+      active_ids: [...active],
+    };
+  }
+
+  _countOnCallSnapshot(readView) {
+    let count = 0;
+    for (const row of this.rows) {
+      if (readVisibleVersion(row, readView).version.on_call) count++;
+    }
+    return count;
+  }
+
+  _countOnCallCurrent() {
+    let count = 0;
+    for (const row of this.rows) {
+      const committedHead = row.versions.find((v) => v.committed && !v.rolledBack);
+      if (committedHead && committedHead.on_call) count++;
+    }
+    return count;
+  }
+
+  _applyUpdate(tx, targetName) {
+    const row = this.rows.find((r) => r.name === targetName);
+    const prev = row.versions[0];
+    row.xLock = tx.id;
+    row.versions.unshift({ trx_id: tx.id, on_call: false, roll_ptr: `undo#${prev.trx_id}`, committed: false, rolledBack: false });
+    return row;
+  }
+
+  _commitTx(tx) {
+    tx.status = 'COMMITTED';
+    for (const row of this.rows) {
+      if (row.xLock === tx.id) row.xLock = null;
+      for (const v of row.versions) if (v.trx_id === tx.id && !v.rolledBack) v.committed = true;
+    }
+  }
+
+  _rollbackTx(tx, error = null) {
+    tx.status = 'ABORTED';
+    tx.error = error;
+    for (const row of this.rows) {
+      if (row.xLock === tx.id) row.xLock = null;
+      row.sireadLocks = row.sireadLocks.filter((id) => id !== tx.id);
+      for (const v of row.versions) if (v.trx_id === tx.id) v.rolledBack = true;
+    }
+  }
+
+  step() {
+    if (this.stepIndex >= this.script.length) return null;
+    const action = this.script[this.stepIndex];
+    const tx = action.tx === 'A' ? this.txA : this.txB;
+    let outcome = 'ok';
+
+    switch (action.kind) {
+      case 'begin':
+        tx.status = 'ACTIVE';
+        if (this.nextTrxId <= tx.id) this.nextTrxId = tx.id + 1;
+        break;
+      case 'select_si':
+        tx.readView = this._createReadView(tx.id);
+        tx.lastReadCount = this._countOnCallSnapshot(tx.readView);
+        break;
+      case 'select_fu':
+        tx.readView = this._createReadView(tx.id);
+        for (const row of this.rows) row.xLock = tx.id;
+        tx.lastReadCount = this._countOnCallCurrent();
+        break;
+      case 'select_fu_block':
+        tx.readView = this._createReadView(tx.id);
+        tx.status = 'BLOCKED';
+        outcome = 'blocked';
+        break;
+      case 'select_fu_unblock':
+        tx.status = 'ACTIVE';
+        for (const row of this.rows) row.xLock = tx.id;
+        tx.lastReadCount = this._countOnCallCurrent();
+        outcome = 'safe-guard';
+        break;
+      case 'rollback_guard':
+        this._rollbackTx(tx, 'APP_GUARD_MIN_ON_CALL');
+        outcome = 'aborted-safe';
+        break;
+      case 'select_ssi':
+        tx.readView = this._createReadView(tx.id);
+        for (const row of this.rows) if (!row.sireadLocks.includes(tx.id)) row.sireadLocks.push(tx.id);
+        tx.lastReadCount = this._countOnCallSnapshot(tx.readView);
+        break;
+      case 'update':
+        this._applyUpdate(tx, action.target);
+        break;
+      case 'update_ssi': {
+        const row = this._applyUpdate(tx, action.target);
+        for (const readerId of row.sireadLocks) {
+          if (readerId !== tx.id) {
+            this.rwEdges.push({ from: readerId === TX_A_ID ? 'Tx A' : 'Tx B', to: tx.label, row: row.name });
+          }
+        }
+        break;
+      }
+      case 'commit':
+        this._commitTx(tx);
+        if (this.mode === 'si' && this._countOnCallCurrent() < 1) outcome = 'violation';
+        break;
+      case 'commit_ssi_abort':
+        this.errorCode = '40001';
+        this._rollbackTx(tx, 'ERROR 40001: serialization_failure');
+        outcome = 'ssi-abort';
+        break;
+    }
+
+    const entry = { step: this.stepIndex + 1, tx: action.tx, sql: action.sql, kind: action.kind, outcome };
+    this.timeline.push(entry);
+    this.stepIndex++;
+    return entry;
+  }
+
+  runAll() {
+    this.reset();
+    while (this.stepIndex < this.script.length) this.step();
+    return this.getState();
+  }
+
+  getState() {
+    const committedOnCallCount = this._countOnCallCurrent();
+    const hasRwCycle =
+      this.rwEdges.some((e) => e.from === 'Tx A' && e.to === 'Tx B') &&
+      this.rwEdges.some((e) => e.from === 'Tx B' && e.to === 'Tx A');
+    return {
+      mode: this.mode,
+      stepIndex: this.stepIndex,
+      totalSteps: this.script.length,
+      isFinished: this.stepIndex >= this.script.length,
+      rows: this.rows,
+      txA: this.txA,
+      txB: this.txB,
+      rwEdges: this.rwEdges,
+      hasRwCycle,
+      committedOnCallCount,
+      invariantViolated: committedOnCallCount < 1,
+      errorCode: this.errorCode,
+      timeline: this.timeline,
+    };
+  }
+}
+
+__exports.ISOLATION_MODES = ISOLATION_MODES;
+__exports.isVersionVisible = isVersionVisible;
+__exports.readVisibleVersion = readVisibleVersion;
+__exports.MvccEngine = MvccEngine;
+
+  };
+
+  __defs['./sim-join.js'] = function(__exports, __require) {
+/**
+ * Lab 03 Engine — SQL Query Optimizer Join Cost Model & Stale-Stats Cliff
+ * PostgreSQL / InnoDB-style I/O + CPU cost model comparing 4 physical join operators:
+ *   1. Block Nested Loop Join (BNLJ)
+ *   2. Index Nested Loop Join (INLJ)
+ *   3. Grace Hash Join (with work_mem spill-to-disk penalty jump)
+ *   4. Sort-Merge Join (with external merge-sort spill penalty)
+ */
+const COST_CONSTANTS = {
+  PAGE_BYTES: 8192,
+  ROW_BYTES: 128,
+  TUPLES_PER_PAGE: 64,
+  HASH_OVERHEAD: 1.5,
+  SEQ_PAGE_COST: 1.0,
+  RAND_PAGE_COST: 4.0,
+  CPU_TUPLE_COST: 0.01,
+  CPU_INDEX_COST: 0.005,
+  CPU_OP_COST: 0.0025,
+  STALE_STATS_UNDERESTIMATE_FACTOR: 50,
+};
+const DEFAULT_JOIN_PARAMS = {
+  outerRows: 100000,
+  innerRows: 400000,
+  selectivity: 0.35, // 35% -> actual 35,000 rows; 50x stale est = 700 rows
+  workMemMB: 12,
+  hasIndex: true,
+  staleStats: false,
+};
+
+const ALGO_IDS = ['bnlj', 'inlj', 'hash', 'merge'];
+
+function pagesForRows(rows) {
+  return Math.max(1, Math.ceil(rows / COST_CONSTANTS.TUPLES_PER_PAGE));
+}
+
+function workMemPages(workMemMB) {
+  return Math.max(16, Math.floor((workMemMB * 1024 * 1024) / COST_CONSTANTS.PAGE_BYTES));
+}
+
+function computeAlgorithmCosts({ outerRows, innerRows, filteredOuter, workMemMB, hasIndex }) {
+  const C = COST_CONSTANTS;
+  const rEff = Math.max(1, filteredOuter);
+  const pagesR = pagesForRows(outerRows);
+  const pagesRFiltered = pagesForRows(rEff);
+  const pagesS = pagesForRows(innerRows);
+  const memPages = workMemPages(workMemMB);
+  const scanRIO = pagesR * C.SEQ_PAGE_COST;
+  const scanRCpu = outerRows * C.CPU_TUPLE_COST;
+
+  // 1. Block Nested Loop Join (BNLJ)
+  const chunkPages = Math.max(1, Math.floor(memPages * 0.5));
+  const outerChunks = Math.max(1, Math.ceil(pagesRFiltered / chunkPages));
+  const bnljIO = scanRIO + outerChunks * pagesS * C.SEQ_PAGE_COST;
+  const bnljCpu = scanRCpu + rEff * innerRows * C.CPU_OP_COST;
+  const bnlj = {
+    id: 'bnlj',
+    available: true,
+    spilled: outerChunks > 1,
+    ioCost: bnljIO,
+    cpuCost: bnljCpu,
+    totalCost: bnljIO + bnljCpu,
+    meta: { outerChunks },
+  };
+
+  // 2. Index Nested Loop Join (INLJ) — requires B-Tree index on S.key
+  let inlj;
+  if (!hasIndex) {
+    inlj = {
+      id: 'inlj',
+      available: false,
+      spilled: false,
+      ioCost: Infinity,
+      cpuCost: Infinity,
+      totalCost: Infinity,
+      meta: { treeHeight: 0 },
+    };
+  } else {
+    const treeHeight = Math.max(2, Math.ceil(Math.log(Math.max(innerRows, 10)) / Math.log(120)));
+    // Upper internal levels sit in buffer pool; leaf + heap fetch incurs ~1.8 random page I/Os on large tables
+    const cacheHitRelief = Math.min(0.35, 192 / Math.max(pagesS, 192));
+    const randIOsPerProbe = (2.0 - cacheHitRelief) * C.RAND_PAGE_COST;
+    const inljIO = scanRIO + rEff * randIOsPerProbe;
+    const inljCpu = scanRCpu + rEff * (treeHeight * C.CPU_INDEX_COST + C.CPU_TUPLE_COST);
+    inlj = {
+      id: 'inlj',
+      available: true,
+      spilled: false,
+      ioCost: inljIO,
+      cpuCost: inljCpu,
+      totalCost: inljIO + inljCpu,
+      meta: { treeHeight, randIOsPerProbe },
+    };
+  }
+
+  // 3. Grace Hash Join — builds hash table on smaller side (min of filtered R, S)
+  const buildRows = Math.min(rEff, innerRows);
+  const probeRows = Math.max(rEff, innerRows);
+  const buildBytes = buildRows * C.ROW_BYTES * C.HASH_OVERHEAD;
+  const workMemBytes = workMemMB * 1024 * 1024;
+  const hashSpilled = buildBytes > workMemBytes;
+  const hashBatches = hashSpilled ? Math.pow(2, Math.ceil(Math.log2(buildBytes / workMemBytes))) : 1;
+  // Spill penalty: partition write + readback of both relations to temporary disk files
+  const spillIO = hashSpilled
+    ? (pagesRFiltered + pagesS) * 2.4 * C.SEQ_PAGE_COST * (1 + 0.25 * Math.log2(hashBatches))
+    : 0;
+  const hashIO = scanRIO + pagesS * C.SEQ_PAGE_COST + spillIO;
+  const hashCpu = scanRCpu + (buildRows + probeRows) * (C.CPU_TUPLE_COST + C.CPU_OP_COST * 2);
+  const hash = {
+    id: 'hash',
+    available: true,
+    spilled: hashSpilled,
+    ioCost: hashIO,
+    cpuCost: hashCpu,
+    totalCost: hashIO + hashCpu,
+    meta: { buildMB: buildBytes / (1024 * 1024), hashBatches, spillIO },
+  };
+
+  // 4. Sort-Merge Join — sorts both filtered R and S (external merge-sort if exceeding work_mem)
+  const sortROverMem = pagesRFiltered > memPages;
+  const sortSOverMem = pagesS > memPages;
+  const mergeSpilled = sortROverMem || sortSOverMem;
+  const sortRIO = sortROverMem
+    ? 2 * pagesRFiltered * Math.max(1, Math.ceil(Math.log2(pagesRFiltered / memPages))) * C.SEQ_PAGE_COST
+    : 0;
+  const sortSIO = sortSOverMem
+    ? 2 * pagesS * Math.max(1, Math.ceil(Math.log2(pagesS / memPages))) * C.SEQ_PAGE_COST
+    : 0;
+  const mergeIO = scanRIO + pagesS * C.SEQ_PAGE_COST + sortRIO + sortSIO;
+  const sortRCpu = rEff * Math.log2(Math.max(2, rEff)) * C.CPU_OP_COST * 1.5;
+  const sortSCpu = innerRows * Math.log2(Math.max(2, innerRows)) * C.CPU_OP_COST * 1.5;
+  const mergeCpu = scanRCpu + sortRCpu + sortSCpu + (rEff + innerRows) * C.CPU_TUPLE_COST;
+  const merge = {
+    id: 'merge',
+    available: true,
+    spilled: mergeSpilled,
+    ioCost: mergeIO,
+    cpuCost: mergeCpu,
+    totalCost: mergeIO + mergeCpu,
+    meta: { sortROverMem, sortSOverMem },
+  };
+
+  return { bnlj, inlj, hash, merge };
+}
+
+function pickBestAlgorithm(costs) {
+  let best = null;
+  for (const id of ALGO_IDS) {
+    const c = costs[id];
+    if (!c.available) continue;
+    if (!best || c.totalCost < best.totalCost) best = c;
+  }
+  return best;
+}
+function evaluateJoinPlan(rawParams = {}) {
+  const params = { ...DEFAULT_JOIN_PARAMS, ...rawParams };
+  const actualFilteredOuter = Math.max(1, Math.round(params.outerRows * params.selectivity));
+  const estFilteredOuter = params.staleStats
+    ? Math.max(1, Math.round(actualFilteredOuter / COST_CONSTANTS.STALE_STATS_UNDERESTIMATE_FACTOR))
+    : actualFilteredOuter;
+
+  const actualCosts = computeAlgorithmCosts({
+    outerRows: params.outerRows,
+    innerRows: params.innerRows,
+    filteredOuter: actualFilteredOuter,
+    workMemMB: params.workMemMB,
+    hasIndex: params.hasIndex,
+  });
+
+  const estimatedCosts = params.staleStats
+    ? computeAlgorithmCosts({
+        outerRows: params.outerRows,
+        innerRows: params.innerRows,
+        filteredOuter: estFilteredOuter,
+        workMemMB: params.workMemMB,
+        hasIndex: params.hasIndex,
+      })
+    : actualCosts;
+
+  const optimalActual = pickBestAlgorithm(actualCosts);
+  const plannerChoice = pickBestAlgorithm(estimatedCosts);
+  const actualCostOfChosen = actualCosts[plannerChoice.id].totalCost;
+  const penaltyRatio = actualCostOfChosen / optimalActual.totalCost;
+  const isPlanFlipDisaster = params.staleStats && plannerChoice.id !== optimalActual.id && penaltyRatio > 1.2;
+
+  return {
+    params,
+    actualFilteredOuter,
+    estFilteredOuter,
+    actualCosts,
+    estimatedCosts,
+    optimalActualId: optimalActual.id,
+    plannerChoiceId: plannerChoice.id,
+    actualCostOfChosen,
+    optimalActualCost: optimalActual.totalCost,
+    penaltyRatio,
+    isPlanFlipDisaster,
+  };
+}
+function computeCrossoverCurve(rawParams = {}, steps = 28) {
+  const params = { ...DEFAULT_JOIN_PARAMS, ...rawParams, staleStats: false };
+  const minLog = Math.log10(0.001);
+  const maxLog = Math.log10(1.0);
+  const points = [];
+
+  for (let i = 0; i <= steps; i++) {
+    const sel = Math.pow(10, minLog + ((maxLog - minLog) * i) / steps);
+    const ev = evaluateJoinPlan({ ...params, selectivity: sel });
+    points.push({
+      selectivity: sel,
+      bnlj: ev.actualCosts.bnlj.totalCost,
+      inlj: ev.actualCosts.inlj.totalCost,
+      hash: ev.actualCosts.hash.totalCost,
+      merge: ev.actualCosts.merge.totalCost,
+      hashSpilled: ev.actualCosts.hash.spilled,
+      winner: ev.optimalActualId,
+    });
+  }
+
+  let crossoverSelectivity = null;
+  if (params.hasIndex) {
+    for (let i = 1; i < points.length; i++) {
+      const prevDiff = points[i - 1].inlj - points[i - 1].hash;
+      const currDiff = points[i].inlj - points[i].hash;
+      if (prevDiff <= 0 && currDiff > 0) {
+        const t = -prevDiff / (currDiff - prevDiff);
+        const logPrev = Math.log10(points[i - 1].selectivity);
+        const logCurr = Math.log10(points[i].selectivity);
+        crossoverSelectivity = Math.pow(10, logPrev + t * (logCurr - logPrev));
+        break;
+      }
+    }
+  }
+
+  return { points, crossoverSelectivity };
+}
+
+__exports.COST_CONSTANTS = COST_CONSTANTS;
+__exports.DEFAULT_JOIN_PARAMS = DEFAULT_JOIN_PARAMS;
+__exports.evaluateJoinPlan = evaluateJoinPlan;
+__exports.computeCrossoverCurve = computeCrossoverCurve;
+
+  };
+
+  __defs['./render-btree.js'] = function(__exports, __require) {
+/**
+ * Lab 01 Renderer — Museum-grade SVG visualization for B+Tree Page Splits & Range Scan
+ */
+
+const SLOT_W = 34;
+const NODE_H = 38;
+const LEVEL_GAP = 86;
+const LEAF_GAP = 22;
+const PAD_X = 30;
+const PAD_Y = 26;
+
+function esc(str) {
+  return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function renderBTreeSvg(tree, t) {
+  const levels = tree.getLevels();
+  const stats = tree.getStats();
+  const hl = tree.highlight;
+
+  if (stats.totalKeys === 0) {
+    return `<svg viewBox="0 0 960 190" role="img" aria-label="Empty B+Tree">
+      <rect x="0" y="0" width="960" height="190" rx="8" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" />
+      <text x="480" y="98" text-anchor="middle" fill="var(--svg-muted)" font-size="13.5" font-family="var(--font-sans)">${esc(t('btree.emptyHint'))}</text>
+    </svg>`;
+  }
+
+  const nodeW = tree.maxKeys * SLOT_W + 12;
+  const leaves = levels[levels.length - 1];
+  const minW = Math.max(960, leaves.length * (nodeW + LEAF_GAP) + PAD_X * 2);
+  const svgH = Math.max(250, levels.length * LEVEL_GAP + 64);
+
+  const pos = new Map();
+  const totalLeafSpan = leaves.length * nodeW + Math.max(0, leaves.length - 1) * LEAF_GAP;
+  const startLeafX = (minW - totalLeafSpan) / 2;
+  const leafY = PAD_Y + (levels.length - 1) * LEVEL_GAP;
+
+  leaves.forEach((leaf, idx) => {
+    const x = startLeafX + idx * (nodeW + LEAF_GAP);
+    pos.set(leaf.id, { x, y: leafY, cx: x + nodeW / 2, cy: leafY + NODE_H / 2 });
+  });
+
+  for (let lvlIdx = levels.length - 2; lvlIdx >= 0; lvlIdx--) {
+    const y = PAD_Y + lvlIdx * LEVEL_GAP;
+    for (const node of levels[lvlIdx]) {
+      const firstC = pos.get(node.children[0].id);
+      const lastC = pos.get(node.children[node.children.length - 1].id);
+      const cx = (firstC.cx + lastC.cx) / 2;
+      pos.set(node.id, { x: cx - nodeW / 2, y, cx, cy: y + NODE_H / 2 });
+    }
+  }
+
+  const descentSet = new Set(hl.descentPath);
+  const leafScanSet = new Set(hl.leafScanPath);
+  const splitSet = new Set(hl.splitNodes);
+  const matchedSet = new Set(hl.matchedKeys);
+  const touchedSet = new Set(hl.touchedKeys);
+
+  const parts = [];
+  parts.push(`<svg viewBox="0 0 ${minW} ${svgH}" role="img" aria-label="B+Tree visualization">`);
+  parts.push(`<defs>
+    <marker id="bt-arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L9 5 L0 9 z" fill="var(--svg-muted)" />
+    </marker>
+    <marker id="bt-arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 1 L9 5 L0 9 z" fill="var(--teal)" />
+    </marker>
+  </defs>`);
+  parts.push(`<rect x="0" y="0" width="${minW}" height="${svgH}" rx="8" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" />`);
+
+  // Level captions on left margin
+  levels.forEach((lvl, idx) => {
+    const y = PAD_Y + idx * LEVEL_GAP + NODE_H / 2 + 4;
+    const label = idx === 0 && levels.length > 1 ? 'ROOT' : idx === levels.length - 1 ? 'LEAF' : `L${idx}`;
+    parts.push(`<text x="12" y="${y}" fill="var(--svg-muted)" font-size="10" font-weight="700" font-family="var(--font-mono)">${label}</text>`);
+  });
+
+  // Parent -> child edges
+  for (let lvlIdx = 0; lvlIdx < levels.length - 1; lvlIdx++) {
+    for (const node of levels[lvlIdx]) {
+      const p = pos.get(node.id);
+      node.children.forEach((child, cIdx) => {
+        const c = pos.get(child.id);
+        const onDescent = descentSet.has(node.id) && descentSet.has(child.id);
+        const anchorX = p.x + 6 + (cIdx * (nodeW - 12)) / Math.max(1, node.children.length - 1);
+        const stroke = onDescent ? 'var(--amber)' : 'var(--border-strong)';
+        const width = onDescent ? 2.6 : 1.3;
+        parts.push(`<path d="M ${anchorX.toFixed(1)} ${(p.y + NODE_H).toFixed(1)} C ${anchorX.toFixed(1)} ${(p.y + NODE_H + 26).toFixed(1)}, ${c.cx.toFixed(1)} ${(c.y - 26).toFixed(1)}, ${c.cx.toFixed(1)} ${c.y.toFixed(1)}" fill="none" stroke="${stroke}" stroke-width="${width}" />`);
+      });
+    }
+  }
+
+  // Horizontal leaf next pointers
+  for (let i = 0; i < leaves.length - 1; i++) {
+    const a = pos.get(leaves[i].id);
+    const b = pos.get(leaves[i + 1].id);
+    const activeWalk = leafScanSet.has(leaves[i].id) && leafScanSet.has(leaves[i + 1].id);
+    const x1 = a.x + nodeW + 1;
+    const x2 = b.x - 3;
+    const y = a.cy;
+    parts.push(`<line x1="${x1.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${activeWalk ? 'var(--teal)' : 'var(--svg-muted)'}" stroke-width="${activeWalk ? 2.6 : 1.4}" stroke-dasharray="${activeWalk ? '' : '3 2'}" marker-end="url(#${activeWalk ? 'bt-arrow-teal' : 'bt-arrow-muted'})" />`);
+  }
+
+  // Render every node with fixed maxKeys slots so empty space is immediately visible
+  for (const lvl of levels) {
+    for (const node of lvl) {
+      const p = pos.get(node.id);
+      const isDescent = descentSet.has(node.id);
+      const isLeafScan = leafScanSet.has(node.id);
+      const isSplit = splitSet.has(node.id);
+
+      let stroke = 'var(--border-strong)';
+      let fill = 'var(--svg-bg)';
+      let strokeW = 1.4;
+      if (isSplit) {
+        stroke = 'var(--purple)';
+        fill = 'var(--purple-soft)';
+        strokeW = 2.2;
+      } else if (isLeafScan && hl.kind === 'range') {
+        stroke = 'var(--teal)';
+        fill = 'var(--teal-soft)';
+        strokeW = 2.2;
+      } else if (isDescent) {
+        stroke = 'var(--amber)';
+        fill = 'var(--amber-soft)';
+        strokeW = 2.2;
+      }
+
+      parts.push(`<rect x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" width="${nodeW}" height="${NODE_H}" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}" />`);
+
+      for (let s = 0; s < tree.maxKeys; s++) {
+        const sx = p.x + 6 + s * SLOT_W;
+        const sy = p.y + 6;
+        const sw = SLOT_W - 4;
+        const sh = NODE_H - 12;
+        const hasKey = s < node.keys.length;
+        const keyVal = hasKey ? node.keys[s] : null;
+        const isMatched = hasKey && node.isLeaf && matchedSet.has(keyVal);
+        const isTouched = hasKey && node.isLeaf && touchedSet.has(keyVal);
+
+        let slotFill = hasKey ? 'var(--surface-alt)' : 'transparent';
+        let slotStroke = hasKey ? 'var(--border)' : 'var(--border)';
+        let textFill = 'var(--svg-ink)';
+        if (isMatched) {
+          slotFill = 'var(--teal)';
+          slotStroke = 'var(--teal)';
+          textFill = '#ffffff';
+        } else if (isTouched) {
+          slotFill = 'var(--blue-soft)';
+          slotStroke = 'var(--blue)';
+          textFill = 'var(--blue)';
+        }
+
+        parts.push(`<rect x="${sx.toFixed(1)}" y="${sy.toFixed(1)}" width="${sw}" height="${sh}" rx="4" fill="${slotFill}" stroke="${slotStroke}" stroke-width="${hasKey ? 1.1 : 1}" ${hasKey ? '' : 'stroke-dasharray="2 2" opacity="0.55"'} />`);
+        if (hasKey) {
+          parts.push(`<text x="${(sx + sw / 2).toFixed(1)}" y="${(sy + sh / 2 + 4).toFixed(1)}" text-anchor="middle" fill="${textFill}" font-size="11.5" font-weight="700" font-family="var(--font-mono)">${keyVal}</text>`);
+        }
+      }
+
+      // Leaf page fill badge underneath each leaf
+      if (node.isLeaf) {
+        const pct = Math.round((node.keys.length / tree.maxKeys) * 100);
+        const pctColor = pct >= 90 ? 'var(--green)' : pct <= 67 ? 'var(--amber)' : 'var(--svg-muted)';
+        parts.push(`<text x="${p.cx.toFixed(1)}" y="${(p.y + NODE_H + 15).toFixed(1)}" text-anchor="middle" fill="${pctColor}" font-size="10" font-weight="600" font-family="var(--font-mono)">P${node.id} · ${node.keys.length}/${tree.maxKeys} (${pct}%)</text>`);
+      }
+    }
+  }
+
+  parts.push('</svg>');
+  return parts.join('');
+}
+function formatBTreeEvent(ev, t) {
+  if (!ev) return '';
+  switch (ev.type) {
+    case 'reset': return t('btree.evReset');
+    case 'insert': return t('btree.evInsert', ev.key);
+    case 'split-seq': return t('btree.evSplitSeq', ev.key, ev.splitsInOp);
+    case 'split-mid': return t('btree.evSplitMid', ev.key, ev.splitsInOp);
+    case 'duplicate': return t('btree.evDup', ev.key);
+    case 'batch-seq': return t('btree.evBatchSeq', ev.count, ev.splits);
+    case 'batch-rand': return t('btree.evBatchRand', ev.count, ev.splits);
+    case 'delete': return t('btree.evDel', ev.key, ev.rebalanceAction);
+    case 'delete-miss': return t('btree.evDelMiss', ev.key);
+    case 'range': return t('btree.evRange', ev.low, ev.high, ev.matchedCount, ev.pageReads);
+    default: return '';
+  }
+}
+
+__exports.renderBTreeSvg = renderBTreeSvg;
+__exports.formatBTreeEvent = formatBTreeEvent;
+
+  };
+
+  __defs['./render-mvcc.js'] = function(__exports, __require) {
+/**
+ * Lab 02 Renderer — MVCC Undo Log Version Chains SVG, ReadViews, SSI Conflict Graph & Timeline
+ */
+
+function esc(str) {
+  return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function renderMvccChainsSvg(state, t) {
+  const W = 680;
+  const H = 248;
+  const parts = [];
+  parts.push(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="MVCC Undo Log Version Chains">`);
+  parts.push(`<defs>
+    <marker id="mvcc-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L9 5 L0 9 z" fill="var(--svg-muted)" />
+    </marker>
+  </defs>`);
+  parts.push(`<rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" />`);
+
+  state.rows.forEach((row, idx) => {
+    const rowY = 18 + idx * 112;
+    const rowH = 96;
+    parts.push(`<rect x="14" y="${rowY}" width="${W - 28}" height="${rowH}" rx="8" fill="var(--svg-bg)" stroke="var(--border)" stroke-width="1.2" />`);
+
+    // Left row identity box
+    parts.push(`<text x="26" y="${rowY + 24}" fill="var(--svg-ink)" font-size="13.5" font-weight="700" font-family="var(--font-sans)">Row #${row.id}: ${esc(row.name)}</text>`);
+    let lockY = rowY + 46;
+    if (row.xLock) {
+      parts.push(`<rect x="26" y="${lockY - 13}" width="112" height="19" rx="4" fill="var(--amber-soft)" stroke="var(--amber-border)" />`);
+      parts.push(`<text x="33" y="${lockY}" fill="var(--amber)" font-size="10.5" font-weight="700" font-family="var(--font-mono)">${esc(t('mvcc.xLockLabel'))} trx=${row.xLock}</text>`);
+      lockY += 23;
+    }
+    if (row.sireadLocks.length > 0) {
+      parts.push(`<rect x="26" y="${lockY - 13}" width="128" height="19" rx="4" fill="var(--purple-soft)" stroke="var(--purple-border)" />`);
+      parts.push(`<text x="33" y="${lockY}" fill="var(--purple)" font-size="10" font-weight="700" font-family="var(--font-mono)">${esc(t('mvcc.sireadLabel'))} [${row.sireadLocks.join(',')}]</text>`);
+    }
+
+    // Version chain cards (head -> undo)
+    const startX = 166;
+    const cardW = 222;
+    const cardH = 72;
+    const gap = 46;
+
+    row.versions.forEach((ver, vIdx) => {
+      const vx = startX + vIdx * (cardW + gap);
+      const vy = rowY + 12;
+
+      let fill = 'var(--green-soft)';
+      let stroke = 'var(--green-border)';
+      let badgeText = t('mvcc.committed');
+      let badgeColor = 'var(--green)';
+      let dash = '';
+
+      if (ver.rolledBack) {
+        fill = 'var(--red-soft)';
+        stroke = 'var(--red-border)';
+        badgeText = t('mvcc.rolledBack');
+        badgeColor = 'var(--red)';
+        dash = 'stroke-dasharray="4 3"';
+      } else if (!ver.committed) {
+        fill = 'var(--amber-soft)';
+        stroke = 'var(--amber-border)';
+        badgeText = t('mvcc.uncommitted');
+        badgeColor = 'var(--amber)';
+        dash = 'stroke-dasharray="4 2"';
+      } else if (state.invariantViolated && vIdx === 0) {
+        fill = 'var(--red-soft)';
+        stroke = 'var(--red)';
+        badgeColor = 'var(--red)';
+      }
+
+      const tag = vIdx === 0 ? t('mvcc.currentHead') : t('mvcc.undoNode');
+      parts.push(`<rect x="${vx}" y="${vy}" width="${cardW}" height="${cardH}" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="1.6" ${dash} />`);
+      parts.push(`<text x="${vx + 10}" y="${vy + 18}" fill="var(--svg-ink)" font-size="11" font-weight="700" font-family="var(--font-mono)">[${esc(tag)}] trx_id = ${ver.trx_id}</text>`);
+      parts.push(`<text x="${vx + 10}" y="${vy + 39}" fill="${ver.on_call ? 'var(--teal)' : 'var(--red)'}" font-size="12.5" font-weight="700" font-family="var(--font-mono)">on_call = ${ver.on_call ? 'TRUE' : 'FALSE'}</text>`);
+      parts.push(`<text x="${vx + 10}" y="${vy + 58}" fill="${badgeColor}" font-size="9.5" font-weight="700" font-family="var(--font-mono)">${esc(badgeText)} · roll_ptr=${ver.roll_ptr || 'NULL'}</text>`);
+
+      if (vIdx < row.versions.length - 1) {
+        const ax1 = vx + cardW + 2;
+        const ax2 = vx + cardW + gap - 4;
+        const ay = vy + cardH / 2;
+        parts.push(`<line x1="${ax1}" y1="${ay}" x2="${ax2}" y2="${ay}" stroke="var(--svg-muted)" stroke-width="1.6" marker-end="url(#mvcc-arrow)" />`);
+        parts.push(`<text x="${(ax1 + ax2) / 2}" y="${ay - 6}" text-anchor="middle" fill="var(--svg-muted)" font-size="9" font-family="var(--font-mono)">roll_ptr</text>`);
+      }
+    });
+  });
+
+  parts.push('</svg>');
+  return parts.join('');
+}
+
+function statusBadgeClass(status) {
+  if (status === 'ACTIVE') return 'badge-active';
+  if (status === 'BLOCKED') return 'badge-blocked';
+  if (status === 'COMMITTED') return 'badge-committed';
+  if (status === 'ABORTED') return 'badge-aborted';
+  return 'badge-idle';
+}
+function renderReadViewsHtml(state, t) {
+  const txCards = [state.txA, state.txB].map((tx) => {
+    const rvLine = tx.readView
+      ? `min_trx_id=${tx.readView.min_trx_id} · max_trx_id=${tx.readView.max_trx_id} · active=[${tx.readView.active_ids.join(', ')}]`
+      : t('mvcc.noReadView');
+    const readLine = tx.lastReadCount !== null ? `SELECT COUNT(on_call) → ${tx.lastReadCount}` : '—';
+    const errLine = tx.error ? `<div style="color:var(--red);margin-top:3px;font-weight:700">${esc(tx.error)}</div>` : '';
+    return `<div class="rv-card">
+      <div class="rv-head">
+        <span>${esc(tx.label)} (trx_id=${tx.id} · ${esc(tx.doctor)})</span>
+        <span class="badge ${statusBadgeClass(tx.status)}">${esc(tx.status)}</span>
+      </div>
+      <div class="rv-meta">
+        <div>ReadView: ${esc(rvLine)}</div>
+        <div>Last Read: <strong>${esc(readLine)}</strong></div>
+        ${errLine}
+      </div>
+    </div>`;
+  });
+
+  // SSI RW-antidependency graph SVG
+  const edges = state.rwEdges;
+  const hasAtoB = edges.some((e) => e.from === 'Tx A' && e.to === 'Tx B');
+  const hasBtoA = edges.some((e) => e.from === 'Tx B' && e.to === 'Tx A');
+  const cycle = state.hasRwCycle;
+  const graphSvg = `<svg viewBox="0 0 420 76" role="img" aria-label="RW-antidependency graph" style="width:100%;height:auto;display:block">
+    <defs>
+      <marker id="rw-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M0 1 L9 5 L0 9 z" fill="${cycle ? 'var(--red)' : 'var(--purple)'}" />
+      </marker>
+    </defs>
+    <rect x="0" y="0" width="420" height="76" rx="7" fill="var(--svg-panel)" stroke="${cycle ? 'var(--red-border)' : 'var(--svg-panel-stroke)'}" />
+    <rect x="20" y="22" width="84" height="32" rx="6" fill="var(--blue-soft)" stroke="var(--blue-border)" />
+    <text x="62" y="42" text-anchor="middle" fill="var(--blue)" font-size="12" font-weight="700" font-family="var(--font-mono)">Tx A (101)</text>
+    <rect x="316" y="22" width="84" height="32" rx="6" fill="var(--teal-soft)" stroke="var(--teal-border)" />
+    <text x="358" y="42" text-anchor="middle" fill="var(--teal)" font-size="12" font-weight="700" font-family="var(--font-mono)">Tx B (102)</text>
+    ${hasAtoB ? `<path d="M 106 31 Q 210 6 312 31" fill="none" stroke="${cycle ? 'var(--red)' : 'var(--purple)'}" stroke-width="2" marker-end="url(#rw-arr)" />
+      <text x="210" y="16" text-anchor="middle" fill="${cycle ? 'var(--red)' : 'var(--purple)'}" font-size="10" font-weight="700" font-family="var(--font-mono)">--rw--&gt; (Bob)</text>` : ''}
+    ${hasBtoA ? `<path d="M 314 45 Q 210 70 108 45" fill="none" stroke="${cycle ? 'var(--red)' : 'var(--purple)'}" stroke-width="2" marker-end="url(#rw-arr)" />
+      <text x="210" y="69" text-anchor="middle" fill="${cycle ? 'var(--red)' : 'var(--purple)'}" font-size="10" font-weight="700" font-family="var(--font-mono)">&lt;--rw-- (Alice)</text>` : ''}
+    ${!hasAtoB && !hasBtoA ? `<text x="210" y="42" text-anchor="middle" fill="var(--svg-muted)" font-size="11" font-family="var(--font-sans)">${esc(t('mvcc.noRwEdges'))}</text>` : ''}
+  </svg>`;
+
+  return txCards.join('') + graphSvg;
+}
+function renderTimelineHtml(state) {
+  if (state.timeline.length === 0) {
+    return `<div class="rv-meta" style="padding:12px 4px">—</div>`;
+  }
+  return state.timeline
+    .map((ev) => {
+      const cls =
+        ev.outcome === 'violation' || ev.outcome === 'ssi-abort'
+          ? 'is-violation'
+          : ev.outcome === 'blocked'
+          ? 'is-blocked'
+          : ev.outcome === 'safe-guard' || ev.outcome === 'aborted-safe'
+          ? 'is-safe'
+          : '';
+      const txColor = ev.tx === 'A' ? 'var(--blue)' : 'var(--teal)';
+      return `<div class="tl-row ${cls}">
+        <span class="mono" style="color:var(--ink-muted)">#${ev.step}</span>
+        <span class="mono" style="font-weight:700;color:${txColor}">Tx ${ev.tx}</span>
+        <span class="tl-sql">${esc(ev.sql)}</span>
+        <span class="mono" style="font-size:10.5px;color:var(--ink-muted)">${esc(ev.outcome.toUpperCase())}</span>
+      </div>`;
+    })
+    .join('');
+}
+
+__exports.renderMvccChainsSvg = renderMvccChainsSvg;
+__exports.renderReadViewsHtml = renderReadViewsHtml;
+__exports.renderTimelineHtml = renderTimelineHtml;
+
+  };
+
+  __defs['./render-join.js'] = function(__exports, __require) {
+/**
+ * Lab 03 Renderer — Log-Scale Cost Crossover Curve SVG & Operator Cost Breakdown Bars
+ */
+
+function esc(str) {
+  return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function fmtCost(v) {
+  if (!Number.isFinite(v)) return '∞';
+  if (v >= 1e9) return `${(v / 1e9).toFixed(2)}B`;
+  if (v >= 1e6) return `${(v / 1e6).toFixed(2)}M`;
+  if (v >= 1e3) return `${(v / 1e3).toFixed(1)}k`;
+  return Math.round(v).toLocaleString('en-US');
+}
+function fmtSel(sel) {
+  const pct = sel * 100;
+  return pct < 1 ? `${pct.toFixed(2)}%` : pct < 10 ? `${pct.toFixed(1)}%` : `${Math.round(pct)}%`;
+}
+function fmtAxisTick(v) {
+  if (v >= 1e9) return `${Math.round(v / 1e9)}B`;
+  if (v >= 1e6) return `${Math.round(v / 1e6)}M`;
+  if (v >= 1e3) return `${Math.round(v / 1e3)}k`;
+  return String(Math.round(v));
+}
+function renderCrossoverSvg(evalRes, curve, t) {
+  const W = 680;
+  const H = 310;
+  const M = { top: 28, right: 26, bottom: 44, left: 72 };
+  const plotW = W - M.left - M.right;
+  const plotH = H - M.top - M.bottom;
+
+  const minLogX = Math.log10(0.001);
+  const maxLogX = Math.log10(1.0);
+
+  const finiteVals = [];
+  for (const pt of curve.points) {
+    for (const k of ['bnlj', 'inlj', 'hash', 'merge']) {
+      if (Number.isFinite(pt[k]) && pt[k] > 0) finiteVals.push(pt[k]);
+    }
+  }
+  const minLogY = Math.floor(Math.log10(Math.max(100, Math.min(...finiteVals))));
+  const maxLogY = Math.ceil(Math.log10(Math.max(10000, Math.max(...finiteVals))));
+
+  const xOf = (sel) => M.left + ((Math.log10(Math.max(0.001, Math.min(1, sel))) - minLogX) / (maxLogX - minLogX)) * plotW;
+  const yOf = (val) => {
+    const clamped = Math.max(Math.pow(10, minLogY), Math.min(Math.pow(10, maxLogY), val));
+    return M.top + plotH - ((Math.log10(clamped) - minLogY) / Math.max(1, maxLogY - minLogY)) * plotH;
+  };
+
+  const parts = [];
+  parts.push(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Join Optimizer Log-Scale Cost Crossover Curve">`);
+  parts.push(`<rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" />`);
+
+  // Horizontal log grid lines
+  for (let exp = minLogY; exp <= maxLogY; exp++) {
+    const y = yOf(Math.pow(10, exp));
+    parts.push(`<line x1="${M.left}" y1="${y.toFixed(1)}" x2="${W - M.right}" y2="${y.toFixed(1)}" stroke="var(--svg-grid)" stroke-width="1" />`);
+    parts.push(`<text x="${M.left - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--svg-muted)" font-size="10.5" font-family="var(--font-mono)">${fmtAxisTick(Math.pow(10, exp))}</text>`);
+  }
+
+  // Vertical log grid lines (0.1%, 1%, 10%, 100%)
+  const xTicks = [0.001, 0.01, 0.1, 1.0];
+  for (const tk of xTicks) {
+    const x = xOf(tk);
+    parts.push(`<line x1="${x.toFixed(1)}" y1="${M.top}" x2="${x.toFixed(1)}" y2="${M.top + plotH}" stroke="var(--svg-grid)" stroke-width="1" />`);
+    parts.push(`<text x="${x.toFixed(1)}" y="${H - 22}" text-anchor="middle" fill="var(--svg-muted)" font-size="10.5" font-family="var(--font-mono)">${fmtSel(tk)}</text>`);
+  }
+  parts.push(`<text x="${M.left + plotW / 2}" y="${H - 6}" text-anchor="middle" fill="var(--svg-muted)" font-size="10.5" font-family="var(--font-sans)">${esc(t('join.xAxis'))}</text>`);
+  parts.push(`<text x="16" y="${M.top + plotH / 2}" text-anchor="middle" fill="var(--svg-muted)" font-size="10.5" font-family="var(--font-sans)" transform="rotate(-90 16 ${M.top + plotH / 2})">${esc(t('join.yAxis'))}</text>`);
+
+  // Series polylines
+  const series = [
+    { key: 'bnlj', color: 'var(--purple)', dash: '5 4', width: 1.8 },
+    { key: 'merge', color: 'var(--blue)', dash: '', width: 2.0 },
+    { key: 'hash', color: 'var(--teal)', dash: '', width: 2.6 },
+    { key: 'inlj', color: 'var(--amber)', dash: '', width: 2.6 },
+  ];
+
+  for (const s of series) {
+    const coords = curve.points
+      .filter((pt) => Number.isFinite(pt[s.key]))
+      .map((pt) => `${xOf(pt.selectivity).toFixed(1)},${yOf(pt[s.key]).toFixed(1)}`);
+    if (coords.length < 2) continue;
+    parts.push(`<polyline points="${coords.join(' ')}" fill="none" stroke="${s.color}" stroke-width="${s.width}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} />`);
+  }
+
+  // Mark Grace Hash spill threshold cleanly in open whitespace below the curve
+  const firstSpillIdx = curve.points.findIndex((pt, i) => i > 0 && pt.hashSpilled && !curve.points[i - 1].hashSpilled);
+  if (firstSpillIdx > 0) {
+    const sp = curve.points[firstSpillIdx];
+    const prevHashY = yOf(curve.points[firstSpillIdx - 1].hash);
+    const sx = xOf(sp.selectivity);
+    const sy = yOf(sp.hash);
+    const labelY = Math.min(M.top + plotH - 8, Math.max(sy, prevHashY) + 18);
+    parts.push(`<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.5" fill="var(--teal)" stroke="var(--svg-bg)" stroke-width="1.5" />`);
+    parts.push(`<text x="${Math.min(W - M.right - 4, sx + 4).toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="end" fill="var(--teal)" font-size="10" font-weight="700" font-family="var(--font-mono)">work_mem spill</text>`);
+  }
+
+  // Crossover threshold marker
+  if (curve.crossoverSelectivity) {
+    const cx = xOf(curve.crossoverSelectivity);
+    parts.push(`<line x1="${cx.toFixed(1)}" y1="${M.top}" x2="${cx.toFixed(1)}" y2="${M.top + plotH}" stroke="var(--amber)" stroke-width="1.4" stroke-dasharray="4 3" />`);
+    const pillX = Math.max(M.left + 4, Math.min(W - M.right - 134, cx - 64));
+    parts.push(`<rect x="${pillX.toFixed(1)}" y="${M.top + 4}" width="132" height="19" rx="4" fill="var(--amber-soft)" stroke="var(--amber-border)" />`);
+    parts.push(`<text x="${(pillX + 66).toFixed(1)}" y="${M.top + 17}" text-anchor="middle" fill="var(--amber)" font-size="10" font-weight="700" font-family="var(--font-mono)">Crossover ${fmtSel(curve.crossoverSelectivity)}</text>`);
+  }
+
+  // Current actual selectivity vertical cursor
+  const curX = xOf(evalRes.params.selectivity);
+  parts.push(`<line x1="${curX.toFixed(1)}" y1="${M.top}" x2="${curX.toFixed(1)}" y2="${M.top + plotH}" stroke="var(--svg-ink)" stroke-width="1.6" />`);
+  const optCost = evalRes.optimalActualCost;
+  parts.push(`<circle cx="${curX.toFixed(1)}" cy="${yOf(optCost).toFixed(1)}" r="5" fill="var(--teal)" stroke="var(--svg-bg)" stroke-width="2" />`);
+
+  // Stale-stats plan flip visualization: estimated cursor vs actual disaster point
+  if (evalRes.isPlanFlipDisaster) {
+    const estSel = Math.max(0.001, evalRes.params.selectivity / 50);
+    const estX = xOf(estSel);
+    const chosenActualY = yOf(evalRes.actualCostOfChosen);
+    const optY = yOf(optCost);
+
+    parts.push(`<line x1="${estX.toFixed(1)}" y1="${M.top + 26}" x2="${estX.toFixed(1)}" y2="${M.top + plotH}" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="3 3" />`);
+    parts.push(`<circle cx="${curX.toFixed(1)}" cy="${chosenActualY.toFixed(1)}" r="6" fill="var(--red-solid)" stroke="#ffffff" stroke-width="2" />`);
+    parts.push(`<line x1="${curX.toFixed(1)}" y1="${chosenActualY.toFixed(1)}" x2="${curX.toFixed(1)}" y2="${optY.toFixed(1)}" stroke="var(--red)" stroke-width="3" />`);
+    const tagX = Math.max(M.left + 8, Math.min(W - M.right - 144, curX - 146));
+    const tagY = Math.max(M.top + 30, chosenActualY - 12);
+    parts.push(`<rect x="${tagX.toFixed(1)}" y="${tagY.toFixed(1)}" width="138" height="22" rx="4" fill="var(--red-solid)" />`);
+    parts.push(`<text x="${(tagX + 69).toFixed(1)}" y="${(tagY + 15).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700" font-family="var(--font-mono)">ACTUAL ${evalRes.penaltyRatio.toFixed(1)}× SLOWER</text>`);
+  }
+
+  parts.push('</svg>');
+  return parts.join('');
+}
+function renderBreakdownHtml(evalRes, t) {
+  const order = ['inlj', 'hash', 'merge', 'bnlj'];
+  const finiteTotals = order
+    .map((id) => evalRes.actualCosts[id].totalCost)
+    .filter((v) => Number.isFinite(v) && v > 0);
+  const maxLog = Math.log10(Math.max(1000, ...finiteTotals));
+  const minLog = Math.max(1, Math.log10(Math.min(...finiteTotals)) - 0.6);
+
+  return order
+    .map((id) => {
+      const act = evalRes.actualCosts[id];
+      const est = evalRes.estimatedCosts[id];
+      const isChosen = evalRes.plannerChoiceId === id;
+      const isDisaster = evalRes.isPlanFlipDisaster && isChosen;
+      const isOpt = evalRes.optimalActualId === id;
+      const name = t(`join.algoNames.${id}`);
+
+      const badges = [];
+      if (isChosen) {
+        badges.push(`<span class="badge ${isDisaster ? 'badge-aborted' : 'badge-active'}">${isDisaster ? 'PLANNER PICK (TRAP)' : 'PLANNER PICK'}</span>`);
+      }
+      if (isOpt && !isChosen) {
+        badges.push(`<span class="badge badge-committed">OPTIMAL</span>`);
+      }
+      if (act.spilled && id === 'hash') {
+        badges.push(`<span class="badge badge-blocked">DISK SPILL</span>`);
+      }
+      if (!act.available) {
+        badges.push(`<span class="badge badge-idle">${esc(t('join.unavailable'))}</span>`);
+      }
+
+      let ioPct = 0;
+      let cpuPct = 0;
+      if (act.available && Number.isFinite(act.totalCost)) {
+        const barSpan = Math.max(8, Math.min(100, ((Math.log10(act.totalCost) - minLog) / Math.max(0.5, maxLog - minLog)) * 100));
+        const ioFrac = act.ioCost / Math.max(1, act.totalCost);
+        ioPct = barSpan * ioFrac;
+        cpuPct = barSpan * (1 - ioFrac);
+      }
+
+      const estMeta = evalRes.params.staleStats && est.available
+        ? ` · Est: ${fmtCost(est.totalCost)}`
+        : '';
+
+      return `<div class="algo-row ${isDisaster ? 'is-disaster' : isChosen ? 'is-chosen' : ''}">
+        <div class="algo-top">
+          <span>${esc(name)} ${badges.join(' ')}</span>
+          <span class="mono">${act.available ? fmtCost(act.totalCost) : esc(t('join.unavailable'))}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-io" style="width:${ioPct.toFixed(1)}%"></div>
+          <div class="bar-cpu" style="width:${cpuPct.toFixed(1)}%"></div>
+        </div>
+        <div class="algo-sub">
+          <span>${esc(t('join.ioTag'))}: ${act.available ? fmtCost(act.ioCost) : '—'} · ${esc(t('join.cpuTag'))}: ${act.available ? fmtCost(act.cpuCost) : '—'}${esc(estMeta)}</span>
+          <span>${id === 'hash' && act.available ? `${act.meta.buildMB.toFixed(1)} MB build` : ''}</span>
+        </div>
+      </div>`;
+    })
+    .join('');
+}
+
+__exports.fmtCost = fmtCost;
+__exports.fmtSel = fmtSel;
+__exports.fmtAxisTick = fmtAxisTick;
+__exports.renderCrossoverSvg = renderCrossoverSvg;
+__exports.renderBreakdownHtml = renderBreakdownHtml;
+
+  };
+
+  __defs['./app.js'] = function(__exports, __require) {
+/**
+ * DBInternalsLab — Interactive Controller
+ * Connects B+Tree, MVCC, and Join Cost engines to bilingual Daylight Paper / Ink Dark UI.
+ */
+const { createTranslator } = __require('./i18n.js');
+const { BPlusTree } = __require('./sim-btree.js');
+const { MvccEngine } = __require('./sim-mvcc.js');
+const { DEFAULT_JOIN_PARAMS, evaluateJoinPlan, computeCrossoverCurve } = __require('./sim-join.js');
+const { renderBTreeSvg, formatBTreeEvent } = __require('./render-btree.js');
+const { renderMvccChainsSvg, renderReadViewsHtml, renderTimelineHtml } = __require('./render-mvcc.js');
+const { renderCrossoverSvg, renderBreakdownHtml, fmtCost, fmtSel } = __require('./render-join.js');
+const $ = (id) => document.getElementById(id);
+
+const state = {
+  lang: 'en',
+  theme: 'light',
+  tab: 'btree',
+  joinParams: { ...DEFAULT_JOIN_PARAMS },
+};
+
+const t = createTranslator(() => state.lang);
+const btree = new BPlusTree(4);
+const mvcc = new MvccEngine('si');
+
+// Pre-seed B+Tree with a clean sequential example + range scan ready to explore
+btree.insertSequentialBatch(11);
+
+function applyI18n() {
+  document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    const val = t(key);
+    if (typeof val === 'string') el.textContent = val;
+  });
+  $('theme-label').textContent = state.theme === 'dark' ? t('common.themeLight') : t('common.themeDark');
+  $('lang-en').classList.toggle('active', state.lang === 'en');
+  $('lang-zh').classList.toggle('active', state.lang === 'zh');
+}
+
+function setTab(tabId) {
+  state.tab = tabId;
+  document.querySelectorAll('.lab-tab').forEach((btn) => {
+    const active = btn.dataset.tab === tabId;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('.lab-panel').forEach((panel) => {
+    panel.classList.toggle('active', panel.dataset.panel === tabId);
+  });
+}
+
+function toggleTheme() {
+  state.theme = state.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', state.theme);
+  $('theme-label').textContent = state.theme === 'dark' ? t('common.themeLight') : t('common.themeDark');
+}
+
+// =========================================================================
+// LAB 01: B+Tree Render & Bindings
+// =========================================================================
+
+function renderBTree() {
+  const s = btree.getStats();
+  const fillPct = (s.leafFillFactor * 100).toFixed(1);
+  const fillEl = $('bt-kpi-fill');
+  fillEl.textContent = `${fillPct}%`;
+  fillEl.className = `kpi-value ${s.leafFillFactor >= 0.85 ? 'accent-teal' : s.leafFillFactor > 0 && s.leafFillFactor < 0.75 ? 'accent-amber' : ''}`;
+
+  $('bt-kpi-splits').textContent = `${s.totalSplits}`;
+  $('bt-kpi-height').textContent = `${s.height}`;
+  $('bt-kpi-leaves').textContent = `${s.leafCount} · ${s.totalKeys}`;
+  $('bt-kpi-reads').textContent = `${s.pageReads}`;
+  $('bt-kpi-order').textContent = `M=${s.order} (${s.maxKeys})`;
+
+  $('bt-order-4').classList.toggle('active', s.order === 4);
+  $('bt-order-5').classList.toggle('active', s.order === 5);
+
+  $('bt-svg-host').innerHTML = renderBTreeSvg(btree, t);
+  $('bt-status').textContent = formatBTreeEvent(s.lastEvent, t);
+}
+
+function bindBTree() {
+  $('bt-order-4').addEventListener('click', () => {
+    btree.setOrder(4);
+    btree.insertSequentialBatch(11);
+    renderBTree();
+  });
+  $('bt-order-5').addEventListener('click', () => {
+    btree.setOrder(5);
+    btree.insertSequentialBatch(11);
+    renderBTree();
+  });
+  $('bt-seq-batch').addEventListener('click', () => {
+    btree.insertSequentialBatch(12);
+    renderBTree();
+  });
+  $('bt-rand-batch').addEventListener('click', () => {
+    btree.insertRandomBatch(12);
+    renderBTree();
+  });
+  $('bt-reset').addEventListener('click', () => {
+    btree.reset();
+    renderBTree();
+  });
+  $('bt-insert-btn').addEventListener('click', () => {
+    const k = Number($('bt-key-input').value);
+    btree.insert(k);
+    $('bt-key-input').value = String(Math.trunc(k) + 7);
+    renderBTree();
+  });
+  $('bt-delete-btn').addEventListener('click', () => {
+    btree.delete(Number($('bt-key-input').value));
+    renderBTree();
+  });
+  $('bt-range-btn').addEventListener('click', () => {
+    btree.rangeScan(Number($('bt-range-lo').value), Number($('bt-range-hi').value));
+    renderBTree();
+  });
+}
+
+// =========================================================================
+// LAB 02: MVCC Render & Bindings
+// =========================================================================
+
+function renderMvcc() {
+  const s = mvcc.getState();
+
+  const invEl = $('mv-kpi-inv');
+  invEl.textContent = s.invariantViolated ? t('mvcc.violatedBadge') : t('mvcc.okBadge');
+  invEl.className = `kpi-value ${s.invariantViolated ? 'accent-red' : 'accent-green'}`;
+
+  const cntEl = $('mv-kpi-count');
+  cntEl.textContent = `${s.committedOnCallCount}`;
+  cntEl.className = `kpi-value ${s.invariantViolated ? 'accent-red' : 'accent-teal'}`;
+
+  $('mv-kpi-txa').textContent = s.txA.status;
+  $('mv-kpi-txb').textContent = s.txB.status;
+  $('mv-kpi-rw').textContent = s.hasRwCycle ? `${s.rwEdges.length} (CYCLE)` : `${s.rwEdges.length}`;
+  $('mv-kpi-step').textContent = `${s.stepIndex} / ${s.totalSteps}`;
+
+  document.querySelectorAll('[data-mode]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.mode === s.mode);
+  });
+  $('mv-step').disabled = s.isFinished;
+
+  const alertEl = $('mv-alert');
+  if (s.invariantViolated) {
+    alertEl.className = 'alert-banner is-danger';
+    $('mv-alert-title').textContent = t('mvcc.alertViolationTitle');
+    $('mv-alert-body').textContent = t('mvcc.alertViolationBody');
+  } else if (s.isFinished && s.mode === 'for_update') {
+    alertEl.className = 'alert-banner is-safe';
+    $('mv-alert-title').textContent = t('mvcc.alertSafeForUpdateTitle');
+    $('mv-alert-body').textContent = t('mvcc.alertSafeForUpdateBody');
+  } else if (s.isFinished && s.mode === 'ssi') {
+    alertEl.className = 'alert-banner is-safe';
+    $('mv-alert-title').textContent = t('mvcc.alertSafeSsiTitle');
+    $('mv-alert-body').textContent = t('mvcc.alertSafeSsiBody');
+  } else {
+    alertEl.className = 'alert-banner is-info';
+    $('mv-alert-title').textContent = t('mvcc.alertReadyTitle');
+    $('mv-alert-body').textContent = t('mvcc.alertReadyBody');
+  }
+
+  $('mv-chains-host').innerHTML = renderMvccChainsSvg(s, t);
+  $('mv-rv-host').innerHTML = renderReadViewsHtml(s, t);
+  $('mv-timeline-host').innerHTML = renderTimelineHtml(s);
+}
+
+function bindMvcc() {
+  document.querySelectorAll('[data-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      mvcc.setMode(btn.dataset.mode);
+      renderMvcc();
+    });
+  });
+  $('mv-run-all').addEventListener('click', () => {
+    mvcc.runAll();
+    renderMvcc();
+  });
+  $('mv-step').addEventListener('click', () => {
+    mvcc.step();
+    renderMvcc();
+  });
+  $('mv-reset').addEventListener('click', () => {
+    mvcc.reset();
+    renderMvcc();
+  });
+}
+
+// =========================================================================
+// LAB 03: Join Optimizer Render & Bindings
+// =========================================================================
+
+function syncJoinSlidersFromState() {
+  const p = state.joinParams;
+  $('jn-outer').value = Math.log10(p.outerRows).toFixed(3);
+  $('jn-inner').value = Math.log10(p.innerRows).toFixed(3);
+  $('jn-sel').value = Math.log10(p.selectivity).toFixed(3);
+  $('jn-mem').value = String(p.workMemMB);
+  $('jn-has-index').checked = p.hasIndex;
+  $('jn-stale-stats').checked = p.staleStats;
+}
+
+function renderJoin() {
+  const p = state.joinParams;
+  const ev = evaluateJoinPlan(p);
+  const curve = computeCrossoverCurve(p);
+
+  $('jn-outer-val').textContent = fmtCost(p.outerRows);
+  $('jn-inner-val').textContent = fmtCost(p.innerRows);
+  $('jn-sel-val').textContent = fmtSel(p.selectivity);
+  $('jn-mem-val').textContent = `${p.workMemMB} MB`;
+  $('jn-stale-pill').classList.toggle('is-on', p.staleStats);
+
+  const chosenEl = $('jn-kpi-chosen');
+  chosenEl.textContent = t(`join.algoShort.${ev.plannerChoiceId}`);
+  chosenEl.className = `kpi-value ${ev.isPlanFlipDisaster ? 'accent-red' : 'accent-blue'}`;
+
+  $('jn-kpi-optimal').textContent = t(`join.algoShort.${ev.optimalActualId}`);
+
+  const penEl = $('jn-kpi-penalty');
+  penEl.textContent = `${ev.penaltyRatio.toFixed(1)}×`;
+  penEl.className = `kpi-value ${ev.isPlanFlipDisaster ? 'accent-red' : 'accent-green'}`;
+
+  $('jn-kpi-cross').textContent = curve.crossoverSelectivity ? fmtSel(curve.crossoverSelectivity) : '—';
+  $('jn-kpi-rows').textContent = `${fmtCost(ev.actualFilteredOuter)} / ${fmtCost(ev.estFilteredOuter)}`;
+
+  const hashCost = ev.actualCosts.hash;
+  const memEl = $('jn-kpi-mem');
+  memEl.textContent = hashCost.spilled ? t('join.spilled', hashCost.meta.hashBatches) : t('join.inRam');
+  memEl.className = `kpi-value ${hashCost.spilled ? 'accent-amber' : 'accent-teal'}`;
+
+  const alertEl = $('jn-alert');
+  if (ev.isPlanFlipDisaster) {
+    alertEl.className = 'alert-banner is-danger';
+    $('jn-alert-title').textContent = t('join.disasterTitle', ev.penaltyRatio.toFixed(1));
+    $('jn-alert-body').textContent = t('join.disasterBody', fmtCost(ev.estFilteredOuter), fmtCost(ev.actualFilteredOuter));
+  } else {
+    alertEl.className = 'alert-banner is-safe';
+    $('jn-alert-title').textContent = t('join.healthyTitle');
+    $('jn-alert-body').textContent = t('join.healthyBody', t(`join.algoNames.${ev.plannerChoiceId}`), fmtSel(p.selectivity));
+  }
+
+  $('jn-chart-host').innerHTML = renderCrossoverSvg(ev, curve, t);
+  $('jn-breakdown-host').innerHTML = renderBreakdownHtml(ev, t);
+}
+
+function bindJoin() {
+  $('jn-outer').addEventListener('input', (e) => {
+    state.joinParams.outerRows = Math.round(Math.pow(10, Number(e.target.value)));
+    renderJoin();
+  });
+  $('jn-inner').addEventListener('input', (e) => {
+    state.joinParams.innerRows = Math.round(Math.pow(10, Number(e.target.value)));
+    renderJoin();
+  });
+  $('jn-sel').addEventListener('input', (e) => {
+    state.joinParams.selectivity = Math.pow(10, Number(e.target.value));
+    renderJoin();
+  });
+  $('jn-mem').addEventListener('input', (e) => {
+    state.joinParams.workMemMB = Number(e.target.value);
+    renderJoin();
+  });
+  $('jn-has-index').addEventListener('change', (e) => {
+    state.joinParams.hasIndex = e.target.checked;
+    renderJoin();
+  });
+  $('jn-stale-stats').addEventListener('change', (e) => {
+    state.joinParams.staleStats = e.target.checked;
+    renderJoin();
+  });
+  $('jn-reset').addEventListener('click', () => {
+    state.joinParams = { ...DEFAULT_JOIN_PARAMS };
+    syncJoinSlidersFromState();
+    renderJoin();
+  });
+}
+
+// =========================================================================
+// Global Bindings & Boot
+// =========================================================================
+
+function renderAll() {
+  applyI18n();
+  renderBTree();
+  renderMvcc();
+  renderJoin();
+}
+
+document.querySelectorAll('.lab-tab').forEach((btn) => {
+  btn.addEventListener('click', () => setTab(btn.dataset.tab));
+});
+
+$('lang-en').addEventListener('click', () => { state.lang = 'en'; renderAll(); });
+$('lang-zh').addEventListener('click', () => { state.lang = 'zh'; renderAll(); });
+$('theme-toggle').addEventListener('click', toggleTheme);
+
+window.addEventListener('keydown', (e) => {
+  if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+  if (e.key === '1') setTab('btree');
+  if (e.key === '2') setTab('mvcc');
+  if (e.key === '3') setTab('join');
+});
+
+bindBTree();
+bindMvcc();
+bindJoin();
+syncJoinSlidersFromState();
+renderAll();
+
+  };
+
+  __require('./app.js');
+})();
+
+  </script>
+</body>
+</html>

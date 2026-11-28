@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>高密度存储与高吞吐系统的数学基石：DEFLATE、Reed-Solomon 纠删码、HyperLogLog 与 USL 扩展定律</title>
+<style>
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --ink-muted: #475569;
+    --ink-soft: #64748b;
+    --border: #e2e8f0;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --code-bg: #f8fafc;
+    --code-border: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 40px 20px 80px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.8;
+    -webkit-font-smoothing: antialiased;
+  }
+  article {
+    max-width: 880px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 52px 56px 64px;
+    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.04);
+  }
+  @media (max-width: 720px) {
+    article { padding: 28px 22px 40px; }
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-bottom: 18px;
+  }
+  .tag {
+    background: var(--accent-soft);
+    color: #1d4ed8;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  h1 {
+    font-size: 30px;
+    line-height: 1.32;
+    letter-spacing: -0.02em;
+    margin: 0 0 24px;
+    color: var(--ink);
+  }
+  h2 {
+    font-size: 22px;
+    line-height: 1.4;
+    margin: 44px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    color: var(--ink);
+  }
+  h3 {
+    font-size: 17.5px;
+    margin: 28px 0 10px;
+    color: var(--ink);
+  }
+  p { margin: 0 0 16px; color: #1e293b; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(37, 99, 235, 0.25); }
+  a:hover { border-bottom-color: var(--accent); }
+  ul, ol { margin: 0 0 18px; padding-left: 24px; color: #1e293b; }
+  li { margin-bottom: 8px; }
+  strong { color: var(--ink); font-weight: 700; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.88em;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  pre {
+    margin: 18px 0 22px;
+    padding: 18px 20px;
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 10px;
+    overflow-x: auto;
+    line-height: 1.6;
+  }
+  pre code {
+    background: transparent;
+    padding: 0;
+    font-size: 13.2px;
+    color: #0f172a;
+  }
+  .math-block {
+    margin: 20px 0;
+    padding: 16px 20px;
+    background: #f8fafc;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    font-family: "Times New Roman", "STIX Two Math", Georgia, serif;
+    font-size: 18px;
+    text-align: center;
+    color: var(--ink);
+    overflow-x: auto;
+  }
+  .math {
+    font-family: "Times New Roman", "STIX Two Math", Georgia, serif;
+    font-style: italic;
+    font-size: 1.05em;
+  }
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    vertical-align: middle;
+    text-align: center;
+    margin: 0 4px;
+    font-size: 0.92em;
+  }
+  .frac .num { border-bottom: 1.2px solid var(--ink); padding: 0 4px 2px; }
+  .frac .den { padding: 2px 4px 0; }
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin: 18px 0 24px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #f8fafc;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  tr:nth-child(even) td { background: #fcfcfd; }
+  td.num, th.num { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  figure {
+    margin: 28px 0 32px;
+    padding: 0;
+  }
+  figure svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  blockquote {
+    margin: 18px 0;
+    padding: 12px 18px;
+    background: #f8fafc;
+    border-left: 3px solid #94a3b8;
+    color: var(--ink-muted);
+    border-radius: 0 8px 8px 0;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  .refs {
+    margin-top: 36px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+  .refs li { margin-bottom: 6px; }
+
+/* SystemsLabs Portal Breadcrumb */
+.sl-essay-bar{max-width:880px;margin:0 auto 18px;display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;font-size:12px}
+.sl-essay-back{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface,#fff);border:1px solid var(--border,#e2e8f0);color:var(--ink,#0f172a);text-decoration:none;font-weight:600;white-space:nowrap;transition:border-color .15s,color .15s;flex-shrink:0}
+.sl-essay-back:hover{border-color:var(--accent,#2563eb);color:var(--accent,#2563eb)}
+.sl-essay-links{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-essay-links a{color:var(--ink-muted,#475569);text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-essay-links a:hover{color:var(--accent,#2563eb)}
+.sl-essay-companion{margin-top:40px;padding:18px 22px;border-radius:12px;background:var(--accent-soft,#eff6ff);border:1px solid #bfdbfe;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.sl-essay-companion-title{font-size:13px;font-weight:600;color:#1d4ed8;text-transform:uppercase;letter-spacing:0.04em}
+.sl-essay-companion-sub{font-size:14px;color:var(--ink,#0f172a);margin-top:2px}
+.sl-essay-companion-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sl-essay-companion a{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;background:#1d4ed8;color:#ffffff;text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
+.sl-essay-companion a:hover{background:#1e40af}
+
+</style>
+</head>
+<body>
+<nav class="sl-essay-bar" aria-label="SystemsLabs Portal"><a class="sl-essay-back" href="../index.html">&larr; Back to SystemsLabs</a><div class="sl-essay-links"><a href="../labs/goruntimelab.html">GoRuntimeLab</a><a href="../labs/distsyslab.html">DistSysLab</a><a href="../labs/llmenginelab.html">LLMEngineLab</a><a href="../labs/kernelnetlab.html">KernelNetLab</a><a href="../labs/dbinternalslab.html">DBInternalsLab</a><a href="../labs/cpuarchlab.html">CPUArchLab</a><a href="../labs/perfqueuelab.html">PerfQueueLab</a><a href="../labs/osschedvmlab.html">OSSchedVMLab</a><a href="../labs/storageencodinglab.html">StorageEncodingLab</a><a href="../labs/crdtclocklab.html">CRDTClockLab</a><a href="../labs/parserregexlab.html">ParserRegexLab</a><a href="../labs/mlmathlab.html">MLMathLab</a><a href="../labs/gpucomputelab.html">GPUComputeLab</a><a href="../labs/warbook.html">SRE Warbook</a><a href="../labs/decisionlab.html">DecisionLab</a></div></nav>
+<article>
+  <div class="meta">
+    <span class="tag">Information Theory</span>
+    <span class="tag">Reed-Solomon GF(2⁸)</span>
+    <span class="tag">HyperLogLog &amp; CMS</span>
+    <span class="tag">USL &amp; Kingman</span>
+    <span class="tag">Roofline Model</span>
+    <span>Systems Engineering Field Guide</span>
+  </div>
+
+  <h1>高密度存储与高吞吐系统的数学基石：DEFLATE、Reed-Solomon 纠删码、HyperLogLog 与 USL 扩展定律</h1>
+
+  <p>大规模基础设施的成本账与性能上限，很少由业务逻辑的几行 <code>if/else</code> 决定，真正拍板的是底层四笔硬核数学账：网关统一对所有接口开启 gzip，结果已加密与图片载荷体积反增 0.4%，白白烧掉 35% 的代理 CPU；冷存储集群把三副本改造成 <code>RS(6+3)</code> 纠删码后硬盘账单瞬间砍半、容错盘数反而从 2 块升到 3 块，但贸然往热写小文件上套却把机架重建带宽打爆；要统计十亿级日志流的精确去重 UV，放进哈希集合得吃掉 64 GB 内存，换用 HyperLogLog 却只花 1.5 KB 就能把相对误差锁在 2% 左右；还有压测现场屡见不鲜的三大反直觉——线程池开大一倍吞吐反而暴跌、高方差服务在 55% CPU 就出现排队雪崩、顶级 GPU 跑大模型 Decode Batch=1 时算力利用率竟跌穿 1%。</p>
+
+  <p>这四个看似横跨压缩、存储、流式统计与容量建模的领域，背后其实是四把可以直接拿来算账的数学刻尺：<strong>香农熵与 LZ77 字典结构、有限域 GF(2<sup>8</sup>) 柯西矩阵求逆、调和平均与概率草图误差上界，以及 USL / Kingman / Roofline 三大性能定律</strong>。懂了这四把尺子，你不再需要靠拍脑袋调参数，上线前就能算出理论极限与拐点坐标。</p>
+
+  <p>本文把每一条公式翻译成可直接落地的工程边界与 Go 参考实现。阅读时可配合两套零依赖浏览器交互实验室边调参数边看曲线变化：<strong>StorageEncodingLab</strong>（实时实验香农熵、DEFLATE 压缩、Hamming/RS 纠删码矩阵修复、HyperLogLog 与 Count-Min Sketch）以及 <strong>PerfQueueLab</strong>（交互式拖拽 USL 竞争/一致性系数、Kingman 方差曲棍球杆与 GPU Roofline 脊点）。</p>
+
+  <h2>一、数据压缩的极限与直觉：香农熵、LZ77 与 gzip 负优化陷阱</h2>
+
+  <p>无损压缩到底能把一份文件压到多小？1948 年 Claude Shannon 给出了不可逾越的物理下界——<strong>零阶香农信息熵（Shannon Entropy）</strong>：</p>
+
+  <div class="math-block">
+    <span class="math">H</span>(<span class="math">X</span>) = &minus; &sum;<sub><span class="math">i</span></sub> <span class="math">p</span><sub><span class="math">i</span></sub> log<sub>2</sub> <span class="math">p</span><sub><span class="math">i</span></sub>
+    &emsp;(单位：bits / symbol)
+  </div>
+
+  <h3>1. 为什么 DEFLATE 能打破「零阶熵墙」？</h3>
+  <p>假设一份日志文件里 256 种字节出现概率完全均匀（<span class="math">p</span><sub>i</sub> = 1/256），则 <span class="math">H</span>(<span class="math">X</span>) = 8.0 bits/byte，任何无损压缩算法都不可能平均少于 8 比特表示一个字节。普通英文文本或结构化 JSON 的字节分布极不均匀（空格、引号、小写字母占绝对多数），零阶熵通常落在 <strong>4.2–5.0 bits/byte</strong>——仅靠单字符统计的 <strong>Huffman 编码</strong>（高频字节给短码、低频字节给长码）或现代 <strong>ANS（Asymmetric Numeral Systems，zstd 核心）</strong> 即可无限逼近这堵墙，把体积砍到原来的 ~55%。</p>
+  <p>但实战里你一定见过：100 MB 的 JSON 日志用 gzip / zstd 居然能压到 10 MB（仅 <strong>0.8 bits/byte</strong>），远低于 4.5 bits/byte 的单字符香农熵！这并没有违反香农定理，而是因为零阶熵假设字节彼此独立，忽略了真实工程数据极强的<strong>上下文重复结构</strong>（例如 <code>"timestamp":"2026-11-28T</code>、<code>"trace_id":"</code> 在每条日志里反复出现）。</p>
+  <p><strong>DEFLATE（gzip / zlib 的心脏）</strong>把压缩拆成两级接力：</p>
+  <ol>
+    <li><strong>LZ77 滑动窗口去重（32 KB）</strong>：扫描器维护一个 32 KB 的历史窗口，用 3 字节哈希链快速查找前面出现过的最长匹配串，直接输出紧凑的反向引用三元组 <code>(distance, length)</code> 替代整段重复文本——这一步把高阶条件熵 <span class="math">H</span>(<span class="math">X</span><sub>n</sub> | <span class="math">X</span><sub>n&minus;1</sub>, ...) 榨干；</li>
+    <li><strong>动态 Huffman 熵编码</strong>：把 LZ77 吐出的字面字节、长度码和距离码再做一次最优前缀比特编码，扫光剩余的符号频率偏斜。</li>
+  </ol>
+
+  <h3>2. 为什么已加密载荷与随机 Base64 强开 gzip 只会白烧 CPU？</h3>
+  <p>AES-GCM 密文、ChaCha20 流、JPEG/WebP 图片、Protobuf 已压缩段在统计学上与真随机白噪声无法区分：字节频率近似均匀（<span class="math">H</span> &approx; 7.999 bits/byte），且不存在可复用的长重复子串。如果网关或存储引擎不加区分地对这类数据执行 gzip：</p>
+  <ul>
+    <li><strong>压缩率为负</strong>：LZ77 哈希表查找全部落空，Huffman 无法缩短码长，加上 gzip 18 字节帧头尾与块头开销，输出反而比输入<strong>大 0.1%–0.5%</strong>；</li>
+    <li><strong>CPU 白烧</strong>：在默认级别（gzip level 6）下，压缩器会对不可压缩流做大量无效哈希链探测，吞吐跌至 30–60 MB/s/核，直接把代理节点 CPU 推高 30%+；</li>
+    <li><strong>Base64 的隐藏坑</strong>：把二进制密文做 Base64 编码后，字符集缩为 64 个可见字符，零阶熵恰好降为 log<sub>2</sub> 64 = <strong>6.0 bits/byte</strong>；此时 gzip 确实能把它压回约 75%（本质只是剥掉 Base64 自己加的 33% 膨胀），却依然比「直接传原始二进制」慢得多且多占带宽。</li>
+  </ul>
+
+  <blockquote>
+    <p><strong>工程红线（不可压缩快速旁路）</strong>：现代高性能文件系统（ZFS、Btrfs）与 zstd 压缩管线都不会无脑硬压。接入层除了按 <code>Content-Type</code> / Magic Bytes（如跳过 <code>image/jpeg</code>、<code>application/gzip</code>）过滤外，对未知二进制块应在首 4 KB 做一次极低成本的<strong>字节直方图熵采样</strong>：若经验熵 <span class="math">H</span> &gt; 7.5 bits/byte 或首块试压比 &lt; 1.05，直接标记 <code>RAW</code> 原样透传，立省数十倍 CPU 周期。</p>
+  </blockquote>
+
+  <figure id="svg-fig-1">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 364" width="100%" role="img" aria-label="DEFLATE 两级压缩流水线（LZ77 滑动窗口 + Huffman）与不同载荷香农熵及压缩效果对比">
+      <defs>
+        <marker id="e7f1-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+        </marker>
+        <marker id="e7f1-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+      </defs>
+      <rect x="1" y="1" width="878" height="362" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="28" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="15" font-weight="700" fill="#0F172A">图 1：DEFLATE（LZ77 滑动窗口 + Huffman）打破单字符熵墙，以及高熵载荷负优化对比</text>
+      <text x="28" y="49" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#64748B">左：LZ77 消除上下文重复 + Huffman 压榨符号概率偏斜；右：加密流熵值贴近 8.0 bits/B，开 gzip 体积反增且白耗 CPU</text>
+
+      <!-- Left Panel: DEFLATE Pipeline -->
+      <rect x="24" y="66" width="466" height="280" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="40" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#0F172A">DEFLATE 两级流水线（突破零阶香农熵下界）</text>
+
+      <!-- Step 1: Input & Sliding Window -->
+      <rect x="40" y="102" width="434" height="62" rx="7" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.3"/>
+      <text x="52" y="120" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.2" font-weight="700" fill="#1E40AF">1. LZ77 32 KB 滑动窗口（捕获重复子串）</text>
+      <rect x="52" y="129" width="218" height="24" rx="4" fill="#EFF6FF" stroke="#93C5FD"/>
+      <text x="161" y="145" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.1" fill="#1E3A8A" text-anchor="middle">{"status":200,"region":"us-east"}</text>
+      <rect x="278" y="129" width="184" height="24" rx="4" fill="#ECFDF5" stroke="#6EE7B7"/>
+      <text x="370" y="145" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.1" font-weight="700" fill="#065F46" text-anchor="middle">→ &lt;dist=33, len=25&gt; "eu"</text>
+
+      <!-- Arrow 1 -> 2 -->
+      <line x1="257" y1="164" x2="257" y2="184" stroke="#2563EB" stroke-width="1.6" marker-end="url(#e7f1-blue)"/>
+
+      <!-- Step 2: Huffman Coding -->
+      <rect x="40" y="188" width="434" height="66" rx="7" fill="#FFFFFF" stroke="#059669" stroke-width="1.3"/>
+      <text x="52" y="206" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.2" font-weight="700" fill="#065F46">2. 动态 Huffman 变长前缀码（压榨符号分布偏斜）</text>
+      <text x="52" y="226" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.1" fill="#0F172A">高频符 'e' / len=25 → 2~3 bit 短码    |    冷门字节 → 11~14 bit 长码</text>
+      <text x="52" y="244" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.2" fill="#047857">结果：JSON 日志从 8.0 → 4.4 (零阶熵) → 1.2 bits/byte（压缩率 6.6×）</text>
+
+      <!-- Step 3: Fast-path Guard -->
+      <rect x="40" y="268" width="434" height="64" rx="7" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.3"/>
+      <text x="52" y="287" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.2" font-weight="700" fill="#92400E">工程守卫：首 4 KB 经验熵采样旁路（Incompressible Bypass）</text>
+      <text x="52" y="305" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.3" fill="#78350F">若 H(前4KB) &gt; 7.5 bits/byte 或试压收益 &lt; 5% → 立刻 RAW 透传</text>
+      <text x="52" y="321" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.1" fill="#B45309">规避 AES 密文 / JPEG / 已压缩流的哈希空转与负压缩税</text>
+
+      <!-- Right Panel: Horizontal Bar Chart of Payload Entropy vs gzip Output -->
+      <rect x="506" y="66" width="350" height="280" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="522" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#0F172A">不同载荷的 gzip 产出密度（bits / byte）</text>
+
+      <!-- Scale guide: 0 at x=612, 8.0 at x=824 (26.5px per bit) -->
+      <line x1="612" y1="104" x2="612" y2="292" stroke="#334155" stroke-width="1.4"/>
+      <line x1="824" y1="104" x2="824" y2="292" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="4 3"/>
+      <text x="824" y="308" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" font-weight="700" fill="#DC2626" text-anchor="middle">8.0 b/B (原大小)</text>
+      <text x="612" y="308" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" fill="#64748B" text-anchor="middle">0</text>
+      <text x="718" y="308" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" fill="#64748B" text-anchor="middle">4.0</text>
+
+      <!-- Row 1: JSON Logs (1.2 b/B -> 32px) -->
+      <text x="604" y="130" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.8" font-weight="700" fill="#0F172A" text-anchor="end">JSON 日志</text>
+      <rect x="612" y="116" width="32" height="22" rx="4" fill="#059669"/>
+      <text x="652" y="131" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" font-weight="700" fill="#065F46">1.2 b/B (省 85%)</text>
+
+      <!-- Row 2: English / Code (2.8 b/B -> 74px) -->
+      <text x="604" y="172" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.8" font-weight="700" fill="#0F172A" text-anchor="end">源码 / 文本</text>
+      <rect x="612" y="158" width="74" height="22" rx="4" fill="#2563EB"/>
+      <text x="694" y="173" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.2" font-weight="700" fill="#1E40AF">2.8 b/B (省 65%)</text>
+
+      <!-- Row 3: Random Base64 (6.05 b/B -> 160px) -->
+      <text x="604" y="214" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.8" font-weight="700" fill="#0F172A" text-anchor="end">随机 Base64</text>
+      <rect x="612" y="200" width="160" height="22" rx="4" fill="#D97706"/>
+      <text x="692" y="215" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="700" fill="#FFFFFF" text-anchor="middle">6.05 b/B (仅剥+33%)</text>
+
+      <!-- Row 4: AES-GCM / JPEG (8.04 b/B -> 214px, crosses 8.0 line!) -->
+      <text x="604" y="256" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.8" font-weight="700" fill="#991B1B" text-anchor="end">AES密文/JPEG</text>
+      <rect x="612" y="242" width="218" height="22" rx="4" fill="#DC2626"/>
+      <text x="720" y="257" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#FFFFFF" text-anchor="middle">8.04 b/B (反增 + 烧 CPU!)</text>
+
+      <rect x="522" y="318" width="318" height="20" rx="4" fill="#F1F5F9"/>
+      <text x="681" y="331" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.9" fill="#475569" text-anchor="middle">注：随机 Base64 压缩仅是在撤销 Base64 自身的 +33% 冗余</text>
+    </svg>
+  </figure>
+
+  <h3>首块香农熵快速采样旁路（Go）</h3>
+
+<pre><code>// 对前 4 KB 载荷计算经验香农熵（bits/byte），决定是否旁路压缩
+func ShannonEntropy(sample []byte) float64 {
+    if len(sample) == 0 {
+        return 0
+    }
+    var freq [256]int
+    for _, b := range sample {
+        freq[b]++
+    }
+    n := float64(len(sample))
+    h := 0.0
+    for _, c := range freq {
+        if c == 0 { continue }
+        p := float64(c) / n
+        h -= p * math.Log2(p)
+    }
+    return h
+}
+
+func ShouldCompress(payload []byte) bool {
+    if len(payload) &lt; 256 {
+        return false // 极小包头开销大于收益
+    }
+    n := min(len(payload), 4096)
+    // 经验熵 &gt; 7.5 bits/byte（典型密文/压缩图/随机流）直接旁路省 CPU
+    return ShannonEntropy(payload[:n]) &lt;= 7.5
+}</code></pre>
+
+  <h2>二、用 1.5× 冗余替代 3× 三副本：Reed-Solomon 纠删码的 GF(2<sup>8</sup>) 代数本质</h2>
+
+  <p>海量对象存储和分布式文件系统里，存储硬件是最大头的账单。传统 <strong>3 副本（3× Replication）</strong> 简单粗暴：1 PB 有效数据要买 3 PB 裸盘，最多容忍同时坏 2 块盘。而采用 <strong><code>RS(6+3)</code> 纠删码（Erasure Coding）</strong> 后，空间开销直接腰斩到 <strong>1.5×</strong>，同时容忍<strong>任意 3 块盘同时故障</strong>——既省一半钱，可靠性还更高！这笔看似「违背守恒定律」的魔法，本质是有限域线性代数。</p>
+
+  <h3>1. 从 Hamming(7,4) 建立校验子（Syndrome）的直觉</h3>
+  <p>先看最经典的单比特纠错码 <strong>Hamming(7,4)</strong>：把 4 位数据位配 3 位偶校验位拼成 7 位码字，让校验矩阵 <span class="math">H</span> 的第 <span class="math">j</span> 列恰好等于二进制整数 <span class="math">j</span>（1..7）。接收端拿到可能出错的 7 位向量 <span class="math">r</span>，只需做一次矩阵乘 <code>s = H · rᵀ (mod 2)</code>：</p>
+  <ul>
+    <li>若 <code>s == 000</code>，零错误；</li>
+    <li>若第 5 位在信道里被宇宙射线翻转，校验子 <code>s</code> 的结果恰好就是二进制 <code>101</code>（十进制 5）——<strong>3 位校验子直接指出了出错比特的精确坐标</strong>，原地异或 1 即可无损复原！</li>
+  </ul>
+
+  <h3>2. <code>RS(6+3)</code> 的 GF(2<sup>8</sup>) 伽罗瓦域与柯西矩阵求逆</h3>
+  <p>硬盘故障不是单比特翻转，而是整块磁盘/分片彻底消失（称为<strong>擦除 Erasure</strong>，且位置已知）。<strong>Reed-Solomon 码 <code>RS(k, m)</code></strong> 将数据切成 <span class="math">k</span> 块（如 <span class="math">k</span>=6），生成 <span class="math">m</span> 块校验块（如 <span class="math">m</span>=3），组成 <span class="math">k+m</span>=9 块分条写到不同故障域。</p>
+  <p>关键难点在于：普通整数矩阵求逆会出现小数精度丢失和溢出，而计算机存储以字节（8 bit，0..255）为单位。Reed-Solomon 把所有乘加运算搬进<strong>有限域 GF(2<sup>8</sup>)</strong>（由不可约多项式如 <span class="math">x</span><sup>8</sup> + <span class="math">x</span><sup>4</sup> + <span class="math">x</span><sup>3</sup> + <span class="math">x</span><sup>2</sup> + 1 生成的 256 元封闭代数域）：</p>
+  <ul>
+    <li><strong>加法与减法完全等价于按位异或 <code>XOR</code></strong>（无进位、永不溢出）；</li>
+    <li><strong>乘法与求逆封闭在 0..255 内</strong>，任意非零字节都存在精确乘法逆元，生产实现用对数/反对数查表或 Intel AVX2/ARM NEON 的 <code>PSHUFB</code> 16 字节查表指令实现，单核编码吞吐可达 <strong>5–12 GB/s</strong>；</li>
+    <li><strong>柯西矩阵（Cauchy Matrix）编码</strong>：构造 (6+3)&times;6 生成矩阵 <span class="math">G</span>，上半部分为 6&times;6 单位阵 <span class="math">I</span><sub>6</sub>（保证原始数据原样输出，称为系统码），下半部分为 3&times;6 柯西矩阵 <span class="math">C</span><sub>ij</sub> = 1/(<span class="math">x</span><sub>i</sub> &oplus; <span class="math">y</span><sub>j</sub>)。柯西矩阵拥有极美的代数性质：<strong>从中任意抽出的任何 6&times;6 子阵行列式必非零（必然可逆）</strong>！因此哪怕任意 3 块盘同时阵亡（无论丢的是数据块还是校验块），把存活的 6 行拼成矩阵 <span class="math">G</span><sub>surv</sub> 求逆，再乘以存活的 6 块分片，就能逐比特还原全部原始数据。</li>
+  </ul>
+
+  <h3>3. 为什么热数据依然死守 3 副本？重建读放大与 LRC 折中</h3>
+  <p>纠删码的真实代价不在 CPU，而在<strong>网络与磁盘重建读放大（Repair Read Amplification）</strong>：三副本坏 1 块盘，只需从健康副本读 <strong>1×</strong> 数据拷贝即可；而 <code>RS(6+3)</code> 哪怕只坏 1 块盘，也必须跨机架并发读取 <strong>6 块</strong>健康分片才能解方程重算，重建流量暴涨 6 倍！且小文件随机覆写会触发「读旧数据 + 读旧校验 + 算新校验 + 写回」的 Read-Modify-Write 惩罚。</p>
+  <p>因此云对象存储的铁律是<strong>按温度与块大小分层</strong>：热写/小对象留在 3 副本；温冷大块（&ge; 1–4 MB）转 <code>RS(6+3)</code> 或 <code>RS(10+4)</code>；超大规模冷存（如 Azure Storage / Facebook f4）进一步采用 <strong>LRC（Local Reconstruction Codes，局部修复码）</strong>——把 12 个数据块分成两组各配 1 个局部异或校验块，再配 2 个全局校验块（1.33× 开销），既保住高容错，又把最常见的单盘故障重建读放大从 12× 腰斩回 6×。</p>
+
+  <figure id="svg-fig-2">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 398" width="100%" role="img" aria-label="RS(6+3) GF(2^8) 柯西矩阵编解码修复任意 3 盘故障与 3 副本/纠删码/LRC 权衡对比">
+      <defs>
+        <marker id="e7f2-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+        </marker>
+        <marker id="e7f2-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+      </defs>
+      <rect x="1" y="1" width="878" height="396" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="28" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="15" font-weight="700" fill="#0F172A">图 2：RS(6+3) 有限域 GF(2⁸) 柯西矩阵编解码机制与三副本 / 纠删码 / LRC 工程权衡</text>
+      <text x="28" y="49" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#64748B">任意丢失 3 块分片后，取存活 6 行构成的可逆子阵求逆即可精确还原；省下 50% 裸盘的同时需正视 6× 重建读放大</text>
+
+      <!-- Left Panel: Cauchy Matrix Encode & Erasure Decode -->
+      <rect x="24" y="66" width="494" height="314" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="40" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#0F172A">RS(6+3) 编码与 3 盘同坏时的子阵求逆恢复</text>
+
+      <!-- Generator Matrix G (9x6) -->
+      <rect x="40" y="104" width="114" height="104" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.3"/>
+      <text x="97" y="122" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#1E40AF" text-anchor="middle">I₆ (6×6 单位阵)</text>
+      <text x="97" y="142" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" fill="#334155" text-anchor="middle">1 0 0 0 0 0</text>
+      <text x="97" y="156" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" fill="#334155" text-anchor="middle">0 1 0 0 0 0</text>
+      <text x="97" y="170" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" fill="#334155" text-anchor="middle">... ⋱ ...</text>
+      <text x="97" y="184" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" fill="#334155" text-anchor="middle">0 0 0 0 0 1</text>
+      <rect x="40" y="210" width="114" height="62" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="1.3"/>
+      <text x="97" y="229" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.3" font-weight="700" fill="#92400E" text-anchor="middle">Cauchy (3×6)</text>
+      <text x="97" y="246" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#B45309" text-anchor="middle">C_ij = 1/(x_i ⊕ y_j)</text>
+      <text x="97" y="261" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.4" fill="#92400E" text-anchor="middle">任意 6×6 子阵可逆</text>
+
+      <!-- Multiply sign -->
+      <text x="167" y="192" font-family="Georgia, serif" font-size="16" font-weight="700" fill="#475569" text-anchor="middle">×</text>
+
+      <!-- Data Vector D0..D5 -->
+      <rect x="180" y="118" width="54" height="140" rx="6" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.3"/>
+      <text x="207" y="137" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#0F172A" text-anchor="middle">D₀</text>
+      <text x="207" y="159" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#0F172A" text-anchor="middle">D₁</text>
+      <text x="207" y="181" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#0F172A" text-anchor="middle">D₂</text>
+      <text x="207" y="203" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#0F172A" text-anchor="middle">D₃</text>
+      <text x="207" y="225" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#0F172A" text-anchor="middle">D₄</text>
+      <text x="207" y="247" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#0F172A" text-anchor="middle">D₅</text>
+
+      <!-- Equals arrow -->
+      <text x="247" y="192" font-family="Georgia, serif" font-size="16" font-weight="700" fill="#475569" text-anchor="middle">=</text>
+
+      <!-- 9 Shards on 9 Disks (3 failed: D1, D4, P0) -->
+      <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" text-anchor="middle">
+        <rect x="262" y="102" width="70" height="17" rx="3" fill="#ECFDF5" stroke="#059669"/><text x="297" y="114" fill="#065F46">D₀ 存活 ✓</text>
+        <rect x="262" y="121" width="70" height="17" rx="3" fill="#FEE2E2" stroke="#DC2626" stroke-dasharray="3 2"/><text x="297" y="133" fill="#991B1B">D₁ 损坏 ✕</text>
+        <rect x="262" y="140" width="70" height="17" rx="3" fill="#ECFDF5" stroke="#059669"/><text x="297" y="152" fill="#065F46">D₂ 存活 ✓</text>
+        <rect x="262" y="159" width="70" height="17" rx="3" fill="#ECFDF5" stroke="#059669"/><text x="297" y="171" fill="#065F46">D₃ 存活 ✓</text>
+        <rect x="262" y="178" width="70" height="17" rx="3" fill="#FEE2E2" stroke="#DC2626" stroke-dasharray="3 2"/><text x="297" y="190" fill="#991B1B">D₄ 损坏 ✕</text>
+        <rect x="262" y="197" width="70" height="17" rx="3" fill="#ECFDF5" stroke="#059669"/><text x="297" y="209" fill="#065F46">D₅ 存活 ✓</text>
+        <rect x="262" y="218" width="70" height="17" rx="3" fill="#FEE2E2" stroke="#DC2626" stroke-dasharray="3 2"/><text x="297" y="230" fill="#991B1B">P₀ 损坏 ✕</text>
+        <rect x="262" y="237" width="70" height="17" rx="3" fill="#FEF3C7" stroke="#D97706"/><text x="297" y="249" fill="#92400E">P₁ 存活 ✓</text>
+        <rect x="262" y="256" width="70" height="17" rx="3" fill="#FEF3C7" stroke="#D97706"/><text x="297" y="268" fill="#92400E">P₂ 存活 ✓</text>
+      </g>
+
+      <!-- Recovery Arrow to Right Box -->
+      <line x1="336" y1="188" x2="366" y2="188" stroke="#059669" stroke-width="1.8" marker-end="url(#e7f2-green)"/>
+
+      <!-- Recovery Formula Box -->
+      <rect x="372" y="122" width="132" height="132" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.4"/>
+      <text x="438" y="144" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.2" font-weight="700" fill="#065F46" text-anchor="middle">存活 6 块精确重构</text>
+      <text x="438" y="168" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#0F172A" text-anchor="middle">D = G_surv⁻¹ · S_surv</text>
+      <text x="438" y="191" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9" fill="#047857" text-anchor="middle">抽存活 6 行做高斯消元</text>
+      <text x="438" y="208" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9" fill="#047857" text-anchor="middle">在 GF(2⁸) 上无损求逆</text>
+      <text x="438" y="232" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#065F46" text-anchor="middle">→ 找回 D₁, D₄, P₀</text>
+
+      <!-- Bottom algebraic note -->
+      <rect x="40" y="288" width="464" height="76" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+      <text x="54" y="308" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10" font-weight="700" fill="#1E40AF">为什么必须在 GF(2⁸) 上算，不能用普通整数或浮点？</text>
+      <text x="54" y="327" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.3" fill="#334155">1. 单字节输入产出单字节校验，零溢出、零舍入误差，加减即 XOR；</text>
+      <text x="54" y="344" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.3" fill="#334155">2. CPU 用 SIMD PSHUFB 向量查表，单核编解码吞吐达 5–12 GB/s，瓶颈在网络而非算力。</text>
+
+      <!-- Right Panel: Quantitative Comparison Cards -->
+      <rect x="534" y="66" width="322" height="314" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+      <text x="550" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#0F172A">三种存储冗余方案硬指标对比</text>
+
+      <!-- Card 1: 3-Replica -->
+      <rect x="550" y="104" width="290" height="76" rx="7" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+      <text x="562" y="123" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#1E40AF">3× 三副本（热数据 / 小对象）</text>
+      <text x="562" y="142" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.4" fill="#1E293B">空间开销：3.00×   |   最多容错：2 盘同坏</text>
+      <text x="562" y="160" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.4" fill="#047857">单盘重建读放大：1×（恢复极快，支持低延迟随机写）</text>
+
+      <!-- Card 2: RS(6+3) -->
+      <rect x="550" y="192" width="290" height="82" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.4"/>
+      <text x="562" y="211" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#065F46">RS(6+3) 纠删码（温冷大块对象）</text>
+      <text x="562" y="230" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.4" fill="#1E293B">空间开销：1.50×（省 50% 盘） | 容错：3 盘同坏</text>
+      <text x="562" y="248" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.4" fill="#B91C1C">单盘重建读放大：6×（须跨机架拉 6 块，忌小块随机写）</text>
+      <text x="562" y="264" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.8" fill="#475569">典型配置：Ceph EC / MinIO / S3 温冷分层</text>
+
+      <!-- Card 3: LRC(12, 2, 2) -->
+      <rect x="550" y="286" width="290" height="78" rx="7" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.3"/>
+      <text x="562" y="305" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" font-weight="700" fill="#92400E">LRC(12, 2, 2) 局部修复码（超大规模冷存）</text>
+      <text x="562" y="324" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.4" fill="#1E293B">空间开销：1.33×   |   容错：3–4 盘（含 2 局部校验）</text>
+      <text x="562" y="342" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.4" fill="#047857">单盘重建读放大：仅 6×（相比 RS(12+4) 的 12× 减半）</text>
+    </svg>
+  </figure>
+
+  <h3>GF(2<sup>8</sup>) 查表乘法与柯西编码元构造（Go）</h3>
+
+<pre><code>// GF(2^8) 有限域核心（不可约多项式 0x11D: x^8 + x^4 + x^3 + x^2 + 1）
+var gfExp [512]byte
+var gfLog [256]byte
+
+func init() {
+    x := 1
+    for i := 0; i &lt; 255; i++ {
+        gfExp[i] = byte(x)
+        gfLog[x] = byte(i)
+        x &lt;&lt;= 1
+        if x&amp;0x100 != 0 {
+            x ^= 0x11D // 模不可约多项式，确保结果封闭在 0..255
+        }
+    }
+    for i := 255; i &lt; 512; i++ {
+        gfExp[i] = gfExp[i-255]
+    }
+}
+
+func gfMul(a, b byte) byte {
+    if a == 0 || b == 0 { return 0 }
+    return gfExp[int(gfLog[a])+int(gfLog[b])]
+}
+
+func gfInv(a byte) byte {
+    return gfExp[255-int(gfLog[a])] // 任意非零字节均存在精确逆元
+}
+
+// 柯西矩阵元素 C[i][j] = 1 / (x_i XOR y_j)，其中 x_i 与 y_j 互异
+func cauchyEntry(row, col, k int) byte {
+    return gfInv(byte(row+k) ^ byte(col))
+}</code></pre>
+
+  <h2>三、1.5 KB 统计十亿级 UV：HyperLogLog 与 Count-Min Sketch 的误差工程</h2>
+
+  <p>实时风控、广告计费和 API 网关流控里，最常见的两个统计诉求是：<strong>「过去 24 小时有多少独立用户（Distinct Count / UV）」</strong>和<strong>「此刻哪些 Key 是突发热点（Heavy Hitters）」</strong>。当流经的数据量达到十亿条时，用精确哈希表保存全部 Key 会吃掉几十 GB 内存，迫使我们引入<strong>亚线性空间概率数据结构（Probabilistic Sketches）</strong>——用可严格界定的微弱误差，换取 <strong>4–6 个数量级的内存压缩</strong>。</p>
+
+  <h3>1. HyperLogLog：调和平均如何以 1.5 KB 压制极端值？</h3>
+  <p>抛一枚均匀硬币，如果你连续抛出 <span class="math">k</span> 个正面才出现第一个反面，这件小概率事件发生的几率是 2<sup>&minus;k</sup>，反过来直觉告诉你「大约已经尝试了 2<sup>k</sup> 次独立实验」。HyperLogLog 对每个输入做 64-bit 均匀哈希，观测二进制比特中<strong>前导零个数 + 1（记为 &rho;）</strong>的最大值。</p>
+  <p>但如果只维护 1 个全局最大值，运气不好撞上一次极长前导零就会让估计值飙高几百倍。2007 年 Philippe Flajolet 等人做了两步神来之笔：</p>
+  <ol>
+    <li><strong>随机分桶（Stochastic Averaging）</strong>：用哈希值高 <span class="math">p</span> 位把数据散列到 <span class="math">m</span> = 2<sup>p</sup> 个独立寄存器桶 <code>M[0..m-1]</code>，每桶只需 6 bit 记录该桶见过的最大 &rho;（当 <span class="math">p</span> = 11 时 <span class="math">m</span> = 2048 桶，总内存仅 <strong>1.5 KB</strong>；Redis 采用 <span class="math">p</span> = 14 即 16384 桶，固定占 <strong>12 KB</strong>）；</li>
+    <li><strong>用调和平均替代算术平均</strong>：单个极端大值会把算术平均拉爆，而在调和平均里，大值取倒数 2<sup>&minus;M[j]</sup> 后权重微乎其微，彻底免疫极端离群点：</li>
+  </ol>
+
+  <div class="math-block">
+    <span class="math">&Ecirc;</span> = <span class="math">&alpha;</span><sub>m</sub> &middot; <span class="math">m</span><sup>2</sup> &middot;
+    <span class="frac"><span class="num">1</span><span class="den">&sum;<sub>j=1..m</sub> 2<sup>&minus;M[j]</sup></span></span>
+    &emsp;,&emsp;
+    RSE &approx;
+    <span class="frac"><span class="num">1.04</span><span class="den">&radic;<span style="border-top:1px solid #0f172a;padding-top:1px;">m</span></span></span>
+  </div>
+
+  <p>代入公式立得硬核精度账：<strong>1.5 KB（2048 桶）相对标准误差仅 &plusmn;2.3%，12 KB（16384 桶）更是低至 &plusmn;0.81%</strong>，且可平滑覆盖从 10 到 10<sup>12</sup> 的基数跨度（小基数段自动切 Linear Counting 纠偏）。更妙的是，合并两个分片上的 HLL 只需逐桶取 <code>max(M1[j], M2[j])</code>——<strong>HyperLogLog 天生就是一个满足交换律、结合律、幂等律的 Join-Semilattice CRDT</strong>，可以无损跨机房聚合！</p>
+
+  <h3>2. Count-Min Sketch 与 Conservative Update：永不低估 + 降噪 50%+</h3>
+  <p>如果要查询任意单个 Key 的实时频次（而非去重个数），标准武器是 <strong>Count-Min Sketch（CMS）</strong>：开辟一个 <span class="math">d</span> 行 &times; <span class="math">w</span> 列的整型计数器矩阵，配 <span class="math">d</span> 个两两独立的哈希函数。</p>
+  <ul>
+    <li><strong>标准写入与查询</strong>：每次遇到元素 <span class="math">x</span>，将 <span class="math">d</span> 行对应槽位 <code>C[i][h_i(x)]</code> 全部加 1；查询时返回这 <span class="math">d</span> 个槽位的<strong>最小值 <code>min</code></strong>；</li>
+    <li><strong>严格的数学不变量</strong>：因为不同 Key 的哈希碰撞只会往槽位里「多加」而绝不会「减」，CMS 满足<strong>永不低估</strong>（<span class="math">f&#770;</span>(<span class="math">x</span>) &ge; <span class="math">f</span>(<span class="math">x</span>)），且只要选定宽度 <span class="math">w</span> = &lceil;<span class="math">e</span>/&epsilon;&rceil;、深度 <span class="math">d</span> = &lceil;ln(1/&delta;)&rceil;，就能以至少 1&minus;&delta; 的概率保证高估误差不超过 &epsilon;&middot;N（总流量）。</li>
+  </ul>
+  <p>在真实互联网的 Zipfian 长尾流量下，大象流（热门 Key）很容易把碰撞槽位撑得极高，污染同槽的冷门 Key。Estan &amp; Varghese 提出的 <strong>Conservative Update（保守更新）</strong> 只需改写 3 行写入逻辑，就能把长尾高估噪声<strong>直接砍掉 50% 以上</strong>：写入时不无脑把 <span class="math">d</span> 行全 <code>+1</code>，而是先算出当前 <span class="math">d</span> 个槽位的最小值 <code>m = min_i C[i][h_i(x)]</code>，<strong>只把值恰好等于 <code>m</code> 的槽位加 1</strong>！已经被其他热门 Key 撑高的槽位不再火上浇油。</p>
+
+  <blockquote>
+    <p><strong>Conservative Update 的唯一使用边界</strong>：它守住了「永不低估」且大幅压低了单机噪声，但破坏了线性可加性——你无法再对含保守更新的 CMS 做负权扣减（Deletion）或跨机器矩阵相加合并。因此：<strong>单节点实时热 Key 检测与限流必开 Conservative Update；跨分片分布式归并则保留标准 CMS</strong>。</p>
+  </blockquote>
+
+  <h3>HyperLogLog 调和平均估计 + CMS 保守更新（Go）</h3>
+
+<pre><code>// HyperLogLog 核心：p=11 -&gt; m=2048 寄存器（6-bit 压缩仅占 1.5 KB）
+func (h *HLL) AddHash(hash uint64) {
+    idx := hash &gt;&gt; (64 - h.p)                    // 高 p 位选桶
+    w := (hash &lt;&lt; h.p) | (1 &lt;&lt; (h.p - 1))        // 哨兵位防全零越界
+    rho := uint8(bits.LeadingZeros64(w) + 1)     // 首个 1 出现位置
+    if rho &gt; h.regs[idx] {
+        h.regs[idx] = rho
+    }
+}
+
+func (h *HLL) Estimate() float64 {
+    m := float64(len(h.regs))
+    sum := 0.0
+    for _, r := range h.regs {
+        sum += math.Ldexp(1.0, -int(r)) // 2^(-M[j])，调和平均抗离群大值
+    }
+    return h.alphaM * m * m / sum
+}
+
+// Count-Min Sketch：Conservative Update（仅递增等于当前最小值的槽位）
+func (cms *CMS) AddConservative(key []byte, delta uint64) {
+    minVal := uint64(math.MaxUint64)
+    var cols [8]uint32 // 假设深度 d &lt;= 8
+    for i := 0; i &lt; cms.d; i++ {
+        c := cms.hash(i, key) % uint32(cms.w)
+        cols[i] = c
+        if v := cms.table[i][c]; v &lt; minVal {
+            minVal = v
+        }
+    }
+    target := minVal + delta
+    for i := 0; i &lt; cms.d; i++ {
+        if cms.table[i][cols[i]] &lt; target {
+            cms.table[i][cols[i]] = target
+        }
+    }
+}</code></pre>
+
+  <h2>四、系统性能的三个铁律：USL 倒退悬崖、Kingman 曲棍球杆与 Roofline 脊点</h2>
+
+  <p>存得下、算得准之后，系统上线最怕的是容量崩塌与硬件空转。下面三个简洁的解析方程，覆盖了软件多核扩展、排队延迟雪崩和 AI 算力瓶颈的全部主因。</p>
+
+  <h3>1. Gunther USL（通用可扩展定律）：为什么加核反而变慢？</h3>
+  <p>教科书里的 Amdahl 定律只考虑串行争用比例 <span class="math">&alpha;</span>，预测并发度趋于无穷时吞吐平缓逼近天花板 1/<span class="math">&alpha;</span>。但现实世界残酷得多：当 32 个线程抢同一把锁、或 16 个分布式节点做全局缓存一致性同步时，线程间两两协调产生的额外通信呈二次方增长（一致性惩罚系数 <span class="math">&beta;</span>）。Neil Gunther 提出的 <strong>Universal Scalability Law（USL）</strong>把这一项补齐：</p>
+
+  <div class="math-block">
+    <span class="math">C</span>(<span class="math">N</span>) =
+    <span class="frac"><span class="num"><span class="math">N</span></span><span class="den">1 + <span class="math">&alpha;</span>(<span class="math">N</span> &minus; 1) + <span class="math">&beta;</span><span class="math">N</span>(<span class="math">N</span> &minus; 1)</span></span>
+    &emsp;&rArr;&emsp;
+    峰值并发拐点&nbsp; <span class="math">N</span><sup>*</sup> = &radic;<span style="border-top:1px solid #0f172a;padding-top:1px;">(1 &minus; <span class="math">&alpha;</span>) / <span class="math">&beta;</span></span>
+  </div>
+
+  <p>只要 <span class="math">&beta;</span> &gt; 0，吞吐曲线就不再单调上升，而是在 <span class="math">N</span><sup>*</sup> 处到达最高峰，随后坠入<strong>倒退悬崖（Retrograde Scalability）</strong>——加核越多、线程池开得越大，总 QPS 反而一路暴跌！例如当 <span class="math">&alpha;</span> = 0.04、跨核一致性系数 <span class="math">&beta;</span> = 0.002 时，<span class="math">N</span><sup>*</sup> = &radic;(0.96/0.002) &approx; <strong>22</strong>：把工作线程从 22 硬调到 64，吞吐不但没涨，反而直接跌掉 25% 以上。治本之策绝不是继续堆核，而是消除共享写状态与跨核乒乓（把 <span class="math">&beta;</span> 压向 0），同时在入口用信号量把并发限流钉在 <span class="math">N</span><sup>*</sup> 附近。</p>
+
+  <h3>2. Kingman 排队论 VUT 方程：为什么高方差服务在 55% CPU 就崩了？</h3>
+  <p>很多运维规范把扩容水线拍脑袋定在 70%–80% CPU，结果某些微服务 CPU 才跑到 55%，P99 延迟却从 15 ms 垂直炸到 2 秒。1961 年 John Kingman 给出的 G/G/1 排队近似（<strong>VUT 方程</strong>）一针见血：</p>
+
+  <div class="math-block">
+    <span class="math">W</span><sub>q</sub> &approx;
+    <span style="color:#DC2626;font-weight:700;">(<span class="frac"><span class="num"><span class="math">c</span><sub>a</sub><sup>2</sup> + <span class="math">c</span><sub>s</sub><sup>2</sup></span><span class="den">2</span></span>)</span>
+    &middot;
+    <span style="color:#2563EB;font-weight:700;"><span class="frac"><span class="num"><span class="math">&rho;</span></span><span class="den">1 &minus; <span class="math">&rho;</span></span></span></span>
+    &middot;
+    <span class="math">S&#772;</span>
+    &emsp;(V: 方差 &middot; U: 利用率 &middot; T: 均耗时)
+  </div>
+
+  <p>其中 <span class="math">&rho;</span> 是服务器利用率，<span class="math">c</span><sub>a</sub> 与 <span class="math">c</span><sub>s</sub> 分别是请求到达间隔与单次服务耗时的变异系数（标准差 / 均值）。公式揭示了两个致命放大器：</p>
+  <ul>
+    <li><strong>利用率曲棍球杆 <span class="math">&rho;</span>/(1&minus;<span class="math">&rho;</span>)</strong>：<span class="math">&rho;</span> = 50% 时因子为 1；<span class="math">&rho;</span> = 80% 跳到 4；<span class="math">&rho;</span> = 95% 暴涨至 19——最后 15% 利用率换来近 5 倍排队延迟；</li>
+    <li><strong>方差乘法炸弹 (<span class="math">c</span><sub>a</sub><sup>2</sup> + <span class="math">c</span><sub>s</sub><sup>2</sup>)/2</strong>：如果请求平滑且耗时稳定（<span class="math">c</span><sub>a</sub><sup>2</sup>=<span class="math">c</span><sub>s</sub><sup>2</sup>=0.5），系统撑到 80% 利用率依然从容；但如果服务里混杂着偶发慢 SQL、缓存击穿或长尾 GC 停顿，导致 <span class="math">c</span><sub>s</sub><sup>2</sup> 飙到 8–12，整个等待时间会被硬生生放大 6 倍以上——于是 <strong>55% 利用率就踩进垂直起飞段</strong>。想要救回 P99，隔离慢查询、削平 GC 抖动（压低 <span class="math">c</span><sub>s</sub><sup>2</sup>）往往比单纯加机器有效十倍！</li>
+  </ul>
+
+  <h3>3. Roofline 性能模型：LLM 推理 Decode 从 Batch 1 到 64 的物理本质</h3>
+  <p>最后看现代算力工程最常用的诊断图——UC Berkeley 2009 年提出的 <strong>Roofline 模型</strong>。任何计算内核在给定硬件上的最高可达算力，受制于「芯片峰值算力 <span class="math">P</span><sub>peak</sub>」和「内存带宽 <span class="math">B</span><sub>mem</sub> &times; 算术强度 <span class="math">I</span>」二者的较小值：</p>
+
+  <div class="math-block">
+    <span class="math">P</span><sub>attainable</sub> = min(<span class="math">P</span><sub>peak</sub>,&nbsp; <span class="math">I</span> &middot; <span class="math">B</span><sub>mem</sub>)
+    &emsp;,&emsp;
+    脊点&nbsp; <span class="math">I</span><sub>ridge</sub> =
+    <span class="frac"><span class="num"><span class="math">P</span><sub>peak</sub></span><span class="den"><span class="math">B</span><sub>mem</sub></span></span>
+  </div>
+
+  <p>其中<strong>算术强度 <span class="math">I</span>（FLOPs / Byte）</strong>表示每从显存/主存搬运 1 字节数据要做多少次浮点运算。拿一颗典型旗舰 GPU 算笔明白账（FP16 Tensor Core 峰值 <span class="math">P</span><sub>peak</sub> &approx; <strong>989 TFLOPS</strong>，HBM3 显存带宽 <span class="math">B</span><sub>mem</sub> &approx; <strong>3.35 TB/s</strong>）：它的硬件脊点高达 <strong><span class="math">I</span><sub>ridge</sub> &approx; 295 FLOPs/Byte</strong>——这意味着每读 1 字节显存，你至少得算够 295 次浮点，才配吃满 GPU 算力！</p>
+  <ul>
+    <li><strong>LLM Prefill 阶段（高算术强度，Compute-Bound）</strong>：一次并行处理 2048 个 Prompt Token，权重从 HBM 读出一次被全部 Token 复用，核心算子是矩阵乘矩阵（GEMM），<span class="math">I</span> 轻松突破 1000 FLOPs/Byte，稳坐脊点右侧，GPU 算力接近打满；</li>
+    <li><strong>LLM Decode Batch=1（极低算术强度，Memory-Bound）</strong>：自回归逐字生成时，每吐出 1 个 Token 都要把 140 GB（如 70B FP16 模型）权重整遍从 HBM 搬进 SRAM 做一次矩阵乘向量（GEMV），每读取 2 字节 FP16 权重只做 2 次乘加操作，<span class="math">I</span> &approx; <strong>1 FLOP/Byte</strong>！套进 Roofline：可达算力被锁死在 3.35 TFLOPS——<strong>99.6% 的 Tensor Core 都在干等显存搬运</strong>；</li>
+    <li><strong>跨越脊点的唯一钥匙（Batching + 权重量化）</strong>：用 Continuous Batching 把并发 Batch 从 1 推到 64 甚至 256，权重只读一遍却同时服务 64 个请求，算术强度线性放大 64 倍；再叠上 FP8 / INT4 权重量化把显存搬运字节减半/减四，两者叠加直接把 Decode 从内存带宽泥潭一路推向 Roofline 脊点，实现数十倍吞吐跃升！</li>
+  </ul>
+
+  <figure id="svg-fig-3">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 356" width="100%" role="img" aria-label="系统性能三大数学定律：Gunther USL 倒退悬崖、Kingman 排队曲棍球杆与 GPU Roofline 脊点跨越">
+      <defs>
+        <marker id="e7f3-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+        </marker>
+        <marker id="e7f3-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+      </defs>
+      <rect x="1" y="1" width="878" height="354" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="28" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="15" font-weight="700" fill="#0F172A">图 3：系统性能三大数学铁律——USL 倒退悬崖、Kingman 方差雪崩与 GPU Roofline 脊点</text>
+      <text x="28" y="49" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#64748B">分别对应「多核负扩展」「中低 CPU 延迟雪崩」与「大模型 Decode 算力空转」三类高频容量事故的定量模型</text>
+
+      <!-- PANEL 1: USL (x: 22..294, width 272) -->
+      <rect x="22" y="66" width="272" height="272" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+      <text x="36" y="87" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">1. Gunther USL 扩展定律</text>
+      <!-- Axes: origin (54, 248), x: 54..274 (220px), y: 108..248 (140px) -->
+      <line x1="54" y1="108" x2="54" y2="248" stroke="#334155" stroke-width="1.4"/>
+      <line x1="54" y1="248" x2="276" y2="248" stroke="#334155" stroke-width="1.4"/>
+      <text x="50" y="114" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.4" fill="#64748B" text-anchor="end">QPS</text>
+      <text x="274" y="262" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.4" fill="#64748B" text-anchor="end">并发 N</text>
+
+      <!-- Ideal Linear dashed (steepest, strictly above Amdahl and USL) -->
+      <line x1="54" y1="248" x2="146" y2="112" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="3 3"/>
+      <text x="152" y="118" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.2" fill="#64748B">线性理想</text>
+
+      <!-- Amdahl (beta=0, strictly below Linear, strictly above USL) -->
+      <path d="M 54 248 C 84 196, 144 148, 270 138" fill="none" stroke="#2563EB" stroke-width="2" stroke-dasharray="5 3"/>
+      <text x="214" y="133" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.2" font-weight="700" fill="#1D4ED8">Amdahl (β=0)</text>
+
+      <!-- USL (beta>0) strictly below Amdahl, peak at x=142, y=176 then retrograde drop -->
+      <path d="M 54 248 C 80 214, 112 176, 142 176 C 176 176, 222 200, 270 230" fill="none" stroke="#DC2626" stroke-width="2.5"/>
+      <circle cx="142" cy="176" r="4" fill="#DC2626"/>
+      <line x1="142" y1="180" x2="142" y2="248" stroke="#DC2626" stroke-width="1.1" stroke-dasharray="3 2"/>
+      <text x="142" y="261" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" font-weight="700" fill="#DC2626" text-anchor="middle">N*≈22</text>
+      <text x="226" y="220" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.6" font-weight="700" fill="#991B1B" text-anchor="middle">倒退悬崖 ↓</text>
+
+      <rect x="34" y="274" width="248" height="52" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+      <text x="44" y="292" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#991B1B">N* = √((1 - α) / β)</text>
+      <text x="44" y="309" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.8" fill="#475569">β&gt;0 (锁/缓存乒乓) 致越加核越慢，</text>
+      <text x="44" y="321" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.8" fill="#475569">限流并发须锁在峰值 N* 左侧</text>
+
+      <!-- PANEL 2: Kingman (x: 304..576, width 272) -->
+      <rect x="304" y="66" width="272" height="272" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+      <text x="318" y="87" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">2. Kingman 排队曲棍球杆</text>
+      <!-- Axes: origin (336, 248), x: 336..556 (220px for rho 0..100%), y: 108..248 -->
+      <line x1="336" y1="108" x2="336" y2="248" stroke="#334155" stroke-width="1.4"/>
+      <line x1="336" y1="248" x2="558" y2="248" stroke="#334155" stroke-width="1.4"/>
+      <text x="332" y="114" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.4" fill="#64748B" text-anchor="end">Wq</text>
+      <text x="336" y="261" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.2" fill="#64748B" text-anchor="middle">0%</text>
+      <text x="457" y="261" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.4" font-weight="700" fill="#DC2626" text-anchor="middle">55%</text>
+      <text x="512" y="261" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.2" fill="#64748B" text-anchor="middle">80%</text>
+      <text x="556" y="261" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.2" fill="#64748B" text-anchor="middle">100%</text>
+
+      <!-- High Variance Curve (c^2=8, explodes around 55% -> x=457) -->
+      <path d="M 336 248 C 384 246, 424 236, 452 204 C 468 182, 480 144, 492 110" fill="none" stroke="#DC2626" stroke-width="2.5"/>
+      <circle cx="457" cy="197" r="4" fill="#DC2626"/>
+      <line x1="457" y1="201" x2="457" y2="248" stroke="#DC2626" stroke-width="1.1" stroke-dasharray="3 2"/>
+      <text x="410" y="148" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.6" font-weight="700" fill="#991B1B" text-anchor="middle">高方差 (c²=8)</text>
+      <text x="410" y="161" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.2" fill="#DC2626" text-anchor="middle">55% CPU 即雪崩!</text>
+
+      <!-- Low Variance Curve (c^2=0.5, stays flat until ~82%) -->
+      <path d="M 336 248 C 414 247, 486 244, 518 222 C 534 208, 544 166, 550 112" fill="none" stroke="#059669" stroke-width="2.2" stroke-dasharray="5 2"/>
+      <text x="518" y="182" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.2" font-weight="700" fill="#065F46" text-anchor="end">低方差</text>
+
+      <rect x="316" y="274" width="248" height="52" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+      <text x="326" y="292" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" font-weight="700" fill="#1E40AF">Wq ≈ ((ca²+cs²)/2) · (ρ/(1-ρ)) · S̄</text>
+      <text x="326" y="309" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.8" fill="#475569">削平慢 SQL 与 GC 拖尾（降 cs²），</text>
+      <text x="326" y="321" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.8" fill="#475569">比盲目堆机器更有效拯救 P99</text>
+
+      <!-- PANEL 3: Roofline (x: 586..858, width 272) -->
+      <rect x="586" y="66" width="272" height="272" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+      <text x="600" y="87" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">3. GPU Roofline（log-log）</text>
+      <!-- Axes: origin (618, 248), x: 618..840 (222px), y: 108..248 -->
+      <line x1="618" y1="108" x2="618" y2="248" stroke="#334155" stroke-width="1.4"/>
+      <line x1="618" y1="248" x2="842" y2="248" stroke="#334155" stroke-width="1.4"/>
+      <text x="614" y="114" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#64748B" text-anchor="end">TFLOP</text>
+      <text x="840" y="261" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" fill="#64748B" text-anchor="end">I (FLOP/B)</text>
+
+      <!-- Roofline Ceiling: slope from (626, 238) to ridge (754, 134), then flat to (838, 134) -->
+      <polyline points="626,238 754,134 838,134" fill="none" stroke="#0F172A" stroke-width="2.5"/>
+      <!-- Ridge vertical line -->
+      <line x1="754" y1="134" x2="754" y2="248" stroke="#7C3AED" stroke-width="1.2" stroke-dasharray="3 2"/>
+      <circle cx="754" cy="134" r="4" fill="#7C3AED"/>
+      <text x="754" y="124" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.2" font-weight="700" fill="#6D28D9" text-anchor="middle">脊点 I≈295</text>
+
+      <!-- Points: Decode B=1 -> Decode B=64 -> Prefill -->
+      <circle cx="638" cy="228" r="4.5" fill="#DC2626"/>
+      <text x="650" y="242" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" font-weight="700" fill="#DC2626">Decode B=1</text>
+
+      <circle cx="714" cy="166" r="4.5" fill="#D97706"/>
+      <text x="703" y="159" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" font-weight="700" fill="#B45309" text-anchor="end">B=64+FP8</text>
+
+      <!-- Arrow B=1 -> B=64 -->
+      <line x1="644" y1="222" x2="706" y2="173" stroke="#059669" stroke-width="1.6" marker-end="url(#e7f3-green)"/>
+
+      <circle cx="808" cy="134" r="4.5" fill="#059669"/>
+      <text x="808" y="150" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" font-weight="700" fill="#065F46" text-anchor="middle">Prefill GEMM</text>
+
+      <text x="698" y="213" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8" fill="#475569" transform="rotate(-39 698 213)">带宽墙 B_mem</text>
+      <text x="802" y="125" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8" fill="#475569" text-anchor="middle">算力顶棚</text>
+
+      <rect x="598" y="274" width="248" height="52" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+      <text x="608" y="292" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.6" font-weight="700" fill="#6D28D9">I_ridge = P_peak / B_mem</text>
+      <text x="608" y="309" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.8" fill="#475569">Decode B=1 卡在 HBM 带宽墙，</text>
+      <text x="608" y="321" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="8.8" fill="#475569">靠批处理与量化把 I 推过脊点</text>
+    </svg>
+  </figure>
+
+  <h2>五、高密度存储与高吞吐工程决策表与交互实验</h2>
+
+  <p>把上面四组数学规律压成一张可直接对照的架构自检表，评审存储成本方案或定位吞吐拐点时按图索骥即可：</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>生产瓶颈 / 业务需求</th>
+          <th>对应数学刻尺</th>
+          <th>关键定量公式 / 边界</th>
+          <th>落地工程动作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>网关 / 存储开启压缩后 CPU 飙升但体积没减</strong></td>
+          <td>香农零阶熵 + LZ77 滑动窗口</td>
+          <td><code>H &gt; 7.5 bits/byte</code> 属不可压缩高熵流</td>
+          <td>按 Content-Type 过滤，并对首 4 KB 做熵采样旁路 RAW 透传</td>
+        </tr>
+        <tr>
+          <td><strong>对象存储裸盘成本过高，需压降存储冗余</strong></td>
+          <td>Reed-Solomon <code>GF(2⁸)</code> 柯西矩阵 + LRC</td>
+          <td><code>RS(6+3)</code> 1.5× 容 3 盘，重建读放大 6×</td>
+          <td>热写小对象留 3 副本；温冷大块转 <code>RS(6+3)</code> / LRC 控重建流量</td>
+        </tr>
+        <tr>
+          <td><strong>十亿级实时 UV 统计爆内存</strong></td>
+          <td>HyperLogLog（调和平均分桶）</td>
+          <td><code>RSE ≈ 1.04 / √m</code>（1.5 KB 约 ±2.3%，12 KB ±0.81%）</td>
+          <td>改用 HLL 寄存器；跨机房按桶取 <code>max</code> 无损合并</td>
+        </tr>
+        <tr>
+          <td><strong>长尾流量下热 Key 频次估计噪声过大</strong></td>
+          <td>Count-Min Sketch + Conservative Update</td>
+          <td>永不低估，保守更新砍掉 50%+ 长尾碰撞高估</td>
+          <td>单机热 Key 限流开 Conservative Update；多机累加用标准 CMS</td>
+        </tr>
+        <tr>
+          <td><strong>调大线程池 / 加核后总 QPS 不升反降</strong></td>
+          <td>Gunther USL 扩展定律</td>
+          <td>峰值拐点 <code>N* = √((1-α)/β)</code></td>
+          <td>消除锁争用与缓存行乒乓压低 <code>β</code>，入口并发限流锁在 <code>N*</code></td>
+        </tr>
+        <tr>
+          <td><strong>CPU 仅 55% 但 P99 延迟垂直雪崩</strong></td>
+          <td>Kingman VUT 排队方程</td>
+          <td><code>Wq ∝ (ca² + cs²)/2 · ρ/(1-ρ)</code></td>
+          <td>优先砍掉服务耗时方差 <code>cs²</code>（慢 SQL 隔离、GC 调优、拆大包）</td>
+        </tr>
+        <tr>
+          <td><strong>LLM Decode 吞吐极低、GPU 利用率不足 5%</strong></td>
+          <td>Roofline 脊点模型</td>
+          <td><code>I_ridge = P_peak / B_mem</code>（H100 约 295 FLOP/B）</td>
+          <td>Continuous Batching 推高 Batch + FP8/INT4 量化跨越脊点</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>公式停在纸面上只是符号，亲手拖动参数看着曲线拐点与矩阵求逆动起来才能内化成直觉。本文配套两套零依赖浏览器交互实验室，覆盖全部四个章节：</p>
+
+  <ul>
+    <li><strong>StorageEncodingLab（Compression, Erasure Coding &amp; Probabilistic Sketches）</strong>：
+      <ul>
+        <li>输入 JSON 日志、英文源码或随机密文，实时计算香农熵、拆解 LZ77 滑动窗口匹配与 Huffman 码表，亲测高熵流压缩如何出现负收益；</li>
+        <li>在线体验 Hamming(7,4) 校验子精准纠错，并交互式打坏 <code>RS(6+3)</code> 里的任意 3 块分片，观看 GF(2<sup>8</sup>) 柯西子阵求逆逐字节找回丢失数据；</li>
+        <li>向 HyperLogLog 与 Count-Min Sketch 注入十万级 Zipfian 流量，实测不同桶数下的 RSE 曲线以及 Conservative Update 带来的 50%+ 误差降幅。</li>
+      </ul>
+    </li>
+    <li><strong>PerfQueueLab（USL / Kingman / Roofline）</strong>：
+      <ul>
+        <li>拖动 USL 的串行系数 <code>α</code> 与一致性系数 <code>β</code>，实时观察峰值 <code>N*</code> 与倒退悬崖如何左右移动；</li>
+        <li>拉高 Kingman 面板的变异系数 <code>cs²</code>，亲眼看到延迟曲棍球杆如何从 80% 提前塌方至 55% CPU；</li>
+        <li>在 Roofline 双对数坐标系中把 LLM Decode 的 Batch Size 从 1 拖到 64 并开启 FP8 量化，实时看着算子圆点沿着 HBM 带宽斜坡一路爬向脊点。</li>
+      </ul>
+    </li>
+  </ul>
+
+  <p><strong>顶级系统工程的底层统一性就在于此：无论面对的是 100 PB 对象存储、十亿级实时流控还是千卡大模型推理集群，剥开框架外衣后，决定架构生死的永远是信息熵、有限域线性代数、概率误差界与排队带宽这几条简洁而冷峻的数学铁律。</strong></p>
+
+  <section class="refs">
+    <h3>References</h3>
+    <ul>
+      <li><strong>Claude E. Shannon (1948)</strong>: <em>A Mathematical Theory of Communication</em> (Bell System Technical Journal) — 信息熵与无损压缩极限</li>
+      <li><strong>Jacob Ziv &amp; Abraham Lempel (1977)</strong>: <em>A Universal Algorithm for Sequential Data Compression</em> — LZ77 滑动窗口字典压缩</li>
+      <li><strong>James S. Plank &amp; Lihao Xu (2006)</strong>: <em>Optimizing Cauchy Reed-Solomon Codes for Fault-Tolerant Network Storage Applications</em> — 柯西矩阵纠删码与 GF(2<sup>8</sup>) 实现</li>
+      <li><strong>Cheng Huang et al. (USENIX ATC 2012)</strong>: <em>Erasure Coding in Windows Azure Storage</em> — LRC 局部修复码降低重建读放大</li>
+      <li><strong>Philippe Flajolet et al. (2007)</strong>: <em>HyperLogLog: the analysis of a near-optimal cardinality estimation algorithm</em> — 调和平均基数估计算法</li>
+      <li><strong>Graham Cormode &amp; S. Muthukrishnan (2005)</strong>: <em>An Improved Data Stream Summary: The Count-Min Sketch and its Applications</em>；以及 <strong>Estan &amp; Varghese (2002)</strong> Conservative Update</li>
+      <li><strong>Neil J. Gunther (2007)</strong>: <em>Guerrilla Capacity Planning</em> — Universal Scalability Law (USL) 与倒退扩展</li>
+      <li><strong>J. F. C. Kingman (1961)</strong>: <em>The single server queue in heavy traffic</em> — G/G/1 排队等待 VUT 近似公式</li>
+      <li><strong>Samuel Williams, Andrew Waterman, David Patterson (CACM 2009)</strong>: <em>Roofline: An Insightful Visual Performance Model for Multicore Architectures</em></li>
+    </ul>
+  </section>
+
+<aside class="sl-essay-companion"><div><div class="sl-essay-companion-title">Companion Interactive Labs · 配套交互实验</div><div class="sl-essay-companion-sub">StorageEncodingLab (DEFLATE, Reed-Solomon & HLL/CMS) & PerfQueueLab (USL, Kingman & Roofline)</div></div><div class="sl-essay-companion-actions"><a href="../labs/storageencodinglab.html">Launch StorageEncodingLab &rarr;</a><a href="../labs/perfqueuelab.html">Launch PerfQueueLab &rarr;</a></div></aside>
+</article>
+</body>
+</html>

@@ -1,0 +1,4620 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoRuntimeLab — Interactive Go Runtime &amp; SRE Failure Playground</title>
+  <style>
+/* =========================================================================
+ * GoRuntimeLab — Editorial Daylight Paper + Ink Dark Design System
+ * Zero external CDN fonts; crisp tabular typography & functional colors.
+ * ========================================================================= */
+
+:root {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --surface-alt: #f4f3ee;
+  --surface-subtle: #eeede7;
+  --ink: #111318;
+  --ink-secondary: #3f4552;
+  --ink-muted: #676e7c;
+  --border: #dfddd4;
+  --border-strong: #c8c5b9;
+
+  --blue: #1d4ed8;
+  --blue-solid: #1d4ed8;
+  --blue-soft: #eff4ff;
+  --blue-border: #bfdbfe;
+
+  --teal: #0f766e;
+  --teal-soft: #ecfdf8;
+  --teal-border: #99f6e4;
+
+  --green: #15803d;
+  --green-soft: #f0fdf4;
+  --green-border: #bbf7d0;
+
+  --amber: #b45309;
+  --amber-soft: #fffbeb;
+  --amber-border: #fde68a;
+
+  --red: #dc2626;
+  --red-solid: #dc2626;
+  --red-soft: #fef2f2;
+  --red-border: #fecaca;
+
+  --shadow-card: 0 1px 2px rgba(17, 19, 24, 0.04), 0 4px 12px rgba(17, 19, 24, 0.03);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+
+  /* SVG semantic variables */
+  --svg-bg: #ffffff;
+  --svg-panel: #f8f7f3;
+  --svg-panel-stroke: #dad8ce;
+  --svg-grid: #eceae2;
+  --svg-ink: #111318;
+  --svg-muted: #676e7c;
+  --svg-node-white: #ffffff;
+  --svg-node-black: #181c24;
+  --svg-node-black-stroke: #181c24;
+  --svg-node-black-text: #fafaf8;
+  --svg-node-grey: #fef3c7;
+  --svg-node-grey-stroke: #d97706;
+  --svg-node-swept: #f1f0ea;
+  --svg-node-swept-stroke: #b5b2a6;
+}
+
+[data-theme="dark"] {
+  --bg: #111318;
+  --surface: #181b22;
+  --surface-alt: #1f232c;
+  --surface-subtle: #262b36;
+  --ink: #f3f2ed;
+  --ink-secondary: #c5c9d4;
+  --ink-muted: #8b93a6;
+  --border: #2a303d;
+  --border-strong: #3d4556;
+
+  --blue: #60a5fa;
+  --blue-solid: #2563eb;
+  --blue-soft: rgba(59, 130, 246, 0.14);
+  --blue-border: rgba(96, 165, 250, 0.35);
+
+  --teal: #2dd4bf;
+  --teal-soft: rgba(20, 184, 166, 0.14);
+  --teal-border: rgba(45, 212, 191, 0.35);
+
+  --green: #4ade80;
+  --green-soft: rgba(34, 197, 94, 0.14);
+  --green-border: rgba(74, 222, 128, 0.35);
+
+  --amber: #fbbf24;
+  --amber-soft: rgba(245, 158, 11, 0.15);
+  --amber-border: rgba(251, 191, 36, 0.35);
+
+  --red: #f87171;
+  --red-solid: #dc2626;
+  --red-soft: rgba(239, 68, 68, 0.16);
+  --red-border: rgba(248, 113, 113, 0.42);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+
+  --svg-bg: #181b22;
+  --svg-panel: #1f232c;
+  --svg-panel-stroke: #313847;
+  --svg-grid: #272c38;
+  --svg-ink: #f3f2ed;
+  --svg-muted: #8b93a6;
+  --svg-node-white: #242936;
+  --svg-node-black: #0a0c10;
+  --svg-node-black-stroke: #4c566a;
+  --svg-node-black-text: #f3f2ed;
+  --svg-node-grey: #3b2f13;
+  --svg-node-grey-stroke: #f59e0b;
+  --svg-node-swept: #1a1e26;
+  --svg-node-swept-stroke: #4c5569;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Top Navigation Bar */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-inner {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 0 24px;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--bg);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: -0.04em;
+}
+
+.brand-name {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.brand-sub {
+  font-size: 11px;
+  color: var(--ink-muted);
+  line-height: 1.2;
+}
+
+.lab-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lab-tab {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 7px 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.lab-tab:hover {
+  background: var(--surface-alt);
+  color: var(--ink);
+}
+
+.lab-tab.active {
+  background: var(--surface-alt);
+  border-color: var(--border-strong);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tab-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.lab-tab.active .tab-num {
+  color: var(--blue);
+  font-weight: 700;
+}
+
+.topbar-utils {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.segmented {
+  display: inline-flex;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.seg-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 4px 9px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.util-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.util-btn:hover {
+  background: var(--surface-alt);
+}
+
+.theme-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+/* Main Container */
+.container {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 22px 24px 56px;
+}
+
+.lab-panel {
+  display: none;
+}
+
+.lab-panel.active {
+  display: block;
+}
+
+/* Editorial Header */
+.lab-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.lab-title {
+  margin: 0 0 6px;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.lab-lead {
+  margin: 0;
+  max-width: 84ch;
+  color: var(--ink-secondary);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.kbd-hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 9px;
+  white-space: nowrap;
+}
+
+/* KPI Strip */
+.kpi-grid {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.kpi-grid-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.kpi-grid-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.kpi-grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.kpi-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kpi-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.accent-blue { color: var(--blue); }
+.accent-teal { color: var(--teal); }
+.accent-green { color: var(--green); }
+.accent-amber { color: var(--amber); }
+.accent-red { color: var(--red); }
+
+/* Toolbars & Controls */
+.toolbar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-card);
+}
+
+.toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.toolbar-actions {
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+}
+
+.btn-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 110ms ease, border-color 110ms ease, transform 70ms ease;
+}
+
+.btn:hover {
+  background: var(--surface-alt);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.btn-primary:hover {
+  opacity: 0.9;
+  background: var(--ink);
+}
+
+.btn-accent {
+  background: var(--blue-solid);
+  color: #ffffff;
+  border-color: var(--blue-solid);
+}
+
+.btn-accent:hover {
+  filter: brightness(1.08);
+  background: var(--blue-solid);
+}
+
+.btn-danger {
+  background: var(--red-solid);
+  color: #ffffff;
+  border-color: var(--red-solid);
+}
+
+.btn-danger:hover {
+  filter: brightness(1.08);
+  background: var(--red-solid);
+}
+
+.btn-action-blue {
+  background: var(--blue-soft);
+  border-color: var(--blue-border);
+  color: var(--blue);
+}
+
+.btn-action-teal {
+  background: var(--teal-soft);
+  border-color: var(--teal-border);
+  color: var(--teal);
+}
+
+.btn-action-amber {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber);
+}
+
+.slider-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  padding: 5px 10px;
+  border-radius: 6px;
+}
+
+.slider-inline strong {
+  font-family: var(--font-mono);
+  color: var(--ink);
+  min-width: 34px;
+  display: inline-block;
+}
+
+.slider-inline input[type="range"] {
+  width: 96px;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+.sliders-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+}
+
+.slider-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.slider-box-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.slider-box input[type="range"] {
+  width: 100%;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+/* Toggle Switch Pill */
+.toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  cursor: pointer;
+  user-select: none;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.toggle-pill input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-track {
+  width: 34px;
+  height: 19px;
+  border-radius: 99px;
+  background: var(--border-strong);
+  position: relative;
+  flex-shrink: 0;
+  transition: background 140ms ease;
+}
+
+.toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 140ms ease;
+}
+
+.toggle-pill input:checked + .toggle-track {
+  background: var(--green);
+}
+
+.toggle-pill input:checked + .toggle-track .toggle-thumb {
+  transform: translateX(15px);
+}
+
+.toggle-pill.is-off-warn {
+  border-color: var(--red-border);
+  background: var(--red-soft);
+}
+
+.toggle-pill.is-on-safe {
+  border-color: var(--green-border);
+  background: var(--green-soft);
+}
+
+/* Stage Cards & SVG */
+.stage-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+
+.stage-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-alt);
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+  border: 1px solid transparent;
+}
+
+.swatch-cpu { background: var(--blue); }
+.swatch-net { background: var(--teal); }
+.swatch-sys { background: var(--amber); }
+.swatch-steal { background: transparent; border: 2px dashed var(--blue); }
+.swatch-white { background: var(--svg-node-white); border-color: var(--border-strong); }
+.swatch-grey { background: var(--svg-node-grey); border-color: var(--svg-node-grey-stroke); }
+.swatch-black { background: var(--svg-node-black); border-color: var(--svg-node-black); }
+.swatch-swept { background: var(--svg-node-swept); border: 1.5px dashed var(--svg-node-swept-stroke); }
+.swatch-corrupted { background: var(--red); }
+
+.stage-tick {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.svg-stage {
+  padding: 10px 12px;
+  background: var(--svg-bg);
+}
+
+.svg-stage svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Callouts & Status Badges */
+.callout {
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+}
+
+.callout-info {
+  background: var(--blue-soft);
+  border-color: var(--blue-border);
+  color: var(--ink);
+}
+
+.callout-danger {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  color: var(--red);
+  font-weight: 600;
+}
+
+.callout-safe {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  color: var(--green);
+  font-weight: 600;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 5px 11px;
+  border-radius: 99px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.status-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge-healthy {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  color: var(--green);
+}
+
+.badge-warn {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber);
+}
+
+.badge-danger {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  color: var(--red);
+}
+
+.badge-recover {
+  background: var(--blue-soft);
+  border-color: var(--blue-border);
+  color: var(--blue);
+}
+
+/* Sub-sections & Charts Grid */
+.sub-section {
+  margin-bottom: 18px;
+}
+
+.sub-section-divider {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 2px solid var(--border);
+}
+
+.sub-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.sub-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.kpi-inline-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mini-kpi {
+  font-size: 12px;
+  color: var(--ink-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 9px;
+}
+
+.mini-kpi strong {
+  color: var(--ink);
+}
+
+.charts-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* Lab 3 Mitigation Panel */
+.mitigation-panel {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.mitigation-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  margin-bottom: 8px;
+}
+
+.mitigation-grid {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mitigation-policy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mit-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+/* Runtime Trace Log */
+.trace-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.trace-head {
+  padding: 7px 14px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+}
+
+.trace-list {
+  padding: 8px 14px;
+  max-height: 150px;
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.trace-compact .trace-list {
+  max-height: 110px;
+}
+
+.trace-empty {
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-style: italic;
+}
+
+.trace-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 2px 0;
+  border-bottom: 1px dashed var(--border);
+}
+
+.trace-item:last-child {
+  border-bottom: none;
+}
+
+.trace-ts {
+  color: var(--ink-muted);
+  min-width: 54px;
+  flex-shrink: 0;
+}
+
+.trace-msg-danger { color: var(--red); font-weight: 600; }
+.trace-msg-safe { color: var(--green); font-weight: 600; }
+.trace-msg-blue { color: var(--blue); }
+.trace-msg-amber { color: var(--amber); }
+.trace-msg-teal { color: var(--teal); }
+
+/* SVG Animation Keyframes */
+@keyframes dashFlow {
+  to { stroke-dashoffset: -24; }
+}
+
+.svg-flow {
+  animation: dashFlow 0.7s linear infinite;
+}
+
+.svg-flow-fast {
+  animation: dashFlow 0.3s linear infinite;
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+  .kpi-grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpi-grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sliders-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .charts-grid-2 { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .container { padding: 14px 12px 40px; }
+  .kpi-grid-6, .kpi-grid-5, .kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sliders-grid-4 { grid-template-columns: 1fr; }
+}
+
+  
+/* SystemsLabs Portal Breadcrumb */
+.sl-portal-bar{background:var(--surface-alt,#f4f3ee);border-bottom:1px solid var(--border,#dfddd4);font-size:11px;line-height:1.25}
+.sl-portal-bar-inner{max-width:1320px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.sl-portal-back{display:inline-flex;align-items:center;gap:6px;color:var(--ink,#111318);text-decoration:none;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;flex-shrink:0}
+.sl-portal-back:hover{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-portal-siblings a{color:var(--ink-muted,var(--ink-2,var(--muted,#676e7c)));text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-portal-siblings a:hover,.sl-portal-siblings a.sl-cur{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings a.sl-cur{font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html" class="sl-cur">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">Go</div>
+        <div class="brand-text">
+          <div class="brand-name">GoRuntimeLab</div>
+          <div class="brand-sub" data-i18n="brandSubtitle">Interactive Go Runtime &amp; SRE Failure Playground</div>
+        </div>
+      </div>
+
+      <nav class="lab-tabs" role="tablist" aria-label="Labs">
+        <button class="lab-tab active" role="tab" aria-selected="true" data-tab="gmp" id="tab-gmp">
+          <span class="tab-num">01</span>
+          <span class="tab-label" data-i18n="tabs.gmp">GMP Scheduler</span>
+        </button>
+        <button class="lab-tab" role="tab" aria-selected="false" data-tab="gc" id="tab-gc">
+          <span class="tab-num">02</span>
+          <span class="tab-label" data-i18n="tabs.gc">Tri-Color GC &amp; GOMEMLIMIT</span>
+        </button>
+        <button class="lab-tab" role="tab" aria-selected="false" data-tab="metastable" id="tab-metastable">
+          <span class="tab-num">03</span>
+          <span class="tab-label" data-i18n="tabs.metastable">Metastable Failure</span>
+        </button>
+      </nav>
+
+      <div class="topbar-utils">
+        <div class="segmented" role="group" aria-label="Language">
+          <button class="seg-btn active" id="lang-en" data-lang="en">EN</button>
+          <button class="seg-btn" id="lang-zh" data-lang="zh">中文</button>
+        </div>
+        <button class="util-btn" id="theme-toggle" type="button" title="Toggle theme">
+          <span class="theme-dot" aria-hidden="true"></span>
+          <span id="theme-label" data-i18n="common.themeDark">Ink Dark</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- =================================================================== -->
+    <!-- LAB 01: GMP SCHEDULER & WORK-STEALING                               -->
+    <!-- =================================================================== -->
+    <section class="lab-panel active" id="panel-gmp" data-panel="gmp">
+      <div class="lab-header">
+        <div class="lab-header-text">
+          <div class="eyebrow" data-i18n="gmp.eyebrow">LAB 01 · RUNTIME/PROC.GO</div>
+          <h1 class="lab-title" data-i18n="gmp.title">Go GMP Scheduler &amp; Work-Stealing</h1>
+          <p class="lab-lead" data-i18n="gmp.lead"></p>
+        </div>
+        <div class="kbd-hint" data-i18n="common.kbdHint">Space: Play/Pause · . : Step</div>
+      </div>
+
+      <div class="kpi-grid kpi-grid-6">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="gmp.kpiQueue">Runqueue Depth</div>
+          <div class="kpi-value" id="gmp-kpi-queue">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="gmp.kpiSteals">Work Steals</div>
+          <div class="kpi-value accent-blue" id="gmp-kpi-steals">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="gmp.kpiPreempts">Preemptions (10ms)</div>
+          <div class="kpi-value accent-amber" id="gmp-kpi-preempts">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="gmp.kpiFairChecks">GRQ %61 Checks</div>
+          <div class="kpi-value accent-teal" id="gmp-kpi-fair">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="gmp.kpiHandoffs">Syscall Handoffs</div>
+          <div class="kpi-value accent-amber" id="gmp-kpi-handoffs">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="gmp.kpiCompleted">Completed Gs</div>
+          <div class="kpi-value accent-green" id="gmp-kpi-completed">0</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="btn-group">
+            <button class="btn btn-primary" id="gmp-play" type="button" data-i18n="common.play">Play</button>
+            <button class="btn" id="gmp-step" type="button" data-i18n="common.step">Step</button>
+            <button class="btn" id="gmp-reset" type="button" data-i18n="common.reset">Reset</button>
+          </div>
+
+          <div class="slider-inline">
+            <label for="gmp-speed"><span data-i18n="common.speed">Speed</span> <strong id="gmp-speed-val">1.0×</strong></label>
+            <input type="range" id="gmp-speed" min="0.5" max="4" step="0.5" value="1" />
+          </div>
+
+          <div class="slider-inline">
+            <label for="gmp-procs"><span data-i18n="gmp.ctrlProcs">GOMAXPROCS</span> <strong id="gmp-procs-val">4</strong></label>
+            <input type="range" id="gmp-procs" min="1" max="6" step="1" value="4" />
+          </div>
+        </div>
+
+        <div class="toolbar-row toolbar-actions">
+          <button class="btn btn-action-blue" id="gmp-spawn-cpu" type="button" data-i18n="gmp.btnSpawnCpu">+ CPU G</button>
+          <button class="btn btn-action-teal" id="gmp-spawn-net" type="button" data-i18n="gmp.btnSpawnNet">+ Net-IO G</button>
+          <button class="btn btn-action-amber" id="gmp-spawn-sys" type="button" data-i18n="gmp.btnSpawnSys">+ Blocking Syscall G</button>
+          <button class="btn btn-accent" id="gmp-burst" type="button" data-i18n="gmp.btnBurst">Burst 24 Gs → P0</button>
+          <button class="btn" id="gmp-grq-test" type="button" data-i18n="gmp.btnGrqStarve">Test %61 GRQ Check</button>
+        </div>
+      </div>
+
+      <div class="stage-card">
+        <div class="stage-card-head">
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch swatch-cpu"></span><span data-i18n="gmp.legendCpu">CPU G</span></span>
+            <span class="legend-item"><span class="swatch swatch-net"></span><span data-i18n="gmp.legendNet">Net-IO G (async)</span></span>
+            <span class="legend-item"><span class="swatch swatch-sys"></span><span data-i18n="gmp.legendSys">Syscall G (blocking)</span></span>
+            <span class="legend-item"><span class="swatch swatch-steal"></span><span data-i18n="gmp.legendSteal">Steal half LRQ</span></span>
+          </div>
+          <div class="stage-tick mono">tick <span id="gmp-tick">0</span></div>
+        </div>
+        <div class="svg-stage" id="gmp-svg-stage"></div>
+      </div>
+
+      <div class="trace-card">
+        <div class="trace-head" data-i18n="common.traceTitle">Runtime Event Trace</div>
+        <div class="trace-list mono" id="gmp-trace"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LAB 02: TRI-COLOR GC & GOMEMLIMIT DEATH SPIRAL                      -->
+    <!-- =================================================================== -->
+    <section class="lab-panel" id="panel-gc" data-panel="gc">
+      <div class="lab-header">
+        <div class="lab-header-text">
+          <div class="eyebrow" data-i18n="gc.eyebrow">LAB 02 · RUNTIME/MGCMARK.GO &amp; MGCPACER.GO</div>
+          <h1 class="lab-title" data-i18n="gc.title">Tri-Color Mark-and-Sweep &amp; GOMEMLIMIT Death Spiral</h1>
+          <p class="lab-lead" data-i18n="gc.lead"></p>
+        </div>
+      </div>
+
+      <!-- Sub-view A: Tri-Color Write Barrier -->
+      <div class="sub-section">
+        <div class="sub-section-head">
+          <h2 class="sub-title" data-i18n="gc.subTri">A · Tri-Color Write Barrier ("Break It")</h2>
+          <div class="kpi-inline-strip">
+            <span class="mini-kpi"><span data-i18n="gc.kpiPhase">GC Phase</span>: <strong class="mono" id="gc-kpi-phase">IDLE</strong></span>
+            <span class="mini-kpi"><span data-i18n="gc.kpiGrey">Grey Worklist</span>: <strong class="mono" id="gc-kpi-grey">[]</strong></span>
+            <span class="mini-kpi"><span data-i18n="gc.kpiBarrierHits">Barrier Shades</span>: <strong class="mono" id="gc-kpi-barrier">0</strong></span>
+            <span class="mini-kpi"><span data-i18n="gc.kpiDangling">Dangling Pointers</span>: <strong class="mono" id="gc-kpi-dangling">0</strong></span>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-row">
+            <label class="toggle-pill" id="gc-barrier-pill">
+              <input type="checkbox" id="gc-barrier-toggle" />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">
+                <span data-i18n="gc.barrierLabel">Hybrid Write Barrier</span>:
+                <strong id="gc-barrier-state" data-i18n="common.off">OFF</strong>
+              </span>
+            </label>
+
+            <div class="btn-group">
+              <button class="btn" id="gc-step" type="button" data-i18n="gc.btnStepMark">Step GC</button>
+              <button class="btn btn-danger" id="gc-mutate" type="button" data-i18n="gc.btnMutate">Mutate (A→C, del B→C)</button>
+              <button class="btn btn-primary" id="gc-run-sweep" type="button" data-i18n="gc.btnRunCycle">Run to Sweep</button>
+              <button class="btn btn-action-teal" id="gc-replay-safe" type="button" data-i18n="gc.btnReplaySafe">Replay w/ Barrier ON</button>
+              <button class="btn" id="gc-reset" type="button" data-i18n="common.reset">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout callout-info" id="gc-callout" data-i18n="gc.calloutReady"></div>
+
+        <div class="stage-card">
+          <div class="stage-card-head">
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch swatch-white"></span><span data-i18n="gc.legendWhite">White (unvisited)</span></span>
+              <span class="legend-item"><span class="swatch swatch-grey"></span><span data-i18n="gc.legendGrey">Grey (frontier)</span></span>
+              <span class="legend-item"><span class="swatch swatch-black"></span><span data-i18n="gc.legendBlack">Black (scanned)</span></span>
+              <span class="legend-item"><span class="swatch swatch-swept"></span><span data-i18n="gc.legendSwept">Swept (freed)</span></span>
+              <span class="legend-item"><span class="swatch swatch-corrupted"></span><span data-i18n="gc.legendCorrupted">Corrupted (live swept!)</span></span>
+            </div>
+            <div class="stage-tick mono">step <span id="gc-step-count">0</span></div>
+          </div>
+          <div class="svg-stage" id="gc-svg-stage"></div>
+        </div>
+
+        <div class="trace-card trace-compact">
+          <div class="trace-head" data-i18n="common.traceTitle">Runtime Event Trace</div>
+          <div class="trace-list mono" id="gc-trace"></div>
+        </div>
+      </div>
+
+      <!-- Sub-view B: GOGC & GOMEMLIMIT Death Spiral -->
+      <div class="sub-section sub-section-divider">
+        <div class="sub-section-head">
+          <h2 class="sub-title" data-i18n="gc.subMem">B · GOGC &amp; GOMEMLIMIT Death Spiral</h2>
+          <span class="status-badge badge-healthy" id="mem-state-badge" data-i18n="gc.stateHealthy">HEALTHY</span>
+        </div>
+
+        <div class="kpi-grid kpi-grid-4">
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="gc.kpiLive">Live Heap</div>
+            <div class="kpi-value" id="mem-kpi-live">300 MB</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="gc.kpiTarget">Effective Target</div>
+            <div class="kpi-value accent-blue" id="mem-kpi-target">600 MB</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="gc.kpiGcCpu">GC CPU %</div>
+            <div class="kpi-value accent-amber" id="mem-kpi-cpu">0.0%</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="gc.kpiThroughput">App Throughput</div>
+            <div class="kpi-value accent-green" id="mem-kpi-tput">100.0%</div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-row">
+            <div class="btn-group">
+              <button class="btn btn-primary" id="mem-play" type="button" data-i18n="common.pause">Pause</button>
+              <button class="btn" id="mem-step" type="button" data-i18n="common.step">Step</button>
+              <button class="btn" id="mem-reset" type="button" data-i18n="common.reset">Reset</button>
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-danger" id="mem-spiral" type="button" data-i18n="gc.btnSpiral">Trigger GOMEMLIMIT Death Spiral</button>
+              <button class="btn btn-action-teal" id="mem-fix" type="button" data-i18n="gc.btnFix">Apply Fix (Raise Limit / Cut Alloc)</button>
+            </div>
+          </div>
+
+          <div class="sliders-grid-4">
+            <div class="slider-box">
+              <div class="slider-box-top"><span data-i18n="gc.ctrlLive">Live Set (MB)</span><strong class="mono" id="mem-live-val">300 MB</strong></div>
+              <input type="range" id="mem-live" min="100" max="800" step="10" value="300" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-box-top"><span data-i18n="gc.ctrlAlloc">Alloc Rate (MB/s)</span><strong class="mono" id="mem-alloc-val">120 MB/s</strong></div>
+              <input type="range" id="mem-alloc" min="20" max="400" step="10" value="120" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-box-top"><span data-i18n="gc.ctrlGogc">GOGC (%)</span><strong class="mono" id="mem-gogc-val">100%</strong></div>
+              <input type="range" id="mem-gogc" min="20" max="300" step="10" value="100" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-box-top"><span data-i18n="gc.ctrlLimit">GOMEMLIMIT (MB)</span><strong class="mono" id="mem-limit-val">1024 MB</strong></div>
+              <input type="range" id="mem-limit" min="250" max="1500" step="10" value="1024" />
+            </div>
+          </div>
+        </div>
+
+        <div class="charts-grid-2">
+          <div class="stage-card">
+            <div class="stage-card-head">
+              <div class="chart-title" data-i18n="gc.chartHeapTitle">Heap Sawtooth vs Effective Target &amp; GOMEMLIMIT (MB)</div>
+            </div>
+            <div class="svg-stage" id="mem-chart-heap"></div>
+          </div>
+          <div class="stage-card">
+            <div class="stage-card-head">
+              <div class="chart-title" data-i18n="gc.chartCpuTitle">GC CPU Overhead vs App Throughput (%)</div>
+            </div>
+            <div class="svg-stage" id="mem-chart-cpu"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LAB 03: SRE METASTABLE FAILURE & RETRY STORM                        -->
+    <!-- =================================================================== -->
+    <section class="lab-panel" id="panel-metastable" data-panel="metastable">
+      <div class="lab-header">
+        <div class="lab-header-text">
+          <div class="eyebrow" data-i18n="metastable.eyebrow">LAB 03 · METASTABLE FAILURES (HOTOS’21 / OSDI’22)</div>
+          <h1 class="lab-title" data-i18n="metastable.title">Metastable Failure &amp; Retry Storm</h1>
+          <p class="lab-lead" data-i18n="metastable.lead"></p>
+        </div>
+        <div class="header-right-badge">
+          <span class="status-badge badge-healthy" id="meta-state-badge">HEALTHY</span>
+        </div>
+      </div>
+
+      <div class="kpi-grid kpi-grid-5">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="metastable.kpiGoodput">Goodput</div>
+          <div class="kpi-value accent-green" id="meta-kpi-goodput">100%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="metastable.kpiTotalRps">Total / Retry RPS</div>
+          <div class="kpi-value accent-blue" id="meta-kpi-rps">100 / 0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="metastable.kpiP99">P99 Latency</div>
+          <div class="kpi-value" id="meta-kpi-p99">145 ms</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="metastable.kpiQueue">Queue Depth</div>
+          <div class="kpi-value" id="meta-kpi-queue">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="metastable.kpiZombie">Zombie Work RPS</div>
+          <div class="kpi-value accent-red" id="meta-kpi-zombie">0</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="btn-group">
+            <button class="btn btn-danger" id="meta-spike" type="button" data-i18n="metastable.btnSpike">Inject 5s Traffic + Latency Spike</button>
+            <button class="btn btn-primary" id="meta-play" type="button" data-i18n="common.pause">Pause</button>
+            <button class="btn" id="meta-step" type="button" data-i18n="common.step">Step</button>
+            <button class="btn" id="meta-reset" type="button" data-i18n="common.reset">Reset</button>
+          </div>
+
+          <div class="slider-inline">
+            <label for="meta-organic"><span data-i18n="metastable.ctrlOrganic">Organic RPS</span> <strong id="meta-organic-val">100</strong></label>
+            <input type="range" id="meta-organic" min="50" max="170" step="5" value="100" />
+          </div>
+
+          <div class="slider-inline">
+            <label for="meta-timeout"><span data-i18n="metastable.ctrlTimeout">Client Timeout (ms)</span> <strong id="meta-timeout-val">800 ms</strong></label>
+            <input type="range" id="meta-timeout" min="400" max="1500" step="50" value="800" />
+          </div>
+        </div>
+
+        <div class="mitigation-panel">
+          <div class="mitigation-title" data-i18n="metastable.secMitigations">Live Recovery Mitigations (toggle mid-collapse!)</div>
+          <div class="mitigation-grid">
+            <div class="mitigation-item mitigation-policy">
+              <span class="mit-label" data-i18n="metastable.ctrlRetryPolicy">Retry Policy</span>
+              <div class="segmented">
+                <button class="seg-btn active" id="meta-pol-imm" type="button" data-i18n="metastable.optImmediate">Immediate Retry (Toxic)</button>
+                <button class="seg-btn" id="meta-pol-exp" type="button" data-i18n="metastable.optBackoff">Exp Backoff + Full Jitter</button>
+              </div>
+            </div>
+
+            <label class="toggle-pill">
+              <input type="checkbox" id="meta-tog-budget" />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text" data-i18n="metastable.ctrlBudget">Client Retry Budget (≤10%)</span>
+            </label>
+
+            <label class="toggle-pill">
+              <input type="checkbox" id="meta-tog-shed" />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text" data-i18n="metastable.ctrlShed">Adaptive Load Shedding (CoDel)</span>
+            </label>
+
+            <label class="toggle-pill">
+              <input type="checkbox" id="meta-tog-sf" />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text" data-i18n="metastable.ctrlSf">Singleflight Coalescing</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-card">
+        <div class="svg-stage" id="meta-pipeline-svg"></div>
+      </div>
+
+      <div class="charts-grid-2">
+        <div class="stage-card">
+          <div class="stage-card-head">
+            <div class="chart-title" data-i18n="metastable.chartRpsTitle">Goodput vs Total Arrival &amp; Retry Storm (req/s)</div>
+          </div>
+          <div class="svg-stage" id="meta-chart-rps"></div>
+        </div>
+        <div class="stage-card">
+          <div class="stage-card-head">
+            <div class="chart-title" data-i18n="metastable.chartLatTitle">P99 Latency vs Client Timeout Redline (ms)</div>
+          </div>
+          <div class="svg-stage" id="meta-chart-lat"></div>
+        </div>
+      </div>
+
+      <div class="trace-card">
+        <div class="trace-head" data-i18n="common.traceTitle">Runtime Event Trace</div>
+        <div class="trace-list mono" id="meta-trace"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+(function() {
+  'use strict';
+  const __defs = Object.create(null);
+  const __cache = Object.create(null);
+  function __require(id) {
+    if (__cache[id]) return __cache[id];
+    const fn = __defs[id];
+    if (!fn) throw new Error('Missing bundled module: ' + id);
+    const exp = {};
+    __cache[id] = exp;
+    fn(exp, __require);
+    return exp;
+  }
+
+  __defs['./i18n.js'] = function(__exports, __require) {
+/**
+ * GoRuntimeLab — Bilingual Dictionary (EN / 中文)
+ * Crisp editorial copy — zero boilerplate, pure systems intuition.
+ */
+const I18N = {
+  en: {
+    brandSubtitle: 'Interactive Go Runtime & SRE Failure Playground',
+    tabs: {
+      gmp: 'GMP Scheduler',
+      gc: 'Tri-Color GC & GOMEMLIMIT',
+      metastable: 'Metastable Failure',
+    },
+    common: {
+      play: 'Play',
+      pause: 'Pause',
+      step: 'Step',
+      reset: 'Reset',
+      speed: 'Speed',
+      on: 'ON',
+      off: 'OFF',
+      traceTitle: 'Runtime Event Trace',
+      noEvents: 'Trigger an action or press Play to observe runtime events.',
+      kbdHint: 'Space: Play/Pause · . : Step',
+      themeLight: 'Paper Light',
+      themeDark: 'Ink Dark',
+    },
+    gmp: {
+      eyebrow: 'LAB 01 · RUNTIME/PROC.GO',
+      title: 'Go GMP Scheduler & Work-Stealing',
+      lead:
+        'Each P owns a priority runnext slot and a 256-slot local queue. Empty Ps check GRQ every 61 ticks, poll async netpoller without blocking Ms, hand off blocking syscalls via sysmon, and steal half of a peer P’s local queue.',
+      kpiQueue: 'Runqueue Depth',
+      kpiSteals: 'Work Steals',
+      kpiPreempts: 'Preemptions (10ms)',
+      kpiFairChecks: 'GRQ %61 Checks',
+      kpiHandoffs: 'Syscall Handoffs',
+      kpiCompleted: 'Completed Gs',
+      ctrlProcs: 'GOMAXPROCS',
+      btnSpawnCpu: '+ CPU G',
+      btnSpawnNet: '+ Net-IO G',
+      btnSpawnSys: '+ Blocking Syscall G',
+      btnBurst: 'Burst 24 Gs → P0',
+      btnGrqStarve: 'Test %61 GRQ Check',
+      svgGrq: 'Global Run Queue (GRQ)',
+      svgNetpoller: 'Netpoller (epoll / kqueue)',
+      svgSysmon: 'sysmon · 10ms quantum · handoffp',
+      svgDetachedMs: 'Blocked Syscall Ms (Detached)',
+      svgIdleMs: 'Idle M Pool',
+      svgRunnext: 'runnext',
+      svgLrq: 'LRQ',
+      svgRunning: 'EXEC',
+      svgIdle: 'IDLE',
+      svgSyscall: 'SYSCALL',
+      svgEmpty: 'empty',
+      legendCpu: 'CPU G',
+      legendNet: 'Net-IO G (async)',
+      legendSys: 'Syscall G (blocking)',
+      legendSteal: 'Steal half LRQ',
+      evtSteal: 'runqsteal: P{toP} stole {count}G from P{fromP}.lrq (picked G{gId})',
+      evtHandoff: 'sysmon handoffp(P{pId}): detached M{oldMId} (G{gId}) → bound M{newMId}',
+      evtPreempt: 'sysmon preempt: P{pId} G{gId} hit 10ms slice → moved to GRQ',
+      evtGrqCheck: 'schedtick%61==0: P{pId} checked GRQ first → picked G{gId}',
+      evtNetPark: 'netpoll: G{gId} parked on epoll (P{pId} & M stay free)',
+      evtNetReady: 'netpoll: G{gId} I/O ready → runnable',
+      evtSysRet: 'exitsyscall: G{gId} returned on M{mId}',
+      evtSpill: 'runqputslow: P{fromP} LRQ full → spilled {count}G to GRQ',
+    },
+    gc: {
+      eyebrow: 'LAB 02 · RUNTIME/MGCMARK.GO & MGCPACER.GO',
+      title: 'Tri-Color Mark-and-Sweep & GOMEMLIMIT Death Spiral',
+      lead:
+        'Concurrent marking can lose a reachable object when a mutator links Black → White and drops Grey → White. Go’s Hybrid Write Barrier shades it Grey. Below, see how shrinking GOMEMLIMIT headroom triggers a GC CPU death spiral.',
+      subTri: 'A · Tri-Color Write Barrier ("Break It")',
+      subMem: 'B · GOGC & GOMEMLIMIT Death Spiral',
+      kpiPhase: 'GC Phase',
+      kpiGrey: 'Grey Worklist',
+      kpiBarrierHits: 'Barrier Shades',
+      kpiDangling: 'Dangling Pointers',
+      barrierLabel: 'Hybrid Write Barrier',
+      btnStepMark: 'Step GC',
+      btnMutate: 'Mutate (A→C, del B→C)',
+      btnRunCycle: 'Run to Sweep',
+      btnReplaySafe: 'Replay w/ Barrier ON',
+      calloutBroken:
+        'MEMORY CORRUPTION: Obj C was reachable from live Black Obj A, yet stayed White and was SWEPT — leaving a dangling pointer A → C!',
+      calloutSafe:
+        'MEMORY SAFE: Hybrid Write Barrier intercepted the mutation and shaded Obj C Grey. Only unreachable Dead X & Y were swept.',
+      calloutReady:
+        'Tip: Toggle Hybrid Write Barrier OFF, click "Mutate (A→C, del B→C)", then "Run to Sweep" to witness a live object get corrupted.',
+      svgRoots: 'STACK ROOTS',
+      svgHeap: 'HEAP OBJECTS',
+      svgGarbage: 'UNREACHABLE',
+      legendWhite: 'White (unvisited)',
+      legendGrey: 'Grey (frontier)',
+      legendBlack: 'Black (scanned)',
+      legendSwept: 'Swept (freed)',
+      legendCorrupted: 'Corrupted (live swept!)',
+      // Sub-view B
+      kpiLive: 'Live Heap',
+      kpiTarget: 'Effective Target',
+      kpiGcCpu: 'GC CPU %',
+      kpiThroughput: 'App Throughput',
+      ctrlLive: 'Live Set (MB)',
+      ctrlAlloc: 'Alloc Rate (MB/s)',
+      ctrlGogc: 'GOGC (%)',
+      ctrlLimit: 'GOMEMLIMIT (MB)',
+      btnSpiral: 'Trigger GOMEMLIMIT Death Spiral',
+      btnFix: 'Apply Fix (Raise Limit / Cut Alloc)',
+      chartHeapTitle: 'Heap Sawtooth vs Effective Target & GOMEMLIMIT (MB)',
+      chartCpuTitle: 'GC CPU Overhead vs App Throughput (%)',
+      stateHealthy: 'HEALTHY',
+      stateElevated: 'HIGH GC PRESSURE',
+      stateThrashing: 'GC DEATH SPIRAL',
+      evtRoots: 'markroot: shaded stack-reachable [{shaded}] GREY',
+      evtMark: 'gcDrain: scanned {nodeId} → BLACK (shaded [{shaded}] GREY)',
+      evtMutBad: 'MUTATOR (barrier OFF): added A→C, deleted B→C — C stays WHITE!',
+      evtMutGood: 'HYBRID BARRIER: intercepted A→C / del B→C — shaded C GREY!',
+      evtSweepBad: 'SWEEP CORRUPTION: freed live [{swept}], dangling [{dangling}]!',
+      evtSweepOk: 'SWEEP SAFE: freed unreachable [{swept}], 0 dangling pointers',
+    },
+    metastable: {
+      eyebrow: 'LAB 03 · METASTABLE FAILURES (HOTOS’21 / OSDI’22)',
+      title: 'Metastable Failure & Retry Storm',
+      lead:
+        'A brief 5-second fault ends completely — yet the tier stays trapped at 0% goodput forever. FIFO zombie work plus immediate client retries sustain the overload until you shed load or budget retries.',
+      kpiGoodput: 'Goodput',
+      kpiTotalRps: 'Total / Retry RPS',
+      kpiP99: 'P99 Latency',
+      kpiQueue: 'Queue Depth',
+      kpiZombie: 'Zombie Work RPS',
+      btnSpike: 'Inject 5s Traffic + Latency Spike',
+      ctrlOrganic: 'Organic RPS',
+      ctrlTimeout: 'Client Timeout (ms)',
+      secMitigations: 'Live Recovery Mitigations (toggle mid-collapse!)',
+      ctrlRetryPolicy: 'Retry Policy',
+      optImmediate: 'Immediate Retry (Toxic)',
+      optBackoff: 'Exp Backoff + Full Jitter',
+      ctrlBudget: 'Client Retry Budget (≤10%)',
+      ctrlShed: 'Adaptive Load Shedding (CoDel)',
+      ctrlSf: 'Singleflight Coalescing',
+      chartRpsTitle: 'Goodput vs Total Arrival & Retry Storm (req/s)',
+      chartLatTitle: 'P99 Latency vs Client Timeout Redline (ms)',
+      pipeClients: 'Clients',
+      pipeRetry: 'Retry Loop',
+      pipeQueue: 'FIFO Queue',
+      pipeWorkers: 'Worker Pool',
+      pipeDownstream: 'Downstream / Cache',
+      pipeSpikeBadge: '5s SPIKE ACTIVE ({sec}s left)',
+      pipePostSpike: 'SPIKE ENDED — TRAPPED BY RETRIES',
+      states: {
+        HEALTHY: 'HEALTHY',
+        VULNERABLE: 'VULNERABLE',
+        METASTABLE_COLLAPSE: 'METASTABLE COLLAPSE',
+        RECOVERING: 'RECOVERING',
+      },
+      evtSpikeStart: 'FAULT INJECTED: {durationSec}s traffic (2.4×) + downstream latency spike',
+      evtSpikeEnd: 'FAULT ENDED: organic traffic & downstream latency returned to normal',
+      evtPolicy: 'retry policy → {retryPolicy}',
+      evtBudget: 'client retry budget (≤10%) → {state}',
+      evtShed: 'adaptive load shedding (CoDel) → {state}',
+      evtSf: 'singleflight coalescing → {state}',
+    },
+  },
+
+  zh: {
+    brandSubtitle: 'Go 运行时内核与 SRE 亚稳态故障交互实验室',
+    tabs: {
+      gmp: 'GMP 调度与工作窃取',
+      gc: '三色标记 GC 与内存死循环',
+      metastable: '亚稳态故障与重试风暴',
+    },
+    common: {
+      play: '运行',
+      pause: '暂停',
+      step: '单步',
+      reset: '重置',
+      speed: '倍速',
+      on: '开启',
+      off: '关闭',
+      traceTitle: '运行时事件追踪',
+      noEvents: '点击上方操作或「运行」观察实时调度与运行时事件。',
+      kbdHint: 'Space 暂停/继续 · . 单步推进',
+      themeLight: '纸感浅色',
+      themeDark: '墨色暗黑',
+    },
+    gmp: {
+      eyebrow: '实验 01 · RUNTIME/PROC.GO',
+      title: 'Go GMP 调度器与工作窃取',
+      lead:
+        '每个 P 拥有高优 runnext 单槽与 256 槽本地队列。空闲 P 每 61 次调度优先查全局队列防饥饿，网络 I/O 挂到 Netpoller 不阻塞线程，慢系统调用由 sysmon 剥离 M 并交接 P，空载时从其他 P 窃取一半本地队列。',
+      kpiQueue: '待调度队列深度',
+      kpiSteals: '工作窃取次数',
+      kpiPreempts: '10ms 抢占次数',
+      kpiFairChecks: '%61 全局检查',
+      kpiHandoffs: '系统调用 Handoff',
+      kpiCompleted: '已完成 G',
+      ctrlProcs: 'GOMAXPROCS',
+      btnSpawnCpu: '+ CPU 协程',
+      btnSpawnNet: '+ 网络 I/O 协程',
+      btnSpawnSys: '+ 阻塞系统调用 G',
+      btnBurst: '突发 24 个 G → P0',
+      btnGrqStarve: '测试 %61 全局防饥饿',
+      svgGrq: '全局运行队列 (GRQ)',
+      svgNetpoller: '异步网络轮询器 (Netpoller)',
+      svgSysmon: 'sysmon · 10ms 抢占 · handoffp',
+      svgDetachedMs: '阻塞系统调用 M (已与 P 剥离)',
+      svgIdleMs: '空闲 M 池',
+      svgRunnext: 'runnext',
+      svgLrq: 'LRQ',
+      svgRunning: '运行中',
+      svgIdle: '空闲',
+      svgSyscall: '系统调用',
+      svgEmpty: '空',
+      legendCpu: 'CPU 协程',
+      legendNet: '网络 I/O (异步)',
+      legendSys: '阻塞系统调用',
+      legendSteal: '窃取半数 LRQ',
+      evtSteal: 'runqsteal: P{toP} 从 P{fromP}.lrq 窃取 {count} 个 G（优先执行 G{gId}）',
+      evtHandoff: 'sysmon handoffp(P{pId}): 剥离阻塞 M{oldMId} (G{gId}) → 绑定新 M{newMId}',
+      evtPreempt: 'sysmon 抢占: P{pId} 上 G{gId} 耗尽 10ms 时间片 → 退回 GRQ',
+      evtGrqCheck: 'schedtick%61==0: P{pId} 优先轮询 GRQ → 取出 G{gId}',
+      evtNetPark: 'netpoll: G{gId} 挂起至 epoll 等待（P{pId} 与 M 立即释放）',
+      evtNetReady: 'netpoll: G{gId} 网络 I/O 就绪 → 重新进入可运行态',
+      evtSysRet: 'exitsyscall: G{gId} 结束系统调用返回（M{mId}）',
+      evtSpill: 'runqputslow: P{fromP} 本地队列满 → 溢出 {count} 个 G 至 GRQ',
+    },
+    gc: {
+      eyebrow: '实验 02 · RUNTIME/MGCMARK.GO & MGCPACER.GO',
+      title: '三色标记写屏障与 GOMEMLIMIT 内存死循环',
+      lead:
+        '并发标记期间若业务协程建立「黑→白」引用并删除「灰→白」引用，存活对象会漏标被误回收；Go 混合写屏障将其即时标灰。下方还可体验 Live Set 逼近 GOMEMLIMIT 时的 GC CPU 抖动死循环。',
+      subTri: 'A · 三色标记对象图与写屏障「破坏模式」',
+      subMem: 'B · GOGC 与 GOMEMLIMIT 内存死循环',
+      kpiPhase: 'GC 阶段',
+      kpiGrey: '灰色扫描队列',
+      kpiBarrierHits: '写屏障标灰',
+      kpiDangling: '悬空指针数',
+      barrierLabel: '混合写屏障',
+      btnStepMark: '单步标记',
+      btnMutate: '触发指针变更 (A→C, 删 B→C)',
+      btnRunCycle: '运行至清扫',
+      btnReplaySafe: '开写屏障重放',
+      calloutBroken:
+        '内存破坏告警：存活对象 Obj C 已被黑色 Obj A 引用，但因关闭写屏障仍为白色并被清扫，产生悬空指针 A → C！',
+      calloutSafe:
+        '内存安全：混合写屏障在指针变更瞬间将 Obj C 标灰，最终仅回收真正不可达的 Dead X 与 Dead Y。',
+      calloutReady:
+        '操作提示：保持混合写屏障为「关闭」，点击「触发指针变更」再点「运行至清扫」，即可目睹存活对象被误清扫。',
+      svgRoots: '栈根集合 (ROOTS)',
+      svgHeap: '堆对象图 (HEAP)',
+      svgGarbage: '不可达垃圾',
+      legendWhite: '白色 (未访问)',
+      legendGrey: '灰色 (待扫描)',
+      legendBlack: '黑色 (已扫描)',
+      legendSwept: '已安全回收',
+      legendCorrupted: '误回收 (悬空指针!)',
+      kpiLive: '常驻存活堆',
+      kpiTarget: '实际触发阈值',
+      kpiGcCpu: 'GC CPU 占比',
+      kpiThroughput: '业务吞吐量',
+      ctrlLive: '存活集合 Live Set (MB)',
+      ctrlAlloc: '分配速率 (MB/s)',
+      ctrlGogc: 'GOGC (%)',
+      ctrlLimit: 'GOMEMLIMIT (MB)',
+      btnSpiral: '触发 GOMEMLIMIT 死循环',
+      btnFix: '应用修复（调高上限 / 降分配）',
+      chartHeapTitle: '实时堆内存锯齿 vs 有效目标阈值 & GOMEMLIMIT (MB)',
+      chartCpuTitle: 'GC CPU 开销 vs 业务吞吐量 (%)',
+      stateHealthy: '健康平稳',
+      stateElevated: 'GC 压力偏高',
+      stateThrashing: 'GC 抖动死循环',
+      evtRoots: 'markroot: 扫描栈根，将 [{shaded}] 标灰入队',
+      evtMark: 'gcDrain: 扫描 {nodeId} 完毕 → 标黑（子对象 [{shaded}] 标灰）',
+      evtMutBad: '并发变更（写屏障关）: 新增 A→C 并删除 B→C — C 仍为白色！',
+      evtMutGood: '混合写屏障触发: 拦截 A→C / 删 B→C — 立即将 C 标灰！',
+      evtSweepBad: '清扫破坏: 误释放存活对象 [{swept}]，悬空指针 [{dangling}]！',
+      evtSweepOk: '安全清扫: 仅回收不可达垃圾 [{swept}]，悬空指针 0',
+    },
+    metastable: {
+      eyebrow: '实验 03 · 分布式系统亚稳态故障',
+      title: 'SRE 亚稳态故障与重试风暴',
+      lead:
+        '仅 5 秒的短暂流量/延迟抖动彻底结束后，服务却永远无法自愈：FIFO 队列积压的超时僵尸请求叠加客户端立即重试，把系统永久锁死在 0% 有效吞吐。尝试在崩塌中开启治理开关观察恢复！',
+      kpiGoodput: '有效吞吐 Goodput',
+      kpiTotalRps: '总入口 / 重试 RPS',
+      kpiP99: 'P99 延迟',
+      kpiQueue: '队列积压深度',
+      kpiZombie: '超时僵尸算力',
+      btnSpike: '注入 5 秒流量与延迟毛刺',
+      ctrlOrganic: '自然请求量 (RPS)',
+      ctrlTimeout: '客户端超时线 (ms)',
+      secMitigations: '实时恢复治理手段（可在崩塌态直接切换！）',
+      ctrlRetryPolicy: '重试策略',
+      optImmediate: '立即重试（剧毒）',
+      optBackoff: '指数退避 + 全抖动',
+      ctrlBudget: '客户端重试预算 (≤10%)',
+      ctrlShed: '自适应过载保护 (CoDel 限流)',
+      ctrlSf: 'Singleflight 热点合并',
+      chartRpsTitle: '有效吞吐 Goodput vs 总入口流量与重试风暴 (req/s)',
+      chartLatTitle: 'P99 延迟 vs 客户端超时红线 (ms)',
+      pipeClients: '客户端流量',
+      pipeRetry: '重试放大环',
+      pipeQueue: 'FIFO 排队队列',
+      pipeWorkers: 'Worker 协程池',
+      pipeDownstream: '下游 / 缓存',
+      pipeSpikeBadge: '5 秒毛刺注入中（剩 {sec}s）',
+      pipePostSpike: '毛刺已结束 — 被重试风暴锁死！',
+      states: {
+        HEALTHY: '健康运行',
+        VULNERABLE: '脆弱临界态',
+        METASTABLE_COLLAPSE: '亚稳态崩塌',
+        RECOVERING: '正在恢复',
+      },
+      evtSpikeStart: '故障注入: {durationSec}s 2.4× 流量洪峰 + 下游慢延迟毛刺',
+      evtSpikeEnd: '毛刺结束: 自然流量与下游延迟已完全恢复正常',
+      evtPolicy: '切换重试策略 → {retryPolicy}',
+      evtBudget: '客户端重试预算 (≤10%) → {state}',
+      evtShed: '自适应过载保护 (CoDel) → {state}',
+      evtSf: 'Singleflight 热点合并 → {state}',
+    },
+  },
+};
+function createTranslator(langRef) {
+  return function t(path, params = {}) {
+    const lang = langRef() === 'zh' ? 'zh' : 'en';
+    const parts = path.split('.');
+    let cur = I18N[lang];
+    for (const part of parts) {
+      cur = cur?.[part];
+    }
+    if (typeof cur !== 'string') return path;
+    return cur.replace(/\{(\w+)\}/g, (_, k) => (params[k] !== undefined ? String(params[k]) : `{${k}}`));
+  };
+}
+
+__exports.I18N = I18N;
+__exports.createTranslator = createTranslator;
+
+  };
+
+  __defs['./sim-gmp.js'] = function(__exports, __require) {
+/**
+ * GoRuntimeLab — Lab 1: Deterministic Go GMP Scheduler & Work-Stealing Engine
+ *
+ * Models Go runtime/proc.go mechanics:
+ * - P (Processor) with single-slot `runnext` + FIFO Local Run Queue (LRQ, cap 256)
+ * - M (OS Thread) bound to P, or detached during blocking syscalls (`handoffp`)
+ * - Global Run Queue (GRQ) with `schedtick % 61 == 0` anti-starvation check
+ * - Async Netpoller (epoll/kqueue) that parks net-IO Gs without blocking M
+ * - `sysmon` background preemption (10ms quantum) and syscall handoff
+ * - Half-LRQ Work-Stealing (`runqsteal`) across random victim Ps
+ */
+const SCHED_TICK_GRQ_INTERVAL = 61;
+const PREEMPT_QUANTUM_TICKS = 10;
+const LRQ_CAPACITY = 256;
+const SYSCALL_HANDOFF_TICKS = 1;
+const MIN_PROCS = 1;
+const MAX_PROCS = 6;
+const ANIMATION_TTL_TICKS = 8;
+const MAX_EVENT_LOG = 32;
+
+function createSeededRng(seed = 20261128) {
+  let state = seed >>> 0;
+  return function nextFloat() {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+class GMPSimulator {
+  constructor(options = {}) {
+    this.seed = options.seed ?? 20261128;
+    this.gomaxprocs = Math.max(MIN_PROCS, Math.min(MAX_PROCS, options.gomaxprocs ?? 4));
+    this.reset(this.gomaxprocs);
+  }
+
+  reset(gomaxprocs = this.gomaxprocs) {
+    this.gomaxprocs = Math.max(MIN_PROCS, Math.min(MAX_PROCS, gomaxprocs));
+    this.rng = createSeededRng(this.seed);
+    this.tick = 0;
+    this.nextGId = 1;
+    this.nextMId = 1;
+    this.nextAnimId = 1;
+
+    this.procs = [];
+    this.threads = new Map();
+    this.idleMs = [];
+    this.blockedMs = [];
+    this.grq = [];
+    this.netpoller = [];
+    this.netpollReady = [];
+    this.animations = [];
+    this.eventLog = [];
+
+    this.stats = {
+      spawned: 0,
+      completed: 0,
+      steals: 0,
+      stolenGs: 0,
+      preemptions: 0,
+      grqFairChecks: 0,
+      handoffs: 0,
+      netpollParks: 0,
+      grqSpills: 0,
+      recentCompletedTicks: [],
+    };
+
+    for (let i = 0; i < this.gomaxprocs; i++) {
+      const m = this._createM();
+      const p = {
+        id: i,
+        state: 'idle', // 'idle' | 'running' | 'syscall'
+        mId: m.id,
+        runningG: null,
+        runnext: null,
+        lrq: [],
+        schedtick: 0,
+        syscallWaitingTicks: 0,
+      };
+      m.pId = p.id;
+      m.state = 'idle';
+      this.procs.push(p);
+    }
+  }
+
+  _createM() {
+    const m = {
+      id: this.nextMId++,
+      state: 'idle', // 'idle' | 'running' | 'blocked_syscall'
+      pId: null,
+      gId: null,
+      blockingG: null,
+    };
+    this.threads.set(m.id, m);
+    return m;
+  }
+
+  _acquireIdleM() {
+    if (this.idleMs.length > 0) {
+      return this.idleMs.shift();
+    }
+    return this._createM();
+  }
+
+  _emitEvent(type, payload) {
+    const evt = {
+      id: this.nextAnimId++,
+      type,
+      tick: this.tick,
+      ttl: ANIMATION_TTL_TICKS,
+      ...payload,
+    };
+    this.animations.push(evt);
+    this.eventLog.unshift(evt);
+    if (this.eventLog.length > MAX_EVENT_LOG) {
+      this.eventLog.length = MAX_EVENT_LOG;
+    }
+  }
+
+  setGomaxprocs(n) {
+    const target = Math.max(MIN_PROCS, Math.min(MAX_PROCS, Math.round(n)));
+    if (target === this.gomaxprocs) return;
+    if (target > this.gomaxprocs) {
+      for (let i = this.gomaxprocs; i < target; i++) {
+        const m = this._acquireIdleM();
+        const p = {
+          id: i,
+          state: 'idle',
+          mId: m.id,
+          runningG: null,
+          runnext: null,
+          lrq: [],
+          schedtick: 0,
+          syscallWaitingTicks: 0,
+        };
+        m.pId = p.id;
+        m.state = 'idle';
+        this.procs.push(p);
+      }
+    } else {
+      // Drain removed Ps' queues into GRQ so no goroutines are lost
+      while (this.procs.length > target) {
+        const removed = this.procs.pop();
+        if (removed.runningG) {
+          removed.runningG.state = 'runnable';
+          removed.runningG.onP = null;
+          this.grq.push(removed.runningG);
+          removed.runningG = null;
+        }
+        if (removed.runnext) {
+          this.grq.push(removed.runnext);
+          removed.runnext = null;
+        }
+        while (removed.lrq.length > 0) {
+          this.grq.push(removed.lrq.shift());
+        }
+        if (removed.mId !== null) {
+          const m = this.threads.get(removed.mId);
+          if (m && m.state !== 'blocked_syscall') {
+            m.pId = null;
+            m.gId = null;
+            m.state = 'idle';
+            this.idleMs.push(m);
+          }
+        }
+      }
+    }
+    this.gomaxprocs = target;
+  }
+
+  /**
+   * Spawn a goroutine of kind 'cpu' | 'netio' | 'syscall'.
+   * Placement follows Go's `runqput`:
+   * - If `toGRQ: true`, pushes directly into GRQ.
+   * - Otherwise places into target P's `runnext`, demoting previous `runnext` to `lrq`
+   *   (and spilling half to GRQ if LRQ overflows).
+   */
+  spawnG(kind = 'cpu', options = {}) {
+    const id = this.nextGId++;
+    const defaults = {
+      cpu: { work: 14, io: 0, syscall: 0 },
+      netio: { work: 5, io: 10, syscall: 0 },
+      syscall: { work: 4, io: 0, syscall: 14 },
+    };
+    const cfg = defaults[kind] || defaults.cpu;
+    const g = {
+      id,
+      kind,
+      state: 'runnable', // 'runnable' | 'running' | 'netpoll' | 'syscall' | 'dead'
+      totalWork: options.work ?? cfg.work,
+      workRemaining: options.work ?? cfg.work,
+      preIoWork: kind === 'netio' ? (options.preIoWork ?? 2) : 0,
+      ioRemaining: options.io ?? cfg.io,
+      ioDone: kind !== 'netio',
+      preSyscallWork: kind === 'syscall' ? (options.preSyscallWork ?? 1) : 0,
+      syscallRemaining: options.syscall ?? cfg.syscall,
+      syscallDone: kind !== 'syscall',
+      sliceTicks: 0,
+      onP: null,
+      onM: null,
+      spawnedAtTick: this.tick,
+    };
+
+    this.stats.spawned++;
+
+    if (options.toGRQ) {
+      this.grq.push(g);
+      return g;
+    }
+
+    const pIndex =
+      typeof options.targetP === 'number'
+        ? Math.max(0, Math.min(this.procs.length - 1, options.targetP))
+        : this._chooseSpawnP();
+    this._runqput(this.procs[pIndex], g);
+    return g;
+  }
+
+  _chooseSpawnP() {
+    // Prefer an idle P if one exists; otherwise least-loaded P
+    for (const p of this.procs) {
+      if (p.state === 'idle' && !p.runningG && !p.runnext && p.lrq.length === 0) {
+        return p.id;
+      }
+    }
+    let best = 0;
+    let bestLoad = Infinity;
+    for (const p of this.procs) {
+      const load = (p.runningG ? 1 : 0) + (p.runnext ? 1 : 0) + p.lrq.length;
+      if (load < bestLoad) {
+        bestLoad = load;
+        best = p.id;
+      }
+    }
+    return best;
+  }
+
+  _runqput(p, g) {
+    g.state = 'runnable';
+    g.onP = p.id;
+    g.onM = null;
+    if (!p.runnext) {
+      p.runnext = g;
+      return;
+    }
+    const displaced = p.runnext;
+    p.runnext = g;
+    if (p.lrq.length < LRQ_CAPACITY) {
+      p.lrq.push(displaced);
+    } else {
+      // Go `runqputslow`: spill half of LRQ + displaced G to GRQ
+      const half = Math.floor(p.lrq.length / 2);
+      const spilled = p.lrq.splice(0, half);
+      spilled.push(displaced);
+      for (const sg of spilled) {
+        sg.onP = null;
+        this.grq.push(sg);
+      }
+      this.stats.grqSpills++;
+      this._emitEvent('grq_spill', { fromP: p.id, count: spilled.length });
+    }
+  }
+
+  /**
+   * Enqueue a burst of CPU goroutines skewed onto a single P (default P0)
+   * so idle Ps visibly trigger half-LRQ work-stealing.
+   */
+  burstSkewed(count = 24, targetP = 0) {
+    const pIdx = Math.max(0, Math.min(this.procs.length - 1, targetP));
+    const spawned = [];
+    for (let i = 0; i < count; i++) {
+      const work = 12 + (i % 6) * 2;
+      spawned.push(this.spawnG('cpu', { targetP: pIdx, work }));
+    }
+    return spawned;
+  }
+
+  step(steps = 1) {
+    for (let s = 0; s < steps; s++) {
+      this._stepOnce();
+    }
+  }
+
+  _stepOnce() {
+    this.tick++;
+
+    // Decay ephemeral animations
+    for (const a of this.animations) {
+      a.ttl--;
+    }
+    this.animations = this.animations.filter((a) => a.ttl > 0);
+
+    // 1. Advance async Netpoller (epoll/kqueue) — never blocks an OS thread M
+    for (let i = this.netpoller.length - 1; i >= 0; i--) {
+      const g = this.netpoller[i];
+      g.ioRemaining--;
+      if (g.ioRemaining <= 0) {
+        this.netpoller.splice(i, 1);
+        g.ioDone = true;
+        g.state = 'runnable';
+        this.netpollReady.push(g);
+        this._emitEvent('netpoll_ready', { gId: g.id });
+      }
+    }
+
+    // 2. Advance detached Ms blocked in slow syscalls
+    for (let i = this.blockedMs.length - 1; i >= 0; i--) {
+      const m = this.blockedMs[i];
+      const g = m.blockingG;
+      if (!g) {
+        this.blockedMs.splice(i, 1);
+        continue;
+      }
+      g.syscallRemaining--;
+      if (g.syscallRemaining <= 0) {
+        // exitsyscall: try pidleget, else put G on GRQ and park M
+        this.blockedMs.splice(i, 1);
+        g.syscallDone = true;
+        g.onM = null;
+        m.blockingG = null;
+        m.gId = null;
+
+        const idleP = this.procs.find(
+          (p) => p.state === 'idle' && !p.runningG && !p.runnext && p.lrq.length === 0
+        );
+        if (idleP) {
+          // Swap returning M onto idleP (park old idleP's M)
+          const oldM = this.threads.get(idleP.mId);
+          if (oldM && oldM.id !== m.id) {
+            oldM.pId = null;
+            oldM.state = 'idle';
+            this.idleMs.push(oldM);
+          }
+          idleP.mId = m.id;
+          idleP.state = 'running';
+          idleP.runningG = g;
+          m.pId = idleP.id;
+          m.gId = g.id;
+          m.state = 'running';
+          g.state = 'running';
+          g.onP = idleP.id;
+          g.onM = m.id;
+          g.sliceTicks = 0;
+        } else {
+          g.state = 'runnable';
+          g.onP = null;
+          this.grq.push(g);
+          m.pId = null;
+          m.state = 'idle';
+          this.idleMs.push(m);
+        }
+        this._emitEvent('syscall_return', { gId: g.id, mId: m.id, gotIdleP: Boolean(idleP) });
+      }
+    }
+
+    // 3. Advance currently running Gs & sysmon checks (preemption + syscall handoff)
+    for (const p of this.procs) {
+      if (p.state === 'syscall' && p.runningG) {
+        // P is briefly stuck in syscall before sysmon handoffp
+        p.syscallWaitingTicks++;
+        p.runningG.syscallRemaining--;
+        if (p.runningG.syscallRemaining <= 0) {
+          // Fast syscall finished before handoff
+          p.runningG.syscallDone = true;
+          p.runningG.state = 'running';
+          p.state = 'running';
+          p.syscallWaitingTicks = 0;
+        } else if (p.syscallWaitingTicks >= SYSCALL_HANDOFF_TICKS) {
+          // sysmon handoffp: detach blocked M+G, bind fresh/idle M to P!
+          const blockedM = this.threads.get(p.mId);
+          const blockedG = p.runningG;
+          blockedM.pId = null;
+          blockedM.state = 'blocked_syscall';
+          blockedM.blockingG = blockedG;
+          blockedM.gId = blockedG.id;
+          this.blockedMs.push(blockedM);
+
+          const freshM = this._acquireIdleM();
+          freshM.pId = p.id;
+          freshM.state = 'idle';
+          freshM.gId = null;
+
+          p.mId = freshM.id;
+          p.runningG = null;
+          p.state = 'idle';
+          p.syscallWaitingTicks = 0;
+          blockedG.onP = null;
+
+          this.stats.handoffs++;
+          this._emitEvent('handoff', {
+            pId: p.id,
+            oldMId: blockedM.id,
+            newMId: freshM.id,
+            gId: blockedG.id,
+          });
+        }
+        continue;
+      }
+
+      const g = p.runningG;
+      if (!g) continue;
+
+      const m = this.threads.get(p.mId);
+
+      // Net-IO G parks onto async netpoller after brief prep work
+      if (g.kind === 'netio' && !g.ioDone) {
+        if (g.preIoWork > 0) {
+          g.preIoWork--;
+          g.sliceTicks++;
+        }
+        if (g.preIoWork <= 0) {
+          g.state = 'netpoll';
+          g.onP = null;
+          g.onM = null;
+          p.runningG = null;
+          p.state = 'idle';
+          if (m) {
+            m.gId = null;
+            m.state = 'idle';
+          }
+          this.netpoller.push(g);
+          this.stats.netpollParks++;
+          this._emitEvent('netpoll_park', { pId: p.id, gId: g.id });
+          continue;
+        }
+      }
+
+      // Blocking syscall G enters syscall after 1 tick of prep work
+      if (g.kind === 'syscall' && !g.syscallDone) {
+        if (g.preSyscallWork > 0) {
+          g.preSyscallWork--;
+          g.sliceTicks++;
+        }
+        if (g.preSyscallWork <= 0) {
+          g.state = 'syscall';
+          p.state = 'syscall';
+          p.syscallWaitingTicks = 0;
+          continue;
+        }
+      }
+
+      // Execute CPU work
+      g.workRemaining--;
+      g.sliceTicks++;
+
+      if (g.workRemaining <= 0) {
+        g.state = 'dead';
+        g.onP = null;
+        g.onM = null;
+        p.runningG = null;
+        p.state = 'idle';
+        if (m) {
+          m.gId = null;
+          m.state = 'idle';
+        }
+        this.stats.completed++;
+        this.stats.recentCompletedTicks.push(this.tick);
+      } else if (g.sliceTicks >= PREEMPT_QUANTUM_TICKS && this._hasOtherRunnableWork(p)) {
+        // sysmon preempts long-running G (10ms slice) -> push to GRQ like goschedImpl
+        g.state = 'runnable';
+        g.sliceTicks = 0;
+        g.onP = null;
+        g.onM = null;
+        p.runningG = null;
+        p.state = 'idle';
+        if (m) {
+          m.gId = null;
+          m.state = 'idle';
+        }
+        this.grq.push(g);
+        this.stats.preemptions++;
+        this._emitEvent('preempt', { pId: p.id, gId: g.id });
+      }
+    }
+
+    // 4. Schedule (`schedule` + `findrunnable`) for every P without a running G
+    for (const p of this.procs) {
+      if (p.state === 'syscall' || p.runningG) continue;
+      const nextG = this._scheduleForP(p);
+      const m = this.threads.get(p.mId);
+      if (nextG) {
+        nextG.state = 'running';
+        nextG.onP = p.id;
+        nextG.onM = p.mId;
+        nextG.sliceTicks = 0;
+        p.runningG = nextG;
+        p.state = 'running';
+        if (m) {
+          m.gId = nextG.id;
+          m.state = 'running';
+        }
+      } else {
+        p.state = 'idle';
+        if (m) {
+          m.gId = null;
+          m.state = 'idle';
+        }
+      }
+    }
+
+    // Trim throughput sliding window (last 50 ticks)
+    const cutoff = this.tick - 50;
+    while (
+      this.stats.recentCompletedTicks.length > 0 &&
+      this.stats.recentCompletedTicks[0] < cutoff
+    ) {
+      this.stats.recentCompletedTicks.shift();
+    }
+  }
+
+  _hasOtherRunnableWork(p) {
+    return Boolean(p.runnext) || p.lrq.length > 0 || this.grq.length > 0 || this.netpollReady.length > 0;
+  }
+
+  _scheduleForP(p) {
+    p.schedtick++;
+
+    // Rule 1: Go's `schedtick % 61 == 0` periodic GRQ check prevents GRQ starvation
+    if (p.schedtick % SCHED_TICK_GRQ_INTERVAL === 0 && this.grq.length > 0) {
+      const g = this.grq.shift();
+      this.stats.grqFairChecks++;
+      this._emitEvent('grq_check', { pId: p.id, gId: g.id, schedtick: p.schedtick });
+      return g;
+    }
+
+    // Rule 2: `runnext` single-slot priority
+    if (p.runnext) {
+      const g = p.runnext;
+      p.runnext = null;
+      return g;
+    }
+
+    // Rule 3: Local Run Queue (FIFO)
+    if (p.lrq.length > 0) {
+      return p.lrq.shift();
+    }
+
+    // Rule 4: Global Run Queue (`globrunqget`: take 1 + fair share batch into LRQ)
+    if (this.grq.length > 0) {
+      const picked = this.grq.shift();
+      const batch = Math.min(
+        Math.floor(this.grq.length / this.gomaxprocs),
+        Math.floor(LRQ_CAPACITY / 2)
+      );
+      for (let i = 0; i < batch && this.grq.length > 0; i++) {
+        const bg = this.grq.shift();
+        bg.onP = p.id;
+        p.lrq.push(bg);
+      }
+      return picked;
+    }
+
+    // Rule 5: Ready Netpoller Gs
+    if (this.netpollReady.length > 0) {
+      return this.netpollReady.shift();
+    }
+
+    // Rule 6: Work-Stealing (`runqsteal`) — steal HALF of a random victim P's LRQ
+    return this._stealWork(p);
+  }
+
+  _stealWork(thiefP) {
+    const n = this.procs.length;
+    if (n <= 1) return null;
+
+    const startOffset = Math.floor(this.rng() * n);
+
+    // Pass 1: Steal half of a victim P's LRQ
+    for (let step = 0; step < n; step++) {
+      const idx = (startOffset + step) % n;
+      const victim = this.procs[idx];
+      if (victim.id === thiefP.id) continue;
+      if (victim.lrq.length > 0) {
+        const stealCount = Math.ceil(victim.lrq.length / 2);
+        const stolen = victim.lrq.splice(0, stealCount);
+        const picked = stolen.shift();
+        for (const sg of stolen) {
+          sg.onP = thiefP.id;
+          thiefP.lrq.push(sg);
+        }
+        this.stats.steals++;
+        this.stats.stolenGs += stealCount;
+        this._emitEvent('steal', {
+          fromP: victim.id,
+          toP: thiefP.id,
+          count: stealCount,
+          gId: picked.id,
+        });
+        return picked;
+      }
+    }
+
+    // Pass 2: If all LRQs empty, steal a victim's `runnext`
+    for (let step = 0; step < n; step++) {
+      const idx = (startOffset + step) % n;
+      const victim = this.procs[idx];
+      if (victim.id === thiefP.id) continue;
+      if (victim.runnext) {
+        const picked = victim.runnext;
+        victim.runnext = null;
+        this.stats.steals++;
+        this.stats.stolenGs += 1;
+        this._emitEvent('steal', {
+          fromP: victim.id,
+          toP: thiefP.id,
+          count: 1,
+          gId: picked.id,
+        });
+        return picked;
+      }
+    }
+
+    return null;
+  }
+
+  getTotalQueueDepth() {
+    let depth = this.grq.length + this.netpollReady.length;
+    for (const p of this.procs) {
+      depth += (p.runnext ? 1 : 0) + p.lrq.length;
+    }
+    return depth;
+  }
+
+  getThroughputPer100Ticks() {
+    return this.stats.recentCompletedTicks.length * 2;
+  }
+
+  getSnapshot() {
+    return {
+      tick: this.tick,
+      gomaxprocs: this.gomaxprocs,
+      procs: this.procs.map((p) => ({
+        id: p.id,
+        state: p.state,
+        mId: p.mId,
+        schedtick: p.schedtick,
+        nextGrqCheckIn: SCHED_TICK_GRQ_INTERVAL - (p.schedtick % SCHED_TICK_GRQ_INTERVAL),
+        runningG: p.runningG ? { ...p.runningG } : null,
+        runnext: p.runnext ? { ...p.runnext } : null,
+        lrq: p.lrq.map((g) => ({ ...g })),
+      })),
+      grq: this.grq.map((g) => ({ ...g })),
+      netpoller: this.netpoller.map((g) => ({ ...g })),
+      netpollReady: this.netpollReady.map((g) => ({ ...g })),
+      blockedMs: this.blockedMs.map((m) => ({
+        id: m.id,
+        g: m.blockingG ? { ...m.blockingG } : null,
+      })),
+      idleMCount: this.idleMs.length,
+      animations: this.animations.map((a) => ({ ...a })),
+      eventLog: this.eventLog.slice(0, 8),
+      stats: {
+        ...this.stats,
+        queueDepth: this.getTotalQueueDepth(),
+        throughput: this.getThroughputPer100Ticks(),
+      },
+    };
+  }
+}
+
+__exports.SCHED_TICK_GRQ_INTERVAL = SCHED_TICK_GRQ_INTERVAL;
+__exports.PREEMPT_QUANTUM_TICKS = PREEMPT_QUANTUM_TICKS;
+__exports.LRQ_CAPACITY = LRQ_CAPACITY;
+__exports.SYSCALL_HANDOFF_TICKS = SYSCALL_HANDOFF_TICKS;
+__exports.MIN_PROCS = MIN_PROCS;
+__exports.MAX_PROCS = MAX_PROCS;
+__exports.GMPSimulator = GMPSimulator;
+
+  };
+
+  __defs['./sim-gc.js'] = function(__exports, __require) {
+/**
+ * GoRuntimeLab — Lab 2: Tri-Color Mark-and-Sweep GC & GOMEMLIMIT Death Spiral
+ *
+ * Exports two deterministic engines:
+ * 1. TriColorGCSim:
+ *    - Interactive object graph (Stack Roots + Heap Objects)
+ *    - Step-by-step Tri-Color Marking (WHITE / GREY / BLACK) and Sweep
+ *    - Concurrent Mutator "BREAK IT" trigger: creates Black(A)->White(C) and deletes Grey(B)->White(C)
+ *    - Toggleable Go 1.8+ Hybrid Write Barrier:
+ *        OFF -> C stays WHITE, gets SWEPT -> RED Dangling Pointer Corruption!
+ *        ON  -> Barrier shades C GREY immediately -> Safe Sweep!
+ * 2. MemLimitSim:
+ *    - Models Go 1.19+ GC Pacer: effectiveTarget = min(live*(1+GOGC/100), GOMEMLIMIT)
+ *    - Demonstrates GOMEMLIMIT GC Thrashing ("Death Spiral") when live set approaches limit
+ */
+const GC_COLORS = {
+  WHITE: 'white',
+  GREY: 'grey',
+  BLACK: 'black',
+  SWEPT: 'swept',
+  CORRUPTED: 'corrupted',
+};
+const GC_PHASES = {
+  IDLE: 'IDLE',
+  MARK_ROOTS: 'MARK_ROOTS',
+  MARKING: 'MARKING',
+  MUTATED: 'MUTATED',
+  SWEEP_READY: 'SWEEP_READY',
+  DONE_SAFE: 'DONE_SAFE',
+  DONE_CORRUPTED: 'DONE_CORRUPTED',
+};
+
+const INITIAL_NODES = [
+  { id: 'R1', label: 'Stack R1', isRoot: true, x: 170, y: 58 },
+  { id: 'R2', label: 'Stack R2', isRoot: true, x: 470, y: 58 },
+  { id: 'A', label: 'Obj A', isRoot: false, x: 170, y: 162 },
+  { id: 'B', label: 'Obj B', isRoot: false, x: 470, y: 162 },
+  { id: 'D', label: 'Obj D', isRoot: false, x: 100, y: 274 },
+  { id: 'C', label: 'Obj C', isRoot: false, x: 320, y: 266 },
+  { id: 'E', label: 'Obj E', isRoot: false, x: 540, y: 274 },
+  { id: 'F', label: 'Obj F', isRoot: false, x: 100, y: 374 },
+  { id: 'G', label: 'Obj G', isRoot: false, x: 320, y: 374 },
+  { id: 'X', label: 'Dead X', isRoot: false, x: 690, y: 185 },
+  { id: 'Y', label: 'Dead Y', isRoot: false, x: 690, y: 315 },
+];
+
+const INITIAL_EDGES = [
+  { from: 'R1', to: 'A', kind: 'root' },
+  { from: 'R2', to: 'B', kind: 'root' },
+  { from: 'A', to: 'D', kind: 'heap' },
+  { from: 'B', to: 'C', kind: 'heap' },
+  { from: 'B', to: 'E', kind: 'heap' },
+  { from: 'D', to: 'F', kind: 'heap' },
+  { from: 'C', to: 'G', kind: 'heap' },
+  { from: 'X', to: 'Y', kind: 'heap' },
+];
+class TriColorGCSim {
+  constructor(options = {}) {
+    this.writeBarrierEnabled = options.writeBarrierEnabled ?? false;
+    this.reset();
+  }
+
+  reset(writeBarrierEnabled = this.writeBarrierEnabled) {
+    this.writeBarrierEnabled = Boolean(writeBarrierEnabled);
+    this.phase = GC_PHASES.IDLE;
+    this.stepCount = 0;
+    this.greyQueue = [];
+    this.mutated = false;
+    this.barrierActivations = 0;
+    this.sweptIds = [];
+    this.danglingEdges = [];
+    this.lastAction = null;
+    this.eventLog = [];
+
+    this.nodes = new Map();
+    for (const def of INITIAL_NODES) {
+      this.nodes.set(def.id, {
+        ...def,
+        color: def.isRoot ? GC_COLORS.BLACK : GC_COLORS.WHITE,
+        highlighted: false,
+        barrierShaded: false,
+      });
+    }
+
+    this.edges = INITIAL_EDGES.map((e) => ({
+      ...e,
+      mutatedAdded: false,
+      mutatedDeleted: false,
+      dangling: false,
+    }));
+  }
+
+  setWriteBarrier(enabled) {
+    this.writeBarrierEnabled = Boolean(enabled);
+  }
+
+  _log(type, payload = {}) {
+    const entry = { step: this.stepCount, type, ...payload };
+    this.lastAction = entry;
+    this.eventLog.unshift(entry);
+    if (this.eventLog.length > 24) this.eventLog.length = 24;
+  }
+
+  _clearHighlights() {
+    for (const node of this.nodes.values()) {
+      node.highlighted = false;
+    }
+  }
+
+  /**
+   * Advances the GC cycle by one deterministic step:
+   * - IDLE -> scan stack roots (shade A, B GREY)
+   * - MARKING -> pop one GREY node from worklist, shade WHITE children GREY, mark node BLACK
+   * - SWEEP_READY -> sweep all remaining WHITE heap nodes & audit for dangling pointers
+   */
+  step() {
+    if (this.phase === GC_PHASES.DONE_SAFE || this.phase === GC_PHASES.DONE_CORRUPTED) {
+      return this.getSnapshot();
+    }
+
+    this.stepCount++;
+    this._clearHighlights();
+
+    if (this.phase === GC_PHASES.IDLE) {
+      // Scan roots R1 -> A, R2 -> B
+      for (const edge of this.edges) {
+        if (edge.mutatedDeleted) continue;
+        const src = this.nodes.get(edge.from);
+        const dst = this.nodes.get(edge.to);
+        if (src && src.isRoot && dst && dst.color === GC_COLORS.WHITE) {
+          dst.color = GC_COLORS.GREY;
+          dst.highlighted = true;
+          this.greyQueue.push(dst.id);
+        }
+      }
+      this.phase = GC_PHASES.MARKING;
+      this._log('mark_roots', { shaded: [...this.greyQueue] });
+      return this.getSnapshot();
+    }
+
+    if (this.phase === GC_PHASES.MARKING || this.phase === GC_PHASES.MUTATED) {
+      if (this.greyQueue.length > 0) {
+        const id = this.greyQueue.shift();
+        const node = this.nodes.get(id);
+        const newlyShaded = [];
+        for (const edge of this.edges) {
+          if (edge.mutatedDeleted || edge.from !== id) continue;
+          const target = this.nodes.get(edge.to);
+          if (target && !target.isRoot && target.color === GC_COLORS.WHITE) {
+            target.color = GC_COLORS.GREY;
+            target.highlighted = true;
+            this.greyQueue.push(target.id);
+            newlyShaded.push(target.id);
+          }
+        }
+        node.color = GC_COLORS.BLACK;
+        node.highlighted = true;
+        this.phase = this.greyQueue.length > 0 ? GC_PHASES.MARKING : GC_PHASES.SWEEP_READY;
+        this._log('mark_node', { nodeId: id, shaded: newlyShaded });
+        return this.getSnapshot();
+      }
+      this.phase = GC_PHASES.SWEEP_READY;
+    }
+
+    if (this.phase === GC_PHASES.SWEEP_READY) {
+      return this._runSweep();
+    }
+
+    return this.getSnapshot();
+  }
+
+  /**
+   * Executes the exact textbook Yuasa/Dijkstra concurrent mutator hazard:
+   *   1. Ensure we are at the exact vulnerability window (A is BLACK, B is GREY, C is WHITE)
+   *   2. Mutator writes A -> C (Black -> White)
+   *   3. Mutator deletes B -> C (removes only Grey -> White path)
+   *   4. If Hybrid Write Barrier is ON: barrier immediately shades C GREY!
+   *      If Hybrid Write Barrier is OFF: C stays WHITE (doomed to be swept!)
+   */
+  triggerMutation() {
+    if (this.phase === GC_PHASES.DONE_SAFE || this.phase === GC_PHASES.DONE_CORRUPTED) {
+      this.reset(this.writeBarrierEnabled);
+    }
+
+    // Auto-advance to the exact window: A=BLACK, B=GREY, C=WHITE
+    while (
+      this.nodes.get('A').color !== GC_COLORS.BLACK &&
+      this.phase !== GC_PHASES.SWEEP_READY &&
+      this.phase !== GC_PHASES.DONE_SAFE &&
+      this.phase !== GC_PHASES.DONE_CORRUPTED
+    ) {
+      this.step();
+    }
+
+    if (this.mutated) {
+      return this.getSnapshot();
+    }
+
+    this.stepCount++;
+    this._clearHighlights();
+    this.mutated = true;
+
+    // 1. Add A -> C (Black -> White)
+    this.edges.push({
+      from: 'A',
+      to: 'C',
+      kind: 'heap',
+      mutatedAdded: true,
+      mutatedDeleted: false,
+      dangling: false,
+    });
+
+    // 2. Delete B -> C (Grey -> White)
+    const oldEdge = this.edges.find((e) => e.from === 'B' && e.to === 'C' && !e.mutatedDeleted);
+    if (oldEdge) {
+      oldEdge.mutatedDeleted = true;
+    }
+
+    const nodeC = this.nodes.get('C');
+    const nodeA = this.nodes.get('A');
+    nodeA.highlighted = true;
+    nodeC.highlighted = true;
+
+    if (this.writeBarrierEnabled) {
+      // Go 1.8+ Hybrid Write Barrier intercepts pointer write/overwrite and shades C GREY
+      if (nodeC.color === GC_COLORS.WHITE) {
+        nodeC.color = GC_COLORS.GREY;
+        nodeC.barrierShaded = true;
+        if (!this.greyQueue.includes('C')) {
+          this.greyQueue.push('C');
+        }
+        this.barrierActivations++;
+      }
+      this.phase = GC_PHASES.MUTATED;
+      this._log('mutation_protected', {
+        added: 'A->C',
+        deleted: 'B->C',
+        shaded: 'C',
+      });
+    } else {
+      // NO Write Barrier: C remains WHITE even though live BLACK object A points to it!
+      this.phase = GC_PHASES.MUTATED;
+      this._log('mutation_unprotected', {
+        added: 'A->C',
+        deleted: 'B->C',
+        doomed: 'C',
+      });
+    }
+
+    return this.getSnapshot();
+  }
+
+  runToCompletion() {
+    let guard = 0;
+    while (
+      this.phase !== GC_PHASES.DONE_SAFE &&
+      this.phase !== GC_PHASES.DONE_CORRUPTED &&
+      guard < 32
+    ) {
+      this.step();
+      guard++;
+    }
+    return this.getSnapshot();
+  }
+
+  _runSweep() {
+    this.sweptIds = [];
+    this.danglingEdges = [];
+
+    // Compute true reachability from roots across live (non-deleted) edges
+    const reachable = new Set();
+    const stack = [];
+    for (const node of this.nodes.values()) {
+      if (node.isRoot) {
+        reachable.add(node.id);
+        stack.push(node.id);
+      }
+    }
+    while (stack.length > 0) {
+      const cur = stack.pop();
+      for (const edge of this.edges) {
+        if (edge.mutatedDeleted || edge.from !== cur) continue;
+        if (!reachable.has(edge.to)) {
+          reachable.add(edge.to);
+          stack.push(edge.to);
+        }
+      }
+    }
+
+    // Sweep every WHITE heap node
+    for (const node of this.nodes.values()) {
+      if (node.isRoot) continue;
+      if (node.color === GC_COLORS.WHITE) {
+        this.sweptIds.push(node.id);
+        if (reachable.has(node.id)) {
+          node.color = GC_COLORS.CORRUPTED;
+          node.highlighted = true;
+        } else {
+          node.color = GC_COLORS.SWEPT;
+        }
+      }
+    }
+
+    // Detect dangling pointers: a live BLACK node pointing to a swept/corrupted node
+    for (const edge of this.edges) {
+      if (edge.mutatedDeleted) continue;
+      const src = this.nodes.get(edge.from);
+      const dst = this.nodes.get(edge.to);
+      if (
+        src &&
+        dst &&
+        src.color === GC_COLORS.BLACK &&
+        (dst.color === GC_COLORS.CORRUPTED || dst.color === GC_COLORS.SWEPT)
+      ) {
+        edge.dangling = true;
+        this.danglingEdges.push({ from: edge.from, to: edge.to });
+      }
+    }
+
+    if (this.danglingEdges.length > 0) {
+      this.phase = GC_PHASES.DONE_CORRUPTED;
+      this._log('sweep_corrupted', {
+        swept: [...this.sweptIds],
+        dangling: this.danglingEdges.map((e) => `${e.from}->${e.to}`),
+      });
+    } else {
+      this.phase = GC_PHASES.DONE_SAFE;
+      this._log('sweep_safe', { swept: [...this.sweptIds] });
+    }
+
+    return this.getSnapshot();
+  }
+
+  getSnapshot() {
+    return {
+      phase: this.phase,
+      stepCount: this.stepCount,
+      writeBarrierEnabled: this.writeBarrierEnabled,
+      mutated: this.mutated,
+      barrierActivations: this.barrierActivations,
+      greyQueue: [...this.greyQueue],
+      sweptIds: [...this.sweptIds],
+      danglingPointers: this.danglingEdges.length,
+      danglingEdges: this.danglingEdges.map((e) => ({ ...e })),
+      nodes: Array.from(this.nodes.values()).map((n) => ({ ...n })),
+      edges: this.edges.map((e) => ({ ...e })),
+      lastAction: this.lastAction,
+      eventLog: this.eventLog.slice(0, 8),
+    };
+  }
+}
+
+/* =========================================================================
+ * Sub-view B: GOGC & GOMEMLIMIT Death Spiral Pacer Simulator
+ * ========================================================================= */
+
+const DT_SEC = 0.25;
+const MIN_HEADROOM_MB = 4;
+const MAX_HISTORY_POINTS = 100;
+const BASE_MARK_OVERHEAD_SEC = 0.05;
+const MARK_COST_SEC_PER_MB = 0.00056;
+const THRASHING_CPU_THRESHOLD = 60;
+const ELEVATED_CPU_THRESHOLD = 25;
+class MemLimitSim {
+  constructor(options = {}) {
+    this.reset(options);
+  }
+
+  reset(options = {}) {
+    this.tick = 0;
+    this.timeSec = 0;
+    this.liveSetMB = options.liveSetMB ?? 300;
+    this.allocRateMBs = options.allocRateMBs ?? 120;
+    this.gogc = options.gogc ?? 100;
+    this.gomemlimitMB = options.gomemlimitMB ?? 1024;
+
+    this.currentHeapMB = this.liveSetMB;
+    this.gcCyclesTotal = 0;
+    this.gcCpuPct = 0;
+    this.appThroughputPct = 100;
+    this.cyclesPerSec = 0;
+    this.state = 'HEALTHY';
+    this.history = [];
+
+    // Seed initial points for immediate crisp chart rendering
+    this.step(20);
+  }
+
+  setParams(params = {}) {
+    if (typeof params.liveSetMB === 'number') {
+      this.liveSetMB = Math.max(50, Math.min(1000, params.liveSetMB));
+      if (this.currentHeapMB < this.liveSetMB) this.currentHeapMB = this.liveSetMB;
+    }
+    if (typeof params.allocRateMBs === 'number') {
+      this.allocRateMBs = Math.max(10, Math.min(600, params.allocRateMBs));
+    }
+    if (typeof params.gogc === 'number') {
+      this.gogc = Math.max(20, Math.min(400, params.gogc));
+    }
+    if (typeof params.gomemlimitMB === 'number') {
+      this.gomemlimitMB = Math.max(180, Math.min(1600, params.gomemlimitMB));
+    }
+  }
+
+  /**
+   * Preset: live set creeps to 92% of GOMEMLIMIT -> headroom collapses -> GC runs non-stop!
+   */
+  triggerDeathSpiral() {
+    this.setParams({
+      liveSetMB: 460,
+      gomemlimitMB: 500,
+      allocRateMBs: 190,
+      gogc: 100,
+    });
+    this.currentHeapMB = Math.max(this.liveSetMB, Math.min(this.currentHeapMB, this.gomemlimitMB));
+  }
+
+  /**
+   * Preset: raise GOMEMLIMIT and reduce allocation pressure -> recover immediately.
+   */
+  applyFix() {
+    this.setParams({
+      liveSetMB: 460,
+      gomemlimitMB: 1024,
+      allocRateMBs: 100,
+      gogc: 100,
+    });
+  }
+
+  step(steps = 1) {
+    for (let i = 0; i < steps; i++) {
+      this._stepOnce();
+    }
+  }
+
+  _stepOnce() {
+    this.tick++;
+    this.timeSec = +(this.tick * DT_SEC).toFixed(2);
+
+    const gogcTargetMB = this.liveSetMB * (1 + this.gogc / 100);
+    const effectiveTargetMB = Math.min(gogcTargetMB, this.gomemlimitMB);
+    const headroomMB = Math.max(MIN_HEADROOM_MB, effectiveTargetMB - this.liveSetMB);
+    const limitedByMemLimit = this.gomemlimitMB < gogcTargetMB;
+
+    // Instantaneous GC cycle frequency & CPU cost
+    const cyclesPerSec = this.allocRateMBs / headroomMB;
+    const markWorkPerCycleSec = BASE_MARK_OVERHEAD_SEC + this.liveSetMB * MARK_COST_SEC_PER_MB;
+    const rawGcCpu = cyclesPerSec * markWorkPerCycleSec * 100;
+    const targetGcCpu = Math.max(1, Math.min(94, rawGcCpu));
+
+    // Smooth CPU slightly so transitions look organic while converging quickly
+    this.gcCpuPct = +(this.gcCpuPct * 0.45 + targetGcCpu * 0.55).toFixed(1);
+    this.appThroughputPct = +Math.max(4, Math.min(100, 100 - this.gcCpuPct * 1.03)).toFixed(1);
+    this.cyclesPerSec = +cyclesPerSec.toFixed(2);
+
+    // Sawtooth heap trajectory
+    // Note: when GC CPU is high, effective app alloc rate slows down slightly due to mutator assist,
+    // while still hammering the ceiling continuously.
+    const assistFactor = Math.max(0.28, this.appThroughputPct / 100);
+    const allocDelta = this.allocRateMBs * assistFactor * DT_SEC;
+    this.currentHeapMB += allocDelta;
+
+    let sweptThisTick = false;
+    const sweepTrigger = Math.max(this.liveSetMB + MIN_HEADROOM_MB, effectiveTargetMB);
+    if (this.currentHeapMB >= sweepTrigger) {
+      const overshootCycles = Math.max(1, Math.floor((this.currentHeapMB - this.liveSetMB) / headroomMB));
+      this.gcCyclesTotal += overshootCycles;
+      // Drop back near liveSetMB (with slight residual if thrashing)
+      this.currentHeapMB = this.liveSetMB + (this.gcCpuPct > THRASHING_CPU_THRESHOLD ? headroomMB * 0.25 : 0);
+      sweptThisTick = true;
+    }
+
+    if (this.gcCpuPct >= THRASHING_CPU_THRESHOLD) {
+      this.state = 'THRASHING';
+    } else if (this.gcCpuPct >= ELEVATED_CPU_THRESHOLD) {
+      this.state = 'ELEVATED';
+    } else {
+      this.state = 'HEALTHY';
+    }
+
+    this.history.push({
+      tick: this.tick,
+      timeSec: this.timeSec,
+      currentHeapMB: +this.currentHeapMB.toFixed(1),
+      liveSetMB: this.liveSetMB,
+      effectiveTargetMB: +effectiveTargetMB.toFixed(1),
+      gogcTargetMB: +gogcTargetMB.toFixed(1),
+      gomemlimitMB: this.gomemlimitMB,
+      headroomMB: +headroomMB.toFixed(1),
+      gcCpuPct: this.gcCpuPct,
+      appThroughputPct: this.appThroughputPct,
+      cyclesPerSec: this.cyclesPerSec,
+      limitedByMemLimit,
+      sweptThisTick,
+      state: this.state,
+    });
+
+    if (this.history.length > MAX_HISTORY_POINTS) {
+      this.history.shift();
+    }
+  }
+
+  getSnapshot() {
+    const latest = this.history[this.history.length - 1] || null;
+    return {
+      tick: this.tick,
+      timeSec: this.timeSec,
+      liveSetMB: this.liveSetMB,
+      allocRateMBs: this.allocRateMBs,
+      gogc: this.gogc,
+      gomemlimitMB: this.gomemlimitMB,
+      currentHeapMB: +this.currentHeapMB.toFixed(1),
+      gcCyclesTotal: this.gcCyclesTotal,
+      gcCpuPct: this.gcCpuPct,
+      appThroughputPct: this.appThroughputPct,
+      cyclesPerSec: this.cyclesPerSec,
+      state: this.state,
+      latest,
+      history: this.history,
+    };
+  }
+}
+
+__exports.GC_COLORS = GC_COLORS;
+__exports.GC_PHASES = GC_PHASES;
+__exports.TriColorGCSim = TriColorGCSim;
+__exports.MemLimitSim = MemLimitSim;
+
+  };
+
+  __defs['./sim-metastable.js'] = function(__exports, __require) {
+/**
+ * GoRuntimeLab — Lab 3: SRE Metastable Failure & Retry Storm Simulator
+ *
+ * Faithful discrete-tick queuing model of a backend tier exhibiting genuine
+ * emergent metastability (HotOS'21 / OSDI'22 Bronson et al.):
+ * - Organic traffic + client retry amplification (`immediate` vs `exp_backoff_jitter`)
+ * - Nonlinear work amplification under queue saturation (lock/GC/cache contention)
+ * - Zombie work in FIFO queue (server spends capacity on already-timed-out requests)
+ * - 5-second transient spike pushes queue & retries past the tipping point ->
+ *   after the spike completely ends, goodput remains trapped near 0% indefinitely!
+ * - Live SRE mitigations: Retry Policy (Exp Backoff + Jitter), Client Retry Budget (<=10%),
+ *   Adaptive Load Shedding (CoDel/deadline-aware fast-reject), Singleflight coalescing.
+ */
+const RETRY_POLICIES = {
+  IMMEDIATE: 'immediate',
+  EXP_BACKOFF_JITTER: 'exp_backoff_jitter',
+};
+const SYSTEM_STATES = {
+  HEALTHY: 'HEALTHY',
+  VULNERABLE: 'VULNERABLE',
+  METASTABLE_COLLAPSE: 'METASTABLE_COLLAPSE',
+  RECOVERING: 'RECOVERING',
+};
+const SIM_DT_SEC = 0.25;
+const MAX_QUEUE_CAPACITY = 440;
+const MAX_HISTORY = 140;
+const RETRY_BUDGET_RATIO = 0.1; // Cap retries at 10% of organic traffic
+const SINGLEFLIGHT_WORK_REDUCTION = 0.35; // 35% backend work coalescing
+const SPIKE_TRAFFIC_MULTIPLIER = 2.4;
+const SPIKE_EXTRA_LATENCY_MS = 260;
+const CONTENTION_QUEUE_SATURATION = 170;
+const CONTENTION_MAX_PENALTY = 1.85; // Service time grows up to 2.85x under deep queue
+
+function createSeededRng(seed = 987654321) {
+  let state = seed >>> 0;
+  return function nextFloat() {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+class MetastableSim {
+  constructor(options = {}) {
+    this.seed = options.seed ?? 987654321;
+    this.reset(options);
+  }
+
+  reset(options = {}) {
+    this.rng = createSeededRng(this.seed);
+    this.tick = 0;
+    this.timeSec = 0;
+
+    this.organicRps = options.organicRps ?? 100;
+    this.workerCount = options.workerCount ?? 40;
+    this.baseServiceTimeMs = options.baseServiceTimeMs ?? 120;
+    this.timeoutMs = options.timeoutMs ?? 800;
+    this.maxRetries = options.maxRetries ?? 3;
+
+    this.retryPolicy = options.retryPolicy ?? RETRY_POLICIES.IMMEDIATE;
+    this.retryBudgetEnabled = options.retryBudgetEnabled ?? false;
+    this.loadSheddingEnabled = options.loadSheddingEnabled ?? false;
+    this.singleflightEnabled = options.singleflightEnabled ?? false;
+
+    this.queueDepth = 0;
+    this.activeWorkers = 0;
+    this.spikeRemainingTicks = 0;
+    this.spikeInjectedCount = 0;
+    this.hadCollapse = false;
+
+    // Delayed retry schedule ring-map: tickNumber -> Float64Array/Array of [attempt1, attempt2, ..., attemptN]
+    this.scheduledRetries = new Map();
+    this.eventLog = [];
+    this.history = [];
+
+    // Instantaneous telemetry
+    this.metrics = {
+      organicRps: this.organicRps,
+      retryRps: 0,
+      totalArrivalRps: this.organicRps,
+      admittedRps: this.organicRps,
+      shedRps: 0,
+      goodputRps: this.organicRps,
+      goodputPct: 100,
+      zombieWorkRps: 0,
+      timeoutRps: 0,
+      p99LatencyMs: 145,
+      effectiveServiceMs: this.baseServiceTimeMs,
+      capacityRps: +(this.workerCount / (this.baseServiceTimeMs / 1000)).toFixed(1),
+      queueDepth: 0,
+      activeWorkers: Math.round(this.organicRps * (this.baseServiceTimeMs / 1000)),
+      spikeActive: false,
+      spikeRemainingSec: 0,
+      state: SYSTEM_STATES.HEALTHY,
+    };
+
+    // Seed 16 ticks (4s) of clean baseline so charts open with crisp steady-state lines
+    this.step(16);
+  }
+
+  setConfig(cfg = {}) {
+    if (typeof cfg.organicRps === 'number') {
+      this.organicRps = Math.max(40, Math.min(200, cfg.organicRps));
+    }
+    if (typeof cfg.timeoutMs === 'number') {
+      this.timeoutMs = Math.max(300, Math.min(2000, cfg.timeoutMs));
+    }
+    if (cfg.retryPolicy === RETRY_POLICIES.IMMEDIATE || cfg.retryPolicy === RETRY_POLICIES.EXP_BACKOFF_JITTER) {
+      if (this.retryPolicy !== cfg.retryPolicy) {
+        this.retryPolicy = cfg.retryPolicy;
+        this._log('policy_change', { retryPolicy: this.retryPolicy });
+      }
+    }
+    if (typeof cfg.retryBudgetEnabled === 'boolean' && this.retryBudgetEnabled !== cfg.retryBudgetEnabled) {
+      this.retryBudgetEnabled = cfg.retryBudgetEnabled;
+      this._log('toggle_retry_budget', { enabled: this.retryBudgetEnabled });
+    }
+    if (typeof cfg.loadSheddingEnabled === 'boolean' && this.loadSheddingEnabled !== cfg.loadSheddingEnabled) {
+      this.loadSheddingEnabled = cfg.loadSheddingEnabled;
+      this._log('toggle_load_shedding', { enabled: this.loadSheddingEnabled });
+    }
+    if (typeof cfg.singleflightEnabled === 'boolean' && this.singleflightEnabled !== cfg.singleflightEnabled) {
+      this.singleflightEnabled = cfg.singleflightEnabled;
+      this._log('toggle_singleflight', { enabled: this.singleflightEnabled });
+    }
+  }
+
+  injectSpike(durationSec = 5) {
+    this.spikeRemainingTicks = Math.max(1, Math.round(durationSec / SIM_DT_SEC));
+    this.spikeInjectedCount++;
+    this._log('spike_start', { durationSec });
+  }
+
+  _log(type, payload = {}) {
+    this.eventLog.unshift({
+      tick: this.tick,
+      timeSec: this.timeSec,
+      type,
+      ...payload,
+    });
+    if (this.eventLog.length > 24) this.eventLog.length = 24;
+  }
+
+  step(steps = 1) {
+    for (let i = 0; i < steps; i++) {
+      this._stepOnce();
+    }
+  }
+
+  stepSeconds(seconds) {
+    const ticks = Math.round(seconds / SIM_DT_SEC);
+    this.step(ticks);
+  }
+
+  _stepOnce() {
+    this.tick++;
+    this.timeSec = +(this.tick * SIM_DT_SEC).toFixed(2);
+
+    const wasSpike = this.spikeRemainingTicks > 0;
+    const spikeActive = this.spikeRemainingTicks > 0;
+    if (this.spikeRemainingTicks > 0) {
+      this.spikeRemainingTicks--;
+      if (this.spikeRemainingTicks === 0 && wasSpike) {
+        this._log('spike_end', {});
+      }
+    }
+
+    // 1. Incoming organic traffic (boosted only while transient spike is active)
+    const currentOrganicRps = spikeActive
+      ? this.organicRps * SPIKE_TRAFFIC_MULTIPLIER
+      : this.organicRps;
+
+    // 2. Pop scheduled retries due on this tick (tracked per attempt 1..maxRetries so retries are strictly bounded)
+    const dueBuckets = this.scheduledRetries.get(this.tick) || new Array(this.maxRetries).fill(0);
+    this.scheduledRetries.delete(this.tick);
+    let rawRetryReqs = 0;
+    for (let k = 0; k < this.maxRetries; k++) rawRetryReqs += dueBuckets[k] || 0;
+    let retryRps = rawRetryReqs / SIM_DT_SEC;
+
+    // Apply Client Retry Budget cap (<= 10% of organic traffic)
+    let budgetScale = 1;
+    if (this.retryBudgetEnabled) {
+      const budgetCapRps = currentOrganicRps * RETRY_BUDGET_RATIO;
+      if (retryRps > budgetCapRps && retryRps > 0) {
+        budgetScale = budgetCapRps / retryRps;
+        retryRps = budgetCapRps;
+      }
+    }
+
+    const totalArrivalRps = currentOrganicRps + retryRps;
+
+    // 3. Nonlinear service time degradation (cache miss / GC / lock contention under queue)
+    const saturationRatio = Math.min(1, this.queueDepth / CONTENTION_QUEUE_SATURATION);
+    const contentionMultiplier = 1 + CONTENTION_MAX_PENALTY * saturationRatio * saturationRatio;
+    let effectiveServiceMs =
+      this.baseServiceTimeMs * contentionMultiplier + (spikeActive ? SPIKE_EXTRA_LATENCY_MS : 0);
+
+    // Singleflight coalesces duplicate hot-key backend work during storms
+    if (this.singleflightEnabled && (retryRps > 5 || spikeActive || this.queueDepth > 30)) {
+      effectiveServiceMs *= 1 - SINGLEFLIGHT_WORK_REDUCTION;
+    }
+
+    const capacityRps = this.workerCount / (effectiveServiceMs / 1000);
+
+    // 4. Adaptive Load Shedding (CoDel / deadline-aware admission control)
+    let shedRps = 0;
+    let admittedRps = totalArrivalRps;
+
+    if (this.loadSheddingEnabled) {
+      // Purge stale queued items whose queue wait already exceeds 45% of timeout
+      const safeQueueCap = Math.max(8, Math.floor(capacityRps * ((this.timeoutMs * 0.45) / 1000)));
+      if (this.queueDepth > safeQueueCap) {
+        const purged = this.queueDepth - safeQueueCap;
+        this.queueDepth = safeQueueCap;
+        shedRps += purged / SIM_DT_SEC;
+      }
+      // Admit only up to available capacity
+      const maxAdmitRps = capacityRps * 0.96;
+      if (admittedRps > maxAdmitRps) {
+        shedRps += admittedRps - maxAdmitRps;
+        admittedRps = maxAdmitRps;
+      }
+    }
+
+    // 5. Enqueue admitted requests (server listen/app queue hard cap)
+    const admittedReqs = admittedRps * SIM_DT_SEC;
+    let overflowDroppedRps = 0;
+    this.queueDepth += admittedReqs;
+    if (this.queueDepth > MAX_QUEUE_CAPACITY) {
+      const overflow = this.queueDepth - MAX_QUEUE_CAPACITY;
+      this.queueDepth = MAX_QUEUE_CAPACITY;
+      overflowDroppedRps = overflow / SIM_DT_SEC;
+    }
+
+    // 6. Workers drain FIFO queue at `capacityRps`
+    const completedReqs = Math.min(this.queueDepth, capacityRps * SIM_DT_SEC);
+    this.queueDepth = Math.max(0, this.queueDepth - completedReqs);
+    const completedRps = completedReqs / SIM_DT_SEC;
+
+    // 7. Latency model (FIFO queue sojourn + service time + p99 tail factor)
+    const avgQueueWaitMs = capacityRps > 0 ? (this.queueDepth / capacityRps) * 1000 : 0;
+    const meanLatencyMs = avgQueueWaitMs + effectiveServiceMs;
+    const tailJitter = 1.18 + 0.14 * Math.min(1, this.queueDepth / 100);
+    const p99LatencyMs = Math.min(4800, meanLatencyMs * tailJitter);
+
+    // 8. Smooth timeout fraction: requests finishing after timeoutMs are ZOMBIE work!
+    const timeoutFraction = 1 / (1 + Math.exp(-(meanLatencyMs - this.timeoutMs) / 75));
+    const zombieWorkRps = completedRps * timeoutFraction;
+    const validCompletedRps = completedRps * (1 - timeoutFraction);
+
+    // Goodput is bounded by organicRps (retrying a failed organic req only counts once when it succeeds)
+    const goodputRps = Math.min(currentOrganicRps, validCompletedRps);
+    const goodputPct = currentOrganicRps > 0 ? Math.min(100, (goodputRps / currentOrganicRps) * 100) : 100;
+
+    // Overall failure probability for incoming arrivals this tick (timed-out + dropped + shedded)
+    const timedOutRps = Math.max(0, admittedRps * timeoutFraction) + overflowDroppedRps;
+    const effectiveFailRps = timedOutRps + shedRps * (this.retryBudgetEnabled ? 0.15 : 0.35);
+    const failProb = totalArrivalRps > 0 ? Math.min(1, effectiveFailRps / totalArrivalRps) : 0;
+
+    // 9. Schedule next-attempt retries (organic -> attempt 1, attempt k -> attempt k+1, stop at maxRetries)
+    if (failProb > 0.002) {
+      const addRetry = (targetTick, attemptIdx, count) => {
+        if (count <= 0.01 || attemptIdx >= this.maxRetries) return;
+        let arr = this.scheduledRetries.get(targetTick);
+        if (!arr) {
+          arr = new Array(this.maxRetries).fill(0);
+          this.scheduledRetries.set(targetTick, arr);
+        }
+        arr[attemptIdx] += count;
+      };
+
+      const scheduleAttempt = (attemptIdx, reqs) => {
+        if (reqs <= 0.01 || attemptIdx >= this.maxRetries) return;
+        if (this.retryPolicy === RETRY_POLICIES.IMMEDIATE) {
+          // Immediate retry slams right back on the very next tick!
+          addRetry(this.tick + 1, attemptIdx, reqs);
+        } else {
+          // Exponential backoff + full jitter: later attempts wait longer (2^attemptIdx)
+          const base = 2 * Math.pow(2, attemptIdx);
+          const buckets = [base, base + 2, base + 5];
+          const share = reqs / buckets.length;
+          for (const d of buckets) {
+            const jitter = Math.floor(this.rng() * 3);
+            addRetry(this.tick + d + jitter, attemptIdx, share);
+          }
+        }
+      };
+
+      // Failed organic requests -> attempt 0 (1st retry)
+      scheduleAttempt(0, currentOrganicRps * SIM_DT_SEC * failProb);
+      // Failed retry attempt k -> attempt k+1 (up to maxRetries - 1)
+      for (let k = 0; k < this.maxRetries - 1; k++) {
+        const activeK = (dueBuckets[k] || 0) * budgetScale;
+        if (activeK > 0) {
+          scheduleAttempt(k + 1, activeK * failProb);
+        }
+      }
+    }
+
+    // 10. Determine system health state badge
+    const activeWorkers = Math.min(
+      this.workerCount,
+      Math.round((completedRps / Math.max(1, capacityRps)) * this.workerCount)
+    );
+
+    let state = SYSTEM_STATES.HEALTHY;
+    if (goodputPct < 35 || (p99LatencyMs > this.timeoutMs * 1.25 && retryRps > currentOrganicRps * 0.4)) {
+      state = SYSTEM_STATES.METASTABLE_COLLAPSE;
+      this.hadCollapse = true;
+    } else if (this.hadCollapse && goodputPct < 88) {
+      state = SYSTEM_STATES.RECOVERING;
+    } else if (
+      spikeActive ||
+      p99LatencyMs > this.timeoutMs * 0.65 ||
+      (!this.loadSheddingEnabled && !this.retryBudgetEnabled && this.retryPolicy === RETRY_POLICIES.IMMEDIATE && this.organicRps >= 95)
+    ) {
+      // When completely unprotected at nominal load, mark VULNERABLE if queue > 12, else HEALTHY
+      state =
+        spikeActive || p99LatencyMs > this.timeoutMs * 0.65 || this.queueDepth > 18
+          ? SYSTEM_STATES.VULNERABLE
+          : SYSTEM_STATES.HEALTHY;
+    }
+
+    if (state === SYSTEM_STATES.HEALTHY && goodputPct >= 92 && this.queueDepth < 15) {
+      this.hadCollapse = false;
+    }
+
+    this.metrics = {
+      organicRps: +currentOrganicRps.toFixed(1),
+      baseOrganicRps: this.organicRps,
+      retryRps: +retryRps.toFixed(1),
+      totalArrivalRps: +totalArrivalRps.toFixed(1),
+      admittedRps: +admittedRps.toFixed(1),
+      shedRps: +(shedRps + overflowDroppedRps).toFixed(1),
+      goodputRps: +goodputRps.toFixed(1),
+      goodputPct: +goodputPct.toFixed(1),
+      zombieWorkRps: +zombieWorkRps.toFixed(1),
+      timeoutRps: +timedOutRps.toFixed(1),
+      p99LatencyMs: +p99LatencyMs.toFixed(0),
+      effectiveServiceMs: +effectiveServiceMs.toFixed(0),
+      capacityRps: +capacityRps.toFixed(1),
+      queueDepth: +this.queueDepth.toFixed(0),
+      activeWorkers,
+      workerCount: this.workerCount,
+      timeoutMs: this.timeoutMs,
+      spikeActive: this.spikeRemainingTicks > 0,
+      spikeInTick: spikeActive,
+      spikeRemainingSec: +(this.spikeRemainingTicks * SIM_DT_SEC).toFixed(1),
+      state,
+    };
+
+    this.history.push({
+      tick: this.tick,
+      timeSec: this.timeSec,
+      ...this.metrics,
+    });
+    if (this.history.length > MAX_HISTORY) {
+      this.history.shift();
+    }
+  }
+
+  getSnapshot() {
+    return {
+      tick: this.tick,
+      timeSec: this.timeSec,
+      config: {
+        organicRps: this.organicRps,
+        workerCount: this.workerCount,
+        baseServiceTimeMs: this.baseServiceTimeMs,
+        timeoutMs: this.timeoutMs,
+        retryPolicy: this.retryPolicy,
+        retryBudgetEnabled: this.retryBudgetEnabled,
+        loadSheddingEnabled: this.loadSheddingEnabled,
+        singleflightEnabled: this.singleflightEnabled,
+      },
+      metrics: { ...this.metrics },
+      history: this.history,
+      eventLog: this.eventLog.slice(0, 8),
+    };
+  }
+}
+
+__exports.RETRY_POLICIES = RETRY_POLICIES;
+__exports.SYSTEM_STATES = SYSTEM_STATES;
+__exports.SIM_DT_SEC = SIM_DT_SEC;
+__exports.MetastableSim = MetastableSim;
+
+  };
+
+  __defs['./app.js'] = function(__exports, __require) {
+/**
+ * GoRuntimeLab — Interactive UI Controller & Crisp Editorial SVG Renderers
+ * Zero external dependencies; renders all SVG diagrams via HTML5 inline SVG.
+ */
+const { GMPSimulator, PREEMPT_QUANTUM_TICKS, SCHED_TICK_GRQ_INTERVAL } = __require('./sim-gmp.js');
+const { TriColorGCSim, MemLimitSim, GC_COLORS, GC_PHASES } = __require('./sim-gc.js');
+const { MetastableSim, RETRY_POLICIES, SYSTEM_STATES } = __require('./sim-metastable.js');
+const { createTranslator } = __require('./i18n.js');
+const GMP_BASE_TICK_MS = 420;
+const MEM_TICK_MS = 220;
+const META_TICK_MS = 200;
+
+function esc(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+const state = {
+  lang: 'en',
+  theme: 'light',
+  activeTab: 'gmp',
+
+  gmp: new GMPSimulator({ gomaxprocs: 4, seed: 20261128 }),
+  gmpPlaying: true,
+  gmpSpeed: 1,
+  gmpTimer: null,
+
+  gc: new TriColorGCSim({ writeBarrierEnabled: false }),
+  mem: new MemLimitSim(),
+  memPlaying: true,
+  memTimer: null,
+
+  meta: new MetastableSim({ seed: 2026 }),
+  metaPlaying: true,
+  metaTimer: null,
+};
+
+const t = createTranslator(() => state.lang);
+
+/* =========================================================================
+ * Seed initial Lab 1 demo activity so page opens alive & interesting
+ * ========================================================================= */
+function seedGmpDemo() {
+  state.gmp.reset(state.gmp.gomaxprocs);
+  state.gmp.spawnG('cpu', { targetP: 0, work: 14 });
+  state.gmp.spawnG('netio', { targetP: 1, preIoWork: 2, io: 8, work: 4 });
+  state.gmp.spawnG('cpu', { targetP: 0, work: 12 });
+  state.gmp.spawnG('cpu', { targetP: 0, work: 16 });
+  state.gmp.spawnG('cpu', { targetP: 0, work: 10 });
+  state.gmp.step(1);
+}
+
+/* =========================================================================
+ * Generic Editorial SVG Time-Series Chart Renderer
+ * ========================================================================= */
+function renderChartSVG({
+  width = 540,
+  height = 230,
+  history = [],
+  series = [],
+  yMin = 0,
+  yMax = 100,
+  yUnit = '',
+  refLines = [],
+  shadePredicate = null,
+  shadeColor = 'rgba(220, 38, 38, 0.10)',
+}) {
+  const padL = 48;
+  const padR = 16;
+  const padT = 30;
+  const padB = 26;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+
+  const n = history.length;
+  const safeMax = Math.max(yMax, yMin + 1);
+  const xAt = (idx) => (n <= 1 ? padL : padL + (idx / (n - 1)) * plotW);
+  const yAt = (val) => {
+    const clamped = Math.max(yMin, Math.min(safeMax, val));
+    return padT + plotH - ((clamped - yMin) / (safeMax - yMin)) * plotH;
+  };
+
+  let out = `<svg viewBox="0 0 ${width} ${height}" role="img">`;
+  out += `<rect x="0" y="0" width="${width}" height="${height}" fill="var(--svg-bg)" />`;
+
+  // Legend row along top
+  let lx = padL;
+  for (const s of series) {
+    const dash = s.dashed ? 'stroke-dasharray="4 3"' : '';
+    out += `<line x1="${lx}" y1="13" x2="${lx + 16}" y2="13" stroke="${s.color}" stroke-width="2.2" ${dash} />`;
+    out += `<text x="${lx + 21}" y="17" font-size="11" fill="var(--svg-ink)" font-weight="500">${esc(s.label)}</text>`;
+    lx += 28 + s.label.length * 6.5 + 10;
+  }
+
+  // Horizontal grid + Y labels (5 ticks)
+  const ticks = 4;
+  for (let i = 0; i <= ticks; i++) {
+    const val = yMin + ((safeMax - yMin) * i) / ticks;
+    const y = yAt(val);
+    out += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${padL + plotW}" y2="${y.toFixed(1)}" stroke="var(--svg-grid)" stroke-width="1" />`;
+    const lbl = Math.round(val) + (yUnit ? yUnit : '');
+    out += `<text x="${padL - 7}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">${esc(lbl)}</text>`;
+  }
+
+  // Optional shaded event columns (e.g., 5s fault spike window)
+  if (shadePredicate && n > 1) {
+    let runStart = null;
+    for (let i = 0; i < n; i++) {
+      const hit = Boolean(shadePredicate(history[i]));
+      if (hit && runStart === null) runStart = i;
+      if ((!hit || i === n - 1) && runStart !== null) {
+        const endIdx = hit ? i : i - 1;
+        const x1 = xAt(runStart);
+        const x2 = Math.max(x1 + 3, xAt(endIdx));
+        out += `<rect x="${x1.toFixed(1)}" y="${padT}" width="${(x2 - x1).toFixed(1)}" height="${plotH}" fill="${shadeColor}" />`;
+        runStart = null;
+      }
+    }
+  }
+
+  // Reference lines (GOMEMLIMIT / Timeout redline)
+  for (const ref of refLines) {
+    if (typeof ref.value !== 'number') continue;
+    const y = yAt(ref.value);
+    out += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${padL + plotW}" y2="${y.toFixed(1)}" stroke="${ref.color}" stroke-width="1.5" stroke-dasharray="5 4" />`;
+    if (ref.label) {
+      const tw = ref.label.length * 6.2 + 12;
+      const pillY = Math.max(padT + 2, y - 16);
+      out += `<rect x="${(padL + plotW - tw).toFixed(1)}" y="${pillY.toFixed(1)}" width="${tw.toFixed(1)}" height="15" rx="3" fill="var(--svg-bg)" stroke="${ref.color}" stroke-width="1" />`;
+      out += `<text x="${(padL + plotW - tw / 2).toFixed(1)}" y="${(pillY + 11).toFixed(1)}" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" font-weight="600" fill="${ref.color}">${esc(ref.label)}</text>`;
+    }
+  }
+
+  // Series areas & lines
+  if (n > 1) {
+    for (const s of series) {
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        const v = s.accessor(history[i]);
+        pts.push(`${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`);
+      }
+      if (s.fill) {
+        const areaD = `M ${xAt(0).toFixed(1)},${(padT + plotH).toFixed(1)} L ${pts.join(' L ')} L ${xAt(n - 1).toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+        out += `<path d="${areaD}" fill="${s.fill}" />`;
+      }
+      const dash = s.dashed ? 'stroke-dasharray="5 4"' : '';
+      out += `<polyline fill="none" stroke="${s.color}" stroke-width="${s.width || 2}" stroke-linejoin="round" stroke-linecap="round" ${dash} points="${pts.join(' ')}" />`;
+    }
+  }
+
+  // Axis frame & X time markers
+  out += `<line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="var(--svg-panel-stroke)" stroke-width="1" />`;
+  if (n > 1) {
+    const tStart = history[0].timeSec ?? 0;
+    const tMid = history[Math.floor((n - 1) / 2)].timeSec ?? 0;
+    const tEnd = history[n - 1].timeSec ?? 0;
+    out += `<text x="${padL}" y="${height - 8}" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">${tStart.toFixed(0)}s</text>`;
+    out += `<text x="${(padL + plotW / 2).toFixed(1)}" y="${height - 8}" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">${tMid.toFixed(0)}s</text>`;
+    out += `<text x="${padL + plotW}" y="${height - 8}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">${tEnd.toFixed(0)}s</text>`;
+  }
+
+  out += '</svg>';
+  return out;
+}
+
+/* =========================================================================
+ * LAB 01: GMP SCHEDULER RENDERER
+ * ========================================================================= */
+function gKindColor(kind) {
+  if (kind === 'netio') return { fill: 'var(--teal-soft)', stroke: 'var(--teal)', text: 'var(--teal)' };
+  if (kind === 'syscall') return { fill: 'var(--amber-soft)', stroke: 'var(--amber)', text: 'var(--amber)' };
+  return { fill: 'var(--blue-soft)', stroke: 'var(--blue)', text: 'var(--blue)' };
+}
+
+function renderGChip(x, y, w, h, g, extraLabel = '') {
+  const c = gKindColor(g.kind);
+  const text = extraLabel ? `G${g.id} ${extraLabel}` : `G${g.id}`;
+  return `
+    <g>
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.2" />
+      <text x="${x + w / 2}" y="${y + h / 2 + 3.5}" text-anchor="middle" font-size="10" font-family="var(--font-mono)" font-weight="600" fill="${c.text}">${esc(text)}</text>
+    </g>
+  `;
+}
+
+function formatGmpEvent(evt) {
+  switch (evt.type) {
+    case 'steal':
+      return { cls: 'trace-msg-blue', msg: t('gmp.evtSteal', evt) };
+    case 'handoff':
+      return { cls: 'trace-msg-amber', msg: t('gmp.evtHandoff', evt) };
+    case 'preempt':
+      return { cls: 'trace-msg-amber', msg: t('gmp.evtPreempt', evt) };
+    case 'grq_check':
+      return { cls: 'trace-msg-teal', msg: t('gmp.evtGrqCheck', evt) };
+    case 'netpoll_park':
+      return { cls: 'trace-msg-teal', msg: t('gmp.evtNetPark', evt) };
+    case 'netpoll_ready':
+      return { cls: 'trace-msg-safe', msg: t('gmp.evtNetReady', evt) };
+    case 'syscall_return':
+      return { cls: 'trace-msg-safe', msg: t('gmp.evtSysRet', evt) };
+    case 'grq_spill':
+      return { cls: 'trace-msg-danger', msg: t('gmp.evtSpill', evt) };
+    default:
+      return { cls: '', msg: evt.type };
+  }
+}
+
+function renderGmp() {
+  const snap = state.gmp.getSnapshot();
+
+  document.getElementById('gmp-kpi-queue').textContent = snap.stats.queueDepth;
+  document.getElementById('gmp-kpi-steals').textContent = snap.stats.steals;
+  document.getElementById('gmp-kpi-preempts').textContent = snap.stats.preemptions;
+  document.getElementById('gmp-kpi-fair').textContent = snap.stats.grqFairChecks;
+  document.getElementById('gmp-kpi-handoffs').textContent = snap.stats.handoffs;
+  document.getElementById('gmp-kpi-completed').textContent = snap.stats.completed;
+  document.getElementById('gmp-tick').textContent = snap.tick;
+
+  const playBtn = document.getElementById('gmp-play');
+  playBtn.textContent = state.gmpPlaying ? t('common.pause') : t('common.play');
+
+  // Build SVG diagram (1120 x 518)
+  const W = 1120;
+  const H = 518;
+  const activeSysmonEvent = snap.animations.find((a) => a.type === 'preempt' || a.type === 'handoff');
+  const activeGrqFair = snap.animations.find((a) => a.type === 'grq_check');
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  svg += `
+    <defs>
+      <marker id="gmp-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--blue)" />
+      </marker>
+    </defs>
+    <rect x="0" y="0" width="${W}" height="${H}" fill="var(--svg-bg)" />
+  `;
+
+  // 1. Top Row: GRQ | Netpoller | sysmon
+  const grqBorder = activeGrqFair ? 'var(--teal)' : 'var(--svg-panel-stroke)';
+  svg += `<rect x="16" y="12" width="430" height="84" rx="8" fill="var(--svg-panel)" stroke="${grqBorder}" stroke-width="${activeGrqFair ? 2 : 1.2}" />`;
+  svg += `<text x="28" y="32" font-size="12" font-weight="700" fill="var(--svg-ink)">${esc(t('gmp.svgGrq'))}</text>`;
+  svg += `<text x="434" y="32" text-anchor="end" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">len=${snap.grq.length}</text>`;
+  if (snap.grq.length === 0) {
+    svg += `<text x="28" y="66" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">${esc(t('gmp.svgEmpty'))}</text>`;
+  } else {
+    const maxGrqChips = 7;
+    snap.grq.slice(0, maxGrqChips).forEach((g, idx) => {
+      svg += renderGChip(28 + idx * 52, 48, 46, 26, g);
+    });
+    if (snap.grq.length > maxGrqChips) {
+      svg += `<text x="${28 + maxGrqChips * 52 + 4}" y="65" font-size="11" font-family="var(--font-mono)" font-weight="700" fill="var(--svg-muted)">+${snap.grq.length - maxGrqChips}</text>`;
+    }
+  }
+
+  // Netpoller
+  const npTotal = snap.netpoller.length + snap.netpollReady.length;
+  svg += `<rect x="462" y="12" width="340" height="84" rx="8" fill="var(--svg-panel)" stroke="${npTotal > 0 ? 'var(--teal)' : 'var(--svg-panel-stroke)'}" stroke-width="${npTotal > 0 ? 1.8 : 1.2}" />`;
+  svg += `<text x="474" y="32" font-size="12" font-weight="700" fill="var(--svg-ink)">${esc(t('gmp.svgNetpoller'))}</text>`;
+  svg += `<text x="790" y="32" text-anchor="end" font-size="11" font-family="var(--font-mono)" fill="var(--teal)">wait=${snap.netpoller.length} · rdy=${snap.netpollReady.length}</text>`;
+  if (npTotal === 0) {
+    svg += `<text x="474" y="66" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">${esc(t('gmp.svgEmpty'))}</text>`;
+  } else {
+    const shown = [...snap.netpoller, ...snap.netpollReady].slice(0, 4);
+    shown.forEach((g, idx) => {
+      const lbl = g.ioRemaining > 0 ? `${g.ioRemaining}t` : 'RDY';
+      svg += renderGChip(474 + idx * 78, 48, 72, 26, g, lbl);
+    });
+  }
+
+  // sysmon banner
+  const sysStroke = activeSysmonEvent ? 'var(--amber)' : 'var(--svg-panel-stroke)';
+  svg += `<rect x="818" y="12" width="286" height="84" rx="8" fill="${activeSysmonEvent ? 'var(--amber-soft)' : 'var(--svg-panel)'}" stroke="${sysStroke}" stroke-width="${activeSysmonEvent ? 2 : 1.2}" />`;
+  svg += `<text x="830" y="32" font-size="12" font-weight="700" fill="var(--svg-ink)">${esc(t('gmp.svgSysmon'))}</text>`;
+  const sysDetail = activeSysmonEvent
+    ? activeSysmonEvent.type === 'handoff'
+      ? `handoffp(P${activeSysmonEvent.pId}) M${activeSysmonEvent.oldMId}→M${activeSysmonEvent.newMId}`
+      : `preempt P${activeSysmonEvent.pId} G${activeSysmonEvent.gId} (10ms)`
+    : `watching ${snap.procs.length} Ps · preempt=${snap.stats.preemptions} · handoff=${snap.stats.handoffs}`;
+  svg += `<text x="830" y="64" font-size="11" font-family="var(--font-mono)" font-weight="${activeSysmonEvent ? 700 : 500}" fill="${activeSysmonEvent ? 'var(--amber)' : 'var(--svg-muted)'}">${esc(sysDetail)}</text>`;
+
+  // 2. Processor Cards (P0 .. P(N-1))
+  const n = snap.procs.length;
+  const gap = 14;
+  const cardW = Math.min(258, Math.floor((1088 - (n - 1) * gap) / n));
+  const totalRowW = n * cardW + (n - 1) * gap;
+  const startX = Math.floor((W - totalRowW) / 2);
+  const cardY = 160;
+  const cardH = 250;
+  const pCenters = new Map();
+
+  snap.procs.forEach((p, idx) => {
+    const px = startX + idx * (cardW + gap);
+    pCenters.set(p.id, { cx: px + cardW / 2, topY: cardY });
+
+    const isSyscall = p.state === 'syscall';
+    const isRunning = p.state === 'running';
+    const cardStroke = isSyscall ? 'var(--amber)' : isRunning ? 'var(--blue)' : 'var(--svg-panel-stroke)';
+
+    svg += `<rect x="${px}" y="${cardY}" width="${cardW}" height="${cardH}" rx="9" fill="var(--svg-panel)" stroke="${cardStroke}" stroke-width="${isRunning || isSyscall ? 1.8 : 1.2}" />`;
+
+    // Header row
+    svg += `<text x="${px + 12}" y="${cardY + 23}" font-size="14" font-family="var(--font-mono)" font-weight="700" fill="var(--svg-ink)">P${p.id}</text>`;
+
+    // State pill
+    const stateLabel = isSyscall ? t('gmp.svgSyscall') : isRunning ? t('gmp.svgRunning') : t('gmp.svgIdle');
+    const stFill = isSyscall ? 'var(--amber-soft)' : isRunning ? 'var(--green-soft)' : 'var(--surface-subtle)';
+    const stText = isSyscall ? 'var(--amber)' : isRunning ? 'var(--green)' : 'var(--svg-muted)';
+    const pillW = Math.min(72, Math.max(46, stateLabel.length * 8 + 14));
+    svg += `<rect x="${px + cardW - pillW - 10}" y="${cardY + 9}" width="${pillW}" height="19" rx="4" fill="${stFill}" />`;
+    svg += `<text x="${px + cardW - pillW / 2 - 10}" y="${cardY + 22}" text-anchor="middle" font-size="10" font-family="var(--font-mono)" font-weight="700" fill="${stText}">${esc(stateLabel)}</text>`;
+
+    // Subheader: bound M + schedtick % 61 counter
+    const modTick = p.schedtick % SCHED_TICK_GRQ_INTERVAL;
+    const nearFair = p.nextGrqCheckIn <= 3 || (activeGrqFair && activeGrqFair.pId === p.id);
+    svg += `<rect x="${px + 12}" y="${cardY + 34}" width="44" height="18" rx="4" fill="var(--svg-bg)" stroke="var(--svg-panel-stroke)" stroke-width="1" />`;
+    svg += `<text x="${px + 34}" y="${cardY + 46.5}" text-anchor="middle" font-size="10" font-family="var(--font-mono)" font-weight="700" fill="var(--svg-ink)">M${p.mId ?? '-'}</text>`;
+    svg += `<text x="${px + cardW - 10}" y="${cardY + 46.5}" text-anchor="end" font-size="10" font-family="var(--font-mono)" font-weight="${nearFair ? 700 : 500}" fill="${nearFair ? 'var(--teal)' : 'var(--svg-muted)'}">%61: ${modTick}/61</text>`;
+
+    // EXEC slot
+    svg += `<rect x="${px + 10}" y="${cardY + 60}" width="${cardW - 20}" height="48" rx="6" fill="var(--svg-bg)" stroke="var(--svg-panel-stroke)" stroke-width="1" />`;
+    if (p.runningG) {
+      const g = p.runningG;
+      const c = gKindColor(g.kind);
+      const workTag = g.state === 'syscall' ? `sys:${g.syscallRemaining}t` : `${g.workRemaining}t`;
+      svg += `<rect x="${px + 16}" y="${cardY + 66}" width="${cardW - 32}" height="24" rx="4" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.3" />`;
+      svg += `<text x="${px + cardW / 2}" y="${cardY + 81.5}" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" font-weight="700" fill="${c.text}">G${g.id} · ${workTag}</text>`;
+      // 10ms slice progress bar
+      const pct = Math.min(1, g.sliceTicks / PREEMPT_QUANTUM_TICKS);
+      const barW = cardW - 32;
+      const barCol = pct >= 0.7 ? 'var(--amber)' : 'var(--blue)';
+      svg += `<rect x="${px + 16}" y="${cardY + 96}" width="${barW}" height="5" rx="2.5" fill="var(--svg-grid)" />`;
+      svg += `<rect x="${px + 16}" y="${cardY + 96}" width="${Math.max(3, barW * pct).toFixed(1)}" height="5" rx="2.5" fill="${barCol}" />`;
+    } else {
+      svg += `<text x="${px + cardW / 2}" y="${cardY + 88}" text-anchor="middle" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">${esc(t('gmp.svgIdle'))}</text>`;
+    }
+
+    // runnext slot
+    svg += `<rect x="${px + 10}" y="${cardY + 116}" width="${cardW - 20}" height="34" rx="6" fill="var(--svg-bg)" stroke="var(--svg-panel-stroke)" stroke-width="1" />`;
+    svg += `<text x="${px + 17}" y="${cardY + 137}" font-size="10" font-family="var(--font-mono)" font-weight="600" fill="var(--svg-muted)">${esc(t('gmp.svgRunnext'))}</text>`;
+    if (p.runnext) {
+      svg += renderGChip(px + cardW - 70, cardY + 122, 54, 22, p.runnext);
+    } else {
+      svg += `<text x="${px + cardW - 18}" y="${cardY + 137}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">—</text>`;
+    }
+
+    // LRQ box
+    svg += `<rect x="${px + 10}" y="${cardY + 158}" width="${cardW - 20}" height="82" rx="6" fill="var(--svg-bg)" stroke="var(--svg-panel-stroke)" stroke-width="1" />`;
+    svg += `<text x="${px + 17}" y="${cardY + 173}" font-size="10" font-family="var(--font-mono)" font-weight="700" fill="var(--svg-muted)">${esc(t('gmp.svgLrq'))} (${p.lrq.length})</text>`;
+
+    if (p.lrq.length === 0) {
+      svg += `<text x="${px + cardW / 2}" y="${cardY + 208}" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">${esc(t('gmp.svgEmpty'))}</text>`;
+    } else {
+      const innerW = cardW - 32;
+      const cols = innerW >= 180 ? 4 : innerW >= 135 ? 3 : 2;
+      const chipGap = 4;
+      const chipW = Math.floor((innerW - (cols - 1) * chipGap) / cols);
+      const maxSlots = cols * 2;
+      const visible = p.lrq.slice(0, p.lrq.length > maxSlots ? maxSlots - 1 : maxSlots);
+      visible.forEach((g, gi) => {
+        const col = gi % cols;
+        const row = Math.floor(gi / cols);
+        svg += renderGChip(
+          px + 16 + col * (chipW + chipGap),
+          cardY + 181 + row * 26,
+          chipW,
+          21,
+          g
+        );
+      });
+      if (p.lrq.length > maxSlots) {
+        const extra = p.lrq.length - visible.length;
+        const col = visible.length % cols;
+        const row = Math.floor(visible.length / cols);
+        const ex = px + 16 + col * (chipW + chipGap);
+        const ey = cardY + 181 + row * 26;
+        svg += `<rect x="${ex}" y="${ey}" width="${chipW}" height="21" rx="4" fill="var(--surface-subtle)" stroke="var(--border-strong)" stroke-width="1" />`;
+        svg += `<text x="${ex + chipW / 2}" y="${ey + 14}" text-anchor="middle" font-size="10" font-family="var(--font-mono)" font-weight="700" fill="var(--svg-ink)">+${extra}</text>`;
+      }
+    }
+  });
+
+  // 3. Work-Stealing Curved Arcs in dedicated airspace (y = 104..160)
+  const steals = snap.animations.filter((a) => a.type === 'steal');
+  steals.slice(-3).forEach((s, idx) => {
+    const src = pCenters.get(s.fromP);
+    const dst = pCenters.get(s.toP);
+    if (!src || !dst) return;
+    const ctrlY = 92 + idx * 14;
+    const midX = (src.cx + dst.cx) / 2;
+    const midY = 0.25 * (src.topY - 2) + 0.5 * ctrlY + 0.25 * (dst.topY - 4);
+    const d = `M ${src.cx},${src.topY - 2} Q ${midX},${ctrlY} ${dst.cx},${dst.topY - 4}`;
+    svg += `<path d="${d}" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-dasharray="6 4" class="svg-flow" marker-end="url(#gmp-arrow-blue)" />`;
+    const lbl = `steal ${s.count}G`;
+    const lw = lbl.length * 6.5 + 14;
+    svg += `<rect x="${midX - lw / 2}" y="${(midY - 9).toFixed(1)}" width="${lw}" height="17" rx="8" fill="var(--blue-solid)" stroke="var(--svg-bg)" stroke-width="1.4" />`;
+    svg += `<text x="${midX}" y="${(midY + 3).toFixed(1)}" text-anchor="middle" font-size="10" font-family="var(--font-mono)" font-weight="700" fill="#ffffff">${esc(lbl)}</text>`;
+  });
+
+  // 4. Bottom Row: Blocked Syscall Ms + Idle M Pool
+  const hasBlocked = snap.blockedMs.length > 0;
+  svg += `<rect x="16" y="424" width="810" height="80" rx="8" fill="${hasBlocked ? 'var(--amber-soft)' : 'var(--svg-panel)'}" stroke="${hasBlocked ? 'var(--amber)' : 'var(--svg-panel-stroke)'}" stroke-width="${hasBlocked ? 1.8 : 1.2}" />`;
+  svg += `<text x="28" y="445" font-size="12" font-weight="700" fill="var(--svg-ink)">${esc(t('gmp.svgDetachedMs'))}</text>`;
+  svg += `<text x="814" y="445" text-anchor="end" font-size="11" font-family="var(--font-mono)" fill="${hasBlocked ? 'var(--amber)' : 'var(--svg-muted)'}">count=${snap.blockedMs.length}</text>`;
+  if (!hasBlocked) {
+    svg += `<text x="28" y="477" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">${esc(t('gmp.svgEmpty'))}</text>`;
+  } else {
+    snap.blockedMs.slice(0, 5).forEach((bm, idx) => {
+      const bx = 28 + idx * 154;
+      const gTxt = bm.g ? `G${bm.g.id} (${bm.g.syscallRemaining}t)` : '';
+      svg += `<rect x="${bx}" y="458" width="144" height="32" rx="6" fill="var(--svg-bg)" stroke="var(--amber)" stroke-width="1.4" />`;
+      svg += `<text x="${bx + 72}" y="478" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" font-weight="700" fill="var(--amber)">M${bm.id} ⊗ ${esc(gTxt)}</text>`;
+    });
+  }
+
+  svg += `<rect x="842" y="424" width="262" height="80" rx="8" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" stroke-width="1.2" />`;
+  svg += `<text x="854" y="445" font-size="12" font-weight="700" fill="var(--svg-ink)">${esc(t('gmp.svgIdleMs'))}</text>`;
+  svg += `<text x="854" y="478" font-size="12" font-family="var(--font-mono)" font-weight="700" fill="var(--svg-muted)">idle Ms: ${snap.idleMCount}</text>`;
+
+  svg += '</svg>';
+  document.getElementById('gmp-svg-stage').innerHTML = svg;
+
+  // Event Trace
+  const traceEl = document.getElementById('gmp-trace');
+  if (snap.eventLog.length === 0) {
+    traceEl.innerHTML = `<div class="trace-empty">${esc(t('common.noEvents'))}</div>`;
+  } else {
+    traceEl.innerHTML = snap.eventLog
+      .map((evt) => {
+        const f = formatGmpEvent(evt);
+        return `<div class="trace-item"><span class="trace-ts">t=${evt.tick}</span><span class="${f.cls}">${esc(f.msg)}</span></div>`;
+      })
+      .join('');
+  }
+}
+
+/* =========================================================================
+ * LAB 02A: TRI-COLOR MARK-AND-SWEEP GC RENDERER
+ * ========================================================================= */
+function formatGcEvent(evt) {
+  switch (evt.type) {
+    case 'mark_roots':
+      return { cls: 'trace-msg-blue', msg: t('gc.evtRoots', { shaded: (evt.shaded || []).join(', ') }) };
+    case 'mark_node':
+      return { cls: '', msg: t('gc.evtMark', { nodeId: evt.nodeId, shaded: (evt.shaded || []).join(', ') || 'none' }) };
+    case 'mutation_unprotected':
+      return { cls: 'trace-msg-danger', msg: t('gc.evtMutBad') };
+    case 'mutation_protected':
+      return { cls: 'trace-msg-safe', msg: t('gc.evtMutGood') };
+    case 'sweep_corrupted':
+      return {
+        cls: 'trace-msg-danger',
+        msg: t('gc.evtSweepBad', {
+          swept: (evt.swept || []).join(', '),
+          dangling: (evt.dangling || []).join(', '),
+        }),
+      };
+    case 'sweep_safe':
+      return { cls: 'trace-msg-safe', msg: t('gc.evtSweepOk', { swept: (evt.swept || []).join(', ') }) };
+    default:
+      return { cls: '', msg: evt.type };
+  }
+}
+
+function renderTriColorGC() {
+  const snap = state.gc.getSnapshot();
+
+  document.getElementById('gc-kpi-phase').textContent = snap.phase;
+  document.getElementById('gc-kpi-grey').textContent = `[${snap.greyQueue.join(', ')}]`;
+  document.getElementById('gc-kpi-barrier').textContent = snap.barrierActivations;
+  const dangEl = document.getElementById('gc-kpi-dangling');
+  dangEl.textContent = snap.danglingPointers;
+  dangEl.className = snap.danglingPointers > 0 ? 'mono accent-red' : 'mono accent-green';
+  document.getElementById('gc-step-count').textContent = snap.stepCount;
+
+  // Barrier pill state
+  const toggle = document.getElementById('gc-barrier-toggle');
+  const pill = document.getElementById('gc-barrier-pill');
+  const lbl = document.getElementById('gc-barrier-state');
+  toggle.checked = snap.writeBarrierEnabled;
+  lbl.textContent = snap.writeBarrierEnabled ? t('common.on') : t('common.off');
+  pill.classList.toggle('is-on-safe', snap.writeBarrierEnabled);
+  pill.classList.toggle('is-off-warn', !snap.writeBarrierEnabled);
+
+  // Diagnostic callout
+  const callout = document.getElementById('gc-callout');
+  if (snap.phase === GC_PHASES.DONE_CORRUPTED) {
+    callout.className = 'callout callout-danger';
+    callout.textContent = t('gc.calloutBroken');
+  } else if (snap.phase === GC_PHASES.DONE_SAFE) {
+    callout.className = 'callout callout-safe';
+    callout.textContent = t('gc.calloutSafe');
+  } else {
+    callout.className = 'callout callout-info';
+    callout.textContent = t('gc.calloutReady');
+  }
+
+  // Build Tri-Color Object Graph SVG (820 x 446)
+  const W = 820;
+  const H = 446;
+  const nodeMap = new Map(snap.nodes.map((n) => [n.id, n]));
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  svg += `
+    <defs>
+      <marker id="gc-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ink-muted)" />
+      </marker>
+      <marker id="gc-arr-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--blue)" />
+      </marker>
+      <marker id="gc-arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--red)" />
+      </marker>
+    </defs>
+    <rect x="0" y="0" width="${W}" height="${H}" fill="var(--svg-bg)" />
+  `;
+
+  // Zone backgrounds
+  svg += `<rect x="16" y="14" width="584" height="84" rx="8" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" stroke-width="1" />`;
+  svg += `<text x="28" y="31" font-size="10.5" font-family="var(--font-mono)" font-weight="700" fill="var(--svg-muted)">${esc(t('gc.svgRoots'))}</text>`;
+
+  svg += `<rect x="16" y="108" width="584" height="324" rx="8" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" stroke-width="1" />`;
+  svg += `<text x="28" y="126" font-size="10.5" font-family="var(--font-mono)" font-weight="700" fill="var(--svg-muted)">${esc(t('gc.svgHeap'))}</text>`;
+
+  svg += `<rect x="614" y="108" width="190" height="324" rx="8" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" stroke-width="1" stroke-dasharray="4 4" />`;
+  svg += `<text x="626" y="126" font-size="10.5" font-family="var(--font-mono)" font-weight="700" fill="var(--svg-muted)">${esc(t('gc.svgGarbage'))}</text>`;
+
+  // Edges
+  for (const e of snap.edges) {
+    const src = nodeMap.get(e.from);
+    const dst = nodeMap.get(e.to);
+    if (!src || !dst) continue;
+    const dx = dst.x - src.x;
+    const dy = dst.y - src.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const startOff = src.isRoot ? 22 : 30;
+    const endOff = 32;
+    const x1 = src.x + (dx / dist) * startOff;
+    const y1 = src.y + (dy / dist) * startOff;
+    const x2 = dst.x - (dx / dist) * endOff;
+    const y2 = dst.y - (dy / dist) * endOff;
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+
+    if (e.mutatedDeleted) {
+      svg += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--border-strong)" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.7" />`;
+      svg += `<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="9" fill="var(--svg-bg)" stroke="var(--red)" stroke-width="1.4" />`;
+      svg += `<text x="${mx.toFixed(1)}" y="${(my + 3.5).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--red)">×</text>`;
+      continue;
+    }
+
+    if (e.dangling) {
+      svg += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--red)" stroke-width="3" stroke-dasharray="6 4" class="svg-flow-fast" marker-end="url(#gc-arr-red)" />`;
+      svg += `<rect x="${(mx - 44).toFixed(1)}" y="${(my - 22).toFixed(1)}" width="88" height="18" rx="4" fill="var(--red-solid)" stroke="var(--svg-panel)" stroke-width="1.4" />`;
+      svg += `<text x="${mx.toFixed(1)}" y="${(my - 10).toFixed(1)}" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" font-weight="700" fill="#ffffff">DANGLING!</text>`;
+      continue;
+    }
+
+    if (e.mutatedAdded) {
+      svg += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--blue)" stroke-width="2.6" marker-end="url(#gc-arr-blue)" />`;
+      svg += `<rect x="${(mx - 36).toFixed(1)}" y="${(my - 21).toFixed(1)}" width="72" height="17" rx="4" fill="var(--blue-solid)" stroke="var(--svg-panel)" stroke-width="1.4" />`;
+      svg += `<text x="${mx.toFixed(1)}" y="${(my - 9.5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" font-weight="700" fill="#ffffff">NEW A→C</text>`;
+      continue;
+    }
+
+    svg += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--ink-muted)" stroke-width="1.8" marker-end="url(#gc-arr)" />`;
+  }
+
+  // Nodes
+  for (const node of snap.nodes) {
+    if (node.isRoot) {
+      svg += `<rect x="${node.x - 48}" y="${node.y - 19}" width="96" height="38" rx="7" fill="var(--svg-node-black)" stroke="var(--svg-node-black-stroke)" stroke-width="1.5" />`;
+      svg += `<text x="${node.x}" y="${node.y + 4}" text-anchor="middle" font-size="12" font-family="var(--font-mono)" font-weight="700" fill="var(--svg-node-black-text)">${esc(node.label)}</text>`;
+      continue;
+    }
+
+    let fill = 'var(--svg-node-white)';
+    let stroke = 'var(--border-strong)';
+    let strokeW = 2;
+    let dash = '';
+    let textCol = 'var(--svg-ink)';
+    let badge = '';
+    let badgeFill = '';
+
+    if (node.color === GC_COLORS.GREY) {
+      fill = 'var(--svg-node-grey)';
+      stroke = 'var(--svg-node-grey-stroke)';
+      strokeW = 3;
+      badge = node.barrierShaded ? 'BARRIER GREY' : 'GREY';
+      badgeFill = node.barrierShaded ? 'var(--green)' : 'var(--amber)';
+    } else if (node.color === GC_COLORS.BLACK) {
+      fill = 'var(--svg-node-black)';
+      stroke = 'var(--svg-node-black-stroke)';
+      textCol = 'var(--svg-node-black-text)';
+    } else if (node.color === GC_COLORS.SWEPT) {
+      fill = 'var(--svg-node-swept)';
+      stroke = 'var(--svg-node-swept-stroke)';
+      dash = 'stroke-dasharray="4 3"';
+      textCol = 'var(--svg-muted)';
+      badge = 'FREED';
+      badgeFill = 'var(--ink-muted)';
+    } else if (node.color === GC_COLORS.CORRUPTED) {
+      fill = 'var(--red-solid)';
+      stroke = 'var(--red-solid)';
+      strokeW = 3;
+      textCol = '#ffffff';
+      badge = 'SWEPT LIVE!';
+      badgeFill = 'var(--red-solid)';
+    }
+
+    if (node.color === GC_COLORS.CORRUPTED) {
+      svg += `<circle cx="${node.x}" cy="${node.y}" r="36" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="5 3" class="svg-flow-fast" />`;
+    } else if (node.highlighted) {
+      svg += `<circle cx="${node.x}" cy="${node.y}" r="34" fill="none" stroke="var(--blue)" stroke-width="2" opacity="0.6" />`;
+    }
+
+    svg += `<circle cx="${node.x}" cy="${node.y}" r="27" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}" ${dash} />`;
+    svg += `<text x="${node.x}" y="${node.y + 4}" text-anchor="middle" font-size="12" font-family="var(--font-mono)" font-weight="700" fill="${textCol}">${esc(node.label)}</text>`;
+
+    if (badge) {
+      const bw = badge.length * 6.2 + 12;
+      const by = node.y + 32;
+      svg += `<rect x="${node.x - bw / 2}" y="${by}" width="${bw}" height="17" rx="4" fill="${badgeFill}" stroke="var(--svg-panel)" stroke-width="1.5" />`;
+      svg += `<text x="${node.x}" y="${by + 12}" text-anchor="middle" font-size="9.2" font-family="var(--font-mono)" font-weight="700" fill="#ffffff">${esc(badge)}</text>`;
+    }
+  }
+
+  svg += '</svg>';
+  document.getElementById('gc-svg-stage').innerHTML = svg;
+
+  // Trace
+  const traceEl = document.getElementById('gc-trace');
+  if (snap.eventLog.length === 0) {
+    traceEl.innerHTML = `<div class="trace-empty">${esc(t('common.noEvents'))}</div>`;
+  } else {
+    traceEl.innerHTML = snap.eventLog
+      .map((evt) => {
+        const f = formatGcEvent(evt);
+        return `<div class="trace-item"><span class="trace-ts">s=${evt.step}</span><span class="${f.cls}">${esc(f.msg)}</span></div>`;
+      })
+      .join('');
+  }
+}
+
+/* =========================================================================
+ * LAB 02B: GOMEMLIMIT DEATH SPIRAL RENDERER
+ * ========================================================================= */
+function syncMemSlidersFromSim() {
+  const s = state.mem.getSnapshot();
+  document.getElementById('mem-live').value = s.liveSetMB;
+  document.getElementById('mem-live-val').textContent = `${s.liveSetMB} MB`;
+  document.getElementById('mem-alloc').value = s.allocRateMBs;
+  document.getElementById('mem-alloc-val').textContent = `${s.allocRateMBs} MB/s`;
+  document.getElementById('mem-gogc').value = s.gogc;
+  document.getElementById('mem-gogc-val').textContent = `${s.gogc}%`;
+  document.getElementById('mem-limit').value = s.gomemlimitMB;
+  document.getElementById('mem-limit-val').textContent = `${s.gomemlimitMB} MB`;
+}
+
+function renderMemLimit() {
+  const snap = state.mem.getSnapshot();
+  const latest = snap.latest || { effectiveTargetMB: snap.gomemlimitMB };
+
+  document.getElementById('mem-kpi-live').textContent = `${snap.liveSetMB} MB`;
+  document.getElementById('mem-kpi-target').textContent = `${Math.round(latest.effectiveTargetMB)} MB`;
+  const cpuEl = document.getElementById('mem-kpi-cpu');
+  cpuEl.textContent = `${snap.gcCpuPct.toFixed(1)}%`;
+  cpuEl.className =
+    snap.gcCpuPct >= 60 ? 'kpi-value accent-red' : snap.gcCpuPct >= 25 ? 'kpi-value accent-amber' : 'kpi-value accent-green';
+
+  const tputEl = document.getElementById('mem-kpi-tput');
+  tputEl.textContent = `${snap.appThroughputPct.toFixed(1)}%`;
+  tputEl.className = snap.appThroughputPct <= 35 ? 'kpi-value accent-red' : 'kpi-value accent-green';
+
+  const badge = document.getElementById('mem-state-badge');
+  if (snap.state === 'THRASHING') {
+    badge.className = 'status-badge badge-danger';
+    badge.textContent = t('gc.stateThrashing');
+  } else if (snap.state === 'ELEVATED') {
+    badge.className = 'status-badge badge-warn';
+    badge.textContent = t('gc.stateElevated');
+  } else {
+    badge.className = 'status-badge badge-healthy';
+    badge.textContent = t('gc.stateHealthy');
+  }
+
+  document.getElementById('mem-play').textContent = state.memPlaying ? t('common.pause') : t('common.play');
+
+  const maxHeap = Math.max(
+    snap.gomemlimitMB * 1.15,
+    latest.effectiveTargetMB * 1.15,
+    ...snap.history.map((h) => h.currentHeapMB * 1.1),
+    600
+  );
+
+  document.getElementById('mem-chart-heap').innerHTML = renderChartSVG({
+    history: snap.history,
+    yMin: 0,
+    yMax: Math.ceil(maxHeap / 100) * 100,
+    yUnit: '',
+    series: [
+      { label: 'Live Set', color: 'var(--teal)', fill: 'rgba(15, 118, 110, 0.14)', accessor: (h) => h.liveSetMB, width: 1.6 },
+      { label: 'Heap', color: 'var(--blue)', accessor: (h) => h.currentHeapMB, width: 2.2 },
+      { label: 'Target', color: 'var(--amber)', dashed: true, accessor: (h) => h.effectiveTargetMB, width: 1.6 },
+    ],
+    refLines: [
+      { value: snap.gomemlimitMB, color: 'var(--red)', label: `GOMEMLIMIT ${snap.gomemlimitMB}MB` },
+    ],
+    shadePredicate: (h) => h.state === 'THRASHING',
+  });
+
+  document.getElementById('mem-chart-cpu').innerHTML = renderChartSVG({
+    history: snap.history,
+    yMin: 0,
+    yMax: 100,
+    yUnit: '%',
+    series: [
+      { label: 'App Throughput', color: 'var(--green)', fill: 'rgba(21, 128, 61, 0.11)', accessor: (h) => h.appThroughputPct, width: 2.2 },
+      { label: 'GC CPU %', color: 'var(--red)', fill: 'rgba(220, 38, 38, 0.12)', accessor: (h) => h.gcCpuPct, width: 2.2 },
+    ],
+    shadePredicate: (h) => h.state === 'THRASHING',
+  });
+}
+
+/* =========================================================================
+ * LAB 03: METASTABLE FAILURE & RETRY STORM RENDERER
+ * ========================================================================= */
+function formatMetaEvent(evt) {
+  switch (evt.type) {
+    case 'spike_start':
+      return { cls: 'trace-msg-danger', msg: t('metastable.evtSpikeStart', evt) };
+    case 'spike_end':
+      return { cls: 'trace-msg-amber', msg: t('metastable.evtSpikeEnd') };
+    case 'policy_change':
+      return {
+        cls: 'trace-msg-blue',
+        msg: t('metastable.evtPolicy', {
+          retryPolicy: evt.retryPolicy === RETRY_POLICIES.IMMEDIATE ? t('metastable.optImmediate') : t('metastable.optBackoff'),
+        }),
+      };
+    case 'toggle_retry_budget':
+      return { cls: 'trace-msg-teal', msg: t('metastable.evtBudget', { state: evt.enabled ? t('common.on') : t('common.off') }) };
+    case 'toggle_load_shedding':
+      return { cls: 'trace-msg-teal', msg: t('metastable.evtShed', { state: evt.enabled ? t('common.on') : t('common.off') }) };
+    case 'toggle_singleflight':
+      return { cls: 'trace-msg-teal', msg: t('metastable.evtSf', { state: evt.enabled ? t('common.on') : t('common.off') }) };
+    default:
+      return { cls: '', msg: evt.type };
+  }
+}
+
+function renderMetaPipelineSVG(snap) {
+  const m = snap.metrics;
+  const W = 1080;
+  const H = 216;
+
+  const isCollapsed = m.state === SYSTEM_STATES.METASTABLE_COLLAPSE;
+  const isStorm = m.retryRps > 40;
+  const retryStroke = isStorm ? 'var(--red)' : m.retryRps > 5 ? 'var(--amber)' : 'var(--border-strong)';
+  const retryWidth = Math.min(5.5, 1.6 + (m.retryRps / 90));
+  const retryFlowCls = m.retryRps > 80 ? 'svg-flow-fast' : m.retryRps > 5 ? 'svg-flow' : '';
+
+  const qPct = Math.min(1, m.queueDepth / 440);
+  const qCol = qPct > 0.5 ? 'var(--red)' : qPct > 0.2 ? 'var(--amber)' : 'var(--blue)';
+
+  const totalWork = Math.max(1, m.goodputRps + m.zombieWorkRps);
+  const goodRatio = Math.min(1, m.goodputRps / totalWork);
+  const zombieRatio = Math.min(1, m.zombieWorkRps / totalWork);
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  svg += `
+    <defs>
+      <marker id="meta-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ink-muted)" />
+      </marker>
+      <marker id="meta-arr-retry" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="${retryStroke}" />
+      </marker>
+    </defs>
+    <rect x="0" y="0" width="${W}" height="${H}" fill="var(--svg-bg)" />
+  `;
+
+  // Retry Feedback Loop Arc across top lane (Workers x=655 -> Clients x=113)
+  svg += `<path d="M 655,94 C 655,20 113,20 113,88" fill="none" stroke="${retryStroke}" stroke-width="${retryWidth.toFixed(1)}" stroke-dasharray="7 5" class="${retryFlowCls}" marker-end="url(#meta-arr-retry)" />`;
+  const retryLabel = `${t('metastable.pipeRetry')}: ${m.retryRps} req/s`;
+  const rlw = Math.max(162, retryLabel.length * 7.6 + 22);
+  svg += `<rect x="${384 - rlw / 2}" y="25" width="${rlw}" height="24" rx="12" fill="${isStorm ? 'var(--red-solid)' : 'var(--svg-panel)'}" stroke="${isStorm ? 'var(--svg-bg)' : retryStroke}" stroke-width="1.6" />`;
+  svg += `<text x="384" y="41" text-anchor="middle" font-size="11" font-family="var(--font-mono)" font-weight="700" fill="${isStorm ? '#ffffff' : 'var(--svg-ink)'}">${esc(retryLabel)}</text>`;
+
+  // Top-right Spike / Post-Spike Trapped Alert Pill
+  if (m.spikeActive) {
+    const spkTxt = t('metastable.pipeSpikeBadge', { sec: m.spikeRemainingSec.toFixed(1) });
+    svg += `<rect x="742" y="24" width="320" height="26" rx="6" fill="var(--red-solid)" />`;
+    svg += `<text x="902" y="41" text-anchor="middle" font-size="11" font-family="var(--font-mono)" font-weight="700" fill="#ffffff">${esc(spkTxt)}</text>`;
+  } else if (isCollapsed) {
+    const postTxt = t('metastable.pipePostSpike');
+    svg += `<rect x="720" y="24" width="342" height="26" rx="6" fill="var(--red-soft)" stroke="var(--red)" stroke-width="1.6" />`;
+    svg += `<text x="891" y="41" text-anchor="middle" font-size="11" font-family="var(--font-mono)" font-weight="700" fill="var(--red)">${esc(postTxt)}</text>`;
+  }
+
+  // Box 1: Clients
+  svg += `<rect x="18" y="94" width="190" height="106" rx="9" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" stroke-width="1.3" />`;
+  svg += `<text x="30" y="116" font-size="12" font-weight="700" fill="var(--svg-ink)">${esc(t('metastable.pipeClients'))}</text>`;
+  svg += `<text x="30" y="140" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">Organic: ${m.organicRps} rps</text>`;
+  svg += `<text x="30" y="160" font-size="11" font-family="var(--font-mono)" font-weight="700" fill="${isStorm ? 'var(--red)' : 'var(--svg-muted)'}">Retries: +${m.retryRps} rps</text>`;
+  svg += `<text x="30" y="184" font-size="12" font-family="var(--font-mono)" font-weight="700" fill="var(--blue)">Total: ${m.totalArrivalRps} rps</text>`;
+
+  // Arrow 1 -> 2
+  svg += `<line x1="208" y1="147" x2="250" y2="147" stroke="var(--ink-muted)" stroke-width="2" stroke-dasharray="5 4" class="svg-flow" marker-end="url(#meta-arr)" />`;
+
+  // Box 2: FIFO Queue
+  svg += `<rect x="254" y="94" width="230" height="106" rx="9" fill="var(--svg-panel)" stroke="${qPct > 0.5 ? 'var(--red)' : 'var(--svg-panel-stroke)'}" stroke-width="${qPct > 0.5 ? 2 : 1.3}" />`;
+  svg += `<text x="266" y="116" font-size="12" font-weight="700" fill="var(--svg-ink)">${esc(t('metastable.pipeQueue'))}</text>`;
+  svg += `<text x="472" y="116" text-anchor="end" font-size="11" font-family="var(--font-mono)" font-weight="700" fill="${qCol}">${m.queueDepth} / 440</text>`;
+  svg += `<rect x="266" y="128" width="206" height="18" rx="4" fill="var(--svg-bg)" stroke="var(--svg-panel-stroke)" stroke-width="1" />`;
+  svg += `<rect x="267" y="129" width="${Math.max(0, 204 * qPct).toFixed(1)}" height="16" rx="3" fill="${qCol}" />`;
+  svg += `<text x="266" y="166" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">Admitted: ${m.admittedRps} rps</text>`;
+  const shedCol = m.shedRps > 0 ? 'var(--amber)' : 'var(--svg-muted)';
+  svg += `<text x="266" y="185" font-size="11" font-family="var(--font-mono)" font-weight="${m.shedRps > 0 ? 700 : 500}" fill="${shedCol}">Shed / Drop: ${m.shedRps} rps</text>`;
+
+  // Arrow 2 -> 3
+  svg += `<line x1="484" y1="147" x2="526" y2="147" stroke="var(--ink-muted)" stroke-width="2" stroke-dasharray="5 4" class="svg-flow" marker-end="url(#meta-arr)" />`;
+
+  // Box 3: Worker Pool
+  svg += `<rect x="530" y="94" width="250" height="106" rx="9" fill="var(--svg-panel)" stroke="${m.zombieWorkRps > 20 ? 'var(--red)' : 'var(--svg-panel-stroke)'}" stroke-width="${m.zombieWorkRps > 20 ? 2 : 1.3}" />`;
+  svg += `<text x="542" y="116" font-size="12" font-weight="700" fill="var(--svg-ink)">${esc(t('metastable.pipeWorkers'))}</text>`;
+  svg += `<text x="768" y="116" text-anchor="end" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">${m.activeWorkers}/${m.workerCount} busy</text>`;
+  // Split bar: Goodput (green) vs Zombie Work (red)
+  svg += `<rect x="542" y="128" width="226" height="18" rx="4" fill="var(--svg-bg)" stroke="var(--svg-panel-stroke)" stroke-width="1" />`;
+  const gw = (224 * goodRatio).toFixed(1);
+  const zw = (224 * zombieRatio).toFixed(1);
+  svg += `<rect x="543" y="129" width="${gw}" height="16" rx="3" fill="var(--green)" />`;
+  svg += `<rect x="${(543 + Number(gw)).toFixed(1)}" y="129" width="${zw}" height="16" rx="2" fill="var(--red)" />`;
+  svg += `<text x="542" y="166" font-size="11" font-family="var(--font-mono)" font-weight="700" fill="var(--green)">Goodput: ${m.goodputRps} rps (${m.goodputPct.toFixed(0)}%)</text>`;
+  svg += `<text x="542" y="185" font-size="11" font-family="var(--font-mono)" font-weight="700" fill="${m.zombieWorkRps > 5 ? 'var(--red)' : 'var(--svg-muted)'}">Zombie: ${m.zombieWorkRps} rps</text>`;
+
+  // Arrow 3 -> 4
+  svg += `<line x1="780" y1="147" x2="822" y2="147" stroke="var(--ink-muted)" stroke-width="2" stroke-dasharray="5 4" class="svg-flow" marker-end="url(#meta-arr)" />`;
+
+  // Box 4: Downstream / Cache
+  svg += `<rect x="826" y="94" width="236" height="106" rx="9" fill="var(--svg-panel)" stroke="${m.spikeActive ? 'var(--red)' : 'var(--svg-panel-stroke)'}" stroke-width="${m.spikeActive ? 2 : 1.3}" />`;
+  svg += `<text x="838" y="116" font-size="12" font-weight="700" fill="var(--svg-ink)">${esc(t('metastable.pipeDownstream'))}</text>`;
+  svg += `<text x="838" y="142" font-size="11" font-family="var(--font-mono)" fill="${m.effectiveServiceMs > 220 ? 'var(--red)' : 'var(--svg-ink)'}">Svc Time: ${m.effectiveServiceMs} ms</text>`;
+  svg += `<text x="838" y="162" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">Capacity: ${m.capacityRps} rps</text>`;
+  const sfOn = snap.config.singleflightEnabled;
+  svg += `<text x="838" y="184" font-size="11" font-family="var(--font-mono)" font-weight="700" fill="${sfOn ? 'var(--teal)' : 'var(--svg-muted)'}">Singleflight: ${sfOn ? 'ON (-35%)' : 'OFF'}</text>`;
+
+  svg += '</svg>';
+  return svg;
+}
+
+function renderMetastable() {
+  const snap = state.meta.getSnapshot();
+  const m = snap.metrics;
+
+  const gpEl = document.getElementById('meta-kpi-goodput');
+  gpEl.textContent = `${m.goodputPct.toFixed(0)}%`;
+  gpEl.className = m.goodputPct < 40 ? 'kpi-value accent-red' : m.goodputPct < 85 ? 'kpi-value accent-amber' : 'kpi-value accent-green';
+
+  document.getElementById('meta-kpi-rps').textContent = `${Math.round(m.totalArrivalRps)} / ${Math.round(m.retryRps)}`;
+
+  const p99El = document.getElementById('meta-kpi-p99');
+  p99El.textContent = `${m.p99LatencyMs} ms`;
+  p99El.className = m.p99LatencyMs > m.timeoutMs ? 'kpi-value accent-red' : 'kpi-value';
+
+  const qEl = document.getElementById('meta-kpi-queue');
+  qEl.textContent = m.queueDepth;
+  qEl.className = m.queueDepth > 150 ? 'kpi-value accent-red' : m.queueDepth > 40 ? 'kpi-value accent-amber' : 'kpi-value';
+
+  document.getElementById('meta-kpi-zombie').textContent = `${Math.round(m.zombieWorkRps)}`;
+
+  // State Badge
+  const badge = document.getElementById('meta-state-badge');
+  badge.textContent = t(`metastable.states.${m.state}`);
+  if (m.state === SYSTEM_STATES.METASTABLE_COLLAPSE) {
+    badge.className = 'status-badge badge-danger';
+  } else if (m.state === SYSTEM_STATES.VULNERABLE) {
+    badge.className = 'status-badge badge-warn';
+  } else if (m.state === SYSTEM_STATES.RECOVERING) {
+    badge.className = 'status-badge badge-recover';
+  } else {
+    badge.className = 'status-badge badge-healthy';
+  }
+
+  document.getElementById('meta-play').textContent = state.metaPlaying ? t('common.pause') : t('common.play');
+
+  // Pipeline SVG
+  document.getElementById('meta-pipeline-svg').innerHTML = renderMetaPipelineSVG(snap);
+
+  // Dual Charts
+  const maxRps = Math.max(220, ...snap.history.map((h) => h.totalArrivalRps * 1.15));
+  document.getElementById('meta-chart-rps').innerHTML = renderChartSVG({
+    history: snap.history,
+    yMin: 0,
+    yMax: Math.ceil(maxRps / 50) * 50,
+    series: [
+      { label: 'Total RPS', color: 'var(--blue)', accessor: (h) => h.totalArrivalRps, width: 1.9 },
+      { label: 'Retry RPS', color: 'var(--red)', fill: 'rgba(220, 38, 38, 0.14)', accessor: (h) => h.retryRps, width: 1.9 },
+      { label: 'Goodput', color: 'var(--green)', fill: 'rgba(21, 128, 61, 0.13)', accessor: (h) => h.goodputRps, width: 2.4 },
+    ],
+    shadePredicate: (h) => h.spikeInTick,
+  });
+
+  const maxLat = Math.max(m.timeoutMs * 1.5, ...snap.history.map((h) => h.p99LatencyMs * 1.1), 1200);
+  document.getElementById('meta-chart-lat').innerHTML = renderChartSVG({
+    history: snap.history,
+    yMin: 0,
+    yMax: Math.ceil(maxLat / 200) * 200,
+    series: [
+      { label: 'P99 (ms)', color: m.p99LatencyMs > m.timeoutMs ? 'var(--red)' : 'var(--blue)', fill: 'rgba(29, 78, 216, 0.08)', accessor: (h) => h.p99LatencyMs, width: 2.3 },
+    ],
+    refLines: [
+      { value: m.timeoutMs, color: 'var(--red)', label: `TIMEOUT ${m.timeoutMs}ms` },
+    ],
+    shadePredicate: (h) => h.spikeInTick,
+  });
+
+  // Trace
+  const traceEl = document.getElementById('meta-trace');
+  if (snap.eventLog.length === 0) {
+    traceEl.innerHTML = `<div class="trace-empty">${esc(t('common.noEvents'))}</div>`;
+  } else {
+    traceEl.innerHTML = snap.eventLog
+      .map((evt) => {
+        const f = formatMetaEvent(evt);
+        return `<div class="trace-item"><span class="trace-ts">${evt.timeSec.toFixed(1)}s</span><span class="${f.cls}">${esc(f.msg)}</span></div>`;
+      })
+      .join('');
+  }
+}
+
+/* =========================================================================
+ * I18N & Theme Application
+ * ========================================================================= */
+function applyI18n() {
+  document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    const val = t(key);
+    if (val !== key) {
+      el.textContent = val;
+    }
+  });
+  document.getElementById('lang-en').classList.toggle('active', state.lang === 'en');
+  document.getElementById('lang-zh').classList.toggle('active', state.lang === 'zh');
+  updateThemeLabel();
+  renderAll();
+}
+
+function updateThemeLabel() {
+  const lbl = document.getElementById('theme-label');
+  lbl.textContent = state.theme === 'dark' ? t('common.themeLight') : t('common.themeDark');
+}
+
+function renderAll() {
+  renderGmp();
+  renderTriColorGC();
+  renderMemLimit();
+  renderMetastable();
+}
+
+/* =========================================================================
+ * Loops & Timers
+ * ========================================================================= */
+function restartGmpLoop() {
+  if (state.gmpTimer) {
+    clearInterval(state.gmpTimer);
+    state.gmpTimer = null;
+  }
+  if (!state.gmpPlaying) return;
+  const interval = Math.max(85, Math.round(GMP_BASE_TICK_MS / state.gmpSpeed));
+  state.gmpTimer = setInterval(() => {
+    if (state.activeTab !== 'gmp') return;
+    state.gmp.step(1);
+    renderGmp();
+  }, interval);
+}
+
+function restartMemLoop() {
+  if (state.memTimer) {
+    clearInterval(state.memTimer);
+    state.memTimer = null;
+  }
+  if (!state.memPlaying) return;
+  state.memTimer = setInterval(() => {
+    if (state.activeTab !== 'gc') return;
+    state.mem.step(1);
+    renderMemLimit();
+  }, MEM_TICK_MS);
+}
+
+function restartMetaLoop() {
+  if (state.metaTimer) {
+    clearInterval(state.metaTimer);
+    state.metaTimer = null;
+  }
+  if (!state.metaPlaying) return;
+  state.metaTimer = setInterval(() => {
+    if (state.activeTab !== 'metastable') return;
+    state.meta.step(1);
+    renderMetastable();
+  }, META_TICK_MS);
+}
+
+/* =========================================================================
+ * Event Bindings
+ * ========================================================================= */
+function bindEvents() {
+  // Tab navigation
+  document.querySelectorAll('.lab-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      state.activeTab = tab;
+      document.querySelectorAll('.lab-tab').forEach((b) => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      document.querySelectorAll('.lab-panel').forEach((p) => {
+        p.classList.toggle('active', p.dataset.panel === tab);
+      });
+      renderAll();
+    });
+  });
+
+  // Language switch
+  document.getElementById('lang-en').addEventListener('click', () => {
+    state.lang = 'en';
+    applyI18n();
+  });
+  document.getElementById('lang-zh').addEventListener('click', () => {
+    state.lang = 'zh';
+    applyI18n();
+  });
+
+  // Theme switch
+  document.getElementById('theme-toggle').addEventListener('click', () => {
+    state.theme = state.theme === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', state.theme);
+    updateThemeLabel();
+  });
+
+  // Lab 1: GMP Controls
+  document.getElementById('gmp-play').addEventListener('click', () => {
+    state.gmpPlaying = !state.gmpPlaying;
+    restartGmpLoop();
+    renderGmp();
+  });
+  document.getElementById('gmp-step').addEventListener('click', () => {
+    state.gmp.step(1);
+    renderGmp();
+  });
+  document.getElementById('gmp-reset').addEventListener('click', () => {
+    seedGmpDemo();
+    renderGmp();
+  });
+  document.getElementById('gmp-speed').addEventListener('input', (e) => {
+    state.gmpSpeed = Number(e.target.value);
+    document.getElementById('gmp-speed-val').textContent = `${state.gmpSpeed.toFixed(1)}×`;
+    restartGmpLoop();
+  });
+  document.getElementById('gmp-procs').addEventListener('input', (e) => {
+    const val = Number(e.target.value);
+    document.getElementById('gmp-procs-val').textContent = String(val);
+    state.gmp.setGomaxprocs(val);
+    renderGmp();
+  });
+  document.getElementById('gmp-spawn-cpu').addEventListener('click', () => {
+    state.gmp.spawnG('cpu');
+    renderGmp();
+  });
+  document.getElementById('gmp-spawn-net').addEventListener('click', () => {
+    state.gmp.spawnG('netio');
+    renderGmp();
+  });
+  document.getElementById('gmp-spawn-sys').addEventListener('click', () => {
+    state.gmp.spawnG('syscall');
+    renderGmp();
+  });
+  document.getElementById('gmp-burst').addEventListener('click', () => {
+    state.gmp.burstSkewed(24, 0);
+    state.gmp.step(1);
+    renderGmp();
+  });
+  document.getElementById('gmp-grq-test').addEventListener('click', () => {
+    // Place a target G in GRQ and fast-forward P0 right up to schedtick 60 so next tick triggers %61 GRQ check!
+    state.gmp.spawnG('cpu', { toGRQ: true, work: 6 });
+    const p0 = state.gmp.procs[0];
+    if (p0) {
+      const rem = SCHED_TICK_GRQ_INTERVAL - 1 - (p0.schedtick % SCHED_TICK_GRQ_INTERVAL);
+      p0.schedtick += rem;
+      state.gmp.spawnG('cpu', { targetP: 0, work: 2 });
+      state.gmp.spawnG('cpu', { targetP: 0, work: 2 });
+      p0.runningG = null;
+      p0.state = 'idle';
+    }
+    state.gmp.step(1);
+    renderGmp();
+  });
+
+  // Lab 2A: Tri-Color GC Controls
+  document.getElementById('gc-barrier-toggle').addEventListener('change', (e) => {
+    const enabled = e.target.checked;
+    state.gc.reset(enabled);
+    renderTriColorGC();
+  });
+  document.getElementById('gc-step').addEventListener('click', () => {
+    state.gc.step();
+    renderTriColorGC();
+  });
+  document.getElementById('gc-mutate').addEventListener('click', () => {
+    state.gc.triggerMutation();
+    renderTriColorGC();
+  });
+  document.getElementById('gc-run-sweep').addEventListener('click', () => {
+    state.gc.runToCompletion();
+    renderTriColorGC();
+  });
+  document.getElementById('gc-replay-safe').addEventListener('click', () => {
+    state.gc.reset(true);
+    state.gc.triggerMutation();
+    state.gc.runToCompletion();
+    renderTriColorGC();
+  });
+  document.getElementById('gc-reset').addEventListener('click', () => {
+    state.gc.reset(state.gc.writeBarrierEnabled);
+    renderTriColorGC();
+  });
+
+  // Lab 2B: GOMEMLIMIT Controls
+  document.getElementById('mem-play').addEventListener('click', () => {
+    state.memPlaying = !state.memPlaying;
+    restartMemLoop();
+    renderMemLimit();
+  });
+  document.getElementById('mem-step').addEventListener('click', () => {
+    state.mem.step(1);
+    renderMemLimit();
+  });
+  document.getElementById('mem-reset').addEventListener('click', () => {
+    state.mem.reset();
+    syncMemSlidersFromSim();
+    renderMemLimit();
+  });
+  document.getElementById('mem-spiral').addEventListener('click', () => {
+    state.mem.triggerDeathSpiral();
+    state.mem.step(16);
+    syncMemSlidersFromSim();
+    renderMemLimit();
+  });
+  document.getElementById('mem-fix').addEventListener('click', () => {
+    state.mem.applyFix();
+    state.mem.step(14);
+    syncMemSlidersFromSim();
+    renderMemLimit();
+  });
+  document.getElementById('mem-live').addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    document.getElementById('mem-live-val').textContent = `${v} MB`;
+    state.mem.setParams({ liveSetMB: v });
+    renderMemLimit();
+  });
+  document.getElementById('mem-alloc').addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    document.getElementById('mem-alloc-val').textContent = `${v} MB/s`;
+    state.mem.setParams({ allocRateMBs: v });
+    renderMemLimit();
+  });
+  document.getElementById('mem-gogc').addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    document.getElementById('mem-gogc-val').textContent = `${v}%`;
+    state.mem.setParams({ gogc: v });
+    renderMemLimit();
+  });
+  document.getElementById('mem-limit').addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    document.getElementById('mem-limit-val').textContent = `${v} MB`;
+    state.mem.setParams({ gomemlimitMB: v });
+    renderMemLimit();
+  });
+
+  // Lab 3: Metastable Failure Controls
+  document.getElementById('meta-spike').addEventListener('click', () => {
+    state.meta.injectSpike(5);
+    renderMetastable();
+  });
+  document.getElementById('meta-play').addEventListener('click', () => {
+    state.metaPlaying = !state.metaPlaying;
+    restartMetaLoop();
+    renderMetastable();
+  });
+  document.getElementById('meta-step').addEventListener('click', () => {
+    state.meta.step(1);
+    renderMetastable();
+  });
+  document.getElementById('meta-reset').addEventListener('click', () => {
+    state.meta.reset();
+    document.getElementById('meta-organic').value = 100;
+    document.getElementById('meta-organic-val').textContent = '100';
+    document.getElementById('meta-timeout').value = 800;
+    document.getElementById('meta-timeout-val').textContent = '800 ms';
+    document.getElementById('meta-pol-imm').classList.add('active');
+    document.getElementById('meta-pol-exp').classList.remove('active');
+    document.getElementById('meta-tog-budget').checked = false;
+    document.getElementById('meta-tog-shed').checked = false;
+    document.getElementById('meta-tog-sf').checked = false;
+    renderMetastable();
+  });
+  document.getElementById('meta-organic').addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    document.getElementById('meta-organic-val').textContent = String(v);
+    state.meta.setConfig({ organicRps: v });
+    renderMetastable();
+  });
+  document.getElementById('meta-timeout').addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    document.getElementById('meta-timeout-val').textContent = `${v} ms`;
+    state.meta.setConfig({ timeoutMs: v });
+    renderMetastable();
+  });
+  document.getElementById('meta-pol-imm').addEventListener('click', () => {
+    state.meta.setConfig({ retryPolicy: RETRY_POLICIES.IMMEDIATE });
+    document.getElementById('meta-pol-imm').classList.add('active');
+    document.getElementById('meta-pol-exp').classList.remove('active');
+    renderMetastable();
+  });
+  document.getElementById('meta-pol-exp').addEventListener('click', () => {
+    state.meta.setConfig({ retryPolicy: RETRY_POLICIES.EXP_BACKOFF_JITTER });
+    document.getElementById('meta-pol-exp').classList.add('active');
+    document.getElementById('meta-pol-imm').classList.remove('active');
+    renderMetastable();
+  });
+  document.getElementById('meta-tog-budget').addEventListener('change', (e) => {
+    state.meta.setConfig({ retryBudgetEnabled: e.target.checked });
+    renderMetastable();
+  });
+  document.getElementById('meta-tog-shed').addEventListener('change', (e) => {
+    state.meta.setConfig({ loadSheddingEnabled: e.target.checked });
+    renderMetastable();
+  });
+  document.getElementById('meta-tog-sf').addEventListener('change', (e) => {
+    state.meta.setConfig({ singleflightEnabled: e.target.checked });
+    renderMetastable();
+  });
+
+  // Keyboard shortcuts (Space = Play/Pause active lab, '.' = Step active lab)
+  document.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (state.activeTab === 'gmp') {
+        state.gmpPlaying = !state.gmpPlaying;
+        restartGmpLoop();
+        renderGmp();
+      } else if (state.activeTab === 'gc') {
+        state.memPlaying = !state.memPlaying;
+        restartMemLoop();
+        renderMemLimit();
+      } else if (state.activeTab === 'metastable') {
+        state.metaPlaying = !state.metaPlaying;
+        restartMetaLoop();
+        renderMetastable();
+      }
+    } else if (e.key === '.') {
+      e.preventDefault();
+      if (state.activeTab === 'gmp') {
+        state.gmp.step(1);
+        renderGmp();
+      } else if (state.activeTab === 'gc') {
+        state.gc.step();
+        renderTriColorGC();
+      } else if (state.activeTab === 'metastable') {
+        state.meta.step(1);
+        renderMetastable();
+      }
+    }
+  });
+}
+
+/* =========================================================================
+ * Bootstrap
+ * ========================================================================= */
+seedGmpDemo();
+syncMemSlidersFromSim();
+bindEvents();
+applyI18n();
+restartGmpLoop();
+restartMemLoop();
+restartMetaLoop();
+
+// Expose deterministic inspection handle for automated browser verification
+window.__GoRuntimeLab = {
+  state,
+  renderAll,
+  applyI18n,
+};
+
+  };
+
+  __require('./app.js');
+})();
+
+  </script>
+</body>
+</html>

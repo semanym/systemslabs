@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DecisionLab — 4 Mathematical Laws of Real-World Decision-Making</title>
+  <style>
+/* DecisionLab — Daylight Editorial Paper + Crisp Obsidian Dark Mode */
+
+:root {
+  --bg: #f8f5ef;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --surface-alt: #f2ede4;
+  --ink: #1c1917;
+  --ink-soft: #44403c;
+  --muted: #78716c;
+  --border: #e6dfd3;
+  --border-strong: #cfc5b4;
+  --blue: #2563eb;
+  --green: #059669;
+  --red: #dc2626;
+  --amber: #d97706;
+  --violet: #7c3aed;
+  --teal: #0d9488;
+  --tn-fill: #e7e2d8;
+  --shadow: 0 1px 2px rgba(28, 25, 23, 0.05), 0 6px 20px rgba(28, 25, 23, 0.04);
+  --radius: 12px;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+[data-theme="dark"] {
+  --bg: #111317;
+  --surface: #181b21;
+  --card: #181b21;
+  --surface-alt: #21252e;
+  --ink: #f3efe8;
+  --ink-soft: #d1cdc4;
+  --muted: #949ba8;
+  --border: #2a2f3a;
+  --border-strong: #3f4656;
+  --blue: #60a5fa;
+  --green: #34d399;
+  --red: #f87171;
+  --amber: #fbbf24;
+  --violet: #a78bfa;
+  --teal: #2dd4bf;
+  --tn-fill: #272c38;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-inner {
+  max-width: 1220px; margin: 0 auto; padding: 10px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: baseline; gap: 8px; }
+.brand-mark { font-weight: 800; font-size: 1.12rem; letter-spacing: -0.02em; }
+.brand-dot { color: var(--blue); }
+.brand-sub { font-size: 0.76rem; color: var(--muted); }
+
+.tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+.tab-btn {
+  appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--ink-soft);
+  padding: 5px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px; transition: all 0.14s ease; white-space: nowrap;
+}
+.tab-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+.tab-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tab-num { font-family: var(--font-mono); font-size: 0.73rem; opacity: 0.72; }
+
+.top-actions { display: flex; gap: 8px; }
+.pill-btn {
+  appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+  padding: 6px 11px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+}
+.pill-btn:hover { border-color: var(--blue); }
+
+.main-wrap { max-width: 1220px; margin: 0 auto; padding: 18px 20px 40px; }
+
+.hero-card {
+  background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--blue);
+  border-radius: var(--radius); padding: 15px 20px; margin-bottom: 14px; box-shadow: var(--shadow);
+}
+.hero-card h1 { margin: 0 0 5px; font-size: 1.28rem; line-height: 1.3; letter-spacing: -0.02em; }
+.hero-card p { margin: 0; font-size: 0.9rem; color: var(--ink-soft); }
+
+.controls-card, .subpanel-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 18px; margin-bottom: 14px; box-shadow: var(--shadow);
+}
+.preset-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.preset-btn {
+  appearance: none; border: 1px solid var(--border); background: var(--surface-alt); color: var(--ink);
+  padding: 5px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+}
+.preset-btn:hover { border-color: var(--blue); }
+.preset-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+.preset-btn.danger { border-color: color-mix(in srgb, var(--red) 45%, var(--border)); color: var(--red); }
+.preset-btn.danger.active { background: var(--red); border-color: var(--red); color: #fff; }
+
+.action-btn {
+  appearance: none; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+  padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+}
+.action-btn:hover { border-color: var(--blue); color: var(--blue); }
+.action-btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.action-btn.primary:hover { opacity: 0.92; color: #fff; }
+.action-btn.good { border-color: var(--green); color: var(--green); }
+.action-btn.bad { border-color: var(--red); color: var(--red); }
+
+.slider-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px 18px; align-items: end; }
+.slider-item label { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 5px; }
+.val-pill { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); background: var(--surface-alt); padding: 1px 7px; border-radius: 6px; font-size: 0.78rem; }
+input[type="range"] { width: 100%; accent-color: var(--blue); cursor: pointer; margin: 0; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 15px; box-shadow: var(--shadow); }
+.kpi-label { font-size: 0.75rem; font-weight: 600; color: var(--muted); margin-bottom: 3px; }
+.kpi-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 1.28rem; font-weight: 700; line-height: 1.2; }
+.kpi-sub { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+
+.c-green { color: var(--green); } .c-red { color: var(--red); } .c-blue { color: var(--blue); }
+.c-amber { color: var(--amber); } .c-violet { color: var(--violet); } .c-teal { color: var(--teal); }
+
+.charts-grid { display: grid; grid-template-columns: 1.22fr 1fr; gap: 14px; margin-bottom: 14px; }
+.charts-grid.even { grid-template-columns: 1fr 1fr; }
+@media (max-width: 880px) { .charts-grid, .charts-grid.even { grid-template-columns: 1fr; } }
+
+.chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 13px 16px 11px; box-shadow: var(--shadow); min-width: 0; }
+.chart-title { margin: 0 0 2px; font-size: 0.93rem; font-weight: 700; }
+.chart-sub { margin: 0 0 9px; font-size: 0.77rem; color: var(--muted); }
+
+.subpanel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 11px; }
+.subpanel-head h2 { margin: 0 0 2px; font-size: 1rem; }
+.subpanel-head p { margin: 0; font-size: 0.79rem; color: var(--muted); }
+
+.legend-strip { display: flex; flex-wrap: wrap; gap: 7px 14px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.legend-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.legend-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+
+.takeaway-card { background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 18px; }
+.takeaway-card h3 { margin: 0 0 6px; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.takeaway-card ul { margin: 0; padding-left: 18px; font-size: 0.85rem; color: var(--ink-soft); }
+.takeaway-card li + li { margin-top: 4px; }
+
+/* SVG shared typography & primitives */
+.lab-svg { width: 100%; height: auto; display: block; }
+.svg-grid { stroke: var(--border); stroke-width: 1; }
+.svg-zero-line { stroke: var(--border-strong); stroke-width: 1.4; stroke-dasharray: 4 3; }
+.svg-ref-dashed { stroke-width: 1.5; stroke-dasharray: 4 3; }
+.svg-tick { fill: var(--muted); font-size: 11px; font-family: var(--font-mono); }
+.svg-micro { fill: var(--muted); font-size: 10px; font-family: var(--font-mono); }
+.svg-axis-label { fill: var(--muted); font-size: 11px; font-weight: 600; font-family: var(--font-sans); }
+.svg-anno { font-size: 11.5px; font-weight: 700; font-family: var(--font-mono); }
+.svg-halo { paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.svg-legend-title { fill: var(--ink); font-size: 11.5px; font-weight: 700; font-family: var(--font-sans); }
+.svg-area-label { fill: #ffffff; font-size: 11px; font-weight: 700; font-family: var(--font-sans); paint-order: stroke; stroke: rgba(0, 0, 0, 0.48); stroke-width: 2.5px; }
+.svg-heat-num { fill: #ffffff; font-size: 10.5px; font-weight: 700; font-family: var(--font-mono); paint-order: stroke; stroke: rgba(0, 0, 0, 0.35); stroke-width: 2px; }
+.svg-ruin-label { fill: var(--red); font-size: 11px; font-weight: 700; font-family: var(--font-sans); }
+
+.kelly-band { fill: var(--blue); fill-opacity: 0.08; }
+.kelly-spaghetti { stroke: var(--muted); stroke-opacity: 0.22; stroke-width: 1; }
+.kelly-mean-line { stroke: var(--green); stroke-width: 2.6; stroke-dasharray: 6 4; }
+.kelly-median-line { stroke: var(--red); stroke-width: 2.8; }
+.kelly-growth-line { stroke: var(--blue); stroke-width: 2.8; }
+.kelly-ruin-zone { fill: var(--red); fill-opacity: 0.1; }
+
+  
+/* SystemsLabs Portal Breadcrumb */
+.sl-portal-bar{background:var(--surface-alt,#f4f3ee);border-bottom:1px solid var(--border,#dfddd4);font-size:11px;line-height:1.25}
+.sl-portal-bar-inner{max-width:1320px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.sl-portal-back{display:inline-flex;align-items:center;gap:6px;color:var(--ink,#111318);text-decoration:none;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;flex-shrink:0}
+.sl-portal-back:hover{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-portal-siblings a{color:var(--ink-muted,var(--ink-2,var(--muted,#676e7c)));text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-portal-siblings a:hover,.sl-portal-siblings a.sl-cur{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings a.sl-cur{font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html" class="sl-cur">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">DecisionLab<span class="brand-dot">.</span></span>
+        <span class="brand-sub" id="brand-sub"></span>
+      </div>
+      <nav class="tabs" id="lab-tabs" aria-label="Labs"></nav>
+      <div class="top-actions">
+        <button class="pill-btn" id="lang-btn" type="button">EN</button>
+        <button class="pill-btn" id="theme-btn" type="button">深色</button>
+      </div>
+    </div>
+  </header>
+  <main class="main-wrap" id="lab-root"></main>
+  <script>
+(() => {
+
+'use strict';
+
+// --- i18n.js ---
+
+const _mod_i18n = (() => {
+// Bilingual (中文 / EN) copy for DecisionLab — compact, editorial
+
+const I18N = {
+  zh: {
+    brandSub: '现实决策的四大反直觉数学法则',
+    langToggle: 'EN',
+    themeDark: '深色',
+    themeLight: '浅色',
+    tabs: [
+      { id: 'kelly', num: '01', label: '凯利与遍历性' },
+      { id: 'bayes', num: '02', label: '贝叶斯与告警疲劳' },
+      { id: 'ipd', num: '03', label: '噪声囚徒博弈' },
+      { id: 'bandit', num: '04', label: '37% 与多臂老虎机' },
+    ],
+    kelly: {
+      headline: '期望收益为正（+5%/轮），为什么满仓下注反而会亏光？',
+      hook: '乘法世界里，群体均值（系综平均）会被极少数暴富者拉上天，绝大多数人的真实轨迹（中位数）却滑向归零。',
+      presets: { optimal: '最优凯利 f*', half: '半凯利 0.5f*', overbet: '过度下注 2.2f*（破产区）', fullbet: '全仓 100%（遍历性陷阱）' },
+      controls: { f: '下注比例 f', p: '胜率 p', b: '盈利赔率 +b', a: '亏损比例 -a', reseed: '重新模拟 150 人' },
+      kpis: { optF: '最优凯利 f*', logG: '对数增长率 g(f)', mean: '100 轮群体均值', median: '100 轮个人中位数', arith: '单轮算术期望', ruinTag: '破产区 g < 0', safeTag: '复利增长区' },
+      charts: {
+        trajTitle: '150 个平行宇宙的财富轨迹（对数坐标）',
+        trajSub: '绿虚线 = 群体平均 · 红实线 = 个人中位数 · 灰细线 = 个体轨迹',
+        growthTitle: '预期对数增长率曲线 g(f)',
+        growthSub: '超过 2f* 坠入红色破产区：算术期望为正，长期复利却为负',
+        meanTag: '均值', medianTag: '中位数', roundsAxis: '博弈轮数（100 轮）', wealthAxis: '相对财富（对数）', betFracAxis: '单轮下注比例 f', ruinZone: '破产区 g(f) < 0',
+      },
+      takeawayTitle: '核心决策模型',
+      takeaways: [
+        '时间平均 ≠ 群体平均：你只能活在自己这一条轨迹里，不能和平行宇宙的 149 个自己平分收益。',
+        '过度下注比保守下注致命得多：半凯利（0.5f*）保留 75% 的最优复利增速却砍掉一半波动；超过 2f* 直接负复利。',
+      ],
+    },
+    bayes: {
+      headline: '99% 准确率的告警响了，为什么 91% 都是误报？',
+      hook: '当真实故障极罕见（基础率 0.1%）时，庞大的正常样本乘以 1% 误报率，会淹没真正命中的告警。',
+      presets: { sre: 'SRE 罕见故障 (0.1%)', medical: '罕见病筛查 (0.5%)', abtest: 'A/B 假阳性 (5%)', hiring: '招聘面试信号 (15%)' },
+      controls: { prior: '先验基础率 P(H)', sens: '灵敏度（召回率）', spec: '特异度（1 − 误报率）', addPos: '+ 正向信号', addNeg: '+ 负向信号', resetChain: '重置证据链' },
+      kpis: { post1: '单次告警后验 P(H|+)', fdr: '误报占比（告警疲劳）', lrPos: '正向似然比 LR+', chainFinal: '连续证据最终后验' },
+      charts: {
+        unitTitle: '面积等比贝叶斯单位正方形（每 10,000 样本）',
+        unitSub: '横轴为先验占比，纵轴为信号触发率；下方条图放大展示所有告警中的真假比例',
+        chainTitle: '序贯贝叶斯证据链（独立信号叠加）',
+        chainSub: '点击「+ 正向 / 负向信号」，看多重独立验证如何把 9% 误报陷阱拉升至 99.9%',
+        priorAxis: '真实事件先验占比', signalAxis: '信号触发率',
+        tp: '真阳性 TP（命中）', fp: '假阳性 FP（误报）', fn: '假阴性 FN（漏报）', tn: '真阴性 TN（静默）',
+        sliverNote: '极罕见先验已保留最小可见细条', zoomAlarmTitle: '放大看「所有触发告警」中的真假占比：',
+        trueHit: '真故障', falseAlarm: '误报', priorShort: '先验', evidenceAxis: '独立证据序贯更新步骤',
+      },
+      takeawayTitle: '核心决策模型',
+      takeaways: [
+        '忽略先验概率（基础率谬误）是 SRE 告警疲劳、A/B 假发现与过度医疗的共同根因。',
+        '破解低基础率陷阱的关键不是追求单探针 99.99%，而是叠加 2~3 个独立维度信号做序贯贝叶斯更新。',
+      ],
+    },
+    ipd: {
+      headline: '加入 8% 现实误解后，为什么「严格以牙还牙」会坠入复仇螺旋？',
+      hook: '无噪声世界里一报还一报称霸全场；但只要偶尔手滑或通信出错，它就会和同类陷入无休止的互相报复。',
+      presets: { clean: '理想无噪声 (0%)', real: '现实误解噪声 (8%)', chaos: '高噪声混乱 (15%)' },
+      controls: { noise: '通信 / 执行噪声', rounds: '每场对局轮数', step1: '演化 +1 代', run20: '演化 +20 代', reset: '重置均等种群' },
+      strategies: { gtft: '宽容 TFT (10%)', tft: '一报还一报 (TFT)', pavlov: '巴甫洛夫 (赢留输换)', grudger: '记仇者', detective: '侦探策略', allc: '永远合作', alld: '永远背叛' },
+      shortNames: { gtft: 'GTFT', tft: 'TFT', pavlov: 'Pavlov', grudger: 'Grudger', detective: 'Detect', allc: 'AllC', alld: 'AllD' },
+      kpis: { gen: '当前演化代数', leader: '种群霸主', gtftVsTft: 'GTFT vs TFT 份额', grudgerShare: '记仇者存活份额' },
+      charts: {
+        popTitle: '7 大策略演化种群份额（复制者动力学）',
+        popSub: '横轴为演化代数，纵轴为群体占比；观察噪声如何逆转宽容与严苛策略的命运',
+        matrixTitle: '7×7 策略两两对局均分热力图',
+        matrixSub: '行策略对阵列策略单轮期望得分（CC=3, DC=5, DD=1, CD=0）',
+        genAxis: '演化代数 (Generations)',
+      },
+      takeawayTitle: '核心决策模型',
+      takeaways: [
+        '零噪声时，善良、可激怒、清晰可预测的 TFT 完胜纯背叛者；但真实世界永远存在误解与延迟。',
+        '噪声环境中，带 10% 宽容度的 Generous TFT 与自纠错的 Pavlov 能打破复仇死循环，淘汰记仇者与严格 TFT。',
+      ],
+    },
+    bandit: {
+      headline: '何时该停止考察立刻出手？又该把多少预算留给「探索未知」？',
+      hook: '最优停时给出经典的 37% 观察阈值；而可重复试错时，UCB1 与汤普森采样用不确定性定价甩开纯贪心。',
+      sec: {
+        title: 'A · 37% 秘书问题模拟器（最优停时）',
+        sub: '跳过前 r% 候选人只看不选记录最高分，之后遇到第一个超越者立刻录用',
+        explore: '观察期比例 r%', candidates: '候选总数 N', runBtn: '重跑 1,000 次实验',
+        kBest: '选中第 1 名（实测）', kTheory: '理论命中率', kTop3: '选中前 3 名', kLast: '被迫保底（末位）',
+        exploreAxis: '先看后选观察比例 r%', secTitle: '秘书问题最优命中率曲线',
+      },
+      mab: {
+        title: 'B · 5 臂老虎机探索 vs 利用对决',
+        sub: '4 种策略在相同 5 臂环境竞赛（45 次蒙特卡洛平均），累计遗憾越低越优',
+        horizon: '总拉动次数 T', reseed: '重排 5 臂胜率',
+        algos: { greedy: '纯贪心', eps: 'ε-贪心', ucb1: 'UCB1', thompson: '汤普森' },
+        regretTitle: '累计遗憾曲线（越低越优）', armsTitle: '各策略在 5 臂上的拉动分配（★ 最优臂）', pullsAxis: '实验步数 t',
+      },
+      takeawayTitle: '核心决策模型',
+      takeaways: [
+        '不可回头的一次性选择（招聘/买房/Offer）：过早出手缺少参照，过晚出手错过最佳，1/e ≈ 36.8% 是精准平衡点。',
+        '可重复试错的在线决策（推荐/实验/分流）：纯贪心容易锁死局部解，汤普森采样与 UCB1 实现了次线性遗憾。',
+      ],
+    },
+  },
+  en: {
+    brandSub: '4 Laws of Real-World Decisions',
+    langToggle: '中文',
+    themeDark: 'Dark',
+    themeLight: 'Light',
+    tabs: [
+      { id: 'kelly', num: '01', label: 'Kelly & Ergodicity' },
+      { id: 'bayes', num: '02', label: 'Bayes & Alert Fatigue' },
+      { id: 'ipd', num: '03', label: 'Noisy Dilemma' },
+      { id: 'bandit', num: '04', label: '37% Rule & Bandits' },
+    ],
+    kelly: {
+      headline: 'Positive EV (+5%/round) — yet betting 100% drives you to ruin.',
+      hook: 'In multiplicative games, the ensemble average skyrockets on lucky outliers while the typical individual trajectory collapses toward zero.',
+      presets: { optimal: 'Optimal Kelly f*', half: 'Half-Kelly 0.5f*', overbet: 'Over-bet 2.2f* (Ruin!)', fullbet: 'Full 100% (Ergodicity Trap)' },
+      controls: { f: 'Bet Fraction f', p: 'Win Prob p', b: 'Win Gain +b', a: 'Loss Drop -a', reseed: 'Reseed 150 Agents' },
+      kpis: { optF: 'Optimal Kelly f*', logG: 'Log-Growth g(f)', mean: '100-Round Ensemble Mean', median: '100-Round Median Agent', arith: 'Arithmetic EV / Round', ruinTag: 'RUIN ZONE g < 0', safeTag: 'Compounding Zone' },
+      charts: {
+        trajTitle: '150 Parallel Wealth Trajectories (Log Scale)',
+        trajSub: 'Green dashed = Ensemble Mean · Red solid = Median Individual · Faint = Sample paths',
+        growthTitle: 'Expected Log-Growth Curve g(f)',
+        growthSub: 'Past 2f* lies the red Ruin Zone: positive arithmetic EV but negative compounding',
+        meanTag: 'Mean', medianTag: 'Median', roundsAxis: 'Rounds (T = 100)', wealthAxis: 'Wealth (Log Scale)', betFracAxis: 'Bet Fraction f', ruinZone: 'Ruin Zone g(f) < 0',
+      },
+      takeawayTitle: 'Mental Model',
+      takeaways: [
+        'Time average ≠ ensemble average: you live along one timeline, not the mean across 150 parallel universes.',
+        'Over-betting is far deadlier than under-betting: Half-Kelly keeps 75% of optimal growth at half the variance; >2f* guarantees long-run decay.',
+      ],
+    },
+    bayes: {
+      headline: 'A 99%-accurate alert just fired — why is it a false alarm 91% of the time?',
+      hook: 'When true incidents are rare (0.1% base rate), a 1% false-positive rate across 99.9% healthy traffic swamps true positives 10-to-1.',
+      presets: { sre: 'SRE Rare Incident (0.1%)', medical: 'Medical Screening (0.5%)', abtest: 'A/B Test FDR (5%)', hiring: 'Hiring Signal (15%)' },
+      controls: { prior: 'Prior Base Rate P(H)', sens: 'Sensitivity (TPR)', spec: 'Specificity (1 − FPR)', addPos: '+ Positive Signal', addNeg: '+ Negative Signal', resetChain: 'Reset Chain' },
+      kpis: { post1: '1-Signal Posterior P(H|+)', fdr: 'False Alarm Share', lrPos: 'Positive Bayes Factor', chainFinal: 'Sequential Posterior' },
+      charts: {
+        unitTitle: 'Area-Proportional Bayes Unit Square (per 10,000 cases)',
+        unitSub: 'Width = true base rate, height = signal rate; bottom bar zooms into positive alarms only',
+        chainTitle: 'Sequential Bayesian Evidence Chain',
+        chainSub: 'Add independent + / − signals to watch corroboration climb from 9% to 99.9%',
+        priorAxis: 'True Base Rate P(H)', signalAxis: 'Signal Rate',
+        tp: 'True Positive (TP)', fp: 'False Positive (FP)', fn: 'False Negative (FN)', tn: 'True Negative (TN)',
+        sliverNote: 'Rare prior shown with minimum visible sliver', zoomAlarmTitle: 'Zoomed inside ALL triggered alarms (TP vs FP):',
+        trueHit: 'True Incident', falseAlarm: 'False Alarm', priorShort: 'Prior', evidenceAxis: 'Independent Sequential Evidence Steps',
+      },
+      takeawayTitle: 'Mental Model',
+      takeaways: [
+        'Base-rate neglect drives SRE alert fatigue, A/B test false discoveries, and medical over-diagnosis.',
+        'Instead of chasing a mythical 99.99% single probe, stack 2–3 independent signals for multiplicative Bayesian updates.',
+      ],
+    },
+    ipd: {
+      headline: 'Add 8% real-world noise — and strict Tit-for-Tat falls into a vendetta spiral.',
+      hook: 'In a noiseless lab, Tit-for-Tat & Grudger thrive. Add realistic miscommunication, and strict retaliation traps partners in mutual defection.',
+      presets: { clean: 'Zero Noise (0%)', real: 'Real-World Noise (8%)', chaos: 'High Chaos (15%)' },
+      controls: { noise: 'Communication Noise', rounds: 'Rounds / Match', step1: 'Step +1 Gen', run20: 'Run +20 Gens', reset: 'Reset Equal Pop' },
+      strategies: { gtft: 'Generous TFT (10%)', tft: 'Tit-for-Tat (TFT)', pavlov: 'Pavlov (WSLS)', grudger: 'Grudger', detective: 'Detective', allc: 'Always Coop', alld: 'Always Defect' },
+      shortNames: { gtft: 'GTFT', tft: 'TFT', pavlov: 'Pavlov', grudger: 'Grudger', detective: 'Detect', allc: 'AllC', alld: 'AllD' },
+      kpis: { gen: 'Generation', leader: 'Population Leader', gtftVsTft: 'GTFT vs TFT Share', grudgerShare: 'Grudger Survival' },
+      charts: {
+        popTitle: 'Evolutionary Population Share (Replicator Dynamics)',
+        popSub: '7 classic strategies competing round-robin; watch noise flip the evolutionary winner',
+        matrixTitle: '7×7 Pairwise Payoff Matrix Heatmap',
+        matrixSub: 'Mean score per round for Row vs Column (CC=3, DC=5, DD=1, CD=0)',
+        genAxis: 'Evolutionary Generations',
+      },
+      takeawayTitle: 'Mental Model',
+      takeaways: [
+        'With zero noise, nice-and-retaliatory Tit-for-Tat crushes Always Defect through mutual cooperation.',
+        'Under real-world noise, a 10% forgiveness buffer (Generous TFT) and self-correcting Pavlov break death spirals and out-evolve strict retaliators.',
+      ],
+    },
+    bandit: {
+      headline: 'When do you stop looking and leap — and how much should you explore?',
+      hook: 'One-shot optimal stopping peaks sharply at 1/e ≈ 36.8%. For repeated decisions, UCB1 and Thompson Sampling beat greedy policies by pricing uncertainty.',
+      sec: {
+        title: 'A · 37% Secretary Problem Simulator (Optimal Stopping)',
+        sub: 'Reject the first r% purely to benchmark, then immediately pick the next candidate who beats it',
+        explore: 'Look-Phase Explore %', candidates: 'Candidates N', runBtn: 'Run 1,000 Trials',
+        kBest: 'Picked #1 Best (Sim)', kTheory: 'Exact Theory P(#1)', kTop3: 'Picked Top 3', kLast: 'Fell to Last',
+        exploreAxis: 'Explore-Then-Leap Threshold r%', secTitle: 'Secretary Problem Success Curve',
+      },
+      mab: {
+        title: 'B · 5-Arm Multi-Armed Bandit Showdown',
+        sub: '4 algorithms racing on identical Bernoulli arms (45-run Monte Carlo average); lower regret wins',
+        horizon: 'Horizon T (Pulls)', reseed: 'Shuffle 5 Arms',
+        algos: { greedy: 'Greedy', eps: 'ε-Greedy', ucb1: 'UCB1', thompson: 'Thompson' },
+        regretTitle: 'Cumulative Regret over Time (Lower = Better)', armsTitle: 'Pull Allocation Across 5 Arms (★ = Best)', pullsAxis: 'Pulls t',
+      },
+      takeawayTitle: 'Mental Model',
+      takeaways: [
+        'Irreversible search (hiring, housing, offers): leap too early and lack a benchmark; look too long and pass #1. 37% is optimal.',
+        'Repeated allocation (experiments, routing, recs): Pure Greedy locks onto suboptimal arms; UCB1 & Thompson achieve sub-linear regret.',
+      ],
+    },
+  },
+};
+return { I18N };
+})();
+
+const { I18N } = _mod_i18n;
+
+// --- sim-kelly.js ---
+
+const _mod_sim_kelly = (() => {
+// Lab 1: Kelly Criterion & The Ergodicity Trap
+// Pure deterministic math engine + SVG renderers (no external deps)
+
+const KELLY_PRESETS = {
+  optimal: { id: 'optimal', p: 0.5, b: 0.5, a: 0.4, fMode: 'opt' },
+  half: { id: 'half', p: 0.5, b: 0.5, a: 0.4, fMode: 'half' },
+  overbet: { id: 'overbet', p: 0.5, b: 0.5, a: 0.4, fMode: 'over' },
+  fullbet: { id: 'fullbet', p: 0.5, b: 0.5, a: 0.4, fMode: 'full' },
+};
+
+function makeRng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Exact optimal Kelly fraction f* in [0, 1] for win prob p, gain ratio b, loss ratio a. */
+function kellyOptimalFraction(p, b, a) {
+  if (a <= 0 || b <= 0) return 0;
+  const edge = p * b - (1 - p) * a;
+  if (edge <= 0) return 0;
+  const raw = edge / (a * b);
+  return Math.max(0, Math.min(1, raw));
+}
+
+/** Expected log-growth rate g(f) = p*ln(1+f*b) + (1-p)*ln(1-f*a). */
+function kellyLogGrowth(f, p, b, a) {
+  const lossFactor = 1 - f * a;
+  const winFactor = 1 + f * b;
+  if (lossFactor <= 1e-12 || winFactor <= 1e-12) return -Infinity;
+  return p * Math.log(winFactor) + (1 - p) * Math.log(lossFactor);
+}
+
+/** Arithmetic expected return per round E[R] = f*(p*b - (1-p)*a). */
+function kellyArithmeticEV(f, p, b, a) {
+  return f * (p * b - (1 - p) * a);
+}
+
+/** Compute g(f) curve from f=0 to f=1 in `steps` increments. */
+function kellyGrowthCurve(p, b, a, steps = 100) {
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const f = i / steps;
+    const rawG = kellyLogGrowth(f, p, b, a);
+    pts.push({ f, g: Number.isFinite(rawG) ? rawG : -0.5 });
+  }
+  return pts;
+}
+
+function quantile(sorted, q) {
+  const idx = (sorted.length - 1) * q;
+  const lo = Math.floor(idx);
+  const hi = Math.ceil(idx);
+  if (lo === hi) return sorted[lo];
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
+}
+
+/**
+ * Simulate `agents` parallel wealth trajectories over `rounds` multiplicative rounds.
+ * Starts each agent at wealth = 1.0.
+ */
+function kellySimulate({
+  f = 0.25,
+  p = 0.5,
+  b = 0.5,
+  a = 0.4,
+  agents = 150,
+  rounds = 100,
+  seed = 42,
+} = {}) {
+  const rng = makeRng(seed);
+  const winMult = 1 + f * b;
+  const lossMult = Math.max(1e-9, 1 - f * a);
+  const paths = new Array(agents);
+  for (let i = 0; i < agents; i++) {
+    const w = new Float64Array(rounds + 1);
+    w[0] = 1.0;
+    for (let t = 1; t <= rounds; t++) {
+      w[t] = w[t - 1] * (rng() < p ? winMult : lossMult);
+    }
+    paths[i] = w;
+  }
+
+  const mean = new Array(rounds + 1);
+  const median = new Array(rounds + 1);
+  const p10 = new Array(rounds + 1);
+  const p90 = new Array(rounds + 1);
+  const col = new Array(agents);
+
+  for (let t = 0; t <= rounds; t++) {
+    let sum = 0;
+    for (let i = 0; i < agents; i++) {
+      const val = paths[i][t];
+      col[i] = val;
+      sum += val;
+    }
+    col.sort((x, y) => x - y);
+    mean[t] = sum / agents;
+    median[t] = quantile(col, 0.5);
+    p10[t] = quantile(col, 0.1);
+    p90[t] = quantile(col, 0.9);
+  }
+
+  const ruinedCount = col.filter((v) => v < 0.1).length;
+  const doubledCount = col.filter((v) => v >= 2.0).length;
+  const empiricalLogGrowth = Math.log(Math.max(1e-12, median[rounds])) / rounds;
+  const theoreticalLogGrowth = kellyLogGrowth(f, p, b, a);
+  const optimalF = kellyOptimalFraction(p, b, a);
+  const arithEV = kellyArithmeticEV(f, p, b, a);
+
+  return {
+    f, p, b, a, agents, rounds, seed,
+    optimalF,
+    theoreticalLogGrowth,
+    empiricalLogGrowth,
+    arithEV,
+    mean,
+    median,
+    p10,
+    p90,
+    samplePaths: paths.slice(0, 28),
+    finalMean: mean[rounds],
+    finalMedian: median[rounds],
+    ruinedPct: ruinedCount / agents,
+    doubledPct: doubledCount / agents,
+  };
+}
+
+function fmtMult(v) {
+  if (v >= 1000) return `${(v / 1000).toFixed(1)}k×`;
+  if (v >= 10) return `${v.toFixed(1)}×`;
+  if (v >= 0.1) return `${v.toFixed(2)}×`;
+  if (v >= 0.001) return `${v.toFixed(3)}×`;
+  return '<0.001×';
+}
+
+/** Render Log-Scale Wealth Trajectories SVG (Ensemble Mean vs Median Individual + Spaghetti). */
+function renderKellyTrajectoriesSVG(sim, labels) {
+  const W = 640, H = 310;
+  const pad = { l: 58, r: 112, t: 24, b: 36 };
+  const pw = W - pad.l - pad.r;
+  const ph = H - pad.t - pad.b;
+
+  const minLog = -3; // 0.001x
+  const maxVal = Math.max(10, sim.finalMean, sim.p90[sim.rounds], ...sim.mean);
+  const maxLog = Math.max(2, Math.min(5, Math.ceil(Math.log10(maxVal))));
+
+  const xOf = (t) => pad.l + (t / sim.rounds) * pw;
+  const yOf = (v) => {
+    const lv = Math.max(minLog, Math.min(maxLog, Math.log10(Math.max(1e-6, v))));
+    return pad.t + ph - ((lv - minLog) / (maxLog - minLog)) * ph;
+  };
+  const poly = (arr) =>
+    arr.map((v, t) => `${xOf(t).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
+
+  // Grid lines at powers of 10
+  let grid = '';
+  for (let exp = minLog; exp <= maxLog; exp++) {
+    const val = Math.pow(10, exp);
+    const y = yOf(val);
+    const isOne = exp === 0;
+    const lbl = exp >= 0 ? `${val}×` : `${val.toFixed(-exp)}×`;
+    grid += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" class="${isOne ? 'svg-zero-line' : 'svg-grid'}"/>`;
+    grid += `<text x="${pad.l - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="svg-tick">${lbl}</text>`;
+  }
+  for (let t = 0; t <= sim.rounds; t += Math.round(sim.rounds / 5)) {
+    const x = xOf(t);
+    grid += `<text x="${x.toFixed(1)}" y="${H - 12}" text-anchor="middle" class="svg-tick">${t}</text>`;
+  }
+
+  // P10-P90 shaded band
+  const upper = sim.p90.map((v, t) => `${xOf(t).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
+  const lower = [...sim.p10].reverse().map((v, i) => `${xOf(sim.rounds - i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
+  const band = `<polygon points="${upper} ${lower}" class="kelly-band"/>`;
+
+  // Individual spaghetti trajectories
+  const spaghetti = sim.samplePaths
+    .map((p) => `<polyline fill="none" points="${poly(Array.from(p))}" class="kelly-spaghetti"/>`)
+    .join('');
+
+  // End-of-line annotations with anti-overlap spacing
+  let yMean = yOf(sim.finalMean);
+  let yMed = yOf(sim.finalMedian);
+  if (Math.abs(yMean - yMed) < 22) {
+    if (yMean <= yMed) { yMean -= 10; yMed += 12; } else { yMed -= 10; yMean += 12; }
+  }
+  yMean = Math.max(pad.t + 10, Math.min(H - pad.b - 6, yMean));
+  yMed = Math.max(pad.t + 10, Math.min(H - pad.b - 6, yMed));
+  const xEnd = xOf(sim.rounds);
+
+  return `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="${labels.trajTitle}">
+    ${grid}
+    ${band}
+    ${spaghetti}
+    <polyline fill="none" points="${poly(sim.mean)}" class="kelly-mean-line"/>
+    <polyline fill="none" points="${poly(sim.median)}" class="kelly-median-line"/>
+    <circle cx="${xEnd.toFixed(1)}" cy="${yOf(sim.finalMean).toFixed(1)}" r="4.5" fill="var(--green)"/>
+    <circle cx="${xEnd.toFixed(1)}" cy="${yOf(sim.finalMedian).toFixed(1)}" r="4.5" fill="var(--red)"/>
+    <text x="${(xEnd + 8).toFixed(1)}" y="${(yMean + 4).toFixed(1)}" class="svg-anno" fill="var(--green)">${labels.meanTag} ${fmtMult(sim.finalMean)}</text>
+    <text x="${(xEnd + 8).toFixed(1)}" y="${(yMed + 4).toFixed(1)}" class="svg-anno" fill="var(--red)">${labels.medianTag} ${fmtMult(sim.finalMedian)}</text>
+    <text x="${(pad.l + pw / 2).toFixed(1)}" y="${H - 1}" text-anchor="middle" class="svg-axis-label">${labels.roundsAxis}</text>
+    <text x="14" y="${(pad.t + ph / 2).toFixed(1)}" text-anchor="middle" transform="rotate(-90 14 ${(pad.t + ph / 2).toFixed(1)})" class="svg-axis-label">${labels.wealthAxis}</text>
+  </svg>`;
+}
+
+/** Render Expected Log-Growth g(f) Curve with Shaded Ruin Zone (g < 0). */
+function renderKellyGrowthSVG(sim, labels) {
+  const W = 440, H = 310;
+  const pad = { l: 56, r: 22, t: 26, b: 38 };
+  const pw = W - pad.l - pad.r;
+  const ph = H - pad.t - pad.b;
+
+  const curve = kellyGrowthCurve(sim.p, sim.b, sim.a, 100);
+  const gVals = curve.map((c) => c.g);
+  const gMax = Math.max(0.015, ...gVals) * 1.25;
+  const gMin = Math.min(-0.02, Math.max(-0.25, Math.min(...gVals) * 1.12));
+
+  const xOf = (f) => pad.l + f * pw;
+  const yOf = (g) => {
+    const cg = Math.max(gMin, Math.min(gMax, g));
+    return pad.t + ph - ((cg - gMin) / (gMax - gMin)) * ph;
+  };
+  const y0 = yOf(0);
+
+  // Shaded Ruin Zone below g=0
+  const ruinRect = `<rect x="${pad.l}" y="${y0.toFixed(1)}" width="${pw}" height="${(pad.t + ph - y0).toFixed(1)}" class="kelly-ruin-zone"/>`;
+
+  // Curve path
+  const pts = curve.map((c) => `${xOf(c.f).toFixed(1)},${yOf(c.g).toFixed(1)}`).join(' ');
+
+  // Reference lines: f* and 0.5f*
+  const xOpt = xOf(sim.optimalF);
+  const xHalf = xOf(sim.optimalF * 0.5);
+  const xCur = xOf(sim.f);
+  const gCur = Number.isFinite(sim.theoreticalLogGrowth) ? sim.theoreticalLogGrowth : gMin;
+  const yCur = yOf(gCur);
+  const curColor = gCur < 0 ? 'var(--red)' : 'var(--blue)';
+
+  let xTicks = '';
+  for (let pct = 0; pct <= 100; pct += 25) {
+    const x = xOf(pct / 100);
+    xTicks += `<text x="${x.toFixed(1)}" y="${H - 16}" text-anchor="middle" class="svg-tick">${pct}%</text>`;
+  }
+  const yTicks = [gMin, 0, gMax]
+    .map((v) => `<text x="${pad.l - 7}" y="${(yOf(v) + 4).toFixed(1)}" text-anchor="end" class="svg-tick">${(v * 100).toFixed(1)}%</text>`)
+    .join('');
+
+  const optLabelX = Math.min(W - pad.r - 36, Math.max(pad.l + 28, xOpt));
+
+  return `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="${labels.growthTitle}">
+    ${ruinRect}
+    <line x1="${pad.l}" y1="${y0.toFixed(1)}" x2="${W - pad.r}" y2="${y0.toFixed(1)}" class="svg-zero-line"/>
+    <text x="${(pad.l + pw * 0.56).toFixed(1)}" y="${(pad.t + ph - 10).toFixed(1)}" text-anchor="middle" class="svg-ruin-label">${labels.ruinZone}</text>
+    ${sim.optimalF > 0 ? `<line x1="${xHalf.toFixed(1)}" y1="${pad.t}" x2="${xHalf.toFixed(1)}" y2="${pad.t + ph}" class="svg-ref-dashed" stroke="var(--amber)"/>` : ''}
+    ${sim.optimalF > 0 ? `<line x1="${xOpt.toFixed(1)}" y1="${pad.t}" x2="${xOpt.toFixed(1)}" y2="${pad.t + ph}" class="svg-ref-dashed" stroke="var(--green)"/>
+      <text x="${optLabelX.toFixed(1)}" y="${pad.t - 8}" text-anchor="middle" class="svg-anno" fill="var(--green)">f*=${(sim.optimalF * 100).toFixed(0)}%</text>` : ''}
+    <polyline fill="none" points="${pts}" class="kelly-growth-line"/>
+    <circle cx="${xCur.toFixed(1)}" cy="${yCur.toFixed(1)}" r="6" fill="${curColor}" stroke="var(--card)" stroke-width="2"/>
+    ${xTicks}
+    ${yTicks}
+    <text x="${(pad.l + pw / 2).toFixed(1)}" y="${H - 2}" text-anchor="middle" class="svg-axis-label">${labels.betFracAxis}</text>
+  </svg>`;
+}
+return { KELLY_PRESETS, kellyOptimalFraction, kellyLogGrowth, kellyArithmeticEV, kellyGrowthCurve, kellySimulate, renderKellyTrajectoriesSVG, renderKellyGrowthSVG };
+})();
+
+const { KELLY_PRESETS, kellyOptimalFraction, kellyLogGrowth, kellyArithmeticEV, kellyGrowthCurve, kellySimulate, renderKellyTrajectoriesSVG, renderKellyGrowthSVG } = _mod_sim_kelly;
+
+// --- sim-bayes.js ---
+
+const _mod_sim_bayes = (() => {
+// Lab 2: Bayesian Updating & The Base-Rate / Alert-Fatigue Trap
+// Pure deterministic Bayes math + Area-Proportional Unit Square & Sequential Chain SVGs
+
+const BAYES_PRESETS = {
+  sre: {
+    id: 'sre',
+    prior: 0.001,
+    sensitivity: 0.99,
+    specificity: 0.99,
+    defaultChain: ['+', '+', '+'],
+  },
+  medical: {
+    id: 'medical',
+    prior: 0.005,
+    sensitivity: 0.98,
+    specificity: 0.95,
+    defaultChain: ['+', '+'],
+  },
+  abtest: {
+    id: 'abtest',
+    prior: 0.05,
+    sensitivity: 0.80,
+    specificity: 0.95,
+    defaultChain: ['+', '+'],
+  },
+  hiring: {
+    id: 'hiring',
+    prior: 0.15,
+    sensitivity: 0.75,
+    specificity: 0.80,
+    defaultChain: ['+', '+', '-'],
+  },
+};
+
+/** Exact single-step Bayesian update from prior, sensitivity (TPR), specificity (TNR). */
+function bayesSingleStep({ prior, sensitivity, specificity }) {
+  const p = Math.max(1e-6, Math.min(1 - 1e-6, prior));
+  const sens = Math.max(1e-4, Math.min(1 - 1e-6, sensitivity));
+  const spec = Math.max(1e-4, Math.min(1 - 1e-6, specificity));
+  const fpr = 1 - spec;
+
+  const tp = p * sens;
+  const fn = p * (1 - sens);
+  const fp = (1 - p) * fpr;
+  const tn = (1 - p) * spec;
+
+  const pPos = tp + fp;
+  const pNeg = fn + tn;
+  const posteriorPos = pPos > 0 ? tp / pPos : 0;
+  const falseAlarmRate = 1 - posteriorPos;
+  const posteriorNeg = pNeg > 0 ? fn / pNeg : 0;
+  const lrPos = fpr > 0 ? sens / fpr : Infinity;
+  const lrNeg = spec > 0 ? (1 - sens) / spec : 0;
+
+  return {
+    prior: p,
+    sensitivity: sens,
+    specificity: spec,
+    fpr,
+    tp,
+    fn,
+    fp,
+    tn,
+    pPos,
+    pNeg,
+    posteriorPos,
+    falseAlarmRate,
+    posteriorNeg,
+    lrPos,
+    lrNeg,
+  };
+}
+
+/**
+ * Sequential independent evidence chain.
+ * signals: array of '+' (positive signal) or '-' (negative signal).
+ * Returns step-by-step history starting at step 0 = prior.
+ */
+function bayesSequentialChain({ prior, sensitivity, specificity, signals = ['+'] }) {
+  let cur = Math.max(1e-6, Math.min(1 - 1e-6, prior));
+  const steps = [{ step: 0, signal: 'prior', prob: cur }];
+
+  for (let i = 0; i < signals.length; i++) {
+    const sig = signals[i] === '-' ? '-' : '+';
+    const res = bayesSingleStep({ prior: cur, sensitivity, specificity });
+    cur = sig === '+' ? res.posteriorPos : res.posteriorNeg;
+    steps.push({ step: i + 1, signal: sig, prob: cur });
+  }
+  return {
+    steps,
+    finalPosterior: cur,
+    singleStep: bayesSingleStep({ prior, sensitivity, specificity }),
+  };
+}
+
+function fmtPct(v) {
+  const pct = v * 100;
+  if (pct < 0.05 && pct > 0) return `${pct.toFixed(3)}%`;
+  if (pct < 10) return `${pct.toFixed(2)}%`;
+  return `${pct.toFixed(1)}%`;
+}
+
+/**
+ * Render Area-Proportional Bayes Unit Square SVG + Magnified Alarm Breakdown Bar.
+ * Shows exact pixel areas for TP, FN, FP, TN, plus a zoomed "Given Positive Alarm" strip
+ * so rare base rates (0.1%) remain unmistakably legible.
+ */
+function renderBayesUnitSquareSVG(res, labels) {
+  const W = 500, H = 335;
+  const sqX = 48, sqY = 30, sqS = 205;
+
+  // Exact proportional widths & heights
+  const exactPosW = res.prior * sqS;
+  // Use exact proportion for area calculation, with 2.5px minimum visual sliver when > 0
+  const drawPosW = Math.max(2.5, Math.min(sqS - 2.5, exactPosW));
+  const drawNegW = sqS - drawPosW;
+  const tpH = res.sensitivity * sqS;
+  const fnH = sqS - tpH;
+  const fpH = res.fpr * sqS;
+  const tnH = sqS - fpH;
+
+  // Right side: Counts per 10,000 cases
+  const N = 10000;
+  const cTP = res.tp * N;
+  const cFP = res.fp * N;
+  const cFN = res.fn * N;
+  const cTN = res.tn * N;
+  const fmtN = (x) => (x < 10 ? x.toFixed(1) : Math.round(x).toLocaleString('en-US'));
+
+  const rx = sqX + sqS + 26;
+  const cards = [
+    { color: 'var(--green)', name: labels.tp, count: fmtN(cTP), pct: fmtPct(res.tp) },
+    { color: 'var(--red)', name: labels.fp, count: fmtN(cFP), pct: fmtPct(res.fp) },
+    { color: 'var(--amber)', name: labels.fn, count: fmtN(cFN), pct: fmtPct(res.fn) },
+    { color: 'var(--muted)', name: labels.tn, count: fmtN(cTN), pct: fmtPct(res.tn) },
+  ];
+
+  const legendRows = cards
+    .map((c, i) => {
+      const y = sqY + 18 + i * 48;
+      return `<g transform="translate(${rx}, ${y})">
+        <rect x="0" y="-11" width="12" height="12" rx="3" fill="${c.color}"/>
+        <text x="18" y="-1" class="svg-legend-title">${c.name}</text>
+        <text x="18" y="16" class="svg-tick">${c.count} / 10,000 (${c.pct})</text>
+      </g>`;
+    })
+    .join('');
+
+  // Bottom zoomed bar: P(H | +) vs False Alarm P(~H | +)
+  const barX = 48, barY = 276, barW = W - 70, barH = 26;
+  const tpBarW = Math.max(0, Math.min(barW, res.posteriorPos * barW));
+  const fpBarW = barW - tpBarW;
+
+  return `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="${labels.unitTitle}">
+    <text x="${sqX + sqS / 2}" y="16" text-anchor="middle" class="svg-anno">${labels.priorAxis}: ${fmtPct(res.prior)}</text>
+    <rect x="${sqX}" y="${sqY}" width="${drawPosW.toFixed(2)}" height="${tpH.toFixed(2)}" fill="var(--green)" fill-opacity="0.88"/>
+    <rect x="${sqX}" y="${(sqY + tpH).toFixed(2)}" width="${drawPosW.toFixed(2)}" height="${fnH.toFixed(2)}" fill="var(--amber)" fill-opacity="0.72"/>
+    <rect x="${(sqX + drawPosW).toFixed(2)}" y="${sqY}" width="${drawNegW.toFixed(2)}" height="${fpH.toFixed(2)}" fill="var(--red)" fill-opacity="0.82"/>
+    <rect x="${(sqX + drawPosW).toFixed(2)}" y="${(sqY + fpH).toFixed(2)}" width="${drawNegW.toFixed(2)}" height="${tnH.toFixed(2)}" fill="var(--tn-fill)"/>
+    <rect x="${sqX}" y="${sqY}" width="${sqS}" height="${sqS}" fill="none" stroke="var(--border-strong)" stroke-width="1.5"/>
+    <line x1="${(sqX + drawPosW).toFixed(2)}" y1="${sqY}" x2="${(sqX + drawPosW).toFixed(2)}" y2="${sqY + sqS}" stroke="var(--card)" stroke-width="1"/>
+    ${exactPosW < 2.5 ? `<text x="${sqX}" y="${sqY + sqS + 15}" class="svg-micro" fill="var(--green)">▲ ${labels.sliverNote}</text>` : ''}
+    <text x="16" y="${sqY + sqS / 2}" text-anchor="middle" transform="rotate(-90 16 ${sqY + sqS / 2})" class="svg-axis-label">${labels.signalAxis}</text>
+    ${legendRows}
+    <text x="${barX}" y="${barY - 9}" class="svg-legend-title">${labels.zoomAlarmTitle}</text>
+    <rect x="${barX}" y="${barY}" width="${tpBarW.toFixed(1)}" height="${barH}" rx="4" fill="var(--green)"/>
+    <rect x="${(barX + tpBarW).toFixed(1)}" y="${barY}" width="${fpBarW.toFixed(1)}" height="${barH}" rx="4" fill="var(--red)" fill-opacity="0.85"/>
+    <text x="${barX}" y="${barY + barH + 17}" class="svg-anno" fill="var(--green)">${labels.trueHit}: ${fmtPct(res.posteriorPos)}</text>
+    <text x="${barX + barW}" y="${barY + barH + 17}" text-anchor="end" class="svg-anno" fill="var(--red)">${labels.falseAlarm}: ${fmtPct(res.falseAlarmRate)}</text>
+  </svg>`;
+}
+
+/** Render Sequential Bayesian Evidence Chain SVG. */
+function renderBayesChainSVG(chain, labels) {
+  const W = 460, H = 335;
+  const pad = { l: 50, r: 26, t: 30, b: 48 };
+  const pw = W - pad.l - pad.r;
+  const ph = H - pad.t - pad.b;
+
+  const steps = chain.steps;
+  const n = Math.max(1, steps.length - 1);
+  const xOf = (i) => pad.l + (steps.length === 1 ? pw / 2 : (i / n) * pw);
+  const yOf = (p) => pad.t + ph - p * ph;
+
+  let grid = '';
+  for (const pct of [0, 25, 50, 75, 100]) {
+    const y = yOf(pct / 100);
+    grid += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" class="svg-grid"/>`;
+    grid += `<text x="${pad.l - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="svg-tick">${pct}%</text>`;
+  }
+
+  const pts = steps.map((s, i) => `${xOf(i).toFixed(1)},${yOf(s.prob).toFixed(1)}`).join(' ');
+  const areaPts = `${xOf(0).toFixed(1)},${yOf(0).toFixed(1)} ${pts} ${xOf(steps.length - 1).toFixed(1)},${yOf(0).toFixed(1)}`;
+
+  const nodes = steps
+    .map((s, i) => {
+      const cx = xOf(i);
+      const cy = yOf(s.prob);
+      const color = s.signal === 'prior' ? 'var(--blue)' : s.signal === '+' ? 'var(--green)' : 'var(--red)';
+      const badge = s.signal === 'prior' ? labels.priorShort : s.signal === '+' ? `#${i} (+)` : `#${i} (−)`;
+      const ly = cy < pad.t + 22 ? cy + 20 : cy - 12;
+      return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5.5" fill="${color}" stroke="var(--card)" stroke-width="2"/>
+        <text x="${cx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" class="svg-anno svg-halo" fill="${color}">${fmtPct(s.prob)}</text>
+        <text x="${cx.toFixed(1)}" y="${H - 22}" text-anchor="middle" class="svg-tick">${badge}</text>`;
+    })
+    .join('');
+
+  return `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="${labels.chainTitle}">
+    ${grid}
+    <polygon points="${areaPts}" fill="var(--violet)" fill-opacity="0.12"/>
+    <polyline fill="none" points="${pts}" stroke="var(--violet)" stroke-width="2.8" stroke-linejoin="round"/>
+    ${nodes}
+    <text x="${(pad.l + pw / 2).toFixed(1)}" y="${H - 4}" text-anchor="middle" class="svg-axis-label">${labels.evidenceAxis}</text>
+  </svg>`;
+}
+return { BAYES_PRESETS, bayesSingleStep, bayesSequentialChain, renderBayesUnitSquareSVG, renderBayesChainSVG };
+})();
+
+const { BAYES_PRESETS, bayesSingleStep, bayesSequentialChain, renderBayesUnitSquareSVG, renderBayesChainSVG } = _mod_sim_bayes;
+
+// --- sim-ipd.js ---
+
+const _mod_sim_ipd = (() => {
+// Lab 3: Iterated Prisoner's Dilemma & Noisy Evolutionary Tournament
+// 7 classic strategies, noisy communication channel, replicator dynamics + SVG renderers
+
+const IPD_STRATEGIES = [
+  { id: 'gtft', color: '#0d9488' },
+  { id: 'tft', color: '#2563eb' },
+  { id: 'pavlov', color: '#d97706' },
+  { id: 'grudger', color: '#7c3aed' },
+  { id: 'detective', color: '#db2777' },
+  { id: 'allc', color: '#10b981' },
+  { id: 'alld', color: '#dc2626' },
+];
+
+const PAYOFF = { CC: 3, CD: 0, DC: 5, DD: 1 };
+
+function makeRng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function chooseMove(id, state, rng) {
+  const { round, myLast, oppLast, oppEverDefected, oppDefectedInFirst4 } = state;
+  switch (id) {
+    case 'allc':
+      return 'C';
+    case 'alld':
+      return 'D';
+    case 'tft':
+      return round === 0 ? 'C' : oppLast;
+    case 'gtft':
+      if (round === 0) return 'C';
+      if (oppLast === 'C') return 'C';
+      return rng() < 0.10 ? 'C' : 'D';
+    case 'pavlov':
+      if (round === 0) return 'C';
+      return myLast === oppLast ? 'C' : 'D';
+    case 'grudger':
+      return oppEverDefected ? 'D' : 'C';
+    case 'detective': {
+      const opening = ['C', 'D', 'C', 'C'];
+      if (round < 4) return opening[round];
+      return oppDefectedInFirst4 ? oppLast : 'D';
+    }
+    default:
+      return 'C';
+  }
+}
+
+/** Play one iterated match of `rounds` rounds with execution/channel noise probability `noise`. */
+function ipdPlayMatch(idA, idB, { rounds = 50, noise = 0, seed = 101 } = {}) {
+  const rng = makeRng(seed);
+  const stA = { round: 0, myLast: null, oppLast: null, oppEverDefected: false, oppDefectedInFirst4: false };
+  const stB = { round: 0, myLast: null, oppLast: null, oppEverDefected: false, oppDefectedInFirst4: false };
+
+  let scoreA = 0;
+  let scoreB = 0;
+
+  for (let r = 0; r < rounds; r++) {
+    stA.round = r;
+    stB.round = r;
+    let mA = chooseMove(idA, stA, rng);
+    let mB = chooseMove(idB, stB, rng);
+
+    if (noise > 0) {
+      if (rng() < noise) mA = mA === 'C' ? 'D' : 'C';
+      if (rng() < noise) mB = mB === 'C' ? 'D' : 'C';
+    }
+
+    scoreA += PAYOFF[mA + mB];
+    scoreB += PAYOFF[mB + mA];
+
+    stA.myLast = mA;
+    stA.oppLast = mB;
+    if (mB === 'D') {
+      stA.oppEverDefected = true;
+      if (r < 4) stA.oppDefectedInFirst4 = true;
+    }
+
+    stB.myLast = mB;
+    stB.oppLast = mA;
+    if (mA === 'D') {
+      stB.oppEverDefected = true;
+      if (r < 4) stB.oppDefectedInFirst4 = true;
+    }
+  }
+  return { avgA: scoreA / rounds, avgB: scoreB / rounds, totalA: scoreA, totalB: scoreB };
+}
+
+/**
+ * Compute averaged pairwise payoff matrix (per round) across `repeats` seeded matches
+ * for low-variance deterministic tournament dynamics.
+ */
+function ipdPayoffMatrix({ rounds = 50, noise = 0, repeats = 30, seed = 777 } = {}) {
+  const n = IPD_STRATEGIES.length;
+  const matrix = Array.from({ length: n }, () => new Array(n).fill(0));
+  const ids = IPD_STRATEGIES.map((s) => s.id);
+  const effRepeats = noise === 0 ? 1 : repeats;
+
+  for (let i = 0; i < n; i++) {
+    for (let j = i; j < n; j++) {
+      let sumI = 0, sumJ = 0;
+      for (let k = 0; k < effRepeats; k++) {
+        const s = seed + i * 997 + j * 131 + k * 37;
+        const res = ipdPlayMatch(ids[i], ids[j], { rounds, noise, seed: s });
+        sumI += res.avgA;
+        sumJ += res.avgB;
+      }
+      if (i === j) {
+        matrix[i][i] = (sumI + sumJ) / (2 * effRepeats);
+      } else {
+        matrix[i][j] = sumI / effRepeats;
+        matrix[j][i] = sumJ / effRepeats;
+      }
+    }
+  }
+  return { ids, matrix };
+}
+
+/** Run evolutionary replicator dynamics for `generations` steps from equal (or custom) shares. */
+function ipdRunEvolution({
+  rounds = 50,
+  noise = 0,
+  generations = 25,
+  initialShares = null,
+  repeats = 30,
+  seed = 777,
+} = {}) {
+  const { ids, matrix } = ipdPayoffMatrix({ rounds, noise, repeats, seed });
+  const n = ids.length;
+  let shares = initialShares
+    ? [...initialShares]
+    : new Array(n).fill(1 / n);
+
+  const history = [shares.slice()];
+  const fitnessHistory = [];
+
+  for (let g = 0; g < generations; g++) {
+    const fit = new Array(n).fill(0);
+    let meanFit = 0;
+    for (let i = 0; i < n; i++) {
+      let f = 0;
+      for (let j = 0; j < n; j++) f += matrix[i][j] * shares[j];
+      fit[i] = f;
+      meanFit += shares[i] * f;
+    }
+    fitnessHistory.push(fit);
+    const next = new Array(n);
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+      next[i] = meanFit > 0 ? shares[i] * (fit[i] / meanFit) : shares[i];
+      sum += next[i];
+    }
+    shares = next.map((v) => v / (sum || 1));
+    history.push(shares.slice());
+  }
+
+  const finalShares = {};
+  ids.forEach((id, i) => { finalShares[id] = shares[i]; });
+  let leaderIdx = 0;
+  for (let i = 1; i < n; i++) if (shares[i] > shares[leaderIdx]) leaderIdx = i;
+
+  return {
+    ids,
+    matrix,
+    rounds,
+    noise,
+    generations,
+    history,
+    finalShares,
+    leader: ids[leaderIdx],
+    leaderShare: shares[leaderIdx],
+  };
+}
+
+/** Render Stacked Area Population Share SVG across evolutionary generations. */
+function renderIPDStackedAreaSVG(evo, stratNames, labels) {
+  const W = 540, H = 315;
+  const pad = { l: 46, r: 16, t: 18, b: 36 };
+  const pw = W - pad.l - pad.r;
+  const ph = H - pad.t - pad.b;
+
+  const gens = evo.history.length - 1;
+  const xOf = (g) => pad.l + (gens === 0 ? 0 : (g / gens) * pw);
+  const yOf = (s) => pad.t + ph - s * ph;
+
+  // Build cumulative stacked layers bottom-up
+  const n = evo.ids.length;
+  const cum = evo.history.map((row) => {
+    const c = [0];
+    for (let i = 0; i < n; i++) c.push(c[i] + row[i]);
+    return c;
+  });
+
+  let layers = '';
+  for (let i = 0; i < n; i++) {
+    const topPts = cum.map((c, g) => `${xOf(g).toFixed(1)},${yOf(c[i + 1]).toFixed(1)}`).join(' ');
+    const botPts = [...cum].reverse().map((c, k) => `${xOf(gens - k).toFixed(1)},${yOf(c[i]).toFixed(1)}`).join(' ');
+    const color = IPD_STRATEGIES[i].color;
+    layers += `<polygon points="${topPts} ${botPts}" fill="${color}" fill-opacity="0.86" stroke="var(--card)" stroke-width="0.6"/>`;
+
+    // Direct end label if share >= 8%
+    const endShare = evo.history[gens][i];
+    if (endShare >= 0.08) {
+      const midY = yOf((cum[gens][i] + cum[gens][i + 1]) / 2);
+      layers += `<text x="${(W - pad.r - 6).toFixed(1)}" y="${(midY + 4).toFixed(1)}" text-anchor="end" class="svg-area-label">${stratNames[evo.ids[i]]} ${(endShare * 100).toFixed(0)}%</text>`;
+    }
+  }
+
+  let ticks = '';
+  for (const pct of [0, 25, 50, 75, 100]) {
+    const y = yOf(pct / 100);
+    ticks += `<text x="${pad.l - 7}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="svg-tick">${pct}%</text>`;
+  }
+  const stepX = Math.max(1, Math.round(gens / 5));
+  for (let g = 0; g <= gens; g += stepX) {
+    ticks += `<text x="${xOf(g).toFixed(1)}" y="${H - 14}" text-anchor="middle" class="svg-tick">${g}</text>`;
+  }
+
+  return `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="${labels.popTitle}">
+    ${layers}
+    <rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="none" stroke="var(--border-strong)" stroke-width="1"/>
+    ${ticks}
+    <text x="${(pad.l + pw / 2).toFixed(1)}" y="${H - 1}" text-anchor="middle" class="svg-axis-label">${labels.genAxis}</text>
+  </svg>`;
+}
+
+/** Render 7x7 Pairwise Payoff Matrix Heatmap SVG. */
+function renderIPDHeatmapSVG(evo, shortNames, labels) {
+  const W = 430, H = 315;
+  const pad = { l: 74, t: 28, r: 10, b: 12 };
+  const n = evo.ids.length;
+  const cellW = (W - pad.l - pad.r) / n;
+  const cellH = (H - pad.t - pad.b) / n;
+
+  // Map score [0.5 .. 4.0] to warm-red -> neutral -> emerald tint
+  const cellFill = (v) => {
+    const t = Math.max(0, Math.min(1, (v - 0.8) / 2.7));
+    const r = Math.round(220 - t * 190);
+    const g = Math.round(75 + t * 105);
+    const b = Math.round(75 + t * 45);
+    return `rgba(${r},${g},${b},0.78)`;
+  };
+
+  let cells = '';
+  for (let i = 0; i < n; i++) {
+    const y = pad.t + i * cellH;
+    cells += `<text x="${pad.l - 7}" y="${(y + cellH / 2 + 4).toFixed(1)}" text-anchor="end" class="svg-tick" font-weight="600">${shortNames[evo.ids[i]]}</text>`;
+    const cxCol = pad.l + i * cellW + cellW / 2;
+    cells += `<text x="${cxCol.toFixed(1)}" y="${pad.t - 10}" text-anchor="middle" class="svg-micro" font-weight="600">${shortNames[evo.ids[i]]}</text>`;
+
+    for (let j = 0; j < n; j++) {
+      const x = pad.l + j * cellW;
+      const val = evo.matrix[i][j];
+      cells += `<rect x="${(x + 1).toFixed(1)}" y="${(y + 1).toFixed(1)}" width="${(cellW - 2).toFixed(1)}" height="${(cellH - 2).toFixed(1)}" rx="4" fill="${cellFill(val)}"/>`;
+      cells += `<text x="${(x + cellW / 2).toFixed(1)}" y="${(y + cellH / 2 + 4).toFixed(1)}" text-anchor="middle" class="svg-heat-num">${val.toFixed(2)}</text>`;
+    }
+  }
+
+  return `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="${labels.matrixTitle}">
+    ${cells}
+  </svg>`;
+}
+return { IPD_STRATEGIES, ipdPlayMatch, ipdPayoffMatrix, ipdRunEvolution, renderIPDStackedAreaSVG, renderIPDHeatmapSVG };
+})();
+
+const { IPD_STRATEGIES, ipdPlayMatch, ipdPayoffMatrix, ipdRunEvolution, renderIPDStackedAreaSVG, renderIPDHeatmapSVG } = _mod_sim_ipd;
+
+// --- sim-bandit.js ---
+
+const _mod_sim_bandit = (() => {
+// Lab 4: Optimal Stopping (37% Secretary Rule) & Multi-Armed Bandit Showdown
+// Pure deterministic simulation engines + SVG renderers
+
+function makeRng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Exact analytical probability of picking the #1 candidate with look fraction r in [0, 1). */
+function secretaryTheoreticalProb(exploreFrac, n = 50) {
+  const k = Math.max(0, Math.min(n - 1, Math.floor(exploreFrac * n + 1e-9)));
+  if (k === 0) return 1 / n;
+  let sum = 0;
+  for (let j = k; j < n; j++) sum += 1 / j;
+  return (k / n) * sum;
+}
+
+/** Compute exact success curve at each integer threshold k = 0..floor(0.8*n) (zero staircase jitter). */
+function secretaryCurve(n = 50) {
+  const pts = [];
+  const maxK = Math.floor(0.8 * n);
+  for (let k = 0; k <= maxK; k++) {
+    const frac = k / n;
+    pts.push({ pct: frac * 100, frac, prob: secretaryTheoreticalProb(frac, n) });
+  }
+  return pts;
+}
+
+/** Simulate `trials` runs of the Secretary Problem at `exploreFrac` with `n` candidates. */
+function secretarySimulate({ exploreFrac = 0.37, n = 50, trials = 1000, seed = 2026 } = {}) {
+  const rng = makeRng(seed);
+  const k = Math.max(0, Math.min(n - 1, Math.floor(exploreFrac * n + 1e-9)));
+  const arr = new Array(n);
+  let pickedBest = 0, pickedTop3 = 0, fellToLast = 0;
+
+  for (let t = 0; t < trials; t++) {
+    for (let i = 0; i < n; i++) arr[i] = i + 1;
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    }
+    let bestSeen = 0;
+    for (let i = 0; i < k; i++) if (arr[i] > bestSeen) bestSeen = arr[i];
+
+    let picked = arr[n - 1], matched = false;
+    for (let i = k; i < n; i++) {
+      if (arr[i] > bestSeen) { picked = arr[i]; matched = true; break; }
+    }
+    if (!matched) fellToLast++;
+    if (picked === n) pickedBest++;
+    if (picked >= n - 2) pickedTop3++;
+  }
+
+  return {
+    exploreFrac, k, n, trials,
+    successRate: pickedBest / trials,
+    top3Rate: pickedTop3 / trials,
+    fellToLastRate: fellToLast / trials,
+    theoreticalRate: secretaryTheoreticalProb(exploreFrac, n),
+  };
+}
+
+// --- Multi-Armed Bandit Showdown ---
+const DEFAULT_ARM_MEANS = [0.15, 0.28, 0.40, 0.60, 0.32];
+
+function randNormal(rng) {
+  return Math.sqrt(-2 * Math.log(Math.max(1e-12, rng()))) * Math.cos(2 * Math.PI * rng());
+}
+
+/** Marsaglia-Tsang Gamma(shape, 1) sampler for exact Beta(a, b) draws in Thompson Sampling. */
+function randGamma(shape, rng) {
+  if (shape < 1) return randGamma(shape + 1, rng) * Math.pow(Math.max(1e-12, rng()), 1 / shape);
+  const d = shape - 1 / 3;
+  const c = 1 / Math.sqrt(9 * d);
+  for (let iter = 0; iter < 50; iter++) {
+    let x, v;
+    do { x = randNormal(rng); v = 1 + c * x; } while (v <= 0);
+    v = v * v * v;
+    const u = rng();
+    if (u < 1 - 0.0331 * x * x * x * x) return d * v;
+    if (Math.log(Math.max(1e-12, u)) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v;
+  }
+  return d;
+}
+
+function randBeta(a, b, rng) {
+  const x = randGamma(a, rng);
+  const y = randGamma(b, rng);
+  return x / (x + y || 1);
+}
+
+// Sub-Gaussian Hoeffding radius for Bernoulli rewards in [0,1] (variance proxy sigma^2 = 1/4):
+// sqrt(2 * sigma^2 * ln(t) / n) = sqrt(0.5 * ln(t) / n)
+const UCB1_BERNOULLI_SCALE = 0.5;
+
+function runSingleBanditPolicy(policy, means, horizon, rng) {
+  const K = means.length;
+  const bestMean = Math.max(...means);
+  const pulls = new Array(K).fill(0);
+  const wins = new Array(K).fill(0);
+  const regret = new Float64Array(horizon);
+  let cumRegret = 0;
+
+  for (let t = 0; t < horizon; t++) {
+    let arm = 0;
+    if (policy !== 'thompson' && t < K) {
+      arm = t;
+    } else if (policy === 'greedy') {
+      let best = -1;
+      for (let a = 0; a < K; a++) {
+        const mu = wins[a] / pulls[a];
+        if (mu > best) { best = mu; arm = a; }
+      }
+    } else if (policy === 'eps') {
+      if (rng() < 0.10) arm = Math.floor(rng() * K);
+      else {
+        let best = -1;
+        for (let a = 0; a < K; a++) {
+          const mu = wins[a] / pulls[a];
+          if (mu > best) { best = mu; arm = a; }
+        }
+      }
+    } else if (policy === 'ucb1') {
+      let best = -1;
+      const logT = Math.log(t + 1);
+      for (let a = 0; a < K; a++) {
+        const score = wins[a] / pulls[a] + Math.sqrt((UCB1_BERNOULLI_SCALE * logT) / pulls[a]);
+        if (score > best) { best = score; arm = a; }
+      }
+    } else if (policy === 'thompson') {
+      let best = -1;
+      for (let a = 0; a < K; a++) {
+        const sample = randBeta(1 + wins[a], 1 + (pulls[a] - wins[a]), rng);
+        if (sample > best) { best = sample; arm = a; }
+      }
+    }
+
+    const reward = rng() < means[arm] ? 1 : 0;
+    pulls[arm]++;
+    wins[arm] += reward;
+    cumRegret += bestMean - means[arm];
+    regret[t] = cumRegret;
+  }
+  return { regret, pulls };
+}
+
+/** Race 4 bandit algorithms averaged over `runs` Monte Carlo replications. */
+function banditSimulate({ means = DEFAULT_ARM_MEANS, horizon = 300, runs = 45, seed = 1337 } = {}) {
+  const policies = ['greedy', 'eps', 'ucb1', 'thompson'];
+  const bestArm = means.indexOf(Math.max(...means));
+  const results = {};
+
+  for (let pIdx = 0; pIdx < policies.length; pIdx++) {
+    const pol = policies[pIdx];
+    const avgRegret = new Array(horizon).fill(0);
+    const avgPulls = new Array(means.length).fill(0);
+    for (let r = 0; r < runs; r++) {
+      const rng = makeRng(seed + r * 7919 + pIdx * 104729);
+      const out = runSingleBanditPolicy(pol, means, horizon, rng);
+      for (let t = 0; t < horizon; t++) avgRegret[t] += out.regret[t] / runs;
+      for (let a = 0; a < means.length; a++) avgPulls[a] += out.pulls[a] / runs;
+    }
+    results[pol] = {
+      regret: avgRegret,
+      finalRegret: avgRegret[horizon - 1],
+      pulls: avgPulls,
+      optimalPullShare: avgPulls[bestArm] / horizon,
+    };
+  }
+  return { means, bestArm, horizon, runs, seed, results };
+}
+
+/** Generate a fresh shuffled 5-arm environment from a seed. */
+function banditGenerateMeans(seed) {
+  const rng = makeRng(seed);
+  const base = [0.15, 0.28, 0.40, 0.60, 0.32];
+  for (let i = base.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = base[i]; base[i] = base[j]; base[j] = tmp;
+  }
+  return base;
+}
+
+/** Render Secretary Problem 37% Optimal Stopping Curve SVG. */
+function renderSecretarySVG(sim, labels) {
+  const W = 500, H = 240, pad = { l: 48, r: 22, t: 24, b: 36 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b, maxP = 0.45;
+  const xOf = (pct) => pad.l + (pct / 80) * pw;
+  const yOf = (p) => pad.t + ph - (Math.min(maxP, p) / maxP) * ph;
+
+  let grid = '';
+  for (const p of [0, 0.1, 0.2, 0.3, 0.4]) {
+    const y = yOf(p);
+    grid += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" class="svg-grid"/>`;
+    grid += `<text x="${pad.l - 7}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="svg-tick">${Math.round(p * 100)}%</text>`;
+  }
+  for (const pct of [0, 20, 37, 60, 80]) {
+    grid += `<text x="${xOf(pct).toFixed(1)}" y="${H - 15}" text-anchor="middle" class="svg-tick">${pct}%</text>`;
+  }
+
+  const pts = secretaryCurve(sim.n).map((c) => `${xOf(c.pct).toFixed(1)},${yOf(c.prob).toFixed(1)}`).join(' ');
+  const xOpt = xOf(36.79), xCur = xOf(sim.exploreFrac * 100), yCur = yOf(sim.successRate);
+
+  return `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="${labels.secTitle}">
+    ${grid}
+    <line x1="${xOpt.toFixed(1)}" y1="${pad.t}" x2="${xOpt.toFixed(1)}" y2="${pad.t + ph}" class="svg-ref-dashed" stroke="var(--green)"/>
+    <text x="${xOpt.toFixed(1)}" y="${pad.t - 7}" text-anchor="middle" class="svg-anno" fill="var(--green)">1/e ≈ 36.8%</text>
+    <polyline fill="none" points="${pts}" stroke="var(--blue)" stroke-width="2.6"/>
+    <circle cx="${xCur.toFixed(1)}" cy="${yCur.toFixed(1)}" r="6" fill="var(--amber)" stroke="var(--card)" stroke-width="2"/>
+    <text x="${(pad.l + pw / 2).toFixed(1)}" y="${H - 2}" text-anchor="middle" class="svg-axis-label">${labels.exploreAxis}</text>
+  </svg>`;
+}
+
+/** Render Cumulative Regret Race SVG across 4 Bandit Algorithms. */
+function renderBanditRegretSVG(sim, algoNames, labels) {
+  const W = 480, H = 250, pad = { l: 46, r: 102, t: 20, b: 36 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const colors = { greedy: 'var(--red)', eps: 'var(--amber)', ucb1: 'var(--teal)', thompson: 'var(--violet)' };
+  const maxR = Math.max(15, ...Object.values(sim.results).map((r) => r.finalRegret)) * 1.12;
+  const xOf = (t) => pad.l + (t / (sim.horizon - 1)) * pw;
+  const yOf = (v) => pad.t + ph - (v / maxR) * ph;
+
+  let grid = '';
+  for (let i = 0; i <= 4; i++) {
+    const v = (maxR * i) / 4, y = yOf(v);
+    grid += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" class="svg-grid"/>`;
+    grid += `<text x="${pad.l - 7}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="svg-tick">${v.toFixed(0)}</text>`;
+  }
+  for (let t = 0; t <= sim.horizon; t += Math.round(sim.horizon / 4)) {
+    grid += `<text x="${xOf(Math.min(t, sim.horizon - 1)).toFixed(1)}" y="${H - 15}" text-anchor="middle" class="svg-tick">${t}</text>`;
+  }
+
+  const ends = ['greedy', 'eps', 'ucb1', 'thompson']
+    .map((p) => ({ p, y: yOf(sim.results[p].finalRegret), val: sim.results[p].finalRegret }))
+    .sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 16) ends[i].y = ends[i - 1].y + 16;
+
+  let lines = '';
+  for (const e of ends) {
+    const arr = sim.results[e.p].regret;
+    const step = Math.max(1, Math.floor(sim.horizon / 90));
+    const pts = [];
+    for (let t = 0; t < sim.horizon; t += step) pts.push(`${xOf(t).toFixed(1)},${yOf(arr[t]).toFixed(1)}`);
+    pts.push(`${xOf(sim.horizon - 1).toFixed(1)},${yOf(arr[sim.horizon - 1]).toFixed(1)}`);
+    lines += `<polyline fill="none" points="${pts.join(' ')}" stroke="${colors[e.p]}" stroke-width="2.4"/>`;
+    lines += `<text x="${(W - pad.r + 6).toFixed(1)}" y="${(e.y + 4).toFixed(1)}" class="svg-micro" font-weight="600" fill="${colors[e.p]}">${algoNames[e.p]} (${e.val.toFixed(1)})</text>`;
+  }
+
+  return `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="${labels.regretTitle}">
+    ${grid}${lines}
+    <text x="${(pad.l + pw / 2).toFixed(1)}" y="${H - 2}" text-anchor="middle" class="svg-axis-label">${labels.pullsAxis}</text>
+  </svg>`;
+}
+
+/** Render Arm Pull Allocation Grouped Bars SVG. */
+function renderBanditArmsSVG(sim, algoNames, labels) {
+  const W = 440, H = 250, pad = { l: 42, r: 16, t: 30, b: 44 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b, K = sim.means.length;
+  const pols = ['greedy', 'eps', 'ucb1', 'thompson'];
+  const colors = { greedy: 'var(--red)', eps: 'var(--amber)', ucb1: 'var(--teal)', thompson: 'var(--violet)' };
+  const grpW = pw / K, barW = (grpW - 14) / pols.length;
+
+  let grid = '';
+  for (const pct of [0, 25, 50, 75, 100]) {
+    const y = pad.t + ph - (pct / 100) * ph;
+    grid += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" class="svg-grid"/>`;
+    grid += `<text x="${pad.l - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="svg-tick">${pct}%</text>`;
+  }
+
+  let bars = '';
+  for (let a = 0; a < K; a++) {
+    const gx = pad.l + a * grpW + 7, isBest = a === sim.bestArm;
+    if (isBest) bars += `<rect x="${(gx - 4).toFixed(1)}" y="${pad.t}" width="${(grpW - 6).toFixed(1)}" height="${ph}" rx="5" fill="var(--green)" fill-opacity="0.09"/>`;
+    pols.forEach((p, idx) => {
+      const h = (sim.results[p].pulls[a] / sim.horizon) * ph;
+      bars += `<rect x="${(gx + idx * barW).toFixed(1)}" y="${(pad.t + ph - h).toFixed(1)}" width="${(barW - 1.5).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${colors[p]}"/>`;
+    });
+    const cx = pad.l + (a + 0.5) * grpW;
+    bars += `<text x="${cx.toFixed(1)}" y="${H - 22}" text-anchor="middle" class="svg-tick" font-weight="${isBest ? '700' : '500'}" fill="${isBest ? 'var(--green)' : 'var(--ink)'}">A${a + 1}${isBest ? ' ★' : ''}</text>`;
+    bars += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" class="svg-micro">μ=${(sim.means[a] * 100).toFixed(0)}%</text>`;
+  }
+
+  const legend = pols.map((p, i) => {
+    const lx = pad.l + i * 98;
+    return `<rect x="${lx}" y="8" width="9" height="9" rx="2" fill="${colors[p]}"/><text x="${lx + 13}" y="16" class="svg-micro">${algoNames[p]}</text>`;
+  }).join('');
+
+  return `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="${labels.armsTitle}">${legend}${grid}${bars}</svg>`;
+}
+return { secretaryTheoreticalProb, secretaryCurve, secretarySimulate, DEFAULT_ARM_MEANS, banditSimulate, banditGenerateMeans, renderSecretarySVG, renderBanditRegretSVG, renderBanditArmsSVG };
+})();
+
+const { secretaryTheoreticalProb, secretaryCurve, secretarySimulate, DEFAULT_ARM_MEANS, banditSimulate, banditGenerateMeans, renderSecretarySVG, renderBanditRegretSVG, renderBanditArmsSVG } = _mod_sim_bandit;
+
+// --- app.js ---
+
+(() => {
+// DecisionLab — Interactive UI Controller (4 Labs, Bilingual 中文/EN, Light/Dark)
+
+
+
+
+
+const params = new URLSearchParams(window.location.search);
+
+const state = {
+  lang: params.get('lang') === 'en' ? 'en' : 'zh',
+  theme: params.get('theme') === 'dark' ? 'dark' : 'light',
+  lab: ['kelly', 'bayes', 'ipd', 'bandit'].includes(params.get('lab')) ? params.get('lab') : 'kelly',
+  kelly: { f: 1.0, p: 0.5, b: 0.5, a: 0.4, seed: 42, preset: 'fullbet' },
+  bayes: { prior: 0.001, sensitivity: 0.99, specificity: 0.99, signals: ['+', '+', '+'], preset: 'sre' },
+  ipd: { noise: 0.08, rounds: 50, generations: 25, preset: 'real' },
+  bandit: { explorePct: 37, candidates: 50, secSeed: 2026, horizon: 300, means: [...DEFAULT_ARM_MEANS], mabSeed: 1337 },
+};
+
+if (params.get('noise') !== null) {
+  state.ipd.noise = Number(params.get('noise')) / 100;
+  state.ipd.preset = state.ipd.noise === 0 ? 'clean' : state.ipd.noise === 0.08 ? 'real' : state.ipd.noise === 0.15 ? 'chaos' : 'custom';
+}
+if (params.get('f') !== null) {
+  state.kelly.f = Number(params.get('f')) / 100;
+  state.kelly.preset = Math.abs(state.kelly.f - 0.25) < 0.005 ? 'optimal' : state.kelly.f === 1 ? 'fullbet' : 'custom';
+}
+
+const fmtMult = (v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k×` : v >= 10 ? `${v.toFixed(1)}×` : v >= 0.1 ? `${v.toFixed(2)}×` : v >= 0.001 ? `${v.toFixed(3)}×` : '<0.001×');
+const fmtPct = (v) => {
+  const pct = v * 100;
+  return pct < 0.05 && pct > 0 ? `${pct.toFixed(3)}%` : pct < 10 ? `${pct.toFixed(2)}%` : `${pct.toFixed(1)}%`;
+};
+const sliderHTML = (id, label, pill, min, max, step, val) =>
+  `<div class="slider-item"><label><span>${label}</span><span class="val-pill">${pill}</span></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"/></div>`;
+const kpiHTML = (label, val, cls = '', sub = '') =>
+  `<div class="kpi-card"><div class="kpi-label">${label}</div><div class="kpi-val ${cls}">${val}</div>${sub ? `<div class="kpi-sub">${sub}</div>` : ''}</div>`;
+const heroHTML = (t) => `<section class="hero-card"><h1>${t.headline}</h1><p>${t.hook}</p></section>`;
+const takeawaysHTML = (t) => `<section class="takeaway-card"><h3>${t.takeawayTitle}</h3><ul>${t.takeaways.map((x) => `<li>${x}</li>`).join('')}</ul></section>`;
+
+function renderTopbar() {
+  const t = I18N[state.lang];
+  document.documentElement.dataset.theme = state.theme;
+  document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+  document.getElementById('brand-sub').textContent = t.brandSub;
+  document.getElementById('lang-btn').textContent = t.langToggle;
+  document.getElementById('theme-btn').textContent = state.theme === 'dark' ? t.themeLight : t.themeDark;
+  document.getElementById('lab-tabs').innerHTML = t.tabs
+    .map((tab) => `<button class="tab-btn ${state.lab === tab.id ? 'active' : ''}" data-lab="${tab.id}"><span class="tab-num">${tab.num}</span>${tab.label}</button>`)
+    .join('');
+}
+
+function renderKellyLab(t) {
+  const k = state.kelly;
+  const sim = kellySimulate({ f: k.f, p: k.p, b: k.b, a: k.a, agents: 150, rounds: 100, seed: k.seed });
+  const inRuin = sim.theoreticalLogGrowth < 0;
+  const gStr = `${sim.theoreticalLogGrowth >= 0 ? '+' : ''}${(sim.theoreticalLogGrowth * 100).toFixed(2)}%`;
+  const evStr = `${t.kpis.arith}: ${sim.arithEV >= 0 ? '+' : ''}${(sim.arithEV * 100).toFixed(2)}%`;
+
+  return `${heroHTML(t)}
+    <section class="controls-card">
+      <div class="preset-row">
+        <button class="preset-btn ${k.preset === 'optimal' ? 'active' : ''}" data-kelly-preset="optimal">${t.presets.optimal}</button>
+        <button class="preset-btn ${k.preset === 'half' ? 'active' : ''}" data-kelly-preset="half">${t.presets.half}</button>
+        <button class="preset-btn danger ${k.preset === 'overbet' ? 'active' : ''}" data-kelly-preset="overbet">${t.presets.overbet}</button>
+        <button class="preset-btn danger ${k.preset === 'fullbet' ? 'active' : ''}" data-kelly-preset="fullbet">${t.presets.fullbet}</button>
+        <button class="action-btn" id="kelly-reseed" style="margin-left:auto">${t.controls.reseed}</button>
+      </div>
+      <div class="slider-grid">
+        ${sliderHTML('sl-kf', t.controls.f, `${Math.round(k.f * 100)}%`, 0, 100, 1, Math.round(k.f * 100))}
+        ${sliderHTML('sl-kp', t.controls.p, `${Math.round(k.p * 100)}%`, 20, 80, 1, Math.round(k.p * 100))}
+        ${sliderHTML('sl-kb', t.controls.b, `+${Math.round(k.b * 100)}%`, 10, 150, 5, Math.round(k.b * 100))}
+        ${sliderHTML('sl-ka', t.controls.a, `-${Math.round(k.a * 100)}%`, 10, 90, 5, Math.round(k.a * 100))}
+      </div>
+    </section>
+    <section class="kpi-grid">
+      ${kpiHTML(t.kpis.optF, `${(sim.optimalF * 100).toFixed(1)}%`, 'c-green', evStr)}
+      ${kpiHTML(t.kpis.logG, gStr, inRuin ? 'c-red' : 'c-blue', inRuin ? t.kpis.ruinTag : t.kpis.safeTag)}
+      ${kpiHTML(t.kpis.mean, fmtMult(sim.finalMean), 'c-green')}
+      ${kpiHTML(t.kpis.median, fmtMult(sim.finalMedian), sim.finalMedian < 1 ? 'c-red' : 'c-blue')}
+    </section>
+    <section class="charts-grid">
+      <div class="chart-card"><h2 class="chart-title">${t.charts.trajTitle}</h2><p class="chart-sub">${t.charts.trajSub}</p>${renderKellyTrajectoriesSVG(sim, t.charts)}</div>
+      <div class="chart-card"><h2 class="chart-title">${t.charts.growthTitle}</h2><p class="chart-sub">${t.charts.growthSub}</p>${renderKellyGrowthSVG(sim, t.charts)}</div>
+    </section>
+    ${takeawaysHTML(t)}`;
+}
+
+function renderBayesLab(t) {
+  const b = state.bayes;
+  const chain = bayesSequentialChain({ prior: b.prior, sensitivity: b.sensitivity, specificity: b.specificity, signals: b.signals });
+  const s = chain.singleStep;
+  const priorSlider = Math.max(0, Math.min(100, Math.round(((Math.log10(b.prior) + 3.5) / 3.2) * 100)));
+
+  return `${heroHTML(t)}
+    <section class="controls-card">
+      <div class="preset-row">
+        ${Object.keys(BAYES_PRESETS).map((id) => `<button class="preset-btn ${b.preset === id ? 'active' : ''}" data-bayes-preset="${id}">${t.presets[id]}</button>`).join('')}
+        <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+          <button class="action-btn good" id="bayes-add-pos">${t.controls.addPos}</button>
+          <button class="action-btn bad" id="bayes-add-neg">${t.controls.addNeg}</button>
+          <button class="action-btn" id="bayes-reset">${t.controls.resetChain}</button>
+        </div>
+      </div>
+      <div class="slider-grid">
+        ${sliderHTML('sl-bp', t.controls.prior, fmtPct(b.prior), 0, 100, 1, priorSlider)}
+        ${sliderHTML('sl-bsens', t.controls.sens, `${(b.sensitivity * 100).toFixed(1)}%`, 50, 99.5, 0.5, (b.sensitivity * 100).toFixed(1))}
+        ${sliderHTML('sl-bspec', t.controls.spec, `${(b.specificity * 100).toFixed(1)}%`, 50, 99.5, 0.5, (b.specificity * 100).toFixed(1))}
+      </div>
+    </section>
+    <section class="kpi-grid">
+      ${kpiHTML(t.kpis.post1, fmtPct(s.posteriorPos), s.posteriorPos < 0.5 ? 'c-amber' : 'c-green')}
+      ${kpiHTML(t.kpis.fdr, fmtPct(s.falseAlarmRate), s.falseAlarmRate > 0.5 ? 'c-red' : 'c-green')}
+      ${kpiHTML(t.kpis.lrPos, `${s.lrPos.toFixed(1)}×`, 'c-blue')}
+      ${kpiHTML(`${t.kpis.chainFinal} (${b.signals.length})`, fmtPct(chain.finalPosterior), 'c-violet')}
+    </section>
+    <section class="charts-grid even">
+      <div class="chart-card"><h2 class="chart-title">${t.charts.unitTitle}</h2><p class="chart-sub">${t.charts.unitSub}</p>${renderBayesUnitSquareSVG(s, t.charts)}</div>
+      <div class="chart-card"><h2 class="chart-title">${t.charts.chainTitle}</h2><p class="chart-sub">${t.charts.chainSub}</p>${renderBayesChainSVG(chain, t.charts)}</div>
+    </section>
+    ${takeawaysHTML(t)}`;
+}
+
+function renderIPDLab(t) {
+  const p = state.ipd;
+  const evo = ipdRunEvolution({ rounds: p.rounds, noise: p.noise, generations: p.generations, repeats: 24, seed: 777 });
+  const legendHtml = IPD_STRATEGIES.map((s) =>
+    `<span class="legend-chip"><span class="legend-dot" style="background:${s.color}"></span>${t.strategies[s.id]} <b>${(evo.finalShares[s.id] * 100).toFixed(1)}%</b></span>`
+  ).join('');
+
+  return `${heroHTML(t)}
+    <section class="controls-card">
+      <div class="preset-row">
+        <button class="preset-btn ${p.preset === 'clean' ? 'active' : ''}" data-ipd-preset="clean">${t.presets.clean}</button>
+        <button class="preset-btn ${p.preset === 'real' ? 'active' : ''}" data-ipd-preset="real">${t.presets.real}</button>
+        <button class="preset-btn danger ${p.preset === 'chaos' ? 'active' : ''}" data-ipd-preset="chaos">${t.presets.chaos}</button>
+        <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+          <button class="action-btn" id="ipd-step1">${t.controls.step1}</button>
+          <button class="action-btn primary" id="ipd-run20">${t.controls.run20}</button>
+          <button class="action-btn" id="ipd-reset">${t.controls.reset}</button>
+        </div>
+      </div>
+      <div class="slider-grid">
+        ${sliderHTML('sl-inoise', t.controls.noise, `${Math.round(p.noise * 100)}%`, 0, 15, 1, Math.round(p.noise * 100))}
+        ${sliderHTML('sl-irounds', t.controls.rounds, `${p.rounds}`, 15, 100, 5, p.rounds)}
+      </div>
+    </section>
+    <section class="kpi-grid">
+      ${kpiHTML(t.kpis.gen, `${p.generations}`, 'c-blue')}
+      ${kpiHTML(t.kpis.leader, `${t.shortNames[evo.leader]} (${(evo.leaderShare * 100).toFixed(1)}%)`, 'c-teal')}
+      ${kpiHTML(t.kpis.gtftVsTft, `${(evo.finalShares.gtft * 100).toFixed(1)}% vs ${(evo.finalShares.tft * 100).toFixed(1)}%`, 'c-blue')}
+      ${kpiHTML(t.kpis.grudgerShare, `${(evo.finalShares.grudger * 100).toFixed(1)}%`, evo.finalShares.grudger < 0.05 ? 'c-red' : 'c-violet')}
+    </section>
+    <section class="charts-grid">
+      <div class="chart-card"><h2 class="chart-title">${t.charts.popTitle}</h2><p class="chart-sub">${t.charts.popSub}</p>${renderIPDStackedAreaSVG(evo, t.shortNames, t.charts)}<div class="legend-strip">${legendHtml}</div></div>
+      <div class="chart-card"><h2 class="chart-title">${t.charts.matrixTitle}</h2><p class="chart-sub">${t.charts.matrixSub}</p>${renderIPDHeatmapSVG(evo, t.shortNames, t.charts)}</div>
+    </section>
+    ${takeawaysHTML(t)}`;
+}
+
+function renderBanditLab(t) {
+  const b = state.bandit;
+  const sec = secretarySimulate({ exploreFrac: b.explorePct / 100, n: b.candidates, trials: 1000, seed: b.secSeed });
+  const mab = banditSimulate({ means: b.means, horizon: b.horizon, runs: 45, seed: b.mabSeed });
+
+  return `${heroHTML(t)}
+    <section class="subpanel-box">
+      <div class="subpanel-head">
+        <div><h2>${t.sec.title}</h2><p>${t.sec.sub}</p></div>
+        <button class="action-btn primary" id="sec-rerun">${t.sec.runBtn}</button>
+      </div>
+      <div class="slider-grid" style="margin-bottom:12px">
+        ${sliderHTML('sl-sexp', t.sec.explore, `${b.explorePct}% (k=${sec.k})`, 0, 80, 1, b.explorePct)}
+        ${sliderHTML('sl-sn', t.sec.candidates, `${b.candidates}`, 20, 100, 5, b.candidates)}
+      </div>
+      <div class="charts-grid" style="margin-bottom:0">
+        <div>${renderSecretarySVG(sec, t.sec)}</div>
+        <div class="kpi-grid" style="margin:0;align-content:center">
+          ${kpiHTML(t.sec.kBest, `${(sec.successRate * 100).toFixed(1)}%`, 'c-amber')}
+          ${kpiHTML(t.sec.kTheory, `${(sec.theoreticalRate * 100).toFixed(1)}%`, 'c-blue')}
+          ${kpiHTML(t.sec.kTop3, `${(sec.top3Rate * 100).toFixed(1)}%`, 'c-green')}
+          ${kpiHTML(t.sec.kLast, `${(sec.fellToLastRate * 100).toFixed(1)}%`, 'c-red')}
+        </div>
+      </div>
+    </section>
+    <section class="subpanel-box">
+      <div class="subpanel-head">
+        <div><h2>${t.mab.title}</h2><p>${t.mab.sub}</p></div>
+        <button class="action-btn" id="mab-reseed">${t.mab.reseed}</button>
+      </div>
+      <div class="slider-grid" style="margin-bottom:12px;max-width:340px">
+        ${sliderHTML('sl-mh', t.mab.horizon, `${b.horizon}`, 200, 500, 25, b.horizon)}
+      </div>
+      <div class="charts-grid even" style="margin-bottom:0">
+        <div><h3 class="chart-title" style="margin-bottom:6px">${t.mab.regretTitle}</h3>${renderBanditRegretSVG(mab, t.mab.algos, t.mab)}</div>
+        <div><h3 class="chart-title" style="margin-bottom:6px">${t.mab.armsTitle}</h3>${renderBanditArmsSVG(mab, t.mab.algos, t.mab)}</div>
+      </div>
+    </section>
+    ${takeawaysHTML(t)}`;
+}
+
+function render() {
+  renderTopbar();
+  const root = document.getElementById('lab-root');
+  const t = I18N[state.lang];
+  const map = { kelly: renderKellyLab, bayes: renderBayesLab, ipd: renderIPDLab, bandit: renderBanditLab };
+  root.innerHTML = map[state.lab](t[state.lab]);
+}
+
+document.addEventListener('click', (e) => {
+  const tab = e.target.closest('[data-lab]');
+  if (tab) { state.lab = tab.dataset.lab; render(); return; }
+  if (e.target.id === 'lang-btn') { state.lang = state.lang === 'zh' ? 'en' : 'zh'; render(); return; }
+  if (e.target.id === 'theme-btn') { state.theme = state.theme === 'dark' ? 'light' : 'dark'; render(); return; }
+
+  const kp = e.target.closest('[data-kelly-preset]');
+  if (kp) {
+    const p = KELLY_PRESETS[kp.dataset.kellyPreset];
+    const opt = kellyOptimalFraction(p.p, p.b, p.a);
+    const fMap = { opt, half: opt * 0.5, over: Math.min(1, opt * 2.2), full: 1.0 };
+    state.kelly = { ...state.kelly, p: p.p, b: p.b, a: p.a, f: fMap[p.fMode], preset: p.id };
+    render(); return;
+  }
+  if (e.target.id === 'kelly-reseed') { state.kelly.seed += 17; render(); return; }
+
+  const bp = e.target.closest('[data-bayes-preset]');
+  if (bp) {
+    const pr = BAYES_PRESETS[bp.dataset.bayesPreset];
+    state.bayes = { prior: pr.prior, sensitivity: pr.sensitivity, specificity: pr.specificity, signals: [...pr.defaultChain], preset: pr.id };
+    render(); return;
+  }
+  if (e.target.id === 'bayes-add-pos' && state.bayes.signals.length < 7) { state.bayes.signals.push('+'); render(); return; }
+  if (e.target.id === 'bayes-add-neg' && state.bayes.signals.length < 7) { state.bayes.signals.push('-'); render(); return; }
+  if (e.target.id === 'bayes-reset') { state.bayes.signals = ['+']; render(); return; }
+
+  const ip = e.target.closest('[data-ipd-preset]');
+  if (ip) {
+    const map = { clean: 0, real: 0.08, chaos: 0.15 };
+    state.ipd = { ...state.ipd, noise: map[ip.dataset.ipdPreset], generations: 25, preset: ip.dataset.ipdPreset };
+    render(); return;
+  }
+  if (e.target.id === 'ipd-step1') { state.ipd.generations = Math.min(120, state.ipd.generations + 1); render(); return; }
+  if (e.target.id === 'ipd-run20') { state.ipd.generations = Math.min(120, state.ipd.generations + 20); render(); return; }
+  if (e.target.id === 'ipd-reset') { state.ipd.generations = 0; render(); return; }
+
+  if (e.target.id === 'sec-rerun') { state.bandit.secSeed += 31; render(); return; }
+  if (e.target.id === 'mab-reseed') { state.bandit.mabSeed += 29; state.bandit.means = banditGenerateMeans(state.bandit.mabSeed); render(); return; }
+});
+
+document.addEventListener('input', (e) => {
+  const id = e.target.id, v = Number(e.target.value);
+  if (id === 'sl-kf') { state.kelly.f = v / 100; state.kelly.preset = 'custom'; }
+  else if (id === 'sl-kp') { state.kelly.p = v / 100; state.kelly.preset = 'custom'; }
+  else if (id === 'sl-kb') { state.kelly.b = v / 100; state.kelly.preset = 'custom'; }
+  else if (id === 'sl-ka') { state.kelly.a = v / 100; state.kelly.preset = 'custom'; }
+  else if (id === 'sl-bp') { state.bayes.prior = Math.pow(10, -3.5 + (v / 100) * 3.2); state.bayes.preset = 'custom'; }
+  else if (id === 'sl-bsens') { state.bayes.sensitivity = v / 100; state.bayes.preset = 'custom'; }
+  else if (id === 'sl-bspec') { state.bayes.specificity = v / 100; state.bayes.preset = 'custom'; }
+  else if (id === 'sl-inoise') { state.ipd.noise = v / 100; state.ipd.preset = 'custom'; }
+  else if (id === 'sl-irounds') { state.ipd.rounds = v; }
+  else if (id === 'sl-sexp') { state.bandit.explorePct = v; }
+  else if (id === 'sl-sn') { state.bandit.candidates = v; }
+  else if (id === 'sl-mh') { state.bandit.horizon = v; }
+  else return;
+  render();
+});
+
+render();
+})();
+
+})();
+  </script>
+</body>
+</html>

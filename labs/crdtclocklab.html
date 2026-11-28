@@ -1,0 +1,2478 @@
+<!doctype html>
+<html lang="en" data-theme="paper">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CRDTClockLab — Vector Clocks, CRDTs &amp; Epidemic Gossip</title>
+  <style>
+/* CRDTClockLab — Editorial Daylight Paper & Ink Dark-Mode Stylesheet */
+:root, :root[data-theme='paper'] {
+  --bg: #f4efe6; --surface: #fffdf8; --surface-alt: #f8f4ec;
+  --ink: #1c1917; --ink-soft: #44403c; --ink-muted: #78716c;
+  --border: #dfd6c7; --border-strong: #c8bca8;
+  --accent-terracotta: #c2410c; --accent-teal: #0f766e;
+  --accent-indigo: #4338ca; --accent-amber: #b45309;
+  --ok-bg: #e6f4f1; --ok-ink: #0f5f58;
+  --warn-bg: #fef3c7; --warn-ink: #92400e;
+  --err-bg: #fde8e2; --err-ink: #9a3412;
+  --shadow: 0 2px 10px rgba(28, 25, 23, 0.05);
+  --font-serif: Georgia, 'Iowan Old Style', 'Songti SC', 'Noto Serif SC', serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+}
+:root[data-theme='ink'] {
+  --bg: #11100e; --surface: #1b1916; --surface-alt: #24211d;
+  --ink: #f3efe8; --ink-soft: #d6d0c6; --ink-muted: #9a9186;
+  --border: #322d27; --border-strong: #4a433a;
+  --accent-terracotta: #f97316; --accent-teal: #2dd4bf;
+  --accent-indigo: #818cf8; --accent-amber: #fbbf24;
+  --ok-bg: rgba(45, 212, 191, 0.14); --ok-ink: #5eead4;
+  --warn-bg: rgba(251, 191, 36, 0.14); --warn-ink: #fcd34d;
+  --err-bg: rgba(249, 115, 22, 0.16); --err-ink: #fdba74;
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.app-shell { max-width: 1180px; margin: 0 auto; padding: 20px 22px 44px; }
+
+/* Masthead & Navigation */
+.masthead {
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;
+  padding-bottom: 14px; border-bottom: 2px solid var(--ink); margin-bottom: 14px;
+}
+.kicker { font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-terracotta); margin-bottom: 3px; }
+.masthead h1 { margin: 0; font-family: var(--font-serif); font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+.subtitle { margin: 4px 0 0; color: var(--ink-muted); font-size: 13px; }
+.masthead-controls { display: flex; gap: 8px; flex-shrink: 0; }
+
+.nav-strip { display: flex; gap: 8px; margin-bottom: 18px; border-bottom: 1px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
+.nav-tab {
+  appearance: none; border: 1px solid var(--border); background: var(--surface-alt); color: var(--ink-soft);
+  padding: 8px 16px; border-radius: 7px; font-family: var(--font-sans); font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.nav-tab:hover { border-color: var(--border-strong); color: var(--ink); }
+.nav-tab.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* Cards & Controls */
+.lab-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; box-shadow: var(--shadow); }
+.crdt-stack { display: flex; flex-direction: column; gap: 18px; }
+.lab-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+.lab-head h2 { margin: 0; font-family: var(--font-serif); font-size: 20px; font-weight: 700; line-height: 1.25; }
+.lab-desc { margin: 4px 0 0; color: var(--ink-muted); font-size: 13px; max-width: 720px; }
+.head-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.btn {
+  appearance: none; border: 1px solid var(--border-strong); background: var(--surface-alt); color: var(--ink);
+  padding: 7px 13px; border-radius: 7px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.btn:hover { border-color: var(--ink); }
+.btn-sm { padding: 5px 11px; font-size: 12px; }
+.btn-primary { background: var(--accent-terracotta); color: #fff; border-color: var(--accent-terracotta); }
+.btn-accent { background: var(--accent-teal); color: #fff; border-color: var(--accent-teal); }
+.btn-warn { background: var(--accent-amber); color: #fff; border-color: var(--accent-amber); }
+.btn-ghost { background: transparent; color: var(--ink-soft); }
+
+.toolbar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 12px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 9px; margin-bottom: 14px;
+}
+.tool-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.right-group { margin-left: auto; }
+.tool-sep { width: 1px; height: 22px; background: var(--border-strong); }
+.inline-lbl { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+.ctrl-select, .ctrl-input {
+  background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong);
+  border-radius: 6px; padding: 4px 8px; font-size: 12.5px; font-family: var(--font-sans);
+}
+.seg-control { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 7px; overflow: hidden; }
+.seg-btn { appearance: none; border: 0; background: var(--surface); color: var(--ink-soft); padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.seg-btn + .seg-btn { border-left: 1px solid var(--border); }
+.seg-btn.active { background: var(--ink); color: var(--bg); }
+.range-lbl { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-soft); }
+.range-lbl input[type='range'] { width: 96px; accent-color: var(--accent-teal); }
+
+.status-pill { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+.pill-ok { background: var(--ok-bg); color: var(--ok-ink); }
+.pill-warn { background: var(--warn-bg); color: var(--warn-ink); }
+.pill-diverged { background: var(--err-bg); color: var(--err-ink); }
+
+/* Lab 1: Vector Clocks */
+.svg-scroll-frame { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); padding: 6px; }
+.vc-svg { display: block; min-width: 780px; }
+.vc-lane-line { stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.vc-lane-badge { fill: var(--surface); stroke-width: 2; }
+.vc-lane-text { fill: var(--ink); font-size: 12px; font-weight: 700; }
+.vc-arrow { fill: none; stroke-width: 2; }
+.vc-arrow-fast { stroke: var(--ink-muted); }
+.vc-arrow-delayed { stroke: var(--accent-terracotta); stroke-dasharray: 6 4; stroke-width: 2.2; }
+.vc-arrow-inflight { stroke: var(--accent-amber); stroke-dasharray: 4 4; stroke-width: 2; }
+.vc-inflight { cursor: pointer; }
+.vc-inflight-pill { fill: var(--warn-bg); stroke: var(--accent-amber); stroke-width: 1.5; }
+.vc-inflight-text { fill: var(--warn-ink); font-size: 10.5px; font-weight: 700; font-family: var(--font-mono); }
+
+.vc-cmp-line { stroke-width: 2.4; stroke-dasharray: 5 5; opacity: 0.72; }
+.vc-cmp-concurrent { stroke: var(--accent-terracotta); }
+.vc-cmp-causal { stroke: var(--accent-teal); }
+
+.vc-event { cursor: pointer; }
+.vc-node-circle { fill: var(--surface); stroke-width: 2.6; }
+.vc-event:hover .vc-node-circle { fill: var(--surface-alt); }
+.vc-sel-ring { fill: none; stroke-width: 2.5; }
+.vc-sel-ring.ring-1 { stroke: var(--accent-terracotta); }
+.vc-sel-ring.ring-2 { stroke: var(--accent-indigo); }
+.vc-node-id { fill: var(--ink); font-size: 11px; font-weight: 700; font-family: var(--font-mono); }
+.vc-node-label {
+  fill: var(--ink-soft); font-size: 10.5px; font-weight: 600;
+  paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round;
+}
+.vc-clock-bg { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1; }
+.vc-clock-text { fill: var(--ink); font-size: 10.5px; font-family: var(--font-mono); font-weight: 600; }
+
+.legend-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin-top: 10px; font-size: 11.5px; color: var(--ink-muted); }
+.legend-row span { display: inline-flex; align-items: center; gap: 6px; }
+.compact-legend { gap: 12px; margin-top: 8px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.dot-solid { background: var(--surface); border: 2px solid var(--accent-teal); }
+.dot-selected { background: transparent; border: 2.5px solid var(--accent-terracotta); }
+.dot-susc { background: var(--surface-alt); border: 1.5px solid var(--border-strong); }
+.dot-new { background: var(--accent-terracotta); }
+.dot-old { background: var(--accent-teal); }
+
+.line-swatch { width: 18px; height: 0; border-top: 2.5px solid var(--ink-muted); display: inline-block; }
+.line-fast { border-top-color: var(--ink-muted); }
+.line-delayed, .line-drop { border-top-color: var(--accent-terracotta); border-top-style: dashed; }
+.swatch-live { border-top-color: var(--ink); border-top-width: 3px; }
+.swatch-push { border-top-color: var(--accent-amber); border-top-style: dashed; }
+.swatch-pull { border-top-color: var(--accent-indigo); border-top-style: dashed; }
+.swatch-pp { border-top-color: var(--accent-teal); border-top-style: dashed; }
+
+.vc-inspector { margin-top: 14px; padding: 13px 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-alt); }
+.vc-inspector.rel-concurrent { background: var(--err-bg); border-color: var(--accent-terracotta); }
+.vc-inspector.rel-causal { background: var(--ok-bg); border-color: var(--accent-teal); }
+.vc-inspector-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.vc-verdict-badge { font-family: var(--font-serif); font-size: 15.5px; font-weight: 700; }
+.vc-verdict-badge.rel-concurrent { color: var(--err-ink); }
+.vc-verdict-badge.rel-causal { color: var(--ok-ink); }
+.vc-pair-clocks { display: flex; align-items: center; gap: 8px; }
+.mono-chip { font-family: var(--font-mono); font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 6px; background: var(--surface); border: 1.5px solid var(--border-strong); }
+.chip-1 { border-color: var(--accent-terracotta); }
+.chip-2 { border-color: var(--accent-indigo); }
+.vs-sep { font-size: 11px; color: var(--ink-muted); font-weight: 700; }
+.vc-inspector-bottom { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 9px; flex-wrap: wrap; }
+.vc-explain { margin: 0; font-size: 12.5px; color: var(--ink-soft); flex: 1 1 360px; }
+.coord-strip { display: flex; gap: 6px; }
+.coord-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 6px; font-family: var(--font-mono); font-size: 11.5px; background: var(--surface); border: 1px solid var(--border); }
+.coord-gt strong { color: var(--accent-terracotta); }
+.coord-lt strong { color: var(--accent-indigo); }
+
+/* Lab 2: OR-Set & RGA */
+.two-col-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.replica-box, .editor-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 13px 14px; }
+.replica-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.replica-title { display: flex; align-items: center; gap: 7px; font-size: 14px; }
+.replica-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.replica-alice .replica-dot { background: var(--accent-terracotta); }
+.replica-bob .replica-dot { background: var(--accent-teal); }
+.digest-pill { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); background: var(--surface); padding: 2px 7px; border-radius: 5px; border: 1px solid var(--border); }
+.micro-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); margin-bottom: 6px; }
+.chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px; margin-bottom: 10px; }
+.set-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border-strong); font-family: var(--font-mono); font-size: 12px; font-weight: 600; }
+.chip-rm { appearance: none; border: 0; background: transparent; color: var(--accent-terracotta); font-weight: 700; cursor: pointer; padding: 0 2px; font-size: 14px; line-height: 1; }
+.add-form { display: flex; gap: 6px; margin-bottom: 12px; }
+.add-form .ctrl-input { flex: 1; }
+.ledger-list { display: flex; flex-direction: column; gap: 5px; }
+.ledger-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.ledger-row.is-removed .ledger-elem { text-decoration: line-through; color: var(--ink-muted); }
+.ledger-elem { font-family: var(--font-mono); font-size: 12px; font-weight: 700; }
+.ledger-dots { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.dot-tag { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 6px; border-radius: 4px; font-weight: 600; }
+.dot-live { background: var(--ok-bg); color: var(--ok-ink); }
+.dot-dead { background: var(--err-bg); color: var(--err-ink); text-decoration: line-through; opacity: 0.85; }
+.muted-empty, .muted-meta { color: var(--ink-muted); font-size: 12px; }
+
+.laws-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.law-pill { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-alt); display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; color: var(--ink-muted); }
+.law-pill strong { font-size: 12px; color: var(--ink-soft); }
+.law-pill.law-pass { background: var(--ok-bg); border-color: var(--accent-teal); color: var(--ok-ink); }
+.law-pill.law-pass strong { color: var(--ok-ink); }
+
+.rga-input { width: 100%; background: var(--surface); color: var(--ink); border: 1.5px solid var(--border-strong); border-radius: 8px; padding: 9px 11px; font-family: var(--font-mono); font-size: 15px; font-weight: 600; }
+.rga-input:focus { outline: none; border-color: var(--accent-terracotta); }
+.rga-tapes-wrap { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.rga-tape-block { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; }
+.rga-tape-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12.5px; }
+.rga-tape { display: flex; flex-wrap: wrap; gap: 5px; }
+.rga-node { min-width: 44px; padding: 4px 5px; border-radius: 6px; background: var(--surface); border: 1.5px solid var(--border-strong); text-align: center; font-family: var(--font-mono); }
+.rga-node.owner-a { border-top: 3px solid var(--accent-terracotta); }
+.rga-node.owner-b { border-top: 3px solid var(--accent-teal); }
+.rga-node.is-tombstone { opacity: 0.45; border-style: dashed; }
+.rga-node.is-tombstone .rga-char { text-decoration: line-through; color: var(--accent-terracotta); }
+.rga-char { font-size: 14px; font-weight: 700; line-height: 1.2; }
+.rga-meta { font-size: 9.5px; color: var(--ink-soft); }
+.rga-ptr { font-size: 9px; color: var(--ink-muted); }
+
+/* Lab 3: Epidemic Gossip */
+.gossip-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 16px; align-items: start; }
+.gossip-panel { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.panel-subhead { font-size: 12.5px; font-weight: 700; color: var(--ink-soft); margin-bottom: 8px; }
+.cluster-frame, .curve-frame { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px; }
+.gossip-svg, .curve-svg { display: block; width: 100%; height: auto; }
+
+.g-ring-guide { fill: none; stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 5; }
+.g-edge { fill: none; stroke-width: 1.5; }
+.g-edge-idle { stroke: var(--border-strong); opacity: 0.25; }
+.g-edge-push-hit { stroke: var(--accent-teal); stroke-width: 2; opacity: 0.85; }
+.g-edge-pull-hit { stroke: var(--accent-indigo); stroke-width: 2; opacity: 0.85; }
+.g-edge-drop { stroke: var(--accent-terracotta); stroke-dasharray: 4 3; opacity: 0.7; }
+.g-origin-halo { fill: none; stroke: var(--accent-amber); stroke-width: 2; stroke-dasharray: 3 2; }
+.g-node-susc .g-node-dot { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.5; }
+.g-node-susc .g-node-num { fill: var(--ink-muted); font-size: 9.5px; font-family: var(--font-mono); font-weight: 600; }
+.g-node-new .g-node-dot { fill: var(--accent-terracotta); stroke: var(--surface); stroke-width: 1.5; }
+.g-node-new .g-node-num, .g-node-old .g-node-num { fill: #fff; font-size: 9.5px; font-family: var(--font-mono); font-weight: 700; }
+.g-node-old .g-node-dot { fill: var(--accent-teal); stroke: var(--surface); stroke-width: 1.5; }
+.g-hud-bg { fill: var(--surface); fill-opacity: 0.94; stroke: var(--border-strong); stroke-width: 1.5; }
+.g-hud-pct { fill: var(--ink); font-family: var(--font-serif); font-size: 28px; font-weight: 700; }
+.g-hud-sub { fill: var(--ink-muted); font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.kpi-box {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 7px 6px;
+  text-align: center; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+}
+.kpi-box span { font-size: 10px; color: var(--ink-muted); white-space: nowrap; }
+.kpi-box strong { font-family: var(--font-mono); font-size: 13.5px; color: var(--ink); }
+
+.chart-grid { stroke: var(--border); stroke-width: 1; }
+.chart-axis { stroke: var(--border-strong); stroke-width: 1.5; }
+.chart-tick { fill: var(--ink-muted); font-size: 10px; font-family: var(--font-mono); }
+.chart-axis-label { fill: var(--ink-soft); font-size: 11px; font-weight: 600; }
+.curve-ref { fill: none; stroke-width: 2; stroke-dasharray: 5 4; opacity: 0.85; }
+.curve-push { stroke: var(--accent-amber); }
+.curve-pull { stroke: var(--accent-indigo); }
+.curve-pp { stroke: var(--accent-teal); }
+.curve-live { fill: none; stroke: var(--ink); stroke-width: 3; }
+.curve-live-dot { fill: var(--accent-terracotta); stroke: var(--surface); stroke-width: 1.2; }
+
+.cmp-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+.cmp-table th { text-align: left; font-size: 10.5px; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.04em; padding: 6px; border-bottom: 1px solid var(--border-strong); }
+.cmp-table td { padding: 6px; border-bottom: 1px solid var(--border); }
+.cmp-table tr.row-active td { background: var(--surface); font-weight: 700; }
+.proto-tag { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.mono-num { font-family: var(--font-mono); font-weight: 600; }
+.trait-cell { color: var(--ink-soft); font-size: 11.5px; }
+
+@media (max-width: 860px) {
+  .two-col-grid, .gossip-grid { grid-template-columns: 1fr; }
+  .laws-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+
+/* SystemsLabs Portal Breadcrumb */
+.sl-portal-bar{background:var(--surface-alt,#f4f3ee);border-bottom:1px solid var(--border,#dfddd4);font-size:11px;line-height:1.25}
+.sl-portal-bar-inner{max-width:1320px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.sl-portal-back{display:inline-flex;align-items:center;gap:6px;color:var(--ink,#111318);text-decoration:none;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;flex-shrink:0}
+.sl-portal-back:hover{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-portal-siblings a{color:var(--ink-muted,var(--ink-2,var(--muted,#676e7c)));text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-portal-siblings a:hover,.sl-portal-siblings a.sl-cur{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings a.sl-cur{font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html" class="sl-cur">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+  <div class="app-shell">
+    <header class="masthead">
+      <div>
+        <div id="hdr-kicker" class="kicker">EVENTUAL CONSISTENCY &amp; LOCAL-FIRST LABORATORY</div>
+        <h1 id="hdr-title">CRDTClockLab</h1>
+        <p id="hdr-subtitle" class="subtitle">Vector Clocks, Conflict-Free Replicated Data Types &amp; Epidemic Gossip</p>
+      </div>
+      <div class="masthead-controls">
+        <button id="btn-lang" class="btn btn-sm" type="button">中文</button>
+        <button id="btn-theme" class="btn btn-sm" type="button">Ink Dark</button>
+      </div>
+    </header>
+
+    <nav class="nav-strip" aria-label="Laboratory Modules">
+      <button class="nav-tab active" data-tab="vclock" type="button">01 · Vector Clocks</button>
+      <button class="nav-tab" data-tab="crdt" type="button">02 · OR-Set &amp; RGA CRDT</button>
+      <button class="nav-tab" data-tab="gossip" type="button">03 · Epidemic Gossip</button>
+    </nav>
+
+    <main id="lab-stage"></main>
+  </div>
+  <script>
+(function () {
+'use strict';
+
+/* ===== i18n.js ===== */
+// Bilingual EN / 中文 Dictionary for CRDTClockLab
+
+const DICT = {
+  en: {
+    kicker: 'EVENTUAL CONSISTENCY & LOCAL-FIRST LABORATORY',
+    title: 'CRDTClockLab',
+    subtitle: 'Vector Clocks, Conflict-Free Replicated Data Types & Epidemic Gossip',
+    tab1: '01 · Vector Clocks',
+    tab2: '02 · OR-Set & RGA CRDT',
+    tab3: '03 · Epidemic Gossip',
+    themePaper: 'Daylight Paper',
+    themeInk: 'Ink Dark',
+    langLabel: '中文',
+
+    // Lab 1
+    l1Title: 'Vector Clocks & Concurrent Conflict Detection',
+    l1Desc: 'Three replicas track causal history via [vA, vB, vC]. Click any two events to test partial-order causality vs true concurrent sibling forks.',
+    l1LocalA: '+ Local A',
+    l1LocalB: '+ Local B',
+    l1LocalC: '+ Local C',
+    l1From: 'From',
+    l1To: 'To',
+    l1Fast: 'Fast',
+    l1Delayed: 'Delayed',
+    l1Send: 'Send Msg',
+    l1Deliver: 'Deliver Pending',
+    l1Classic: 'Run Classic Divergence',
+    l1Reset: 'Reset',
+    l1ClickHint: 'Click any two event nodes on the diagram to compare their vector clocks.',
+    l1SelectSecond: 'Selected {id} — click one more event to compare.',
+    l1RelBefore: '{a} → {b}  (Causally Before)',
+    l1RelAfter: '{b} → {a}  (Causally After)',
+    l1RelConcurrent: '{a} || {b}  (TRUE CONCURRENT CONFLICT — Sibling Fork!)',
+    l1RelEqual: '{a} = {b}  (Identical Clock)',
+    l1ExplainBefore: 'Every coordinate satisfies v({a})[i] ≤ v({b})[i] with at least one strict <. {b} causally observed {a}.',
+    l1ExplainAfter: 'Every coordinate satisfies v({b})[i] ≤ v({a})[i] with at least one strict <. {a} causally observed {b}.',
+    l1ExplainConcurrent: 'Neither vector dominates the other (some coordinate is higher in {a}, another higher in {b}). Replicas diverged without synchronization!',
+    l1ExplainEqual: 'Both events carry identical vector timestamps.',
+    l1LegendLocal: 'Local Op',
+    l1LegendSend: 'Fast Msg',
+    l1LegendDelayed: 'Delayed / Reordered Msg',
+    l1LegendSelected: 'Selected Pair',
+    l1InFlight: 'In-flight (delayed)',
+    l1Node: 'Node',
+
+    // Lab 2
+    l2Title: 'Conflict-Free Replicated Data Types (CRDTs)',
+    l2Desc: 'Deterministic convergence without a central coordinator: join-semilattice merges guarantee Commutativity, Associativity, and Idempotence.',
+    l2aTitle: 'A · Observed-Remove Set (OR-Set — Add-Wins)',
+    l2aSub: 'Every add mints a unique dot (replica:seq). Removing only tombstones observed dots — concurrent re-adds survive.',
+    l2PartitionOn: 'Network Partitioned (Offline)',
+    l2PartitionOff: 'Network Connected (Auto-Sync)',
+    l2TogglePartition: 'Toggle Partition',
+    l2ClassicRace: 'Classic Add/Remove Race',
+    l2SyncAB: 'Sync (A ⊔ B)',
+    l2SyncBA: 'Sync (B ⊔ A)',
+    l2SyncReplay: 'Duplicate Replay Sync',
+    l2AddPlaceholder: 'item name…',
+    l2AddBtn: 'Add',
+    l2EffectiveSet: 'Effective Set',
+    l2EmptySet: '(empty)',
+    l2LedgerTitle: 'Dot Tags & Tombstones',
+    l2LiveDots: 'live',
+    l2DeadDots: 'tombstone',
+    l2LawAddWins: 'Add-Wins',
+    l2LawComm: 'Commutative (A⊔B = B⊔A)',
+    l2LawAssoc: 'Associative',
+    l2LawIdem: 'Idempotent (A⊔A = A)',
+    l2Verified: 'Verified',
+    l2Pending: 'Sync to verify',
+    l2Diverged: 'Diverged (Offline)',
+    l2Converged: 'Converged',
+    l2Hash: 'State Digest',
+
+    l2bTitle: 'B · RGA (Replicated Growable Array) Collaborative Text',
+    l2bSub: 'Each character carries a unique (lamportTs, replicaId) and causal afterId pointer. Pre-order DFS guarantees identical text in any merge order.',
+    l2bClassic: 'Reset Overlap Edit',
+    l2bMerge: 'Merge (Alice ⇄ Bob)',
+    l2bEditorLabel: 'Offline Text Editor',
+    l2bTapeTitle: 'Causal Node Sequence (ts@replica ← afterId · strikethrough = tombstone)',
+    l2bNodesCount: '{live} live · {dead} tombstones',
+    l2bConvergedBadge: '100% Bit-Identical Converged',
+    l2bDivergedBadge: 'Offline Diverged — Click Merge',
+
+    // Lab 3
+    l3Title: 'Epidemic Gossip Dissemination',
+    l3Desc: 'Inject an update at Node #0 in a 36-node cluster and compare Push, Pull, and Push-Pull convergence speed under fanout and packet loss.',
+    l3Proto: 'Protocol',
+    l3Push: 'Push',
+    l3Pull: 'Pull',
+    l3PushPull: 'Push-Pull',
+    l3Fanout: 'Fanout k',
+    l3Loss: 'Packet Loss',
+    l3Play: 'Play',
+    l3Pause: 'Pause',
+    l3Step: 'Step +1',
+    l3RunAll: 'Run to 100%',
+    l3Reset: 'Reset',
+    l3ClusterTitle: '36-Node Gossip Cluster (Origin: #0)',
+    l3CurveTitle: 'Infection S-Curve (Avg Reference vs Live Run)',
+    l3Round: 'Round',
+    l3Infected: 'Infected',
+    l3Messages: 'Messages',
+    l3Dropped: 'Dropped',
+    l3FullRef: 'O(N²) Full',
+    l3LegendSusceptible: 'Susceptible',
+    l3LegendNew: 'Newly Infected',
+    l3LegendOld: 'Infected',
+    l3LegendDrop: 'Dropped Packet',
+    l3CurveLive: 'Live Run',
+    l3TableProto: 'Protocol',
+    l3TableAvgR: 'Avg Rounds',
+    l3TableAvgM: 'Avg Msgs',
+    l3TableTrait: 'Convergence Profile',
+    l3TraitPush: 'Fast start, slow O(log N) tail',
+    l3TraitPull: 'Slower start, quadratic tail finish',
+    l3TraitPushPull: 'Fast start + O(log log N) finish',
+    l3AxisRound: 'Round',
+    l3AxisPct: 'Infected %',
+  },
+
+  zh: {
+    kicker: '最终一致性与本地优先系统实验室',
+    title: 'CRDTClockLab',
+    subtitle: '向量时钟因果偏序 · 无冲突复制数据类型 (OR-Set & RGA) · 流行病 Gossip 协议',
+    tab1: '01 · 向量时钟',
+    tab2: '02 · OR-Set 与 RGA',
+    tab3: '03 · 流行病 Gossip',
+    themePaper: '日光纸感',
+    themeInk: '墨夜深色',
+    langLabel: 'EN',
+
+    // Lab 1
+    l1Title: '向量时钟与并发冲突检测',
+    l1Desc: '三个副本用 [vA, vB, vC] 追踪因果历史。点击任意两个事件节点，实时判定其偏序关系（因果先后 vs 真并发冲突分叉）。',
+    l1LocalA: '+ A 本地事件',
+    l1LocalB: '+ B 本地事件',
+    l1LocalC: '+ C 本地事件',
+    l1From: '发送方',
+    l1To: '接收方',
+    l1Fast: '即时直达',
+    l1Delayed: '延迟乱序',
+    l1Send: '发送消息',
+    l1Deliver: '投递在途消息',
+    l1Classic: '运行经典并发分叉场景',
+    l1Reset: '重置',
+    l1ClickHint: '点击时空图中的任意两个事件圆点，即可比较它们的向量时钟偏序关系。',
+    l1SelectSecond: '已选中 {id} —— 请再点击另一个事件进行比较。',
+    l1RelBefore: '{a} → {b}（严格因果先发生）',
+    l1RelAfter: '{b} → {a}（严格因果后发生）',
+    l1RelConcurrent: '{a} || {b}（真并发冲突 — 兄弟分叉 Sibling Fork！）',
+    l1RelEqual: '{a} = {b}（向量时钟完全相同）',
+    l1ExplainBefore: '所有分量满足 v({a})[i] ≤ v({b})[i] 且至少一维严格小于；{b} 在因果上观测到了 {a}。',
+    l1ExplainAfter: '所有分量满足 v({b})[i] ≤ v({a})[i] 且至少一维严格小于；{a} 在因果上观测到了 {b}。',
+    l1ExplainConcurrent: '两个向量互不支配（{a} 在部分维度更大，{b} 在另一些维度更大）。两副本在未同步的情况下发生了并行分叉！',
+    l1ExplainEqual: '两个事件携带完全一致的向量时间戳。',
+    l1LegendLocal: '本地操作',
+    l1LegendSend: '即时消息',
+    l1LegendDelayed: '延迟/乱序消息',
+    l1LegendSelected: '当前选中对比',
+    l1InFlight: '在途延迟消息',
+    l1Node: '节点',
+
+    // Lab 2
+    l2Title: '无冲突复制数据类型（CRDT）',
+    l2Desc: '无需中心锁服务实现确定性收敛：基于并半格（Join-Semilattice）合并天然满足交换律、结合律与幂等律。',
+    l2aTitle: 'A · 观察删除集合（OR-Set — 解决增删竞态）',
+    l2aSub: '每次写入铸造全局唯一标签 (replica:seq)。删除仅墓碑化本地已观测的标签，因此并发重加自动胜出（Add-Wins）。',
+    l2PartitionOn: '网络分区中（离线）',
+    l2PartitionOff: '网络已连通（实时同步）',
+    l2TogglePartition: '切换网络分区',
+    l2ClassicRace: '运行经典增删竞态',
+    l2SyncAB: '同步 (A ⊔ B)',
+    l2SyncBA: '同步 (B ⊔ A)',
+    l2SyncReplay: '重复重放同步',
+    l2AddPlaceholder: '输入元素名…',
+    l2AddBtn: '添加',
+    l2EffectiveSet: '当前有效集合',
+    l2EmptySet: '（空集）',
+    l2LedgerTitle: '内部唯一标签（Dot）与墓碑集',
+    l2LiveDots: '存活',
+    l2DeadDots: '墓碑',
+    l2LawAddWins: '增删竞态 Add-Wins',
+    l2LawComm: '交换律 (A⊔B = B⊔A)',
+    l2LawAssoc: '结合律',
+    l2LawIdem: '幂等律 (A⊔A = A)',
+    l2Verified: '已验证',
+    l2Pending: '同步后验证',
+    l2Diverged: '离线分叉中',
+    l2Converged: '已强最终一致',
+    l2Hash: '状态摘要',
+
+    l2bTitle: 'B · RGA（可增长复制数组）协同文本 CRDT',
+    l2bSub: '每个字符携带唯一 ID (lamportTs, replicaId) 及前驱因果指针 afterId。先序遍历保证任意合并顺序收敛为逐字节相同文本。',
+    l2bClassic: '重置重叠编辑冲突',
+    l2bMerge: '合并 (Alice ⇄ Bob)',
+    l2bEditorLabel: '离线协同编辑器',
+    l2bTapeTitle: 'RGA 因果节点序列（ts@replica ← afterId · 删除线表示墓碑）',
+    l2bNodesCount: '{live} 有效字符 · {dead} 墓碑节点',
+    l2bConvergedBadge: '100% 逐字节一致收敛',
+    l2bDivergedBadge: '离线编辑已分叉 — 点击合并',
+
+    // Lab 3
+    l3Title: '流行病 Gossip 传播协议',
+    l3Desc: '在 36 节点集群的 #0 号节点注入更新，逐轮观察 Push、Pull 与 Push-Pull 在不同扇出 k 与丢包率下的感染曲线与收敛速度。',
+    l3Proto: '协议模式',
+    l3Push: 'Push 推',
+    l3Pull: 'Pull 拉',
+    l3PushPull: 'Push-Pull 推拉',
+    l3Fanout: '扇出 k',
+    l3Loss: '丢包率',
+    l3Play: '播放',
+    l3Pause: '暂停',
+    l3Step: '单步 +1',
+    l3RunAll: '跑至 100%',
+    l3Reset: '重置',
+    l3ClusterTitle: '36 节点 Gossip 集群拓扑（源点：#0）',
+    l3CurveTitle: '感染 S 曲线（均值参考线 vs 实时运行）',
+    l3Round: '轮次',
+    l3Infected: '已感染',
+    l3Messages: '累计消息',
+    l3Dropped: '丢包数',
+    l3FullRef: 'O(N²) 全量',
+    l3LegendSusceptible: '未感染',
+    l3LegendNew: '本轮新感染',
+    l3LegendOld: '已感染',
+    l3LegendDrop: '丢失报文',
+    l3CurveLive: '当前实时曲线',
+    l3TableProto: '协议',
+    l3TableAvgR: '平均轮数',
+    l3TableAvgM: '平均消息数',
+    l3TableTrait: '收敛特征',
+    l3TraitPush: '前期极快，长尾收敛较慢',
+    l3TraitPull: '起步较慢，尾部二次加速收口',
+    l3TraitPushPull: '起步快 + O(log log N) 极速收口',
+    l3AxisRound: '轮次 Round',
+    l3AxisPct: '感染率 %',
+  },
+};
+
+function esc(s) {
+  return String(s)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+function createI18n(initialLang = 'en') {
+  let lang = initialLang;
+  function t(key, vars = {}) {
+    const table = DICT[lang] || DICT.en;
+    let text = table[key] ?? DICT.en[key] ?? key;
+    for (const [k, v] of Object.entries(vars)) {
+      text = text.replaceAll(`{${k}}`, String(v));
+    }
+    return text;
+  }
+  return {
+    get lang() { return lang; },
+    setLang(next) { lang = next === 'zh' ? 'zh' : 'en'; },
+    toggle() { lang = lang === 'en' ? 'zh' : 'en'; return lang; },
+    t,
+  };
+}
+
+/* ===== sim-vclock.js ===== */
+// Lab 1: Vector Clocks & Causal Partial-Order Engine (Pure Deterministic)
+
+const REPLICAS = ['A', 'B', 'C'];
+
+function cloneVC(vc) {
+  return [vc[0], vc[1], vc[2]];
+}
+
+function mergeVC(a, b) {
+  return [
+    Math.max(a[0], b[0]),
+    Math.max(a[1], b[1]),
+    Math.max(a[2], b[2]),
+  ];
+}
+
+/**
+ * Compare two vector clocks a and b.
+ * Returns:
+ *   'equal'      if ∀i a[i] === b[i]
+ *   'before'     if ∀i a[i] <= b[i] and ∃j a[j] < b[j]  (a → b)
+ *   'after'      if ∀i a[i] >= b[i] and ∃j a[j] > b[j]  (b → a)
+ *   'concurrent' otherwise                             (a || b)
+ */
+function compareVC(a, b) {
+  let less = false;
+  let greater = false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] < b[i]) less = true;
+    else if (a[i] > b[i]) greater = true;
+  }
+  if (!less && !greater) return 'equal';
+  if (less && !greater) return 'before';
+  if (greater && !less) return 'after';
+  return 'concurrent';
+}
+
+function formatVC(vc) {
+  return `[${vc.join(', ')}]`;
+}
+
+function createVClockSim() {
+  const state = {
+    clocks: { A: [0, 0, 0], B: [0, 0, 0], C: [0, 0, 0] },
+    nodeSeq: { A: 0, B: 0, C: 0 },
+    events: [],
+    messages: [],
+    timeCol: 0,
+    msgSeq: 0,
+    selected: [], // up to 2 event IDs
+  };
+
+  function nextCol(minCol = 0) {
+    state.timeCol = Math.max(state.timeCol + 1, minCol);
+    return state.timeCol;
+  }
+
+  function addEvent(node, kind, label, vc, col, extra = {}) {
+    state.nodeSeq[node] += 1;
+    const id = `${node}${state.nodeSeq[node]}`;
+    const ev = {
+      id,
+      node,
+      seq: state.nodeSeq[node],
+      kind,
+      label,
+      vc: cloneVC(vc),
+      col,
+      ...extra,
+    };
+    state.events.push(ev);
+    return ev;
+  }
+
+  function localEvent(node, label = '') {
+    const idx = REPLICAS.indexOf(node);
+    if (idx < 0) throw new Error(`Unknown replica: ${node}`);
+    state.clocks[node][idx] += 1;
+    const col = nextCol();
+    return addEvent(node, 'local', label || `local op`, state.clocks[node], col);
+  }
+
+  function sendMessage(fromNode, toNode, opts = {}) {
+    if (fromNode === toNode) throw new Error('Cannot send message to self');
+    const fromIdx = REPLICAS.indexOf(fromNode);
+    const toIdx = REPLICAS.indexOf(toNode);
+    if (fromIdx < 0 || toIdx < 0) throw new Error('Unknown replica');
+
+    const { delayed = false, label = '' } = opts;
+    state.clocks[fromNode][fromIdx] += 1;
+    const sendCol = nextCol();
+    state.msgSeq += 1;
+    const msgId = `m${state.msgSeq}`;
+    const sendLabel = label || `${fromNode}→${toNode}`;
+    const sendEv = addEvent(
+      fromNode,
+      'send',
+      sendLabel,
+      state.clocks[fromNode],
+      sendCol,
+      { msgId, toNode, delayed }
+    );
+
+    const msg = {
+      id: msgId,
+      fromNode,
+      toNode,
+      fromEventId: sendEv.id,
+      toEventId: null,
+      sendVc: cloneVC(sendEv.vc),
+      delayed,
+      delivered: false,
+      label: sendLabel,
+    };
+    state.messages.push(msg);
+
+    if (!delayed) {
+      deliverMessage(msgId);
+    }
+    return { sendEvent: sendEv, message: msg };
+  }
+
+  function deliverMessage(msgId) {
+    const msg = state.messages.find((m) => m.id === msgId);
+    if (!msg || msg.delivered) return null;
+    const toIdx = REPLICAS.indexOf(msg.toNode);
+    const merged = mergeVC(state.clocks[msg.toNode], msg.sendVc);
+    merged[toIdx] += 1;
+    state.clocks[msg.toNode] = merged;
+
+    const sendEv = state.events.find((e) => e.id === msg.fromEventId);
+    const col = nextCol((sendEv ? sendEv.col : 0) + 1);
+    const recvEv = addEvent(
+      msg.toNode,
+      'recv',
+      `recv ${msg.fromNode}`,
+      merged,
+      col,
+      { msgId: msg.id, fromEventId: msg.fromEventId, delayed: msg.delayed }
+    );
+    msg.toEventId = recvEv.id;
+    msg.delivered = true;
+    return recvEv;
+  }
+
+  function deliverAllPending() {
+    const delivered = [];
+    for (const m of state.messages) {
+      if (!m.delivered) {
+        delivered.push(deliverMessage(m.id));
+      }
+    }
+    return delivered;
+  }
+
+  function reset() {
+    state.clocks = { A: [0, 0, 0], B: [0, 0, 0], C: [0, 0, 0] };
+    state.nodeSeq = { A: 0, B: 0, C: 0 };
+    state.events = [];
+    state.messages = [];
+    state.timeCol = 0;
+    state.msgSeq = 0;
+    state.selected = [];
+  }
+
+  function toggleSelect(eventId) {
+    const idx = state.selected.indexOf(eventId);
+    if (idx >= 0) {
+      state.selected.splice(idx, 1);
+    } else if (state.selected.length < 2) {
+      state.selected.push(eventId);
+    } else {
+      state.selected = [state.selected[1], eventId];
+    }
+    return [...state.selected];
+  }
+
+  function getEvent(id) {
+    return state.events.find((e) => e.id === id) || null;
+  }
+
+  function compareSelected() {
+    if (state.selected.length !== 2) return null;
+    const e1 = getEvent(state.selected[0]);
+    const e2 = getEvent(state.selected[1]);
+    if (!e1 || !e2) return null;
+    return {
+      e1,
+      e2,
+      relation: compareVC(e1.vc, e2.vc),
+    };
+  }
+
+  function getPendingMessages() {
+    return state.messages.filter((m) => !m.delivered);
+  }
+
+  function runClassicDivergence() {
+    reset();
+    // 1. A writes initial state v1
+    localEvent('A', 'write x=v1');
+    // 2. A syncs to B (fast)
+    sendMessage('A', 'B', { delayed: false, label: 'sync v1' });
+    // 3. B syncs to C (fast)
+    sendMessage('B', 'C', { delayed: false, label: 'sync v1' });
+    // 4. A sends a delayed/reordered message to C
+    const delayedMsg = sendMessage('A', 'C', { delayed: true, label: 'slow msg' });
+    // 5. Partition / concurrent sibling writes on B and A
+    const bWrite = localEvent('B', 'write x=v2B');
+    const aWrite = localEvent('A', 'write x=v2A');
+    // 6. C also performs a local write before delayed msg arrives
+    localEvent('C', 'write x=v2C');
+    // 7. Delayed message from A finally arrives at C (crossing arrows!)
+    deliverMessage(delayedMsg.message.id);
+    // 8. Select the classic concurrent sibling pair (A4, B3)
+    state.selected = [aWrite.id, bWrite.id];
+    return { aWrite, bWrite };
+  }
+
+  return {
+    state,
+    localEvent,
+    sendMessage,
+    deliverMessage,
+    deliverAllPending,
+    toggleSelect,
+    getEvent,
+    compareSelected,
+    getPendingMessages,
+    runClassicDivergence,
+    reset,
+  };
+}
+
+/* ===== sim-crdt.js ===== */
+// Lab 2: Conflict-Free Replicated Data Types (OR-Set & RGA Collaborative Text)
+
+// --- Part A: Observed-Remove Set (OR-Set) with Unique Dots (replica:seq) ---
+
+class ORSet {
+  constructor(replicaId) {
+    this.replicaId = replicaId;
+    this.seq = 0;
+    this.adds = new Map();       // Map<string, Set<string>>
+    this.tombstones = new Set(); // Set<string>
+  }
+
+  add(element) {
+    const key = String(element).trim();
+    if (!key) return null;
+    const dot = `${this.replicaId}:${++this.seq}`;
+    if (!this.adds.has(key)) this.adds.set(key, new Set());
+    this.adds.get(key).add(dot);
+    return dot;
+  }
+
+  remove(element) {
+    const dots = this.adds.get(String(element).trim());
+    if (!dots) return [];
+    const removed = [];
+    for (const d of dots) {
+      if (!this.tombstones.has(d)) {
+        this.tombstones.add(d);
+        removed.push(d);
+      }
+    }
+    return removed;
+  }
+
+  has(element) {
+    const dots = this.adds.get(element);
+    if (!dots) return false;
+    for (const d of dots) if (!this.tombstones.has(d)) return true;
+    return false;
+  }
+
+  values() {
+    const out = [];
+    for (const [elem, dots] of this.adds.entries()) {
+      for (const d of dots) {
+        if (!this.tombstones.has(d)) { out.push(elem); break; }
+      }
+    }
+    return out.sort();
+  }
+
+  entriesDetailed() {
+    return Array.from(this.adds.keys()).sort().map((element) => {
+      const dots = Array.from(this.adds.get(element)).sort();
+      const liveDots = dots.filter((d) => !this.tombstones.has(d));
+      const deadDots = dots.filter((d) => this.tombstones.has(d));
+      return { element, live: liveDots.length > 0, liveDots, deadDots };
+    });
+  }
+
+  merge(other) {
+    for (const [elem, dots] of other.adds.entries()) {
+      if (!this.adds.has(elem)) this.adds.set(elem, new Set());
+      const target = this.adds.get(elem);
+      for (const d of dots) target.add(d);
+    }
+    for (const t of other.tombstones) this.tombstones.add(t);
+    return this;
+  }
+
+  clone(newReplicaId = this.replicaId) {
+    const c = new ORSet(newReplicaId);
+    c.seq = this.seq;
+    for (const [elem, dots] of this.adds.entries()) c.adds.set(elem, new Set(dots));
+    c.tombstones = new Set(this.tombstones);
+    return c;
+  }
+
+  canonicalStateKey() {
+    const addPairs = Array.from(this.adds.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, s]) => `${k}=[${Array.from(s).sort().join(',')}]`);
+    return `A:{${addPairs.join(';')}}|T:{${Array.from(this.tombstones).sort().join(',')}}`;
+  }
+}
+
+function createORSetLab() {
+  const state = {
+    alice: new ORSet('Alice'),
+    bob: new ORSet('Bob'),
+    partitioned: false,
+    lastAction: '',
+    syncCount: 0,
+    lawsChecked: { commutative: false, idempotent: false, addWins: false },
+  };
+
+  function seedSynced(items = ['milk', 'bread']) {
+    state.alice = new ORSet('Alice');
+    state.bob = new ORSet('Bob');
+    state.partitioned = false;
+    state.syncCount = 0;
+    state.lawsChecked = { commutative: false, idempotent: false, addWins: false };
+    for (const item of items) state.alice.add(item);
+    state.bob.merge(state.alice);
+    state.lastAction = 'seeded';
+  }
+
+  function runClassicRace() {
+    seedSynced(['milk', 'bread']);
+    state.partitioned = true;
+    state.alice.remove('milk');
+    state.alice.add('coffee');
+    state.bob.add('milk');
+    state.bob.add('eggs');
+    state.lastAction = 'race_ready';
+  }
+
+  function op(who, action, item) {
+    const replica = who === 'alice' ? state.alice : state.bob;
+    if (action === 'add') replica.add(item);
+    else if (action === 'remove') replica.remove(item);
+    if (!state.partitioned) {
+      state.alice.merge(state.bob);
+      state.bob.merge(state.alice);
+    }
+    state.lastAction = `${who}_${action}_${item}`;
+  }
+
+  function syncOrder(order = 'AB') {
+    const beforeA = state.alice.clone('Alice');
+    const beforeB = state.bob.clone('Bob');
+    const ab = beforeA.clone('tmp').merge(beforeB);
+    const ba = beforeB.clone('tmp').merge(beforeA);
+    const commEqual = ab.canonicalStateKey() === ba.canonicalStateKey();
+
+    if (order === 'AB') {
+      state.alice.merge(beforeB);
+      state.bob.merge(state.alice);
+    } else if (order === 'BA') {
+      state.bob.merge(beforeA);
+      state.alice.merge(state.bob);
+    } else if (order === 'REPLAY') {
+      const snap = state.alice.canonicalStateKey();
+      state.alice.merge(beforeB).merge(beforeB);
+      state.bob.merge(beforeA).merge(beforeA);
+      state.lawsChecked.idempotent =
+        state.alice.canonicalStateKey() === state.bob.canonicalStateKey() &&
+        (state.syncCount === 0 || state.alice.canonicalStateKey() === snap);
+    }
+
+    state.syncCount += 1;
+    state.lawsChecked.commutative = commEqual;
+    const mergedVals = state.alice.values();
+    if (mergedVals.includes('milk')) {
+      const milkEntry = state.alice.entriesDetailed().find((e) => e.element === 'milk');
+      if (milkEntry && milkEntry.liveDots.length > 0 && milkEntry.deadDots.length > 0) {
+        state.lawsChecked.addWins = true;
+      }
+    }
+    state.lastAction = `sync_${order}`;
+    return { commEqual, values: mergedVals };
+  }
+
+  runClassicRace();
+  return { state, seedSynced, runClassicRace, op, syncOrder };
+}
+
+// --- Part B: RGA (Replicated Growable Array) Collaborative Text CRDT ---
+
+function rgaIdKey(id) {
+  return id ? `${id[0]}@${id[1]}` : 'HEAD';
+}
+
+function compareRgaIdDesc(a, b) {
+  if (a[0] !== b[0]) return b[0] - a[0];
+  return a[1] === b[1] ? 0 : a[1] < b[1] ? -1 : 1;
+}
+
+class RGAText {
+  constructor(replicaId) {
+    this.replicaId = replicaId;
+    this.clock = 0;
+    this.nodes = new Map();
+  }
+
+  _orderedNodes() {
+    const children = new Map();
+    for (const node of this.nodes.values()) {
+      const pKey = rgaIdKey(node.afterId);
+      if (!children.has(pKey)) children.set(pKey, []);
+      children.get(pKey).push(node);
+    }
+    for (const list of children.values()) list.sort((a, b) => compareRgaIdDesc(a.id, b.id));
+
+    const result = [];
+    const stack = [...(children.get('HEAD') || [])].reverse();
+    while (stack.length > 0) {
+      const cur = stack.pop();
+      result.push(cur);
+      const kids = children.get(rgaIdKey(cur.id));
+      if (kids) for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]);
+    }
+    return result;
+  }
+
+  getNodes() { return this._orderedNodes(); }
+  visibleNodes() { return this._orderedNodes().filter((n) => !n.deleted); }
+  toString() { return this.visibleNodes().map((n) => n.char).join(''); }
+
+  insertAt(visibleIndex, char) {
+    const vis = this.visibleNodes();
+    const clamped = Math.max(0, Math.min(visibleIndex, vis.length));
+    const afterId = clamped === 0 ? null : vis[clamped - 1].id;
+    const id = [++this.clock, this.replicaId];
+    const node = { id, afterId, char, deleted: false };
+    this.nodes.set(rgaIdKey(id), node);
+    return node;
+  }
+
+  insertStringAt(visibleIndex, str) {
+    let idx = visibleIndex;
+    for (const ch of str) { this.insertAt(idx++, ch); }
+  }
+
+  deleteAt(visibleIndex) {
+    const vis = this.visibleNodes();
+    if (visibleIndex < 0 || visibleIndex >= vis.length) return null;
+    vis[visibleIndex].deleted = true;
+    return vis[visibleIndex];
+  }
+
+  deleteRange(startIndex, count) {
+    for (let i = 0; i < count; i++) this.deleteAt(startIndex);
+  }
+
+  applyTextEdit(newText) {
+    const oldText = this.toString();
+    if (oldText === newText) return;
+    let prefix = 0;
+    const minLen = Math.min(oldText.length, newText.length);
+    while (prefix < minLen && oldText[prefix] === newText[prefix]) prefix++;
+    let oldEnd = oldText.length;
+    let newEnd = newText.length;
+    while (oldEnd > prefix && newEnd > prefix && oldText[oldEnd - 1] === newText[newEnd - 1]) {
+      oldEnd--;
+      newEnd--;
+    }
+    if (oldEnd > prefix) this.deleteRange(prefix, oldEnd - prefix);
+    if (newEnd > prefix) this.insertStringAt(prefix, newText.slice(prefix, newEnd));
+  }
+
+  merge(other) {
+    if (other.clock > this.clock) this.clock = other.clock;
+    for (const [key, node] of other.nodes.entries()) {
+      const existing = this.nodes.get(key);
+      if (!existing) {
+        this.nodes.set(key, {
+          id: [node.id[0], node.id[1]],
+          afterId: node.afterId ? [node.afterId[0], node.afterId[1]] : null,
+          char: node.char,
+          deleted: node.deleted,
+        });
+      } else if (node.deleted) {
+        existing.deleted = true;
+      }
+    }
+    return this;
+  }
+
+  clone(newReplicaId = this.replicaId) {
+    const c = new RGAText(newReplicaId);
+    c.clock = this.clock;
+    for (const [key, node] of this.nodes.entries()) {
+      c.nodes.set(key, {
+        id: [node.id[0], node.id[1]],
+        afterId: node.afterId ? [node.afterId[0], node.afterId[1]] : null,
+        char: node.char,
+        deleted: node.deleted,
+      });
+    }
+    return c;
+  }
+}
+
+function createRGALab() {
+  const state = { alice: new RGAText('Alice'), bob: new RGAText('Bob'), merged: false, mergeCount: 0 };
+
+  function runClassicConflict() {
+    state.alice = new RGAText('Alice');
+    state.bob = new RGAText('Bob');
+    state.merged = false;
+    state.mergeCount = 0;
+    state.alice.insertStringAt(0, 'hello world');
+    state.bob.merge(state.alice);
+    state.alice.insertStringAt(6, 'fast ');
+    state.bob.deleteRange(6, 5);
+    state.bob.insertStringAt(6, 'crdt!');
+  }
+
+  function mergeBoth() {
+    const snapA = state.alice.clone('Alice');
+    const snapB = state.bob.clone('Bob');
+    state.alice.merge(snapB);
+    state.bob.merge(snapA);
+    state.merged = state.alice.toString() === state.bob.toString();
+    state.mergeCount += 1;
+    return { textA: state.alice.toString(), textB: state.bob.toString(), converged: state.merged };
+  }
+
+  runClassicConflict();
+  return { state, runClassicConflict, mergeBoth };
+}
+
+/* ===== sim-gossip.js ===== */
+// Lab 3: Epidemic Gossip Dissemination Engine (Push vs Pull vs Push-Pull)
+
+const DEFAULT_NODE_COUNT = 36;
+
+function createPRNG(seed = 1337) {
+  let s = seed >>> 0;
+  return function next() {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pickDistinctPeers(n, selfIdx, k, rng) {
+  const count = Math.min(k, n - 1);
+  const chosen = [];
+  while (chosen.length < count) {
+    const p = Math.floor(rng() * n);
+    if (p !== selfIdx && !chosen.includes(p)) {
+      chosen.push(p);
+    }
+  }
+  return chosen;
+}
+
+function createGossipSim(opts = {}) {
+  const n = opts.n ?? DEFAULT_NODE_COUNT;
+  const state = {
+    n,
+    protocol: opts.protocol ?? 'push-pull', // 'push' | 'pull' | 'push-pull'
+    fanout: opts.fanout ?? 2,
+    lossRate: opts.lossRate ?? 0,
+    seed: opts.seed ?? 2026,
+    round: 0,
+    infected: new Uint8Array(n), // 0=susceptible, 1=newly infected, 2=infected earlier
+    infectedRound: new Int16Array(n).fill(-1),
+    lastEdges: [], // { from, to, delivered, infectedTarget, kind }
+    totalMessages: 0,
+    droppedMessages: 0,
+    history: [], // [{ round, count, pct, totalMessages }]
+  };
+
+  let rng = createPRNG(state.seed);
+
+  function reset(overrides = {}) {
+    if (overrides.protocol !== undefined) state.protocol = overrides.protocol;
+    if (overrides.fanout !== undefined) state.fanout = overrides.fanout;
+    if (overrides.lossRate !== undefined) state.lossRate = overrides.lossRate;
+    if (overrides.seed !== undefined) state.seed = overrides.seed;
+
+    rng = createPRNG(state.seed);
+    state.round = 0;
+    state.infected = new Uint8Array(state.n);
+    state.infectedRound = new Int16Array(state.n).fill(-1);
+    state.infected[0] = 1; // Inject update at Node #0
+    state.infectedRound[0] = 0;
+    state.lastEdges = [];
+    state.totalMessages = 0;
+    state.droppedMessages = 0;
+    state.history = [{ round: 0, count: 1, pct: (1 / state.n) * 100, totalMessages: 0 }];
+  }
+
+  function infectedCount() {
+    let c = 0;
+    for (let i = 0; i < state.n; i++) {
+      if (state.infected[i] > 0) c++;
+    }
+    return c;
+  }
+
+  function isConverged() {
+    return infectedCount() === state.n;
+  }
+
+  function step() {
+    if (isConverged()) return false;
+    state.round += 1;
+
+    const prevInfected = new Uint8Array(state.n);
+    for (let i = 0; i < state.n; i++) {
+      prevInfected[i] = state.infected[i] > 0 ? 1 : 0;
+      if (state.infected[i] === 1) state.infected[i] = 2;
+    }
+
+    const newlyInfected = new Set();
+    const edges = [];
+    const k = state.fanout;
+    const loss = state.lossRate;
+
+    if (state.protocol === 'push') {
+      for (let i = 0; i < state.n; i++) {
+        if (!prevInfected[i]) continue;
+        const peers = pickDistinctPeers(state.n, i, k, rng);
+        for (const p of peers) {
+          state.totalMessages += 1;
+          const delivered = rng() >= loss;
+          if (!delivered) {
+            state.droppedMessages += 1;
+            edges.push({ from: i, to: p, delivered: false, infectedTarget: false, kind: 'push' });
+          } else {
+            const inf = !prevInfected[p] && !newlyInfected.has(p);
+            if (!prevInfected[p]) newlyInfected.add(p);
+            edges.push({ from: i, to: p, delivered: true, infectedTarget: inf, kind: 'push' });
+          }
+        }
+      }
+    } else if (state.protocol === 'pull') {
+      // Every node periodically pulls digest from k peers
+      for (let i = 0; i < state.n; i++) {
+        const peers = pickDistinctPeers(state.n, i, k, rng);
+        for (const p of peers) {
+          state.totalMessages += 1; // pull probe
+          const probeDelivered = rng() >= loss;
+          if (!probeDelivered) {
+            state.droppedMessages += 1;
+            if (prevInfected[p] && !prevInfected[i]) {
+              edges.push({ from: p, to: i, delivered: false, infectedTarget: false, kind: 'pull' });
+            }
+            continue;
+          }
+          if (prevInfected[p] && !prevInfected[i]) {
+            state.totalMessages += 1; // reply payload
+            const replyDelivered = rng() >= loss;
+            if (!replyDelivered) {
+              state.droppedMessages += 1;
+              edges.push({ from: p, to: i, delivered: false, infectedTarget: false, kind: 'pull' });
+            } else {
+              const inf = !newlyInfected.has(i);
+              newlyInfected.add(i);
+              edges.push({ from: p, to: i, delivered: true, infectedTarget: inf, kind: 'pull' });
+            }
+          }
+        }
+      }
+    } else {
+      // Push-Pull: infected nodes push, susceptible nodes pull (or every node exchanges)
+      for (let i = 0; i < state.n; i++) {
+        const peers = pickDistinctPeers(state.n, i, k, rng);
+        for (const p of peers) {
+          if (prevInfected[i] && !prevInfected[p]) {
+            state.totalMessages += 1;
+            const delivered = rng() >= loss;
+            if (!delivered) {
+              state.droppedMessages += 1;
+              edges.push({ from: i, to: p, delivered: false, infectedTarget: false, kind: 'push' });
+            } else {
+              const inf = !newlyInfected.has(p);
+              newlyInfected.add(p);
+              edges.push({ from: i, to: p, delivered: true, infectedTarget: inf, kind: 'push' });
+            }
+          } else if (!prevInfected[i] && prevInfected[p]) {
+            state.totalMessages += 1; // pull request
+            const delivered = rng() >= loss;
+            if (!delivered) {
+              state.droppedMessages += 1;
+              edges.push({ from: p, to: i, delivered: false, infectedTarget: false, kind: 'pull' });
+            } else {
+              state.totalMessages += 1; // pull response
+              const replyDelivered = rng() >= loss;
+              if (!replyDelivered) {
+                state.droppedMessages += 1;
+                edges.push({ from: p, to: i, delivered: false, infectedTarget: false, kind: 'pull' });
+              } else {
+                const inf = !newlyInfected.has(i);
+                newlyInfected.add(i);
+                edges.push({ from: p, to: i, delivered: true, infectedTarget: inf, kind: 'pull' });
+              }
+            }
+          } else {
+            // Exchange between two identical-state nodes (digest check)
+            state.totalMessages += 1;
+            if (rng() < loss) state.droppedMessages += 1;
+          }
+        }
+      }
+    }
+
+    for (const idx of newlyInfected) {
+      state.infected[idx] = 1;
+      state.infectedRound[idx] = state.round;
+    }
+
+    state.lastEdges = edges;
+    const count = infectedCount();
+    state.history.push({
+      round: state.round,
+      count,
+      pct: (count / state.n) * 100,
+      totalMessages: state.totalMessages,
+    });
+    return true;
+  }
+
+  function runToCompletion(maxRounds = 80) {
+    while (!isConverged() && state.round < maxRounds) {
+      step();
+    }
+    return {
+      rounds: state.round,
+      converged: isConverged(),
+      totalMessages: state.totalMessages,
+      droppedMessages: state.droppedMessages,
+    };
+  }
+
+  reset();
+
+  return {
+    state,
+    reset,
+    step,
+    infectedCount,
+    isConverged,
+    runToCompletion,
+  };
+}
+
+/**
+ * Compute averaged S-curves for Push, Pull, and Push-Pull under identical
+ * (n, fanout, lossRate) across deterministic trials for direct comparison.
+ */
+function computeComparisonCurves({
+  n = DEFAULT_NODE_COUNT,
+  fanout = 2,
+  lossRate = 0,
+  trials = 12,
+  maxRounds = 30,
+  baseSeed = 4000,
+} = {}) {
+  const protocols = ['push', 'pull', 'push-pull'];
+  const curves = {};
+  const avgRounds = {};
+  const avgMessages = {};
+
+  for (const protocol of protocols) {
+    const sums = new Float64Array(maxRounds + 1);
+    let roundTotal = 0;
+    let msgTotal = 0;
+
+    for (let t = 0; t < trials; t++) {
+      const sim = createGossipSim({ n, protocol, fanout, lossRate, seed: baseSeed + t * 97 });
+      sim.runToCompletion(maxRounds);
+      roundTotal += sim.state.round;
+      msgTotal += sim.state.totalMessages;
+      for (let r = 0; r <= maxRounds; r++) {
+        const entry = sim.state.history[Math.min(r, sim.state.history.length - 1)];
+        sums[r] += entry.pct;
+      }
+    }
+
+    const pts = [];
+    let endRound = maxRounds;
+    for (let r = 0; r <= maxRounds; r++) {
+      const avgPct = sums[r] / trials;
+      pts.push({ round: r, pct: avgPct });
+      if (avgPct >= 99.95 && endRound === maxRounds) {
+        endRound = r;
+      }
+    }
+    curves[protocol] = pts;
+    avgRounds[protocol] = roundTotal / trials;
+    avgMessages[protocol] = Math.round(msgTotal / trials);
+  }
+
+  return { curves, avgRounds, avgMessages, fullBroadcastRef: n * (n - 1) };
+}
+
+/* ===== render-vclock.js ===== */
+// Lab 1 Renderer: Interactive Vector Clocks Space-Time Diagram SVG & Inspector
+
+
+const LANE_Y = { A: 78, B: 184, C: 290 };
+const NODE_COLOR = {
+  A: 'var(--accent-terracotta)',
+  B: 'var(--accent-teal)',
+  C: 'var(--accent-indigo)',
+};
+
+function renderVClockLab(container, sim, i18n, uiState, onUpdate) {
+  const { t } = i18n;
+  const { state } = sim;
+  const pending = sim.getPendingMessages();
+  const cmp = sim.compareSelected();
+
+  const maxCol = Math.max(8, state.timeCol + 1);
+  const leftPad = 112;
+  const rightPad = 56;
+  const colGap = Math.max(76, Math.min(104, Math.floor((920 - leftPad - rightPad) / maxCol)));
+  const svgWidth = Math.max(920, leftPad + maxCol * colGap + rightPad);
+  const svgHeight = 356;
+
+  const eventPos = new Map();
+  for (const ev of state.events) {
+    eventPos.set(ev.id, {
+      x: leftPad + (ev.col - 0.35) * colGap,
+      y: LANE_Y[ev.node],
+    });
+  }
+
+  // Build SVG arrows for delivered & in-flight messages
+  let arrowsSvg = '';
+  for (const msg of state.messages) {
+    const p1 = eventPos.get(msg.fromEventId);
+    if (!p1) continue;
+    if (msg.delivered && msg.toEventId) {
+      const p2 = eventPos.get(msg.toEventId);
+      if (!p2) continue;
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const rPad = 17;
+      const x1 = p1.x + (dx / dist) * rPad;
+      const y1 = p1.y + (dy / dist) * rPad;
+      const x2 = p2.x - (dx / dist) * (rPad + 4);
+      const y2 = p2.y - (dy / dist) * (rPad + 4);
+
+      if (msg.delayed) {
+        const spanTwo = Math.abs(dy) > 150;
+        const cx = (x1 + x2) / 2 + (spanTwo ? 36 : 0);
+        const cy = (y1 + y2) / 2 + (spanTwo ? -46 : dy > 0 ? 34 : -34);
+        arrowsSvg += `
+          <path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}"
+            class="vc-arrow vc-arrow-delayed" marker-end="url(#arrow-delayed)" />`;
+      } else {
+        arrowsSvg += `
+          <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
+            class="vc-arrow vc-arrow-fast" marker-end="url(#arrow-fast)" />`;
+      }
+    } else {
+      // In-flight delayed message indicator
+      const targetY = LANE_Y[msg.toNode];
+      const midX = Math.min(svgWidth - 70, p1.x + colGap * 1.15);
+      const midY = (p1.y + targetY) / 2;
+      arrowsSvg += `
+        <g class="vc-inflight" data-deliver="${esc(msg.id)}">
+          <path d="M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${(p1.x + 28).toFixed(1)} ${midY.toFixed(1)} ${midX.toFixed(1)} ${midY.toFixed(1)}"
+            class="vc-arrow vc-arrow-inflight" />
+          <rect x="${(midX - 42).toFixed(1)}" y="${(midY - 12).toFixed(1)}" width="84" height="24" rx="12" class="vc-inflight-pill" />
+          <text x="${midX.toFixed(1)}" y="${(midY + 4).toFixed(1)}" text-anchor="middle" class="vc-inflight-text">
+            ${esc(msg.fromNode)}→${esc(msg.toNode)} ⏳
+          </text>
+        </g>`;
+    }
+  }
+
+  // Highlight connector between selected pair
+  let selArcSvg = '';
+  if (cmp) {
+    const p1 = eventPos.get(cmp.e1.id);
+    const p2 = eventPos.get(cmp.e2.id);
+    if (p1 && p2) {
+      const cls = cmp.relation === 'concurrent' ? 'vc-cmp-concurrent' : 'vc-cmp-causal';
+      selArcSvg = `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" class="vc-cmp-line ${cls}" />`;
+    }
+  }
+
+  // Build event nodes SVG
+  let nodesSvg = '';
+  for (const ev of state.events) {
+    const pos = eventPos.get(ev.id);
+    const selIdx = state.selected.indexOf(ev.id);
+    const isSelected = selIdx >= 0;
+    const shortLbl = ev.label.length > 13 ? ev.label.slice(0, 12) + '…' : ev.label;
+
+    nodesSvg += `
+      <g class="vc-event ${isSelected ? 'is-selected' : ''}" data-event-id="${esc(ev.id)}" role="button" tabindex="0">
+        ${isSelected ? `<circle cx="${pos.x.toFixed(1)}" cy="${pos.y.toFixed(1)}" r="21" class="vc-sel-ring ${selIdx === 0 ? 'ring-1' : 'ring-2'}" />` : ''}
+        <circle cx="${pos.x.toFixed(1)}" cy="${pos.y.toFixed(1)}" r="15" class="vc-node-circle" style="stroke: ${NODE_COLOR[ev.node]}" />
+        <text x="${pos.x.toFixed(1)}" y="${(pos.y + 4).toFixed(1)}" text-anchor="middle" class="vc-node-id">${esc(ev.id)}</text>
+        <text x="${pos.x.toFixed(1)}" y="${(pos.y - 24).toFixed(1)}" text-anchor="middle" class="vc-node-label">${esc(shortLbl)}</text>
+        <rect x="${(pos.x - 32).toFixed(1)}" y="${(pos.y + 20).toFixed(1)}" width="64" height="19" rx="5" class="vc-clock-bg" />
+        <text x="${pos.x.toFixed(1)}" y="${(pos.y + 33).toFixed(1)}" text-anchor="middle" class="vc-clock-text">${esc(formatVC(ev.vc))}</text>
+      </g>`;
+  }
+
+  // Build swimlanes SVG
+  let lanesSvg = '';
+  for (const r of REPLICAS) {
+    const y = LANE_Y[r];
+    lanesSvg += `
+      <g class="vc-lane">
+        <line x1="94" y1="${y}" x2="${svgWidth - 20}" y2="${y}" class="vc-lane-line" />
+        <rect x="14" y="${y - 16}" width="72" height="32" rx="8" class="vc-lane-badge" style="stroke: ${NODE_COLOR[r]}" />
+        <text x="50" y="${y + 5}" text-anchor="middle" class="vc-lane-text">${esc(t('l1Node'))} ${r}</text>
+      </g>`;
+  }
+
+  // Inspector comparison block
+  let inspectorHtml = '';
+  if (!cmp) {
+    const msg =
+      state.selected.length === 1
+        ? t('l1SelectSecond', { id: state.selected[0] })
+        : t('l1ClickHint');
+    inspectorHtml = `<div class="vc-inspector empty-hint">${esc(msg)}</div>`;
+  } else {
+    const { e1, e2, relation } = cmp;
+    let badgeClass = 'rel-causal';
+    let headline = '';
+    let explain = '';
+    if (relation === 'before') {
+      headline = t('l1RelBefore', { a: e1.id, b: e2.id });
+      explain = t('l1ExplainBefore', { a: e1.id, b: e2.id });
+    } else if (relation === 'after') {
+      headline = t('l1RelAfter', { a: e1.id, b: e2.id });
+      explain = t('l1ExplainAfter', { a: e1.id, b: e2.id });
+    } else if (relation === 'concurrent') {
+      badgeClass = 'rel-concurrent';
+      headline = t('l1RelConcurrent', { a: e1.id, b: e2.id });
+      explain = t('l1ExplainConcurrent', { a: e1.id, b: e2.id });
+    } else {
+      headline = t('l1RelEqual', { a: e1.id, b: e2.id });
+      explain = t('l1ExplainEqual');
+    }
+
+    const coordRows = REPLICAS.map((r, i) => {
+      const v1 = e1.vc[i];
+      const v2 = e2.vc[i];
+      const sym = v1 < v2 ? '<' : v1 > v2 ? '>' : '=';
+      const cls = v1 < v2 ? 'coord-lt' : v1 > v2 ? 'coord-gt' : 'coord-eq';
+      return `<div class="coord-pill ${cls}"><span>v${r}</span><strong>${v1} ${sym} ${v2}</strong></div>`;
+    }).join('');
+
+    inspectorHtml = `
+      <div class="vc-inspector ${badgeClass}">
+        <div class="vc-inspector-top">
+          <div class="vc-verdict-badge ${badgeClass}">${esc(headline)}</div>
+          <div class="vc-pair-clocks">
+            <span class="mono-chip chip-1">${esc(e1.id)} ${esc(formatVC(e1.vc))}</span>
+            <span class="vs-sep">vs</span>
+            <span class="mono-chip chip-2">${esc(e2.id)} ${esc(formatVC(e2.vc))}</span>
+          </div>
+        </div>
+        <div class="vc-inspector-bottom">
+          <p class="vc-explain">${esc(explain)}</p>
+          <div class="coord-strip">${coordRows}</div>
+        </div>
+      </div>`;
+  }
+
+  container.innerHTML = `
+    <section class="lab-card">
+      <div class="lab-head">
+        <div>
+          <h2>${esc(t('l1Title'))}</h2>
+          <p class="lab-desc">${esc(t('l1Desc'))}</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn btn-primary" data-act="vc-classic">${esc(t('l1Classic'))}</button>
+          <button class="btn btn-ghost" data-act="vc-reset">${esc(t('l1Reset'))}</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="tool-group">
+          <button class="btn btn-sm" data-act="vc-local" data-node="A">${esc(t('l1LocalA'))}</button>
+          <button class="btn btn-sm" data-act="vc-local" data-node="B">${esc(t('l1LocalB'))}</button>
+          <button class="btn btn-sm" data-act="vc-local" data-node="C">${esc(t('l1LocalC'))}</button>
+        </div>
+
+        <div class="tool-sep"></div>
+
+        <div class="tool-group">
+          <label class="inline-lbl">${esc(t('l1From'))}
+            <select id="vc-from" class="ctrl-select">
+              ${REPLICAS.map((r) => `<option value="${r}" ${uiState.vcFrom === r ? 'selected' : ''}>${r}</option>`).join('')}
+            </select>
+          </label>
+          <label class="inline-lbl">${esc(t('l1To'))}
+            <select id="vc-to" class="ctrl-select">
+              ${REPLICAS.map((r) => `<option value="${r}" ${uiState.vcTo === r ? 'selected' : ''}>${r}</option>`).join('')}
+            </select>
+          </label>
+          <div class="seg-control">
+            <button class="seg-btn ${!uiState.vcDelayed ? 'active' : ''}" data-act="vc-mode" data-val="fast">${esc(t('l1Fast'))}</button>
+            <button class="seg-btn ${uiState.vcDelayed ? 'active' : ''}" data-act="vc-mode" data-val="delayed">${esc(t('l1Delayed'))}</button>
+          </div>
+          <button class="btn btn-sm btn-accent" data-act="vc-send">${esc(t('l1Send'))}</button>
+          ${pending.length > 0 ? `<button class="btn btn-sm btn-warn" data-act="vc-deliver-all">${esc(t('l1Deliver'))} (${pending.length})</button>` : ''}
+        </div>
+      </div>
+
+      <div class="svg-scroll-frame">
+        <svg class="vc-svg" viewBox="0 0 ${svgWidth} ${svgHeight}" width="100%" preserveAspectRatio="xMinYMid meet">
+          <defs>
+            <marker id="arrow-fast" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--ink-muted)" />
+            </marker>
+            <marker id="arrow-delayed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--accent-terracotta)" />
+            </marker>
+          </defs>
+          ${lanesSvg}
+          ${selArcSvg}
+          ${arrowsSvg}
+          ${nodesSvg}
+        </svg>
+      </div>
+
+      <div class="legend-row">
+        <span><i class="dot dot-solid"></i>${esc(t('l1LegendLocal'))}</span>
+        <span><i class="line-swatch line-fast"></i>${esc(t('l1LegendSend'))}</span>
+        <span><i class="line-swatch line-delayed"></i>${esc(t('l1LegendDelayed'))}</span>
+        <span><i class="dot dot-selected"></i>${esc(t('l1LegendSelected'))}</span>
+      </div>
+
+      ${inspectorHtml}
+    </section>
+  `;
+
+  // Bind controls
+  container.querySelector('[data-act="vc-classic"]').addEventListener('click', () => {
+    sim.runClassicDivergence();
+    onUpdate();
+  });
+  container.querySelector('[data-act="vc-reset"]').addEventListener('click', () => {
+    sim.reset();
+    onUpdate();
+  });
+  container.querySelectorAll('[data-act="vc-local"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sim.localEvent(btn.dataset.node, `op ${btn.dataset.node}`);
+      onUpdate();
+    });
+  });
+  const fromSel = container.querySelector('#vc-from');
+  const toSel = container.querySelector('#vc-to');
+  fromSel.addEventListener('change', () => {
+    uiState.vcFrom = fromSel.value;
+    if (uiState.vcFrom === uiState.vcTo) {
+      uiState.vcTo = REPLICAS.find((r) => r !== uiState.vcFrom);
+    }
+    onUpdate();
+  });
+  toSel.addEventListener('change', () => {
+    uiState.vcTo = toSel.value;
+    if (uiState.vcFrom === uiState.vcTo) {
+      uiState.vcFrom = REPLICAS.find((r) => r !== uiState.vcTo);
+    }
+    onUpdate();
+  });
+  container.querySelectorAll('[data-act="vc-mode"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      uiState.vcDelayed = btn.dataset.val === 'delayed';
+      onUpdate();
+    });
+  });
+  container.querySelector('[data-act="vc-send"]').addEventListener('click', () => {
+    if (uiState.vcFrom !== uiState.vcTo) {
+      sim.sendMessage(uiState.vcFrom, uiState.vcTo, { delayed: uiState.vcDelayed });
+      onUpdate();
+    }
+  });
+  const delAllBtn = container.querySelector('[data-act="vc-deliver-all"]');
+  if (delAllBtn) {
+    delAllBtn.addEventListener('click', () => {
+      sim.deliverAllPending();
+      onUpdate();
+    });
+  }
+  container.querySelectorAll('.vc-inflight').forEach((el) => {
+    el.addEventListener('click', () => {
+      sim.deliverMessage(el.dataset.deliver);
+      onUpdate();
+    });
+  });
+  container.querySelectorAll('.vc-event').forEach((el) => {
+    el.addEventListener('click', () => {
+      sim.toggleSelect(el.dataset.eventId);
+      onUpdate();
+    });
+  });
+}
+
+/* ===== render-crdt.js ===== */
+// Lab 2 Renderer: OR-Set (Add-Wins) & RGA Collaborative Text CRDT
+
+
+function shortHash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+function renderReplicaORSet(who, replica, i18n) {
+  const { t } = i18n;
+  const vals = replica.values();
+  const entries = replica.entriesDetailed();
+  const digest = shortHash(replica.canonicalStateKey());
+
+  const chipsHtml = vals.length
+    ? vals
+        .map(
+          (v) => `
+        <span class="set-chip">
+          <span>${esc(v)}</span>
+          <button class="chip-rm" data-or-rm="${who}" data-item="${esc(v)}" title="Remove">×</button>
+        </span>`
+        )
+        .join('')
+    : `<span class="muted-empty">${esc(t('l2EmptySet'))}</span>`;
+
+  const ledgerHtml = entries
+    .map((e) => {
+      const liveTags = e.liveDots
+        .map((d) => `<span class="dot-tag dot-live">${esc(d)}</span>`)
+        .join('');
+      const deadTags = e.deadDots
+        .map((d) => `<span class="dot-tag dot-dead">${esc(d)}</span>`)
+        .join('');
+      return `
+        <div class="ledger-row ${e.live ? 'is-live' : 'is-removed'}">
+          <span class="ledger-elem">${esc(e.element)}</span>
+          <div class="ledger-dots">${liveTags}${deadTags}</div>
+        </div>`;
+    })
+    .join('');
+
+  return `
+    <div class="replica-box replica-${who}">
+      <div class="replica-head">
+        <div class="replica-title">
+          <span class="replica-dot"></span>
+          <strong>${who === 'alice' ? 'Alice' : 'Bob'}</strong>
+        </div>
+        <span class="digest-pill" title="${esc(t('l2Hash'))}">#${digest}</span>
+      </div>
+
+      <div class="set-preview">
+        <div class="micro-label">${esc(t('l2EffectiveSet'))}</div>
+        <div class="chip-wrap">${chipsHtml}</div>
+      </div>
+
+      <form class="add-form" data-or-add="${who}">
+        <input type="text" class="ctrl-input" name="item" placeholder="${esc(t('l2AddPlaceholder'))}" maxlength="18" />
+        <button type="submit" class="btn btn-sm">${esc(t('l2AddBtn'))}</button>
+      </form>
+
+      <div class="ledger-box">
+        <div class="micro-label">${esc(t('l2LedgerTitle'))}</div>
+        <div class="ledger-list">${ledgerHtml || `<span class="muted-empty">${esc(t('l2EmptySet'))}</span>`}</div>
+      </div>
+    </div>`;
+}
+
+function renderRGATape(rga, label, i18n) {
+  const { t } = i18n;
+  const nodes = rga.getNodes();
+  const liveCount = nodes.filter((n) => !n.deleted).length;
+  const deadCount = nodes.length - liveCount;
+
+  const cards = nodes
+    .map((n) => {
+      const idStr = rgaIdKey(n.id);
+      const afterStr = rgaIdKey(n.afterId);
+      const dispChar = n.char === ' ' ? '␣' : n.char;
+      const ownerCls = n.id[1] === 'Alice' ? 'owner-a' : 'owner-b';
+      return `
+        <div class="rga-node ${ownerCls} ${n.deleted ? 'is-tombstone' : ''}" title="${esc(idStr)} after ${esc(afterStr)}">
+          <div class="rga-char">${esc(dispChar)}</div>
+          <div class="rga-meta">${n.id[0]}@${n.id[1][0]}</div>
+          <div class="rga-ptr">←${afterStr === 'HEAD' ? '⊤' : afterStr.replace('Alice', 'A').replace('Bob', 'B')}</div>
+        </div>`;
+    })
+    .join('');
+
+  return `
+    <div class="rga-tape-block">
+      <div class="rga-tape-head">
+        <strong>${esc(label)}</strong>
+        <span class="muted-meta">${esc(t('l2bNodesCount', { live: liveCount, dead: deadCount }))}</span>
+      </div>
+      <div class="rga-tape">${cards}</div>
+    </div>`;
+}
+
+function renderCRDTLab(container, orLab, rgaLab, i18n, onUpdate) {
+  const { t } = i18n;
+  const os = orLab.state;
+  const orEqual = os.alice.canonicalStateKey() === os.bob.canonicalStateKey();
+
+  const rs = rgaLab.state;
+  const textA = rs.alice.toString();
+  const textB = rs.bob.toString();
+  const rgaEqual = textA === textB;
+
+  container.innerHTML = `
+    <div class="crdt-stack">
+      <!-- Sub-panel A: OR-Set -->
+      <section class="lab-card">
+        <div class="lab-head">
+          <div>
+            <h2>${esc(t('l2aTitle'))}</h2>
+            <p class="lab-desc">${esc(t('l2aSub'))}</p>
+          </div>
+          <div class="head-actions">
+            <span class="status-pill ${os.partitioned ? 'pill-warn' : 'pill-ok'}">
+              ${esc(os.partitioned ? t('l2PartitionOn') : t('l2PartitionOff'))}
+            </span>
+            <button class="btn btn-sm" data-act="or-toggle-net">${esc(t('l2TogglePartition'))}</button>
+            <button class="btn btn-sm btn-ghost" data-act="or-classic">${esc(t('l2ClassicRace'))}</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="tool-group">
+            <button class="btn btn-primary btn-sm" data-act="or-sync" data-order="AB">${esc(t('l2SyncAB'))}</button>
+            <button class="btn btn-accent btn-sm" data-act="or-sync" data-order="BA">${esc(t('l2SyncBA'))}</button>
+            <button class="btn btn-sm" data-act="or-sync" data-order="REPLAY">${esc(t('l2SyncReplay'))}</button>
+          </div>
+          <div class="tool-group right-group">
+            <span class="status-pill ${orEqual ? 'pill-ok' : 'pill-diverged'}">
+              ${esc(orEqual ? t('l2Converged') : t('l2Diverged'))}
+            </span>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          ${renderReplicaORSet('alice', os.alice, i18n)}
+          ${renderReplicaORSet('bob', os.bob, i18n)}
+        </div>
+
+        <div class="laws-strip">
+          <div class="law-pill ${os.lawsChecked.addWins ? 'law-pass' : ''}">
+            <span>${esc(t('l2LawAddWins'))}</span>
+            <strong>${esc(os.lawsChecked.addWins ? t('l2Verified') : t('l2Pending'))}</strong>
+          </div>
+          <div class="law-pill ${os.lawsChecked.commutative ? 'law-pass' : ''}">
+            <span>${esc(t('l2LawComm'))}</span>
+            <strong>${esc(os.lawsChecked.commutative ? t('l2Verified') : t('l2Pending'))}</strong>
+          </div>
+          <div class="law-pill ${orEqual && os.syncCount > 0 ? 'law-pass' : ''}">
+            <span>${esc(t('l2LawAssoc'))}</span>
+            <strong>${esc(orEqual && os.syncCount > 0 ? t('l2Verified') : t('l2Pending'))}</strong>
+          </div>
+          <div class="law-pill ${os.lawsChecked.idempotent ? 'law-pass' : ''}">
+            <span>${esc(t('l2LawIdem'))}</span>
+            <strong>${esc(os.lawsChecked.idempotent ? t('l2Verified') : t('l2Pending'))}</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sub-panel B: RGA Collaborative Text -->
+      <section class="lab-card">
+        <div class="lab-head">
+          <div>
+            <h2>${esc(t('l2bTitle'))}</h2>
+            <p class="lab-desc">${esc(t('l2bSub'))}</p>
+          </div>
+          <div class="head-actions">
+            <span class="status-pill ${rgaEqual ? 'pill-ok' : 'pill-diverged'}">
+              ${esc(rgaEqual ? t('l2bConvergedBadge') : t('l2bDivergedBadge'))}
+            </span>
+            <button class="btn btn-primary btn-sm" data-act="rga-merge">${esc(t('l2bMerge'))}</button>
+            <button class="btn btn-ghost btn-sm" data-act="rga-classic">${esc(t('l2bClassic'))}</button>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="editor-box replica-alice">
+            <div class="replica-head">
+              <div class="replica-title"><span class="replica-dot"></span><strong>Alice · ${esc(t('l2bEditorLabel'))}</strong></div>
+              <span class="digest-pill">len ${textA.length}</span>
+            </div>
+            <input type="text" class="rga-input" id="rga-input-alice" value="${esc(textA)}" spellcheck="false" />
+          </div>
+
+          <div class="editor-box replica-bob">
+            <div class="replica-head">
+              <div class="replica-title"><span class="replica-dot"></span><strong>Bob · ${esc(t('l2bEditorLabel'))}</strong></div>
+              <span class="digest-pill">len ${textB.length}</span>
+            </div>
+            <input type="text" class="rga-input" id="rga-input-bob" value="${esc(textB)}" spellcheck="false" />
+          </div>
+        </div>
+
+        <div class="rga-tapes-wrap">
+          <div class="micro-label">${esc(t('l2bTapeTitle'))}</div>
+          ${renderRGATape(rs.alice, 'Alice RGA', i18n)}
+          ${renderRGATape(rs.bob, 'Bob RGA', i18n)}
+        </div>
+      </section>
+    </div>
+  `;
+
+  // Bind OR-Set controls
+  container.querySelector('[data-act="or-toggle-net"]').addEventListener('click', () => {
+    os.partitioned = !os.partitioned;
+    if (!os.partitioned) {
+      orLab.syncOrder('AB');
+    }
+    onUpdate();
+  });
+  container.querySelector('[data-act="or-classic"]').addEventListener('click', () => {
+    orLab.runClassicRace();
+    onUpdate();
+  });
+  container.querySelectorAll('[data-act="or-sync"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      orLab.syncOrder(btn.dataset.order);
+      onUpdate();
+    });
+  });
+  container.querySelectorAll('[data-or-rm]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      orLab.op(btn.dataset.orRm, 'remove', btn.dataset.item);
+      onUpdate();
+    });
+  });
+  container.querySelectorAll('[data-or-add]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = form.querySelector('input[name="item"]');
+      const val = input.value.trim();
+      if (val) {
+        orLab.op(form.dataset.orAdd, 'add', val);
+        onUpdate();
+      }
+    });
+  });
+
+  // Bind RGA controls
+  container.querySelector('[data-act="rga-merge"]').addEventListener('click', () => {
+    rgaLab.mergeBoth();
+    onUpdate();
+  });
+  container.querySelector('[data-act="rga-classic"]').addEventListener('click', () => {
+    rgaLab.runClassicConflict();
+    onUpdate();
+  });
+
+  const inA = container.querySelector('#rga-input-alice');
+  const inB = container.querySelector('#rga-input-bob');
+  inA.addEventListener('input', () => {
+    const pos = inA.selectionStart;
+    rs.alice.applyTextEdit(inA.value);
+    rs.merged = rs.alice.toString() === rs.bob.toString();
+    onUpdate({ focusId: 'rga-input-alice', selPos: pos });
+  });
+  inB.addEventListener('input', () => {
+    const pos = inB.selectionStart;
+    rs.bob.applyTextEdit(inB.value);
+    rs.merged = rs.alice.toString() === rs.bob.toString();
+    onUpdate({ focusId: 'rga-input-bob', selPos: pos });
+  });
+}
+
+/* ===== render-gossip.js ===== */
+// Lab 3 Renderer: 36-Node Epidemic Gossip Cluster & Live S-Curve SVG
+
+
+function buildClusterSvg(state) {
+  const cx = 225;
+  const cy = 225;
+  const R = 178;
+  const n = state.n;
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const angle = -Math.PI / 2 + (2 * Math.PI * i) / n;
+    pts.push({
+      x: cx + R * Math.cos(angle),
+      y: cy + R * Math.sin(angle),
+    });
+  }
+
+  // Draw edges from the latest round (cap visual clutter cleanly while showing all newly infecting + drops)
+  const edges = state.lastEdges;
+  let edgeSvg = '';
+  for (let i = 0; i < edges.length; i++) {
+    const e = edges[i];
+    const p1 = pts[e.from];
+    const p2 = pts[e.to];
+    // Pull control point slightly toward center for elegant chord curvature
+    const qx = cx + ((p1.x + p2.x) / 2 - cx) * 0.42;
+    const qy = cy + ((p1.y + p2.y) / 2 - cy) * 0.42;
+    let cls = 'g-edge-idle';
+    if (!e.delivered) cls = 'g-edge-drop';
+    else if (e.infectedTarget) cls = e.kind === 'pull' ? 'g-edge-pull-hit' : 'g-edge-push-hit';
+    else if (i > 48) continue; // keep dense background chords light
+    edgeSvg += `<path d="M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${qx.toFixed(1)} ${qy.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}" class="g-edge ${cls}" />`;
+  }
+
+  // Subtle base ring guide
+  const ringGuide = `<circle cx="${cx}" cy="${cy}" r="${R}" class="g-ring-guide" />`;
+
+  // Nodes
+  let nodeSvg = '';
+  for (let i = 0; i < n; i++) {
+    const p = pts[i];
+    const st = state.infected[i];
+    const cls = st === 1 ? 'g-node-new' : st === 2 ? 'g-node-old' : 'g-node-susc';
+    const isOrigin = i === 0;
+    nodeSvg += `
+      <g class="g-node ${cls}">
+        ${isOrigin ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="15.5" class="g-origin-halo" />` : ''}
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="11.5" class="g-node-dot" />
+        <text x="${p.x.toFixed(1)}" y="${(p.y + 3.5).toFixed(1)}" text-anchor="middle" class="g-node-num">${i}</text>
+      </g>`;
+  }
+
+  // Center readout inside ring
+  let infCount = 0;
+  for (let i = 0; i < n; i++) if (state.infected[i] > 0) infCount++;
+  const pct = Math.round((infCount / n) * 100);
+
+  return `
+    <svg class="gossip-svg" viewBox="0 0 450 450" width="100%">
+      ${ringGuide}
+      ${edgeSvg}
+      ${nodeSvg}
+      <g class="g-center-hud">
+        <circle cx="${cx}" cy="${cy}" r="50" class="g-hud-bg" />
+        <text x="${cx}" y="${cy - 4}" text-anchor="middle" class="g-hud-pct">${pct}%</text>
+        <text x="${cx}" y="${cy + 16}" text-anchor="middle" class="g-hud-sub">R${state.round} · ${infCount}/${n}</text>
+      </g>
+    </svg>`;
+}
+
+function buildSCurveSvg(state, cmp, i18n) {
+  const { t } = i18n;
+  const W = 470;
+  const H = 290;
+  const padL = 48;
+  const padR = 18;
+  const padT = 20;
+  const padB = 40;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  // Determine clean x-axis ceiling
+  const maxRefR = Math.ceil(
+    Math.max(
+      state.round + 2,
+      cmp.avgRounds.push + 3,
+      cmp.avgRounds.pull + 3,
+      cmp.avgRounds['push-pull'] + 3,
+      10
+    )
+  );
+  const maxX = Math.min(30, maxRefR);
+
+  const sx = (r) => padL + (Math.min(r, maxX) / maxX) * plotW;
+  const sy = (pct) => padT + plotH - (pct / 100) * plotH;
+
+  // Gridlines & axes
+  let gridSvg = '';
+  for (const p of [0, 25, 50, 75, 100]) {
+    const y = sy(p);
+    gridSvg += `
+      <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" class="chart-grid" />
+      <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="chart-tick">${p}%</text>`;
+  }
+
+  const xStep = maxX <= 12 ? 2 : maxX <= 20 ? 4 : 5;
+  for (let r = 0; r <= maxX; r += xStep) {
+    const x = sx(r);
+    gridSvg += `<text x="${x.toFixed(1)}" y="${H - padB + 16}" text-anchor="middle" class="chart-tick">${r}</text>`;
+  }
+
+  function polyPath(pts) {
+    return pts
+      .filter((pt) => pt.round <= maxX)
+      .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${sx(pt.round).toFixed(1)} ${sy(pt.pct).toFixed(1)}`)
+      .join(' ');
+  }
+
+  const refPush = `<path d="${polyPath(cmp.curves.push)}" class="curve-ref curve-push" />`;
+  const refPull = `<path d="${polyPath(cmp.curves.pull)}" class="curve-ref curve-pull" />`;
+  const refPP = `<path d="${polyPath(cmp.curves['push-pull'])}" class="curve-ref curve-pp" />`;
+
+  const livePts = state.history.filter((h) => h.round <= maxX);
+  const livePath = livePts.length > 0 ? `<path d="${polyPath(livePts)}" class="curve-live" />` : '';
+  const liveDots = livePts
+    .map(
+      (h) =>
+        `<circle cx="${sx(h.round).toFixed(1)}" cy="${sy(h.pct).toFixed(1)}" r="3.6" class="curve-live-dot" />`
+    )
+    .join('');
+
+  return `
+    <svg class="curve-svg" viewBox="0 0 ${W} ${H}" width="100%">
+      ${gridSvg}
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" class="chart-axis" />
+      <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" class="chart-axis" />
+      ${refPush}
+      ${refPull}
+      ${refPP}
+      ${livePath}
+      ${liveDots}
+      <text x="${padL + plotW / 2}" y="${H - 6}" text-anchor="middle" class="chart-axis-label">${esc(t('l3AxisRound'))}</text>
+      <text x="14" y="${padT + plotH / 2}" text-anchor="middle" transform="rotate(-90 14 ${padT + plotH / 2})" class="chart-axis-label">${esc(t('l3AxisPct'))}</text>
+    </svg>`;
+}
+
+function renderGossipLab(container, sim, i18n, uiState, callbacks) {
+  const { t } = i18n;
+  const { state } = sim;
+  const inf = sim.infectedCount();
+  const fullRef = state.n * (state.n - 1);
+
+  // Cache comparison curves per (fanout, lossRate)
+  const cacheKey = `${state.fanout}_${state.lossRate}`;
+  if (uiState.gossipCacheKey !== cacheKey || !uiState.gossipCmp) {
+    uiState.gossipCacheKey = cacheKey;
+    uiState.gossipCmp = computeComparisonCurves({
+      n: state.n,
+      fanout: state.fanout,
+      lossRate: state.lossRate,
+      trials: 14,
+      maxRounds: 30,
+    });
+  }
+  const cmp = uiState.gossipCmp;
+
+  const protos = [
+    { id: 'push', label: t('l3Push'), trait: t('l3TraitPush'), cls: 'swatch-push' },
+    { id: 'pull', label: t('l3Pull'), trait: t('l3TraitPull'), cls: 'swatch-pull' },
+    { id: 'push-pull', label: t('l3PushPull'), trait: t('l3TraitPushPull'), cls: 'swatch-pp' },
+  ];
+
+  const rowsHtml = protos
+    .map(
+      (p) => `
+      <tr class="${state.protocol === p.id ? 'row-active' : ''}">
+        <td><span class="proto-tag"><i class="line-swatch ${p.cls}"></i>${esc(p.label)}</span></td>
+        <td class="mono-num">${cmp.avgRounds[p.id].toFixed(1)}</td>
+        <td class="mono-num">${cmp.avgMessages[p.id]}</td>
+        <td class="trait-cell">${esc(p.trait)}</td>
+      </tr>`
+    )
+    .join('');
+
+  container.innerHTML = `
+    <section class="lab-card">
+      <div class="lab-head">
+        <div>
+          <h2>${esc(t('l3Title'))}</h2>
+          <p class="lab-desc">${esc(t('l3Desc'))}</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn btn-primary btn-sm" data-act="g-play">
+            ${esc(uiState.gossipPlaying ? t('l3Pause') : t('l3Play'))}
+          </button>
+          <button class="btn btn-sm" data-act="g-step">${esc(t('l3Step'))}</button>
+          <button class="btn btn-accent btn-sm" data-act="g-runall">${esc(t('l3RunAll'))}</button>
+          <button class="btn btn-ghost btn-sm" data-act="g-reset">${esc(t('l3Reset'))}</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="tool-group">
+          <span class="inline-lbl">${esc(t('l3Proto'))}</span>
+          <div class="seg-control">
+            ${protos
+              .map(
+                (p) =>
+                  `<button class="seg-btn ${state.protocol === p.id ? 'active' : ''}" data-act="g-proto" data-val="${p.id}">${esc(p.label)}</button>`
+              )
+              .join('')}
+          </div>
+        </div>
+
+        <div class="tool-sep"></div>
+
+        <div class="tool-group">
+          <label class="range-lbl">
+            <span>${esc(t('l3Fanout'))}: <strong>${state.fanout}</strong></span>
+            <input type="range" id="g-fanout" min="1" max="4" step="1" value="${state.fanout}" />
+          </label>
+          <label class="range-lbl">
+            <span>${esc(t('l3Loss'))}: <strong>${Math.round(state.lossRate * 100)}%</strong></span>
+            <input type="range" id="g-loss" min="0" max="40" step="5" value="${Math.round(state.lossRate * 100)}" />
+          </label>
+        </div>
+      </div>
+
+      <div class="gossip-grid">
+        <div class="gossip-panel">
+          <div class="panel-subhead">${esc(t('l3ClusterTitle'))}</div>
+          <div class="cluster-frame">${buildClusterSvg(state)}</div>
+          <div class="legend-row compact-legend">
+            <span><i class="dot dot-susc"></i>${esc(t('l3LegendSusceptible'))}</span>
+            <span><i class="dot dot-new"></i>${esc(t('l3LegendNew'))}</span>
+            <span><i class="dot dot-old"></i>${esc(t('l3LegendOld'))}</span>
+            <span><i class="line-swatch line-drop"></i>${esc(t('l3LegendDrop'))}</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-box"><span>${esc(t('l3Round'))}</span><strong>${state.round}</strong></div>
+            <div class="kpi-box"><span>${esc(t('l3Infected'))}</span><strong>${inf}/${state.n}</strong></div>
+            <div class="kpi-box"><span>${esc(t('l3Messages'))}</span><strong>${state.totalMessages}</strong></div>
+            <div class="kpi-box"><span>${esc(t('l3Dropped'))}</span><strong>${state.droppedMessages}</strong></div>
+            <div class="kpi-box"><span>${esc(t('l3FullRef'))}</span><strong>${fullRef}</strong></div>
+          </div>
+        </div>
+
+        <div class="gossip-panel">
+          <div class="panel-subhead">${esc(t('l3CurveTitle'))}</div>
+          <div class="curve-frame">${buildSCurveSvg(state, cmp, i18n)}</div>
+          <div class="legend-row compact-legend">
+            <span><i class="line-swatch swatch-live"></i>${esc(t('l3CurveLive'))}</span>
+            <span><i class="line-swatch swatch-push"></i>${esc(t('l3Push'))}</span>
+            <span><i class="line-swatch swatch-pull"></i>${esc(t('l3Pull'))}</span>
+            <span><i class="line-swatch swatch-pp"></i>${esc(t('l3PushPull'))}</span>
+          </div>
+          <table class="cmp-table">
+            <thead>
+              <tr>
+                <th>${esc(t('l3TableProto'))}</th>
+                <th>${esc(t('l3TableAvgR'))}</th>
+                <th>${esc(t('l3TableAvgM'))}</th>
+                <th>${esc(t('l3TableTrait'))}</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  `;
+
+  container.querySelector('[data-act="g-play"]').addEventListener('click', callbacks.onTogglePlay);
+  container.querySelector('[data-act="g-step"]').addEventListener('click', callbacks.onStep);
+  container.querySelector('[data-act="g-runall"]').addEventListener('click', callbacks.onRunAll);
+  container.querySelector('[data-act="g-reset"]').addEventListener('click', callbacks.onReset);
+  container.querySelectorAll('[data-act="g-proto"]').forEach((btn) => {
+    btn.addEventListener('click', () => callbacks.onProto(btn.dataset.val));
+  });
+  container.querySelector('#g-fanout').addEventListener('input', (e) => {
+    callbacks.onFanout(Number(e.target.value));
+  });
+  container.querySelector('#g-loss').addEventListener('input', (e) => {
+    callbacks.onLoss(Number(e.target.value) / 100);
+  });
+}
+
+/* ===== app.js ===== */
+// CRDTClockLab Main Application Controller
+
+
+
+
+
+
+
+function bootApp() {
+  const i18n = createI18n('en');
+  const vcSim = createVClockSim();
+  vcSim.runClassicDivergence();
+
+  const orLab = createORSetLab();
+  const rgaLab = createRGALab();
+  const gossipSim = createGossipSim({ n: 36, protocol: 'push-pull', fanout: 2, lossRate: 0, seed: 2026 });
+  // Step 2 rounds on initial load so Lab 3 shows rich live arcs right away if visited
+  gossipSim.step();
+  gossipSim.step();
+
+  const uiState = {
+    activeTab: 'vclock', // 'vclock' | 'crdt' | 'gossip'
+    theme: 'paper',      // 'paper' | 'ink'
+    vcFrom: 'A',
+    vcTo: 'C',
+    vcDelayed: true,
+    gossipPlaying: false,
+    gossipTimer: null,
+    gossipCacheKey: '',
+    gossipCmp: null,
+  };
+
+  const els = {
+    kicker: document.getElementById('hdr-kicker'),
+    title: document.getElementById('hdr-title'),
+    subtitle: document.getElementById('hdr-subtitle'),
+    btnLang: document.getElementById('btn-lang'),
+    btnTheme: document.getElementById('btn-theme'),
+    tabs: Array.from(document.querySelectorAll('.nav-tab')),
+    stage: document.getElementById('lab-stage'),
+  };
+
+  function stopGossipTimer() {
+    if (uiState.gossipTimer) {
+      clearInterval(uiState.gossipTimer);
+      uiState.gossipTimer = null;
+    }
+    uiState.gossipPlaying = false;
+  }
+
+  function applyTheme() {
+    document.documentElement.dataset.theme = uiState.theme;
+  }
+
+  function renderChrome() {
+    const { t } = i18n;
+    els.kicker.textContent = t('kicker');
+    els.title.textContent = t('title');
+    els.subtitle.textContent = t('subtitle');
+    els.btnLang.textContent = t('langLabel');
+    els.btnTheme.textContent = uiState.theme === 'paper' ? t('themeInk') : t('themePaper');
+
+    const tabKeys = { vclock: 'tab1', crdt: 'tab2', gossip: 'tab3' };
+    for (const btn of els.tabs) {
+      const id = btn.dataset.tab;
+      btn.textContent = t(tabKeys[id]);
+      btn.classList.toggle('active', id === uiState.activeTab);
+    }
+  }
+
+  function renderStage(restoreFocus = null) {
+    if (uiState.activeTab === 'vclock') {
+      renderVClockLab(els.stage, vcSim, i18n, uiState, () => renderAll());
+    } else if (uiState.activeTab === 'crdt') {
+      renderCRDTLab(els.stage, orLab, rgaLab, i18n, (focusHint) => renderAll(focusHint));
+    } else {
+      renderGossipLab(els.stage, gossipSim, i18n, uiState, {
+        onTogglePlay() {
+          if (uiState.gossipPlaying) {
+            stopGossipTimer();
+            renderStage();
+          } else {
+            if (gossipSim.isConverged()) gossipSim.reset();
+            uiState.gossipPlaying = true;
+            renderStage();
+            uiState.gossipTimer = setInterval(() => {
+              const moved = gossipSim.step();
+              if (!moved || gossipSim.isConverged()) {
+                stopGossipTimer();
+              }
+              if (uiState.activeTab === 'gossip') renderStage();
+            }, 650);
+          }
+        },
+        onStep() {
+          stopGossipTimer();
+          if (gossipSim.isConverged()) gossipSim.reset();
+          else gossipSim.step();
+          renderStage();
+        },
+        onRunAll() {
+          stopGossipTimer();
+          if (gossipSim.isConverged()) gossipSim.reset();
+          gossipSim.runToCompletion(60);
+          renderStage();
+        },
+        onReset() {
+          stopGossipTimer();
+          gossipSim.reset();
+          renderStage();
+        },
+        onProto(proto) {
+          stopGossipTimer();
+          gossipSim.reset({ protocol: proto });
+          gossipSim.step();
+          gossipSim.step();
+          renderStage();
+        },
+        onFanout(k) {
+          stopGossipTimer();
+          gossipSim.reset({ fanout: k });
+          gossipSim.step();
+          gossipSim.step();
+          renderStage();
+        },
+        onLoss(rate) {
+          stopGossipTimer();
+          gossipSim.reset({ lossRate: rate });
+          gossipSim.step();
+          gossipSim.step();
+          renderStage();
+        },
+      });
+    }
+
+    if (restoreFocus && restoreFocus.focusId) {
+      const target = document.getElementById(restoreFocus.focusId);
+      if (target) {
+        target.focus();
+        if (typeof restoreFocus.selPos === 'number') {
+          target.setSelectionRange(restoreFocus.selPos, restoreFocus.selPos);
+        }
+      }
+    }
+  }
+
+  function renderAll(restoreFocus = null) {
+    applyTheme();
+    renderChrome();
+    renderStage(restoreFocus);
+  }
+
+  // Global bindings
+  els.tabs.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      stopGossipTimer();
+      uiState.activeTab = btn.dataset.tab;
+      renderAll();
+    });
+  });
+
+  els.btnLang.addEventListener('click', () => {
+    i18n.toggle();
+    renderAll();
+  });
+
+  els.btnTheme.addEventListener('click', () => {
+    uiState.theme = uiState.theme === 'paper' ? 'ink' : 'paper';
+    renderAll();
+  });
+
+  // Expose lightweight debug hook for automated verification
+  window.__CRDT_LAB__ = {
+    setTab(tab) {
+      stopGossipTimer();
+      uiState.activeTab = tab;
+      renderAll();
+    },
+    setLang(lang) {
+      i18n.setLang(lang);
+      renderAll();
+    },
+    setTheme(theme) {
+      uiState.theme = theme;
+      renderAll();
+    },
+    vcSim,
+    orLab,
+    rgaLab,
+    gossipSim,
+  };
+
+  renderAll();
+}
+
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootApp);
+  } else {
+    bootApp();
+  }
+}
+
+})();
+</script>
+</body>
+</html>

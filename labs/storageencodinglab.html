@@ -1,0 +1,3141 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StorageEncodingLab — Compression, Erasure Coding &amp; Probabilistic Sketches</title>
+  <style>
+/* StorageEncodingLab — Editorial Daylight Paper + Ink Dark Mode */
+:root {
+  --bg: #f6f3ec;
+  --surface: #ffffff;
+  --surface-alt: #f0ece2;
+  --surface-code: #f9f7f2;
+  --ink: #1b1917;
+  --ink-muted: #5c564e;
+  --ink-faint: #8a8278;
+  --border: #dcd5c7;
+  --border-strong: #bfb6a4;
+
+  --accent: #b45309;
+  --accent-soft: #fef3c7;
+  --accent-ink: #78350f;
+  --teal: #0f766e;
+  --teal-soft: #ccfbf1;
+  --indigo: #4338ca;
+  --indigo-soft: #e0e7ff;
+  --danger: #be123c;
+  --danger-soft: #ffe4e6;
+  --ok: #15803d;
+  --ok-soft: #dcfce7;
+
+  --font-serif: Georgia, "Times New Roman", "Songti SC", "Noto Serif SC", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --shadow-sm: 0 1px 2px rgba(27, 25, 23, 0.05);
+  --shadow-md: 0 4px 14px rgba(27, 25, 23, 0.06);
+  --radius: 10px;
+}
+
+[data-theme="dark"] {
+  --bg: #111419;
+  --surface: #181c24;
+  --surface-alt: #1f2530;
+  --surface-code: #141820;
+  --ink: #edeae2;
+  --ink-muted: #a4adbc;
+  --ink-faint: #737d8f;
+  --border: #2b3240;
+  --border-strong: #3e4759;
+
+  --accent: #f59e0b;
+  --accent-soft: rgba(245, 158, 11, 0.16);
+  --accent-ink: #fcd34d;
+  --teal: #2dd4bf;
+  --teal-soft: rgba(45, 212, 191, 0.15);
+  --indigo: #818cf8;
+  --indigo-soft: rgba(129, 140, 248, 0.16);
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.16);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-shell {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 20px 24px 48px;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.brand h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.brand p {
+  margin: 4px 0 0;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pill-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  background: var(--surface-alt);
+  color: var(--ink-muted);
+  border: 1px solid var(--border);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s, transform 0.08s;
+}
+
+.btn:hover { background: var(--surface-alt); }
+.btn:active { transform: translateY(1px); }
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+[data-theme="dark"] .btn-primary { color: #111419; }
+.btn-primary:hover { filter: brightness(1.06); background: var(--accent); }
+
+.btn-danger {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.btn-sm { padding: 4px 9px; font-size: 12px; }
+
+.btn-chip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-muted);
+  cursor: pointer;
+  font-weight: 500;
+}
+.btn-chip.active {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+/* Lab Tabs */
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-top: 16px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.tab-btn {
+  padding: 10px 16px;
+  background: transparent;
+  border: none;
+  border-bottom: 2.5px solid transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s, border-color 0.15s;
+}
+.tab-btn:hover { color: var(--ink); }
+.tab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* Lab Intro & Cards */
+.lab-header {
+  margin: 20px 0 16px;
+}
+.lab-header h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-weight: 700;
+}
+.lab-header p {
+  margin: 5px 0 0;
+  color: var(--ink-muted);
+  font-size: 13.5px;
+  max-width: 920px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+.card-title {
+  margin: 0 0 6px;
+  font-size: 14.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.card-sub {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 12px 14px;
+}
+.kpi-label {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.kpi-val {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.kpi-sub {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+}
+
+/* Inputs */
+textarea.payload-input, input.text-input {
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: var(--surface-code);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  padding: 10px 12px;
+  line-height: 1.45;
+  resize: vertical;
+}
+textarea.payload-input:focus, input.text-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.badge-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.badge-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.badge-warn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+/* Lab 1: Token Strip & Bit Bars */
+.token-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 10px;
+  background: var(--surface-code);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  align-items: center;
+}
+
+.tok-lit {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  transition: background 0.1s, border-color 0.1s;
+}
+.tok-lit.source-hl {
+  background: var(--teal-soft);
+  border-color: var(--teal);
+  color: var(--ink);
+  font-weight: 700;
+}
+.tok-ref {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+.tok-ref.active, .tok-ref:hover {
+  background: var(--accent);
+  color: #fff;
+}
+[data-theme="dark"] .tok-ref.active, [data-theme="dark"] .tok-ref:hover { color: #111419; }
+
+.hover-status {
+  margin-top: 8px;
+  min-height: 20px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--teal);
+}
+
+.bar-list { display: flex; flex-direction: column; gap: 10px; }
+.bar-item-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  margin-bottom: 4px;
+  gap: 8px;
+}
+.bar-track {
+  height: 14px;
+  border-radius: 7px;
+  background: var(--surface-alt);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 7px;
+  transition: width 0.25s ease;
+}
+
+.svg-wrap {
+  width: 100%;
+  overflow-x: auto;
+  background: var(--surface-code);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.code-table-wrap {
+  max-height: 190px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-top: 10px;
+}
+table.mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+table.mini-table th, table.mini-table td {
+  padding: 5px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+table.mini-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-alt);
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+/* Lab 2: Hamming & RS */
+.nibble-btns {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.bit-toggle {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-code);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+}
+.bit-toggle span.sub { font-size: 10px; color: var(--ink-muted); font-weight: 500; }
+.bit-toggle.one { background: var(--indigo-soft); border-color: var(--indigo); color: var(--indigo); }
+
+.codeword-ribbon {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.cw-tile {
+  padding: 8px 6px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-code);
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.1s, border-color 0.15s;
+}
+.cw-tile:hover { transform: translateY(-1px); border-color: var(--ink); }
+.cw-tile.kind-parity { border-color: var(--teal); background: var(--teal-soft); }
+.cw-tile.kind-secded { border-color: var(--indigo); background: var(--indigo-soft); }
+.cw-tile.flipped {
+  border-color: var(--danger) !important;
+  background: var(--danger-soft) !important;
+  box-shadow: 0 0 0 2px var(--danger-soft);
+}
+.cw-pos { font-size: 10.5px; color: var(--ink-muted); font-family: var(--font-mono); }
+.cw-bit { font-size: 22px; font-weight: 800; font-family: var(--font-mono); margin: 2px 0; }
+.cw-role { font-size: 10.5px; font-weight: 600; color: var(--ink-muted); }
+
+.verdict-box {
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-code);
+  font-size: 13px;
+}
+.verdict-box.ok { border-color: var(--ok); background: var(--ok-soft); }
+.verdict-box.warn { border-color: var(--accent); background: var(--accent-soft); }
+.verdict-box.danger { border-color: var(--danger); background: var(--danger-soft); }
+
+.shard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+@media (min-width: 1020px) {
+  .shard-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+}
+
+.shard-card {
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 8px;
+  background: var(--surface-code);
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.1s, opacity 0.15s;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.shard-card:hover { transform: translateY(-2px); border-color: var(--ink); }
+.shard-card.parity { border-top: 3px solid var(--teal); }
+.shard-card.data { border-top: 3px solid var(--indigo); }
+.shard-card.wiped {
+  border-color: var(--danger);
+  border-style: dashed;
+  background: var(--danger-soft);
+  opacity: 0.92;
+}
+.shard-card.healed {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+}
+.shard-id { font-family: var(--font-mono); font-weight: 800; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+.shard-state { font-size: 9.5px; font-weight: 700; letter-spacing: 0.03em; }
+.shard-hex { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-muted); word-break: break-all; line-height: 1.3; }
+.shard-ascii { font-family: var(--font-mono); font-size: 11px; color: var(--ink); background: var(--surface); padding: 2px 4px; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Lab 3: Sketches */
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.slider-row label { font-size: 12.5px; font-weight: 600; color: var(--ink-muted); }
+.slider-row input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+.cms-row {
+  display: grid;
+  grid-template-columns: 112px 1fr 134px;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  margin-bottom: 8px;
+}
+.cms-key { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.cms-bar-bg {
+  height: 14px;
+  background: var(--surface-alt);
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+}
+.cms-bar-exact { background: var(--teal); height: 100%; }
+.cms-bar-over { background: var(--danger); height: 100%; opacity: 0.85; }
+.cms-nums { text-align: right; color: var(--ink-muted); font-size: 11px; white-space: nowrap; }
+
+.checkbox-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+@media (max-width: 900px) {
+  .grid-2 { grid-template-columns: 1fr; }
+  .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+  
+/* SystemsLabs Portal Breadcrumb */
+.sl-portal-bar{background:var(--surface-alt,#f4f3ee);border-bottom:1px solid var(--border,#dfddd4);font-size:11px;line-height:1.25}
+.sl-portal-bar-inner{max-width:1320px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.sl-portal-back{display:inline-flex;align-items:center;gap:6px;color:var(--ink,#111318);text-decoration:none;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;flex-shrink:0}
+.sl-portal-back:hover{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-portal-siblings a{color:var(--ink-muted,var(--ink-2,var(--muted,#676e7c)));text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-portal-siblings a:hover,.sl-portal-siblings a.sl-cur{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings a.sl-cur{font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html" class="sl-cur">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+  <div id="app"></div>
+  <script>
+(function() {
+'use strict';
+const __modules = {};
+const __cache = {};
+function __require(name) {
+  if (!__cache[name]) {
+    if (!__modules[name]) throw new Error('Missing module: ' + name);
+    __cache[name] = __modules[name](__require);
+  }
+  return __cache[name];
+}
+__modules['i18n.js'] = function(__require) {
+// Bilingual dictionary: English (en) & Simplified Chinese (zh)
+
+const DICT = {
+  en: {
+    brandTitle: 'StorageEncodingLab',
+    brandSub: 'Interactive Systems Laboratory — Compression, Erasure Coding & Probabilistic Sketches',
+    offlineBadge: '100% Offline · Deterministic',
+    themeLight: 'Daylight Paper',
+    themeDark: 'Ink Dark',
+    tabDeflate: '01 · LZ77 & Huffman (DEFLATE)',
+    tabEcc: '02 · Hamming & Reed-Solomon',
+    tabSketch: '03 · HyperLogLog & Count-Min',
+
+    // Lab 1
+    l1Title: 'LZ77 Sliding Window + Canonical Huffman vs. Shannon Entropy',
+    l1Desc: 'Edit text or switch payloads to inspect back-references, variable-length prefix codes, and how DEFLATE compares against the Order-0 Shannon entropy limit.',
+    presetJson: 'JSON API Payload',
+    presetLogs: 'Access Log Lines',
+    presetGo: 'Go Struct Snippet',
+    presetRandom: 'Random Base64 (Incompressible)',
+    inputLabel: 'Payload Input (UTF-8)',
+    roundTripOk: 'Lossless Round-Trip Verified',
+    metricRaw: 'Raw UTF-8',
+    metricEntropy: 'Shannon H(X)',
+    metricDeflate: 'DEFLATE Output',
+    metricRefs: 'LZ77 Matches',
+    bitsPerByte: 'bits/B',
+    saved: 'saved',
+    lowerBoundSub: '{bits} bits lower bound',
+    matchedSub: '{matched}/{raw} B matched · {lit} lit',
+    tokensTitle: 'LZ77 Token Stream (Hover any back-reference to highlight its source span)',
+    legendLit: 'Literal Byte',
+    legendRef: 'Back-Reference (dist, len)',
+    legendMatch: 'Matched Source Span',
+    budgetTitle: 'Exact Bit-Budget Comparison',
+    barRaw: 'Raw UTF-8 (8.00 b/B)',
+    barEntropy: 'Order-0 Shannon Bound',
+    barHuff: 'Canonical Huffman Only',
+    barDeflate: 'LZ77 + Huffman (DEFLATE)',
+    treeTitle: 'Canonical Huffman Binary Tree',
+    treeHint: 'Left edge = 0, Right edge = 1. Showing top {shown} of {total} active symbols in tree (full code table below).',
+    treeAllHint: 'Left edge = 0, Right edge = 1. All {total} active symbols shown.',
+    colSym: 'Symbol',
+    colFreq: 'Freq',
+    colCode: 'Canonical Code',
+    colBits: 'Bits',
+    hoverTip: 'Back-ref at byte {pos}: copies {len} bytes from {dist} bytes back ("{preview}")',
+
+    // Lab 2
+    l2Title: 'Error-Correcting Codes: Hamming(7,4) & GF(2⁸) Reed-Solomon RS(6+3)',
+    l2Desc: 'Flip individual bits to watch parity syndromes pinpoint and auto-heal errors, then wipe storage shards across a 9-disk stripe and reconstruct bit-exact data over GF(256).',
+    hamTitle: 'A · Hamming(7,4) Single-Error Correction',
+    hamSub: 'Enter 4 data bits, toggle SECDED extra parity p₀, and click any bit below to inject bit-flips.',
+    dataNibbleLabel: 'Data Bits (d₁ d₂ d₃ d₄)',
+    secdedToggle: 'SECDED (8,4) Extra Parity p₀',
+    resetFlips: 'Clear Flips',
+    codewordLabel: 'Transmitted Codeword (Click any bit to flip)',
+    bitData: 'Data',
+    bitParity: 'Parity',
+    bitSecded: 'Overall p₀',
+    bitFlipped: 'Flipped',
+    vennTitle: 'Parity Circle Venn Diagram (Even Parity)',
+    syndromeTitle: 'Syndrome & Auto-Heal Verdict',
+    syndromeBin: 'Syndrome (s₄ s₂ s₁)₂',
+    overallS0: 'Overall Parity s₀',
+    decodedNibble: 'Decoded Nibble',
+    origNibble: 'Original Nibble',
+    verdictClean: 'No bit errors detected — codeword is valid.',
+    verdictHealed: '1-bit error pinpointed at bit #{pos} and 100% auto-healed!',
+    verdictHealedP0: 'Flip detected on overall parity p₀ — healed, data intact!',
+    verdictDouble: 'DOUBLE-BIT ERROR DETECTED (syndrome ≠ 0, s₀ = 0) — safely flagged uncorrectable!',
+    verdictMiscorrect: 'MISCORRECTED! 2+ bit flips without SECDED fool Hamming(7,4) into flipping bit #{pos}. Enable SECDED to catch this!',
+
+    rsTitle: 'B · Real GF(2⁸) Reed-Solomon RS(k=6, m=3) Storage Stripe',
+    rsSub: 'Systematic Cauchy encoding over GF(256) (poly 0x11d). Click up to 3 shards to simulate disk/rack failures, then reconstruct.',
+    rsInputLabel: 'Stripe Payload (UTF-8)',
+    rsBtnRandom3: 'Wipe Random 3 Shards',
+    rsBtnReconstruct: 'Reconstruct via GF(2⁸)',
+    rsBtnRestore: 'Reset Stripe',
+    shardData: 'Data',
+    shardParity: 'Parity',
+    shardOnline: 'ONLINE',
+    shardWiped: 'DESTROYED',
+    shardHealed: 'HEALED',
+    rsStatusReady: 'Stripe healthy ({alive}/9 online). Click up to 3 shards to destroy them.',
+    rsStatusWiped: '{wiped} shard(s) destroyed (≤ m=3). Click "Reconstruct via GF(2⁸)" to recover.',
+    rsStatusHealed: '100% BIT-EXACT RECOVERY! Reconstructed {wiped} wiped shard(s) using surviving {used}.',
+    rsStatusLost: 'UNRECOVERABLE! {wiped} shards destroyed (> m=3 parity tolerance). Need at least 6 surviving shards.',
+    rsRecoveredLabel: 'Recovered UTF-8 Payload',
+
+    // Lab 3
+    l3Title: 'Probabilistic Data Structures: HyperLogLog & Count-Min Sketch',
+    l3Desc: 'Trade bounded, predictable approximation error for 100×–600× memory reduction on massive cardinality and heavy-hitter frequency streams.',
+    hllTitle: 'A · HyperLogLog Cardinality Estimator',
+    hllSub: 'Harmonic mean of register max-leading-zeros ρ with linear-counting small-range bias correction.',
+    hllPrecision: 'Precision p',
+    hllRegisters: 'm = {m} registers',
+    hllBtn1k: '+1,000 Events',
+    hllBtn5k: '+5,000 Events',
+    hllBtn20k: 'Stream 20,000',
+    hllBtnReset: 'Reset',
+    hllExact: 'Exact HashSet',
+    hllEst: 'HLL Estimate',
+    hllRelErr: 'Relative Error',
+    hllTheory: 'Theory ±1.04/√m',
+    hllMem: 'Memory Footprint',
+    hllSmaller: '{x}× smaller',
+    hllHistTitle: 'Register Max-Leading-Zeros (ρ) Distribution',
+    hllEventsNote: 'Streamed {events} events ({dups} duplicates). HLL uses {hllMem} vs HashSet ~{exactMem}.',
+
+    cmsTitle: 'B · Count-Min Sketch Heavy Hitters (Zipf Traffic)',
+    cmsSub: 'Point queries take min across d hash rows — guaranteeing est ≥ exact (never underestimates).',
+    cmsDepth: 'Depth d (rows)',
+    cmsWidth: 'Width w (buckets)',
+    cmsCuToggle: 'Conservative Update',
+    cmsReseed: 'New Zipf Stream',
+    cmsInvariantOk: 'Invariant Verified: 0 / {total} underestimates (est ≥ exact)',
+    cmsAvgOver: 'Mean Overestimation',
+    cmsStdErr: 'Standard',
+    cmsCuErr: 'Conservative',
+    cmsTopTitle: 'Top-10 Heavy Hitters: Exact vs. CMS Estimate',
+    cmsHeatmapTitle: 'Sketch Counter Matrix ({d} × {w} Cells — Brighter = More Collisions)',
+    cmsExactLbl: 'Exact',
+    cmsOverLbl: 'Overestimate (+Δ)',
+    cmsNoiseDrop: '-{pct}% noise',
+  },
+  zh: {
+    brandTitle: 'StorageEncodingLab',
+    brandSub: '存储编码与压缩交互实验室 — DEFLATE 压缩 · 纠错纠删码 · 概率流数据结构',
+    offlineBadge: '100% 离线 · 确定性内核',
+    themeLight: '日光纸感',
+    themeDark: '墨色暗夜',
+    tabDeflate: '01 · LZ77 与哈夫曼 (DEFLATE)',
+    tabEcc: '02 · 汉明码与里德-所罗门纠删码',
+    tabSketch: '03 · HyperLogLog 与 Count-Min',
+
+    // Lab 1
+    l1Title: 'LZ77 滑动窗口 + 规范哈夫曼编码 vs. 香农信息熵',
+    l1Desc: '编辑任意文本或切换典型数据负载，实时观察滑动窗口反向引用、变长前缀编码树，以及 DEFLATE 与零阶香农熵下界的精确比特预算对比。',
+    presetJson: 'JSON 接口报文',
+    presetLogs: '访问日志行',
+    presetGo: 'Go 结构体源码',
+    presetRandom: '随机 Base64（不可压缩）',
+    inputLabel: '输入负载（UTF-8）',
+    roundTripOk: '无损编解码往返校验通过',
+    metricRaw: '原始 UTF-8',
+    metricEntropy: '香农熵 H(X)',
+    metricDeflate: 'DEFLATE 输出',
+    metricRefs: 'LZ77 反向引用',
+    bitsPerByte: 'bit/B',
+    saved: '压缩节省',
+    lowerBoundSub: '理论下界 {bits} bits',
+    matchedSub: '命中 {matched}/{raw} B · {lit} 字面量',
+    tokensTitle: 'LZ77 Token 流（悬停任意反向引用块，高亮其历史匹配源区间）',
+    legendLit: '字面量字节',
+    legendRef: '反向引用 (距离, 长度)',
+    legendMatch: '命中的源片段',
+    budgetTitle: '精确比特预算对比',
+    barRaw: '原始 UTF-8 (8.00 b/B)',
+    barEntropy: '零阶香农熵理论下界',
+    barHuff: '仅规范哈夫曼编码',
+    barDeflate: 'LZ77 + 哈夫曼 (DEFLATE)',
+    treeTitle: '规范哈夫曼二叉树',
+    treeHint: '左分支 = 0，右分支 = 1。树图展示最高频前 {shown}/{total} 个活跃符号（下方提供完整码表）。',
+    treeAllHint: '左分支 = 0，右分支 = 1。展示全部 {total} 个活跃符号。',
+    colSym: '符号',
+    colFreq: '频次',
+    colCode: '规范码字',
+    colBits: '位长',
+    hoverTip: '字节偏移 {pos} 处反向引用：向前 {dist} 字节拷贝 {len} 字节（"{preview}"）',
+
+    // Lab 2
+    l2Title: '纠错码与纠删码：Hamming(7,4) 比特自愈与 GF(2⁸) Reed-Solomon RS(6+3)',
+    l2Desc: '点击翻转任意比特，观察校验子如何直接定位并自愈单比特错误；在 9 分片存储条带中任意摧毁多块磁盘，用真实 GF(256) 矩阵求逆无损恢复原文。',
+    hamTitle: 'A · Hamming(7,4) 单比特自动纠错',
+    hamSub: '输入 4 位数据比特，可切换 SECDED 总校验位 p₀，点击下方任意码字比特注入翻转故障。',
+    dataNibbleLabel: '4 位原始数据 (d₁ d₂ d₃ d₄)',
+    secdedToggle: '启用 SECDED (8,4) 总校验位 p₀',
+    resetFlips: '清除故障',
+    codewordLabel: '传输码字（点击任意位翻转）',
+    bitData: '数据位',
+    bitParity: '校验位',
+    bitSecded: '总校验 p₀',
+    bitFlipped: '已翻转',
+    vennTitle: '偶校验圆圈维恩图',
+    syndromeTitle: '校验子与自愈判定',
+    syndromeBin: '校验子 (s₄ s₂ s₁)₂',
+    overallS0: '总偶校验 s₀',
+    decodedNibble: '解码还原数据',
+    origNibble: '原始输入数据',
+    verdictClean: '未检测到比特错误 — 码字校验通过。',
+    verdictHealed: '单比特翻转精准定位至第 #{pos} 位，已 100% 自动自愈！',
+    verdictHealedP0: '检测到总校验位 p₀ 翻转 — 已自愈，原始数据完好无损！',
+    verdictDouble: '检测到双比特错误（校验子 ≠ 0 且 s₀ = 0）— 安全报警且避免误纠！',
+    verdictMiscorrect: '发生误纠！未开启 SECDED 时，2 位以上翻转会误导 Hamming(7,4) 错翻第 #{pos} 位。开启 SECDED 即可识破！',
+
+    rsTitle: 'B · 真实 GF(2⁸) 里德-所罗门 RS(k=6, m=3) 存储条带自愈',
+    rsSub: '基于 GF(256)（本原多项式 0x11d）系统柯西编码矩阵。点击最多 3 个分片模拟宕盘，再执行矩阵求逆恢复。',
+    rsInputLabel: '条带存储文本（UTF-8）',
+    rsBtnRandom3: '随机摧毁 3 个分片',
+    rsBtnReconstruct: '执行 GF(2⁸) 重构恢复',
+    rsBtnRestore: '重置条带',
+    shardData: '数据片',
+    shardParity: '校验片',
+    shardOnline: '在线',
+    shardWiped: '已损毁',
+    shardHealed: '已自愈',
+    rsStatusReady: '条带健康（{alive}/9 在线）。点击任意最多 3 个分片模拟磁盘或机架故障。',
+    rsStatusWiped: '已损毁 {wiped} 个分片（≤ 容错上限 m=3）。点击「执行 GF(2⁸) 重构恢复」验证无损还原。',
+    rsStatusHealed: '100% 逐字节无损恢复！已利用存活分片 {used} 成功重构全部 {wiped} 个损毁分片。',
+    rsStatusLost: '无法恢复！已损毁 {wiped} 个分片（超出 m=3 校验冗余上限），至少需保留 6 个存活分片。',
+    rsRecoveredLabel: 'GF(2⁸) 重构还原的 UTF-8 原文',
+
+    // Lab 3
+    l3Title: '概率流数据结构：HyperLogLog 基数估算与 Count-Min Sketch 热点统计',
+    l3Desc: '以可严格证明的有界误差换取 100×–600× 内存压缩，直观看懂海量独立访客估算与热点 Key 频次统计的数学性质。',
+    hllTitle: 'A · HyperLogLog 基数估算器',
+    hllSub: '对 m 个桶的最大前导零 ρ 取调和平均，并在小基数区间自动启用 Linear Counting 纠偏。',
+    hllPrecision: '桶精度 p',
+    hllRegisters: 'm = {m} 个寄存器',
+    hllBtn1k: '+1,000 事件',
+    hllBtn5k: '+5,000 事件',
+    hllBtn20k: '流式写入 20,000',
+    hllBtnReset: '清空重置',
+    hllExact: '精确 HashSet',
+    hllEst: 'HLL 估算值',
+    hllRelErr: '相对误差',
+    hllTheory: '理论标准差 ±1.04/√m',
+    hllMem: '内存占用对比',
+    hllSmaller: '节省 {x}×',
+    hllHistTitle: '寄存器最大前导零 (ρ) 分布直方图',
+    hllEventsNote: '已流式写入 {events} 条事件（含 {dups} 次重复）。HLL 仅占 {hllMem}，而精确 HashSet 约占 {exactMem}。',
+
+    cmsTitle: 'B · Count-Min Sketch 热点频次统计（Zipf 长尾流量）',
+    cmsSub: '查询时取 d 行哈希桶最小值，严格满足数学不变量 est ≥ exact（绝不低估）；开启 Conservative Update 显著压低高估噪声。',
+    cmsDepth: '哈希行数 d',
+    cmsWidth: '每行桶宽 w',
+    cmsCuToggle: '启用 Conservative Update 保守更新',
+    cmsReseed: '重新生成 Zipf 流',
+    cmsInvariantOk: '不变量验证通过：0 / {total} 个 Key 低估（100% 满足 est ≥ exact）',
+    cmsAvgOver: '平均高估误差',
+    cmsStdErr: '标准更新',
+    cmsCuErr: '保守更新',
+    cmsTopTitle: 'Top-10 热点 Key：精确频次 vs. CMS 估算值',
+    cmsHeatmapTitle: 'Sketch 计数矩阵热力图（{d} × {w} 桶 — 颜色越深冲突计数越高）',
+    cmsExactLbl: '精确频次',
+    cmsOverLbl: '高估偏差 (+Δ)',
+    cmsNoiseDrop: '高估噪声降低 {pct}%',
+  },
+};
+
+function createTranslator(getLang) {
+  return function t(key, params = null) {
+    const lang = getLang();
+    const table = DICT[lang] || DICT.en;
+    let str = table[key] ?? DICT.en[key] ?? key;
+    if (params) {
+      for (const [k, v] of Object.entries(params)) {
+        str = str.replaceAll(`{${k}}`, String(v));
+      }
+    }
+    return str;
+  };
+}
+
+return { createTranslator, DICT };
+};
+
+__modules['sim-deflate.js'] = function(__require) {
+// Lab 1: Real LZ77 Sliding Window + Canonical Huffman (DEFLATE) + Order-0 Shannon Entropy
+// 100% lossless round-trip verified.
+
+const PRESETS = {
+  json: {
+    id: 'json',
+    text: `{"service":"storage-node","region":"us-east-1","replicas":[{"node":"node-01","status":"healthy","latency_ms":12},{"node":"node-02","status":"healthy","latency_ms":14},{"node":"node-03","status":"healthy","latency_ms":11},{"node":"node-04","status":"healthy","latency_ms":13},{"node":"node-05","status":"healthy","latency_ms":12},{"node":"node-06","status":"healthy","latency_ms":15}]}`,
+  },
+  logs: {
+    id: 'logs',
+    text: [
+      '2026-11-28T10:00:01Z INFO  GET /api/v2/objects/bucket-alpha/chunk-001 200 4ms',
+      '2026-11-28T10:00:02Z INFO  GET /api/v2/objects/bucket-alpha/chunk-002 200 5ms',
+      '2026-11-28T10:00:03Z INFO  GET /api/v2/objects/bucket-alpha/chunk-003 200 4ms',
+      '2026-11-28T10:00:04Z INFO  GET /api/v2/objects/bucket-alpha/chunk-004 200 6ms',
+      '2026-11-28T10:00:05Z INFO  GET /api/v2/objects/bucket-alpha/chunk-005 200 4ms',
+      '2026-11-28T10:00:06Z WARN  GET /api/v2/objects/bucket-alpha/chunk-006 200 18ms',
+    ].join('\n'),
+  },
+  go: {
+    id: 'go',
+    text: `type BlockHeader struct {\n\tBlockID   uint64 \`json:"block_id"\`\n\tBlockSize uint32 \`json:"block_size"\`\n\tBlockHash string \`json:"block_hash"\`\n\tBlockType string \`json:"block_type"\`\n}\n\nfunc NewBlockHeader(blockID uint64, blockSize uint32) *BlockHeader {\n\treturn &BlockHeader{BlockID: blockID, BlockSize: blockSize, BlockType: "data_block"}\n}`,
+  },
+  random: {
+    id: 'random',
+    // Deterministic pseudo-random Base64 payload (high entropy, incompressible)
+    text: (() => {
+      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+      let s = 0x9e3779b9;
+      let out = '';
+      for (let i = 0; i < 320; i++) {
+        s = (Math.imul(s ^ (s >>> 15), 0x85ebca6b) + 0xc2b2ae35) >>> 0;
+        out += alphabet[(s >>> 26) & 63];
+      }
+      return out;
+    })(),
+  },
+};
+
+const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder();
+
+function utf8Encode(str) {
+  return textEncoder.encode(str);
+}
+
+function utf8Decode(bytes) {
+  return textDecoder.decode(bytes);
+}
+
+function computeShannonEntropy(bytes) {
+  const n = bytes.length;
+  const freq = new Map();
+  for (let i = 0; i < n; i++) {
+    const b = bytes[i];
+    freq.set(b, (freq.get(b) || 0) + 1);
+  }
+  if (n === 0) return { bitsPerByte: 0, totalBits: 0, freq, uniqueSymbols: 0 };
+  let h = 0;
+  for (const count of freq.values()) {
+    const p = count / n;
+    h -= p * Math.log2(p);
+  }
+  return {
+    bitsPerByte: h,
+    totalBits: h * n,
+    freq,
+    uniqueSymbols: freq.size,
+  };
+}
+
+function lz77Encode(bytes, opts = {}) {
+  const windowSize = opts.windowSize ?? 256;
+  const minMatch = opts.minMatch ?? 3;
+  const maxMatch = opts.maxMatch ?? 32;
+  const tokens = [];
+  const n = bytes.length;
+  let pos = 0;
+
+  while (pos < n) {
+    const start = Math.max(0, pos - windowSize);
+    let bestLen = 0;
+    let bestDist = 0;
+
+    // Search backward from closest distance first for better locality
+    for (let j = pos - 1; j >= start; j--) {
+      if (bytes[j] !== bytes[pos]) continue;
+      let len = 1;
+      const maxL = Math.min(maxMatch, n - pos);
+      while (len < maxL && bytes[j + len] === bytes[pos + len]) {
+        len++;
+      }
+      if (len >= minMatch && len > bestLen) {
+        bestLen = len;
+        bestDist = pos - j;
+        if (bestLen === maxL) break;
+      }
+    }
+
+    if (bestLen >= minMatch) {
+      tokens.push({ type: 'ref', dist: bestDist, len: bestLen, pos });
+      pos += bestLen;
+    } else {
+      tokens.push({ type: 'lit', byte: bytes[pos], pos });
+      pos += 1;
+    }
+  }
+  return tokens;
+}
+
+function lz77Decode(tokens) {
+  const out = [];
+  for (const tok of tokens) {
+    if (tok.type === 'lit') {
+      out.push(tok.byte);
+    } else {
+      const start = out.length - tok.dist;
+      if (start < 0) throw new Error(`Invalid LZ77 back-reference distance ${tok.dist} at ${out.length}`);
+      for (let i = 0; i < tok.len; i++) {
+        out.push(out[start + i]);
+      }
+    }
+  }
+  return new Uint8Array(out);
+}
+
+// Build Canonical Huffman tree & codes from Map<symbolId, frequency>
+function buildCanonicalHuffman(freqMap) {
+  const entries = Array.from(freqMap.entries())
+    .filter(([, w]) => w > 0)
+    .sort((a, b) => a[0] - b[0]);
+
+  if (entries.length === 0) {
+    return { root: null, codes: new Map(), lengths: new Map(), entries: [] };
+  }
+
+  if (entries.length === 1) {
+    const [sym, weight] = entries[0];
+    const leaf = { sym, weight, left: null, right: null };
+    const codes = new Map([[sym, '0']]);
+    const lengths = new Map([[sym, 1]]);
+    return { root: leaf, codes, lengths, entries: [{ sym, weight, code: '0', len: 1 }] };
+  }
+
+  // Deterministic min-heap via sorted queue
+  const nodes = entries.map(([sym, weight]) => ({ sym, weight, minSym: sym, left: null, right: null }));
+  while (nodes.length > 1) {
+    nodes.sort((a, b) => (a.weight - b.weight) || (a.minSym - b.minSym));
+    const left = nodes.shift();
+    const right = nodes.shift();
+    nodes.push({
+      sym: null,
+      weight: left.weight + right.weight,
+      minSym: Math.min(left.minSym, right.minSym),
+      left,
+      right,
+    });
+  }
+  const rawRoot = nodes[0];
+
+  // Collect depths (code lengths)
+  const lengths = new Map();
+  function walkDepth(node, depth) {
+    if (node.sym !== null) {
+      lengths.set(node.sym, depth);
+      return;
+    }
+    walkDepth(node.left, depth + 1);
+    walkDepth(node.right, depth + 1);
+  }
+  walkDepth(rawRoot, 0);
+
+  // Assign Canonical Huffman codes: sorted by (bitLen ASC, symbol ASC)
+  const sorted = Array.from(lengths.entries()).sort((a, b) => (a[1] - b[1]) || (a[0] - b[0]));
+  const codes = new Map();
+  let codeVal = 0;
+  let prevLen = 0;
+  for (const [sym, len] of sorted) {
+    codeVal <<= (len - prevLen);
+    codes.set(sym, codeVal.toString(2).padStart(len, '0'));
+    codeVal++;
+    prevLen = len;
+  }
+
+  // Rebuild canonical tree for clean visual rendering & exact prefix decoding
+  const canonRoot = { sym: null, weight: rawRoot.weight, left: null, right: null };
+  for (const [sym, code] of codes.entries()) {
+    const weight = freqMap.get(sym);
+    let cur = canonRoot;
+    for (let i = 0; i < code.length; i++) {
+      const bit = code[i];
+      if (bit === '0') {
+        if (!cur.left) cur.left = { sym: null, weight: 0, left: null, right: null };
+        cur = cur.left;
+      } else {
+        if (!cur.right) cur.right = { sym: null, weight: 0, left: null, right: null };
+        cur = cur.right;
+      }
+    }
+    cur.sym = sym;
+    cur.weight = weight;
+    cur.code = code;
+  }
+
+  // Propagate weights bottom-up on canonical tree
+  function fillWeights(node) {
+    if (!node) return 0;
+    if (node.sym !== null) return node.weight;
+    node.weight = fillWeights(node.left) + fillWeights(node.right);
+    return node.weight;
+  }
+  fillWeights(canonRoot);
+
+  const tableEntries = sorted.map(([sym, len]) => ({
+    sym,
+    weight: freqMap.get(sym),
+    code: codes.get(sym),
+    len,
+  }));
+
+  return { root: canonRoot, codes, lengths, entries: tableEntries };
+}
+
+class BitWriter {
+  constructor() {
+    this.bytes = [];
+    this.cur = 0;
+    this.bitCount = 0;
+    this.totalBits = 0;
+  }
+  writeBit(bit) {
+    this.cur = (this.cur << 1) | (bit & 1);
+    this.bitCount++;
+    this.totalBits++;
+    if (this.bitCount === 8) {
+      this.bytes.push(this.cur);
+      this.cur = 0;
+      this.bitCount = 0;
+    }
+  }
+  writeBitsString(str) {
+    for (let i = 0; i < str.length; i++) {
+      this.writeBit(str.charCodeAt(i) === 49 ? 1 : 0);
+    }
+  }
+  writeUint(val, numBits) {
+    for (let i = numBits - 1; i >= 0; i--) {
+      this.writeBit((val >>> i) & 1);
+    }
+  }
+  finish() {
+    if (this.bitCount > 0) {
+      this.bytes.push(this.cur << (8 - this.bitCount));
+    }
+    return { data: new Uint8Array(this.bytes), totalBits: this.totalBits };
+  }
+}
+
+class BitReader {
+  constructor(data, totalBits) {
+    this.data = data;
+    this.totalBits = totalBits;
+    this.pos = 0;
+  }
+  readBit() {
+    if (this.pos >= this.totalBits) throw new Error('Unexpected end of bitstream');
+    const byteIdx = this.pos >>> 3;
+    const bitIdx = 7 - (this.pos & 7);
+    this.pos++;
+    return (this.data[byteIdx] >>> bitIdx) & 1;
+  }
+  readUint(numBits) {
+    let v = 0;
+    for (let i = 0; i < numBits; i++) {
+      v = (v << 1) | this.readBit();
+    }
+    return v;
+  }
+}
+
+function huffmanEncodeBytes(bytes) {
+  const { freq } = computeShannonEntropy(bytes);
+  const huff = buildCanonicalHuffman(freq);
+  const bw = new BitWriter();
+  for (let i = 0; i < bytes.length; i++) {
+    bw.writeBitsString(huff.codes.get(bytes[i]));
+  }
+  const { data, totalBits } = bw.finish();
+  return { data, totalBits, count: bytes.length, huff };
+}
+
+function huffmanDecodeBytes(encoded) {
+  const { data, totalBits, count, huff } = encoded;
+  if (count === 0) return new Uint8Array(0);
+  const br = new BitReader(data, totalBits);
+  const out = new Uint8Array(count);
+  for (let i = 0; i < count; i++) {
+    if (huff.root.sym !== null) {
+      br.readBit();
+      out[i] = huff.root.sym;
+    } else {
+      let cur = huff.root;
+      while (cur.sym === null) {
+        cur = br.readBit() === 0 ? cur.left : cur.right;
+      }
+      out[i] = cur.sym;
+    }
+  }
+  return out;
+}
+
+// Unified DEFLATE-style pipeline: LZ77 -> Canonical Huffman over literal(0..255)+length(256..) + fixed distance bits
+function deflateEncode(text, opts = {}) {
+  const windowSize = opts.windowSize ?? 256;
+  const minMatch = opts.minMatch ?? 3;
+  const maxMatch = opts.maxMatch ?? 32;
+  const distBits = Math.max(1, Math.ceil(Math.log2(windowSize)));
+
+  const bytes = utf8Encode(text);
+  const entropy = computeShannonEntropy(bytes);
+  const huffOnly = huffmanEncodeBytes(bytes);
+  const tokens = lz77Encode(bytes, { windowSize, minMatch, maxMatch });
+
+  // Build frequency table for DEFLATE literal+length alphabet
+  const symFreq = new Map();
+  let literalCount = 0;
+  let refCount = 0;
+  let matchedBytes = 0;
+
+  for (const tok of tokens) {
+    if (tok.type === 'lit') {
+      symFreq.set(tok.byte, (symFreq.get(tok.byte) || 0) + 1);
+      literalCount++;
+    } else {
+      const lenSym = 256 + (tok.len - minMatch);
+      symFreq.set(lenSym, (symFreq.get(lenSym) || 0) + 1);
+      refCount++;
+      matchedBytes += tok.len;
+    }
+  }
+
+  const deflateHuff = buildCanonicalHuffman(symFreq);
+  const bw = new BitWriter();
+  for (const tok of tokens) {
+    if (tok.type === 'lit') {
+      bw.writeBitsString(deflateHuff.codes.get(tok.byte));
+    } else {
+      const lenSym = 256 + (tok.len - minMatch);
+      bw.writeBitsString(deflateHuff.codes.get(lenSym));
+      bw.writeUint(tok.dist - 1, distBits);
+    }
+  }
+  const bitstream = bw.finish();
+
+  const rawBits = bytes.length * 8;
+  return {
+    text,
+    bytes,
+    tokens,
+    entropy,
+    huffOnly,
+    deflateHuff,
+    bitstream: bitstream.data,
+    totalBits: bitstream.totalBits,
+    tokenCount: tokens.length,
+    config: { windowSize, minMatch, maxMatch, distBits },
+    stats: {
+      rawBytes: bytes.length,
+      rawBits,
+      entropyBits: entropy.totalBits,
+      entropyBitsPerByte: entropy.bitsPerByte,
+      huffOnlyBits: huffOnly.totalBits,
+      deflateBits: bitstream.totalBits,
+      deflateRatio: rawBits > 0 ? bitstream.totalBits / rawBits : 1,
+      savingsPct: rawBits > 0 ? (1 - bitstream.totalBits / rawBits) * 100 : 0,
+      literalCount,
+      refCount,
+      matchedBytes,
+    },
+  };
+}
+
+function deflateDecode(encoded) {
+  const { bitstream, totalBits, tokenCount, deflateHuff, config } = encoded;
+  if (tokenCount === 0) return '';
+  const br = new BitReader(bitstream, totalBits);
+  const tokens = [];
+
+  for (let i = 0; i < tokenCount; i++) {
+    let sym;
+    if (deflateHuff.root.sym !== null) {
+      br.readBit();
+      sym = deflateHuff.root.sym;
+    } else {
+      let cur = deflateHuff.root;
+      while (cur.sym === null) {
+        cur = br.readBit() === 0 ? cur.left : cur.right;
+      }
+      sym = cur.sym;
+    }
+
+    if (sym < 256) {
+      tokens.push({ type: 'lit', byte: sym });
+    } else {
+      const len = (sym - 256) + config.minMatch;
+      const dist = br.readUint(config.distBits) + 1;
+      tokens.push({ type: 'ref', dist, len });
+    }
+  }
+
+  const decodedBytes = lz77Decode(tokens);
+  return utf8Decode(decodedBytes);
+}
+
+function formatSymbolLabel(sym, minMatch = 3) {
+  if (sym >= 256) return `LEN:${sym - 256 + minMatch}`;
+  if (sym === 10) return '\\n';
+  if (sym === 9) return '\\t';
+  if (sym === 32) return 'SP';
+  if (sym >= 33 && sym <= 126) return String.fromCharCode(sym);
+  return `0x${sym.toString(16).toUpperCase().padStart(2, '0')}`;
+}
+
+return { utf8Encode, utf8Decode, computeShannonEntropy, lz77Encode, lz77Decode, buildCanonicalHuffman, huffmanEncodeBytes, huffmanDecodeBytes, deflateEncode, deflateDecode, formatSymbolLabel, PRESETS };
+};
+
+__modules['sim-ecc.js'] = function(__require) {
+// Lab 2: Hamming(7,4) + SECDED(8,4) & Real GF(2^8) Reed-Solomon RS(6+3) Erasure Coding
+
+// ===================== PART A: HAMMING(7,4) + SECDED(8,4) =====================
+// Standard 1-indexed bit layout:
+// pos 0 (optional SECDED): p0 = overall even parity of bits 1..7
+// pos 1: p1 (covers 1,3,5,7)
+// pos 2: p2 (covers 2,3,6,7)
+// pos 3: d1
+// pos 4: p4 (covers 4,5,6,7)
+// pos 5: d2
+// pos 6: d3
+// pos 7: d4
+
+const HAMMING_ROLES = [
+  { pos: 0, label: 'p0', kind: 'secded' },
+  { pos: 1, label: 'p1', kind: 'parity' },
+  { pos: 2, label: 'p2', kind: 'parity' },
+  { pos: 3, label: 'd1', kind: 'data' },
+  { pos: 4, label: 'p4', kind: 'parity' },
+  { pos: 5, label: 'd2', kind: 'data' },
+  { pos: 6, label: 'd3', kind: 'data' },
+  { pos: 7, label: 'd4', kind: 'data' },
+];
+
+function hammingEncode(dataBits) {
+  const [d1, d2, d3, d4] = dataBits.map((b) => b & 1);
+  const p1 = d1 ^ d2 ^ d4;
+  const p2 = d1 ^ d3 ^ d4;
+  const p4 = d2 ^ d3 ^ d4;
+  const p0 = p1 ^ p2 ^ d1 ^ p4 ^ d2 ^ d3 ^ d4;
+  // Returns 8-element array indexed 0..7 (bits[1..7] is standard Hamming(7,4))
+  return [p0, p1, p2, d1, p4, d2, d3, d4];
+}
+
+function hammingDecode(receivedBits, secded = false) {
+  const b = receivedBits.map((v) => v & 1);
+  const s1 = b[1] ^ b[3] ^ b[5] ^ b[7];
+  const s2 = b[2] ^ b[3] ^ b[6] ^ b[7];
+  const s4 = b[4] ^ b[5] ^ b[6] ^ b[7];
+  const syndrome = (s4 << 2) | (s2 << 1) | s1;
+  const s0 = b[0] ^ b[1] ^ b[2] ^ b[3] ^ b[4] ^ b[5] ^ b[6] ^ b[7];
+
+  const corrected = [...b];
+  let status = 'clean'; // 'clean' | 'healed' | 'healed_p0' | 'double_detected'
+  let flippedIndex = null;
+
+  if (!secded) {
+    if (syndrome !== 0) {
+      corrected[syndrome] ^= 1;
+      flippedIndex = syndrome;
+      status = 'healed';
+    }
+  } else {
+    if (syndrome === 0 && s0 === 0) {
+      status = 'clean';
+    } else if (syndrome === 0 && s0 === 1) {
+      corrected[0] ^= 1;
+      flippedIndex = 0;
+      status = 'healed_p0';
+    } else if (syndrome !== 0 && s0 === 1) {
+      corrected[syndrome] ^= 1;
+      flippedIndex = syndrome;
+      status = 'healed';
+    } else {
+      // syndrome !== 0 && s0 === 0 => even number (>=2) of bit errors!
+      status = 'double_detected';
+    }
+  }
+
+  return {
+    s0,
+    s1,
+    s2,
+    s4,
+    syndrome,
+    status,
+    flippedIndex,
+    correctedBits: corrected,
+    decodedData: [corrected[3], corrected[5], corrected[6], corrected[7]],
+  };
+}
+
+// ===================== PART B: REAL GF(2^8) ARITHMETIC =====================
+// Primitive polynomial: x^8 + x^4 + x^3 + x^2 + 1 (0x11d)
+const GF_PRIM = 0x11d;
+const GF_EXP = new Uint8Array(512);
+const GF_LOG = new Uint8Array(256);
+
+(function initGF() {
+  let x = 1;
+  for (let i = 0; i < 255; i++) {
+    GF_EXP[i] = x;
+    GF_LOG[x] = i;
+    x <<= 1;
+    if (x & 0x100) x ^= GF_PRIM;
+  }
+  for (let i = 255; i < 512; i++) {
+    GF_EXP[i] = GF_EXP[i - 255];
+  }
+})();
+
+function gfAdd(a, b) {
+  return (a ^ b) & 0xff;
+}
+
+function gfMul(a, b) {
+  if (a === 0 || b === 0) return 0;
+  return GF_EXP[GF_LOG[a] + GF_LOG[b]];
+}
+
+function gfDiv(a, b) {
+  if (b === 0) throw new Error('GF(256) division by zero');
+  if (a === 0) return 0;
+  return GF_EXP[(GF_LOG[a] + 255 - GF_LOG[b]) % 255];
+}
+
+function gfInv(a) {
+  if (a === 0) throw new Error('GF(256) inverse of zero');
+  return GF_EXP[255 - GF_LOG[a]];
+}
+
+// Build systematic (k + m) x k Cauchy encoding matrix G over GF(2^8).
+// Every k x k row submatrix of [I_k; C] is mathematically guaranteed nonsingular!
+function buildCauchyGenerator(k = 6, m = 3) {
+  const rows = [];
+  // Top k rows: identity I_k
+  for (let i = 0; i < k; i++) {
+    const row = new Uint8Array(k);
+    row[i] = 1;
+    rows.push(row);
+  }
+  // Bottom m rows: Cauchy matrix C[i][j] = 1 / (x_i ^ y_j) with disjoint x_i = i, y_j = m + j
+  for (let i = 0; i < m; i++) {
+    const row = new Uint8Array(k);
+    for (let j = 0; j < k; j++) {
+      row[j] = gfInv(i ^ (m + j));
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+// Gauss-Jordan inversion of an n x n matrix over GF(2^8)
+function gfInvertMatrix(matrix) {
+  const n = matrix.length;
+  const aug = matrix.map((row, r) => {
+    const line = new Uint8Array(2 * n);
+    line.set(row, 0);
+    line[n + r] = 1;
+    return line;
+  });
+
+  for (let col = 0; col < n; col++) {
+    let pivot = -1;
+    for (let r = col; r < n; r++) {
+      if (aug[r][col] !== 0) {
+        pivot = r;
+        break;
+      }
+    }
+    if (pivot === -1) throw new Error('Singular matrix in GF(2^8)');
+    if (pivot !== col) {
+      const tmp = aug[col];
+      aug[col] = aug[pivot];
+      aug[pivot] = tmp;
+    }
+    const invPivot = gfInv(aug[col][col]);
+    for (let c = 0; c < 2 * n; c++) {
+      aug[col][c] = gfMul(aug[col][c], invPivot);
+    }
+    for (let r = 0; r < n; r++) {
+      if (r === col) continue;
+      const factor = aug[r][col];
+      if (factor === 0) continue;
+      for (let c = 0; c < 2 * n; c++) {
+        aug[r][c] ^= gfMul(factor, aug[col][c]);
+      }
+    }
+  }
+
+  return aug.map((line) => line.slice(n, 2 * n));
+}
+
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+function rsEncodeText(text, k = 6, m = 3) {
+  return rsEncodeBytes(enc.encode(text), k, m);
+}
+
+function rsEncodeBytes(inputBytes, k = 6, m = 3) {
+  const originalLength = inputBytes.length;
+  const shardLen = Math.max(1, Math.ceil(originalLength / k));
+  const paddedLen = shardLen * k;
+  const padded = new Uint8Array(paddedLen);
+  padded.set(inputBytes, 0);
+
+  const G = buildCauchyGenerator(k, m);
+  const shards = [];
+
+  // Data shards D0..D(k-1)
+  for (let s = 0; s < k; s++) {
+    shards.push(padded.slice(s * shardLen, (s + 1) * shardLen));
+  }
+
+  // Parity shards P0..P(m-1) via GF(2^8) matrix-vector multiply
+  for (let p = 0; p < m; p++) {
+    const parityRow = G[k + p];
+    const shard = new Uint8Array(shardLen);
+    for (let byteIdx = 0; byteIdx < shardLen; byteIdx++) {
+      let acc = 0;
+      for (let d = 0; d < k; d++) {
+        acc ^= gfMul(parityRow[d], shards[d][byteIdx]);
+      }
+      shard[byteIdx] = acc;
+    }
+    shards.push(shard);
+  }
+
+  return {
+    k,
+    m,
+    originalLength,
+    shardLen,
+    shards,
+    generator: G,
+  };
+}
+
+function rsReconstruct(encoded, failedIndices) {
+  const { k, m, originalLength, shardLen, shards, generator } = encoded;
+  const total = k + m;
+  const failedSet = new Set(failedIndices);
+  const missingCount = failedSet.size;
+
+  if (missingCount > m) {
+    return {
+      ok: false,
+      reason: 'too_many_erasures',
+      missingCount,
+      maxRecoverable: m,
+      recoveredBytes: null,
+      recoveredText: null,
+      healedShards: null,
+    };
+  }
+
+  const survivingIndices = [];
+  for (let i = 0; i < total; i++) {
+    if (!failedSet.has(i)) survivingIndices.push(i);
+  }
+  const chosen = survivingIndices.slice(0, k);
+
+  // Build k x k submatrix from surviving rows of G
+  const subMatrix = chosen.map((idx) => generator[idx]);
+  const invMatrix = gfInvertMatrix(subMatrix);
+
+  // Recover all k data shards
+  const dataShards = Array.from({ length: k }, () => new Uint8Array(shardLen));
+  for (let byteIdx = 0; byteIdx < shardLen; byteIdx++) {
+    for (let d = 0; d < k; d++) {
+      let acc = 0;
+      for (let c = 0; c < k; c++) {
+        acc ^= gfMul(invMatrix[d][c], shards[chosen[c]][byteIdx]);
+      }
+      dataShards[d][byteIdx] = acc;
+    }
+  }
+
+  // Re-compute all m parity shards so every erased shard (data or parity) is restored
+  const healedShards = [...dataShards];
+  for (let p = 0; p < m; p++) {
+    const parityRow = generator[k + p];
+    const shard = new Uint8Array(shardLen);
+    for (let byteIdx = 0; byteIdx < shardLen; byteIdx++) {
+      let acc = 0;
+      for (let d = 0; d < k; d++) {
+        acc ^= gfMul(parityRow[d], dataShards[d][byteIdx]);
+      }
+      shard[byteIdx] = acc;
+    }
+    healedShards.push(shard);
+  }
+
+  // Reassemble original byte stream
+  const full = new Uint8Array(k * shardLen);
+  for (let d = 0; d < k; d++) {
+    full.set(dataShards[d], d * shardLen);
+  }
+  const recoveredBytes = full.slice(0, originalLength);
+  let recoveredText = '';
+  try {
+    recoveredText = dec.decode(recoveredBytes);
+  } catch {
+    recoveredText = '';
+  }
+
+  return {
+    ok: true,
+    missingCount,
+    chosenShards: chosen,
+    recoveredBytes,
+    recoveredText,
+    healedShards,
+  };
+}
+
+return { hammingEncode, hammingDecode, gfAdd, gfMul, gfDiv, gfInv, buildCauchyGenerator, gfInvertMatrix, rsEncodeText, rsEncodeBytes, rsReconstruct, HAMMING_ROLES };
+};
+
+__modules['sim-sketch.js'] = function(__require) {
+// Lab 3: Real HyperLogLog (p=4..10) + Count-Min Sketch (Standard & Conservative Update)
+
+// Fast deterministic 32-bit FNV/Murmur-style string hash with seed
+function hash32(str, seed = 0) {
+  let h = (0x811c9dc5 ^ seed) >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  // Murmur3 finalizer avalanche
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b) >>> 0;
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35) >>> 0;
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+
+// Deterministic seeded PRNG (Mulberry32)
+function createRng(seed = 20261128) {
+  let a = seed >>> 0;
+  return function next() {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ===================== PART A: HYPERLOGLOG =====================
+class HyperLogLog {
+  constructor(p = 10) {
+    if (p < 4 || p > 12) throw new Error('Precision p must be in [4, 12]');
+    this.p = p;
+    this.m = 1 << p;
+    this.registers = new Uint8Array(this.m);
+  }
+
+  get alpha() {
+    if (this.m === 16) return 0.673;
+    if (this.m === 32) return 0.697;
+    if (this.m === 64) return 0.709;
+    return 0.7213 / (1 + 1.079 / this.m);
+  }
+
+  add(item) {
+    const key = String(item);
+    // Two independent 32-bit hashes => 64-bit hash space (zero 32-bit collision distortion)
+    const h1 = hash32(key, 0x12345678);
+    const h2 = hash32(key, 0x9e3779b9);
+
+    // Top p bits of h1 pick register bucket [0, m-1]
+    const idx = h1 >>> (32 - this.p);
+
+    // Remaining (32 - p) bits of h1 followed by 32 bits of h2 => count leading zeros + 1
+    const remBits = 32 - this.p;
+    const w1 = (h1 << this.p) >>> 0; // left-aligned remaining bits
+    let rho;
+    if (w1 !== 0) {
+      rho = Math.clz32(w1) + 1;
+    } else {
+      rho = remBits + Math.clz32(h2) + 1;
+    }
+    if (rho > this.registers[idx]) {
+      this.registers[idx] = rho;
+    }
+  }
+
+  estimate() {
+    let sum = 0;
+    let zeros = 0;
+    for (let i = 0; i < this.m; i++) {
+      const r = this.registers[i];
+      sum += Math.pow(2, -r);
+      if (r === 0) zeros++;
+    }
+    const raw = (this.alpha * this.m * this.m) / sum;
+    // Small-range bias correction (Linear Counting)
+    if (raw <= 2.5 * this.m && zeros > 0) {
+      return this.m * Math.log(this.m / zeros);
+    }
+    return raw;
+  }
+
+  theoreticalStdErrorPct() {
+    return (1.04 / Math.sqrt(this.m)) * 100;
+  }
+
+  memoryBytes() {
+    // Each register holds max leading zeros (fits in 1 byte / 6 bits; we report byte array size)
+    return this.m;
+  }
+
+  getHistogram() {
+    let maxVal = 10;
+    for (let i = 0; i < this.m; i++) {
+      if (this.registers[i] > maxVal) maxVal = this.registers[i];
+    }
+    const bins = new Array(maxVal + 1).fill(0);
+    for (let i = 0; i < this.m; i++) {
+      bins[this.registers[i]]++;
+    }
+    return bins;
+  }
+}
+
+function runHllStreamSimulation({ precision = 10, totalEvents = 10000, duplicateRate = 0.25, seed = 42 } = {}) {
+  const hll = new HyperLogLog(precision);
+  const exact = new Set();
+  const rng = createRng(seed);
+  const pool = [];
+
+  for (let i = 0; i < totalEvents; i++) {
+    let id;
+    if (pool.length > 0 && rng() < duplicateRate) {
+      id = pool[Math.floor(rng() * pool.length)];
+    } else {
+      id = `uid_${seed}_${i}_${Math.floor(rng() * 1e6)}`;
+      pool.push(id);
+    }
+    exact.add(id);
+    hll.add(id);
+  }
+
+  const exactCount = exact.size;
+  const estCount = hll.estimate();
+  const relErrorPct = exactCount > 0 ? ((estCount - exactCount) / exactCount) * 100 : 0;
+  // Realistic HashSet memory: ~64 bytes per string entry + hash table bucket overhead
+  const exactMemBytes = exactCount * 64;
+  const hllMemBytes = hll.memoryBytes();
+
+  return {
+    precision,
+    m: hll.m,
+    totalEvents,
+    exactCount,
+    estCount,
+    relErrorPct,
+    absRelErrorPct: Math.abs(relErrorPct),
+    theoreticalStdErrorPct: hll.theoreticalStdErrorPct(),
+    exactMemBytes,
+    hllMemBytes,
+    compressionFactor: hllMemBytes > 0 ? exactMemBytes / hllMemBytes : 1,
+    histogram: hll.getHistogram(),
+  };
+}
+
+// ===================== PART B: COUNT-MIN SKETCH =====================
+const CMS_SEEDS = [
+  0x243f6a88, 0x85a308d3, 0x13198a2e, 0x03707344,
+  0xa4093822, 0x299f31d0, 0x082efa98, 0xec4e6c89,
+];
+
+class CountMinSketch {
+  constructor(depth = 4, width = 64, conservative = false) {
+    this.depth = depth;
+    this.width = width;
+    this.conservative = conservative;
+    this.tables = Array.from({ length: depth }, () => new Uint32Array(width));
+    this.totalCount = 0;
+  }
+
+  _indices(key) {
+    const k = String(key);
+    const idxs = new Array(this.depth);
+    for (let r = 0; r < this.depth; r++) {
+      idxs[r] = hash32(k, CMS_SEEDS[r % CMS_SEEDS.length]) % this.width;
+    }
+    return idxs;
+  }
+
+  add(key, delta = 1) {
+    const idxs = this._indices(key);
+    this.totalCount += delta;
+    if (!this.conservative) {
+      for (let r = 0; r < this.depth; r++) {
+        this.tables[r][idxs[r]] += delta;
+      }
+    } else {
+      let minVal = Infinity;
+      for (let r = 0; r < this.depth; r++) {
+        const v = this.tables[r][idxs[r]];
+        if (v < minVal) minVal = v;
+      }
+      const target = minVal + delta;
+      for (let r = 0; r < this.depth; r++) {
+        if (this.tables[r][idxs[r]] < target) {
+          this.tables[r][idxs[r]] = target;
+        }
+      }
+    }
+  }
+
+  query(key) {
+    const idxs = this._indices(key);
+    let minVal = Infinity;
+    for (let r = 0; r < this.depth; r++) {
+      const v = this.tables[r][idxs[r]];
+      if (v < minVal) minVal = v;
+    }
+    return minVal;
+  }
+
+  memoryBytes() {
+    return this.depth * this.width * 4;
+  }
+}
+
+const SAMPLE_KEYS = [
+  '/api/checkout', '/api/feed', '/api/search', '/api/cart',
+  '/api/login', '/api/item/view', '/api/pay', '/api/order/list',
+  '/api/recommend', '/api/coupon',
+];
+
+function runCmsZipfSimulation({
+  depth = 4,
+  width = 48,
+  numKeys = 240,
+  totalEvents = 6000,
+  zipfExponent = 1.15,
+  seed = 101,
+} = {}) {
+  const rng = createRng(seed);
+  const stdCms = new CountMinSketch(depth, width, false);
+  const cuCms = new CountMinSketch(depth, width, true);
+  const exact = new Map();
+
+  // Build Zipf CDF
+  const weights = new Float64Array(numKeys);
+  let sumW = 0;
+  for (let i = 0; i < numKeys; i++) {
+    sumW += 1 / Math.pow(i + 1, zipfExponent);
+    weights[i] = sumW;
+  }
+
+  const keys = Array.from({ length: numKeys }, (_, i) =>
+    i < SAMPLE_KEYS.length ? SAMPLE_KEYS[i] : `/api/obj/${String(i + 1).padStart(3, '0')}`
+  );
+
+  for (let e = 0; e < totalEvents; e++) {
+    const u = rng() * sumW;
+    // Binary search CDF
+    let lo = 0;
+    let hi = numKeys - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (weights[mid] < u) lo = mid + 1;
+      else hi = mid;
+    }
+    const key = keys[lo];
+    exact.set(key, (exact.get(key) || 0) + 1);
+    stdCms.add(key, 1);
+    cuCms.add(key, 1);
+  }
+
+  let stdUnderestimates = 0;
+  let cuUnderestimates = 0;
+  let stdErrSum = 0;
+  let cuErrSum = 0;
+  let evaluatedKeys = 0;
+
+  const rows = [];
+  for (const [key, exactCount] of exact.entries()) {
+    const stdEst = stdCms.query(key);
+    const cuEst = cuCms.query(key);
+    if (stdEst < exactCount) stdUnderestimates++;
+    if (cuEst < exactCount) cuUnderestimates++;
+    stdErrSum += stdEst - exactCount;
+    cuErrSum += cuEst - exactCount;
+    evaluatedKeys++;
+    rows.push({ key, exact: exactCount, stdEst, cuEst, stdErr: stdEst - exactCount, cuErr: cuEst - exactCount });
+  }
+
+  rows.sort((a, b) => b.exact - a.exact);
+
+  return {
+    depth,
+    width,
+    numKeys,
+    totalEvents,
+    stdCms,
+    cuCms,
+    topHeavyHitters: rows.slice(0, 10),
+    allRows: rows,
+    stats: {
+      distinctObserved: evaluatedKeys,
+      stdUnderestimates,
+      cuUnderestimates,
+      stdMeanOverest: evaluatedKeys > 0 ? stdErrSum / evaluatedKeys : 0,
+      cuMeanOverest: evaluatedKeys > 0 ? cuErrSum / evaluatedKeys : 0,
+      memoryBytes: stdCms.memoryBytes(),
+      exactMapBytes: evaluatedKeys * 72,
+    },
+  };
+}
+
+return { hash32, createRng, runHllStreamSimulation, runCmsZipfSimulation, HyperLogLog, CountMinSketch };
+};
+
+__modules['render-deflate.js'] = function(__require) {
+const { 
+  PRESETS,
+  deflateEncode,
+  deflateDecode,
+  formatSymbolLabel,
+ } = __require('sim-deflate.js');
+
+function escHtml(s) {
+  return String(s)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+function byteToDisplay(b) {
+  if (b === 10) return '↵';
+  if (b === 9) return '→';
+  if (b === 32) return '·';
+  if (b >= 33 && b <= 126) return String.fromCharCode(b);
+  return `\\x${b.toString(16).padStart(2, '0')}`;
+}
+
+function renderHuffmanSvg(deflateHuff, minMatch, t) {
+  const entries = deflateHuff.entries;
+  if (!entries || entries.length === 0) {
+    return `<div style="padding:20px;text-align:center;color:var(--ink-faint)">—</div>`;
+  }
+
+  // Keep top 12 highest-frequency symbols so SVG leaves never overlap,
+  // preserving their EXACT bit codes from the real Canonical Huffman tree.
+  const MAX_LEAVES = 12;
+  const sortedByFreq = [...entries].sort((a, b) => (b.weight - a.weight) || (a.len - b.len));
+  const shownEntries = sortedByFreq.slice(0, MAX_LEAVES).sort((a, b) => a.code.localeCompare(b.code));
+
+  // Build exact prefix subtree from the real codes
+  const root = { id: 'root', left: null, right: null, entry: null, depth: 0 };
+  for (const e of shownEntries) {
+    let cur = root;
+    for (let i = 0; i < e.code.length; i++) {
+      const bit = e.code[i];
+      if (bit === '0') {
+        if (!cur.left) cur.left = { left: null, right: null, entry: null, depth: i + 1 };
+        cur = cur.left;
+      } else {
+        if (!cur.right) cur.right = { left: null, right: null, entry: null, depth: i + 1 };
+        cur = cur.right;
+      }
+    }
+    cur.entry = e;
+  }
+
+  // Assign x coordinates bottom-up by leaf order
+  const leafSpacing = 68;
+  const padX = 42;
+  const levelH = 44;
+  const padTop = 22;
+  let leafIdx = 0;
+  let maxDepth = 0;
+
+  function layout(node) {
+    if (!node) return null;
+    if (node.depth > maxDepth) maxDepth = node.depth;
+    if (!node.left && !node.right) {
+      node.x = padX + leafIdx * leafSpacing;
+      node.y = padTop + node.depth * levelH;
+      leafIdx++;
+      return node.x;
+    }
+    const lx = layout(node.left);
+    const rx = layout(node.right);
+    if (lx !== null && rx !== null) node.x = (lx + rx) / 2;
+    else node.x = lx !== null ? lx : rx;
+    node.y = padTop + node.depth * levelH;
+    return node.x;
+  }
+  layout(root);
+
+  const width = Math.max(420, padX * 2 + Math.max(0, leafIdx - 1) * leafSpacing);
+  const height = padTop + maxDepth * levelH + 56;
+
+  const edges = [];
+  const nodes = [];
+
+  function draw(node) {
+    if (!node) return;
+    if (node.left) {
+      const mx = (node.x + node.left.x) / 2;
+      const my = (node.y + node.left.y) / 2;
+      edges.push(
+        `<line x1="${node.x}" y1="${node.y}" x2="${node.left.x}" y2="${node.left.y}" stroke="var(--border-strong)" stroke-width="1.5"/>` +
+        `<rect x="${mx - 8}" y="${my - 8}" width="16" height="15" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1"/>` +
+        `<text x="${mx}" y="${my + 3}" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--teal)" font-weight="700">0</text>`
+      );
+      draw(node.left);
+    }
+    if (node.right) {
+      const mx = (node.x + node.right.x) / 2;
+      const my = (node.y + node.right.y) / 2;
+      edges.push(
+        `<line x1="${node.x}" y1="${node.y}" x2="${node.right.x}" y2="${node.right.y}" stroke="var(--border-strong)" stroke-width="1.5"/>` +
+        `<rect x="${mx - 8}" y="${my - 8}" width="16" height="15" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1"/>` +
+        `<text x="${mx}" y="${my + 3}" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--accent)" font-weight="700">1</text>`
+      );
+      draw(node.right);
+    }
+
+    if (node.entry) {
+      const lbl = escHtml(formatSymbolLabel(node.entry.sym, minMatch));
+      const isLen = node.entry.sym >= 256;
+      const fill = isLen ? 'var(--accent-soft)' : 'var(--indigo-soft)';
+      const stroke = isLen ? 'var(--accent)' : 'var(--indigo)';
+      const textFill = isLen ? 'var(--accent-ink)' : 'var(--indigo)';
+      nodes.push(
+        `<rect x="${node.x - 27}" y="${node.y - 12}" width="54" height="24" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>` +
+        `<text x="${node.x}" y="${node.y + 4}" text-anchor="middle" font-size="11" font-family="var(--font-mono)" font-weight="700" fill="${textFill}">${lbl}</text>` +
+        `<text x="${node.x}" y="${node.y + 26}" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--ink-muted)">${node.entry.code}</text>` +
+        `<text x="${node.x}" y="${node.y + 39}" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="var(--ink-faint)">×${node.entry.weight}</text>`
+      );
+    } else {
+      nodes.push(
+        `<circle cx="${node.x}" cy="${node.y}" r="5.5" fill="var(--surface)" stroke="var(--ink-muted)" stroke-width="1.5"/>`
+      );
+    }
+  }
+  draw(root);
+
+  const hint = entries.length > MAX_LEAVES
+    ? t('treeHint', { shown: shownEntries.length, total: entries.length })
+    : t('treeAllHint', { total: entries.length });
+
+  return `
+    <p class="card-sub">${escHtml(hint)}</p>
+    <div class="svg-wrap">
+      <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="display:block;margin:0 auto;max-width:100%;height:auto;">
+        ${edges.join('')}
+        ${nodes.join('')}
+      </svg>
+    </div>
+  `;
+}
+
+function renderDeflateLab(container, state, t, rerender) {
+  const result = deflateEncode(state.deflateText, { windowSize: 256, minMatch: 3, maxMatch: 32 });
+  const decoded = deflateDecode(result);
+  const roundTripOk = decoded === state.deflateText;
+  const st = result.stats;
+
+  const maxBits = Math.max(1, st.rawBits, st.huffOnlyBits, st.deflateBits);
+  const barPct = (v) => Math.max(2, Math.min(100, (v / maxBits) * 100)).toFixed(1);
+  const bpb = (bits) => (st.rawBytes > 0 ? (bits / st.rawBytes).toFixed(2) : '0.00');
+
+  const presetBtns = [
+    ['json', t('presetJson')],
+    ['logs', t('presetLogs')],
+    ['go', t('presetGo')],
+    ['random', t('presetRandom')],
+  ]
+    .map(
+      ([id, label]) =>
+        `<button class="btn-chip ${state.deflatePreset === id ? 'active' : ''}" data-preset="${id}">${escHtml(label)}</button>`
+    )
+    .join('');
+
+  // Render token strip (cap visual span at 600 tokens for responsiveness, though presets are ~150-350 bytes)
+  const tokenHtml = result.tokens
+    .map((tok, idx) => {
+      if (tok.type === 'lit') {
+        return `<span class="tok-lit" data-byte-pos="${tok.pos}">${escHtml(byteToDisplay(tok.byte))}</span>`;
+      }
+      return `<span class="tok-ref" data-ref-idx="${idx}" data-src-start="${tok.pos - tok.dist}" data-src-end="${tok.pos - tok.dist + tok.len}" data-pos="${tok.pos}" data-dist="${tok.dist}" data-len="${tok.len}">(${tok.dist},${tok.len})</span>`;
+    })
+    .join('');
+
+  const codeRows = result.deflateHuff.entries
+    .slice()
+    .sort((a, b) => (b.weight - a.weight) || (a.len - b.len))
+    .map(
+      (e) => `<tr>
+        <td><strong>${escHtml(formatSymbolLabel(e.sym, result.config.minMatch))}</strong></td>
+        <td>${e.weight}</td>
+        <td>${e.code}</td>
+        <td>${e.len}</td>
+      </tr>`
+    )
+    .join('');
+
+  container.innerHTML = `
+    <div class="lab-header">
+      <h2>${escHtml(t('l1Title'))}</h2>
+      <p>${escHtml(t('l1Desc'))}</p>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-group">${presetBtns}</div>
+          <span class="${roundTripOk ? 'badge-ok' : 'badge-danger'}">${roundTripOk ? '✓ ' + escHtml(t('roundTripOk')) : '✗ Mismatch'}</span>
+        </div>
+        <textarea id="deflate-input" class="payload-input" rows="4" spellcheck="false" aria-label="${escHtml(t('inputLabel'))}">${escHtml(state.deflateText)}</textarea>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-label">${escHtml(t('metricRaw'))}</div>
+          <div class="kpi-val">${st.rawBits} <span style="font-size:13px;font-weight:500">bits</span></div>
+          <div class="kpi-sub">${st.rawBytes} B · 8.00 ${escHtml(t('bitsPerByte'))}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">${escHtml(t('metricEntropy'))}</div>
+          <div class="kpi-val" style="color:var(--indigo)">${st.entropyBitsPerByte.toFixed(2)} <span style="font-size:13px;font-weight:500">${escHtml(t('bitsPerByte'))}</span></div>
+          <div class="kpi-sub">${escHtml(t('lowerBoundSub', { bits: Math.round(st.entropyBits) }))}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">${escHtml(t('metricDeflate'))}</div>
+          <div class="kpi-val" style="color:var(--teal)">${st.deflateBits} <span style="font-size:13px;font-weight:500">bits</span></div>
+          <div class="kpi-sub">${bpb(st.deflateBits)} ${escHtml(t('bitsPerByte'))} · ${st.savingsPct >= 0 ? st.savingsPct.toFixed(1) + '% ' + escHtml(t('saved')) : '+' + Math.abs(st.savingsPct).toFixed(1) + '%'}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">${escHtml(t('metricRefs'))}</div>
+          <div class="kpi-val" style="color:var(--accent)">${st.refCount}</div>
+          <div class="kpi-sub">${escHtml(t('matchedSub', { matched: st.matchedBytes, raw: st.rawBytes, lit: st.literalCount }))}</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <span>${escHtml(t('tokensTitle'))}</span>
+          </div>
+          <div class="toolbar-group" style="margin-bottom:8px;font-size:11.5px;color:var(--ink-muted)">
+            <span class="tok-lit">a</span> ${escHtml(t('legendLit'))}
+            <span class="tok-ref" style="cursor:default">(d,l)</span> ${escHtml(t('legendRef'))}
+            <span class="tok-lit source-hl">a</span> ${escHtml(t('legendMatch'))}
+          </div>
+          <div class="token-strip" id="lz-token-strip">${tokenHtml}</div>
+          <div class="hover-status" id="lz-hover-status">&nbsp;</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">${escHtml(t('budgetTitle'))}</div>
+          <div class="bar-list" style="margin-top:12px;">
+            <div>
+              <div class="bar-item-head">
+                <span>${escHtml(t('barRaw'))}</span>
+                <span style="font-family:var(--font-mono)">${st.rawBits} bits (8.00 b/B)</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${barPct(st.rawBits)}%;background:var(--ink-faint)"></div></div>
+            </div>
+            <div>
+              <div class="bar-item-head">
+                <span>${escHtml(t('barEntropy'))}</span>
+                <span style="font-family:var(--font-mono)">${Math.round(st.entropyBits)} bits (${st.entropyBitsPerByte.toFixed(2)} b/B)</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${barPct(st.entropyBits)}%;background:var(--indigo)"></div></div>
+            </div>
+            <div>
+              <div class="bar-item-head">
+                <span>${escHtml(t('barHuff'))}</span>
+                <span style="font-family:var(--font-mono)">${st.huffOnlyBits} bits (${bpb(st.huffOnlyBits)} b/B)</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${barPct(st.huffOnlyBits)}%;background:var(--accent)"></div></div>
+            </div>
+            <div>
+              <div class="bar-item-head">
+                <span><strong>${escHtml(t('barDeflate'))}</strong></span>
+                <span style="font-family:var(--font-mono);font-weight:700;color:var(--teal)">${st.deflateBits} bits (${bpb(st.deflateBits)} b/B)</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${barPct(st.deflateBits)}%;background:var(--teal)"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">${escHtml(t('treeTitle'))}</div>
+        ${renderHuffmanSvg(result.deflateHuff, result.config.minMatch, t)}
+        <div class="code-table-wrap">
+          <table class="mini-table">
+            <thead>
+              <tr>
+                <th>${escHtml(t('colSym'))}</th>
+                <th>${escHtml(t('colFreq'))}</th>
+                <th>${escHtml(t('colCode'))}</th>
+                <th>${escHtml(t('colBits'))}</th>
+              </tr>
+            </thead>
+            <tbody>${codeRows}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Bind preset buttons
+  container.querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.preset;
+      state.deflatePreset = id;
+      state.deflateText = PRESETS[id].text;
+      rerender();
+    });
+  });
+
+  // Bind live textarea
+  const textarea = container.querySelector('#deflate-input');
+  textarea.addEventListener('input', (e) => {
+    state.deflateText = e.target.value;
+    state.deflatePreset = 'custom';
+    rerender({ keepFocusId: 'deflate-input', selStart: e.target.selectionStart, selEnd: e.target.selectionEnd });
+  });
+
+  // Bind hover highlight on LZ77 back-references
+  const strip = container.querySelector('#lz-token-strip');
+  const statusEl = container.querySelector('#lz-hover-status');
+  const litSpans = Array.from(strip.querySelectorAll('.tok-lit'));
+  const refSpans = Array.from(strip.querySelectorAll('.tok-ref'));
+
+  function clearHighlights() {
+    litSpans.forEach((el) => el.classList.remove('source-hl'));
+    refSpans.forEach((el) => el.classList.remove('active'));
+    statusEl.innerHTML = '&nbsp;';
+  }
+
+  refSpans.forEach((el) => {
+    el.addEventListener('mouseenter', () => {
+      clearHighlights();
+      el.classList.add('active');
+      const start = Number(el.dataset.srcStart);
+      const end = Number(el.dataset.srcEnd);
+      const pos = Number(el.dataset.pos);
+      const dist = Number(el.dataset.dist);
+      const len = Number(el.dataset.len);
+
+      // Highlight literal spans whose byte pos falls in [start, end)
+      for (const ls of litSpans) {
+        const bp = Number(ls.dataset.bytePos);
+        if (bp >= start && bp < end) ls.classList.add('source-hl');
+      }
+      // Also highlight any earlier ref spans that overlap the source span
+      for (const rs of refSpans) {
+        const rPos = Number(rs.dataset.pos);
+        const rLen = Number(rs.dataset.len);
+        if (rPos < end && rPos + rLen > start && rs !== el) {
+          rs.style.outline = '2px solid var(--teal)';
+        } else {
+          rs.style.outline = '';
+        }
+      }
+
+      const slice = result.bytes.slice(pos, pos + len);
+      const preview = Array.from(slice).map(byteToDisplay).join('');
+      statusEl.textContent = t('hoverTip', { pos, dist, len, preview });
+    });
+    el.addEventListener('mouseleave', () => {
+      refSpans.forEach((rs) => (rs.style.outline = ''));
+      clearHighlights();
+    });
+  });
+}
+
+return { renderDeflateLab };
+};
+
+__modules['render-ecc.js'] = function(__require) {
+const { 
+  HAMMING_ROLES,
+  hammingEncode,
+  hammingDecode,
+  rsEncodeText,
+  rsReconstruct,
+ } = __require('sim-ecc.js');
+
+function escHtml(s) {
+  return String(s)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+function bytesToHexPreview(arr) {
+  return Array.from(arr)
+    .map((b) => b.toString(16).toUpperCase().padStart(2, '0'))
+    .join(' ');
+}
+
+function bytesToAsciiPreview(arr) {
+  return Array.from(arr)
+    .map((b) => (b >= 32 && b <= 126 ? String.fromCharCode(b) : '·'))
+    .join('');
+}
+
+function renderHammingVennSvg(rxBits, flips, dec) {
+  // 3 intersecting parity circles:
+  // P1 (top-left):  p1(1), d1(3), d2(5), d4(7)
+  // P2 (top-right): p2(2), d1(3), d3(6), d4(7)
+  // P4 (bottom):    p4(4), d2(5), d3(6), d4(7)
+  const c1Stroke = dec.s1 ? 'var(--danger)' : 'var(--teal)';
+  const c2Stroke = dec.s2 ? 'var(--danger)' : 'var(--indigo)';
+  const c4Stroke = dec.s4 ? 'var(--danger)' : 'var(--accent)';
+  const c1Fill = dec.s1 ? 'var(--danger-soft)' : 'rgba(15,118,110,0.08)';
+  const c2Fill = dec.s2 ? 'var(--danger-soft)' : 'rgba(67,56,202,0.08)';
+  const c4Fill = dec.s4 ? 'var(--danger-soft)' : 'rgba(180,83,9,0.08)';
+
+  const placements = [
+    { pos: 1, lbl: 'p1', x: 98, y: 92 },
+    { pos: 2, lbl: 'p2', x: 262, y: 92 },
+    { pos: 3, lbl: 'd1', x: 180, y: 84 },
+    { pos: 4, lbl: 'p4', x: 180, y: 214 },
+    { pos: 5, lbl: 'd2', x: 128, y: 158 },
+    { pos: 6, lbl: 'd3', x: 232, y: 158 },
+    { pos: 7, lbl: 'd4', x: 180, y: 134 },
+  ];
+
+  const nodes = placements
+    .map(({ pos, lbl, x, y }) => {
+      const isFlipped = flips.has(pos);
+      const isTarget = dec.flippedIndex === pos;
+      const bg = isFlipped ? 'var(--danger)' : isTarget ? 'var(--accent)' : 'var(--surface)';
+      const fg = isFlipped || isTarget ? '#ffffff' : 'var(--ink)';
+      const border = isFlipped ? 'var(--danger)' : isTarget ? 'var(--accent)' : 'var(--border-strong)';
+      return `
+        <g>
+          <rect x="${x - 21}" y="${y - 16}" width="42" height="32" rx="7" fill="${bg}" stroke="${border}" stroke-width="1.5"/>
+          <text x="${x}" y="${y - 2}" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="${isFlipped || isTarget ? '#fff' : 'var(--ink-muted)'}">${lbl} (#${pos})</text>
+          <text x="${x}" y="${y + 11}" text-anchor="middle" font-size="13" font-family="var(--font-mono)" font-weight="800" fill="${fg}">${rxBits[pos]}</text>
+        </g>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="svg-wrap">
+      <svg width="360" height="276" viewBox="0 0 360 276" style="display:block;margin:0 auto;max-width:100%;height:auto;">
+        <circle cx="136" cy="116" r="76" fill="${c1Fill}" stroke="${c1Stroke}" stroke-width="2" stroke-dasharray="${dec.s1 ? '5,3' : 'none'}"/>
+        <circle cx="224" cy="116" r="76" fill="${c2Fill}" stroke="${c2Stroke}" stroke-width="2" stroke-dasharray="${dec.s2 ? '5,3' : 'none'}"/>
+        <circle cx="180" cy="176" r="76" fill="${c4Fill}" stroke="${c4Stroke}" stroke-width="2" stroke-dasharray="${dec.s4 ? '5,3' : 'none'}"/>
+
+        <text x="38" y="24" font-size="11.5" font-family="var(--font-mono)" font-weight="700" fill="${c1Stroke}">P1 (s₁=${dec.s1})</text>
+        <text x="252" y="24" font-size="11.5" font-family="var(--font-mono)" font-weight="700" fill="${c2Stroke}">P2 (s₂=${dec.s2})</text>
+        <text x="180" y="269" text-anchor="middle" font-size="11.5" font-family="var(--font-mono)" font-weight="700" fill="${c4Stroke}">P4 (s₄=${dec.s4})</text>
+        ${nodes}
+      </svg>
+    </div>
+  `;
+}
+
+function renderEccLab(container, state, t, rerender) {
+  // ===== PART A: HAMMING(7,4) + SECDED =====
+  const cleanCodeword = hammingEncode(state.hammingData);
+  const rxCodeword = cleanCodeword.map((bit, idx) => (state.hammingFlips.has(idx) ? bit ^ 1 : bit));
+  const dec = hammingDecode(rxCodeword, state.hammingSecded);
+
+  const activeStart = state.hammingSecded ? 0 : 1;
+  const activeFlipCount = Array.from(state.hammingFlips).filter((i) => i >= activeStart).length;
+  const dataMatches = dec.decodedData.every((v, i) => v === state.hammingData[i]);
+
+  let verdictClass = 'ok';
+  let verdictText = t('verdictClean');
+  if (dec.status === 'double_detected') {
+    verdictClass = 'warn';
+    verdictText = t('verdictDouble');
+  } else if (activeFlipCount >= 2 && !dataMatches) {
+    verdictClass = 'danger';
+    verdictText = t('verdictMiscorrect', { pos: dec.flippedIndex ?? dec.syndrome });
+  } else if (dec.status === 'healed') {
+    verdictClass = 'ok';
+    verdictText = t('verdictHealed', { pos: dec.flippedIndex });
+  } else if (dec.status === 'healed_p0') {
+    verdictClass = 'ok';
+    verdictText = t('verdictHealedP0');
+  } else if (activeFlipCount >= 2 && dataMatches) {
+    verdictClass = 'danger';
+    verdictText = t('verdictMiscorrect', { pos: dec.flippedIndex ?? dec.syndrome });
+  }
+
+  const nibbleBtns = state.hammingData
+    .map(
+      (b, idx) => `
+      <button class="bit-toggle ${b ? 'one' : ''}" data-nibble-idx="${idx}">
+        <span>${b}</span>
+        <span class="sub">d${idx + 1}</span>
+      </button>`
+    )
+    .join('');
+
+  const cwTiles = HAMMING_ROLES.filter((r) => state.hammingSecded || r.pos >= 1)
+    .map((r) => {
+      const flipped = state.hammingFlips.has(r.pos);
+      const roleLabel =
+        r.kind === 'data' ? t('bitData') : r.kind === 'parity' ? t('bitParity') : t('bitSecded');
+      return `
+        <button class="cw-tile kind-${r.kind} ${flipped ? 'flipped' : ''}" data-flip-pos="${r.pos}">
+          <div class="cw-pos">#${r.pos} · ${r.label}</div>
+          <div class="cw-bit">${rxCodeword[r.pos]}</div>
+          <div class="cw-role">${flipped ? escHtml(t('bitFlipped')) : escHtml(roleLabel)}</div>
+        </button>`;
+    })
+    .join('');
+
+  // ===== PART B: REED-SOLOMON RS(6+3) =====
+  const rsEnc = rsEncodeText(state.rsText, 6, 3);
+  const wipedArr = Array.from(state.rsWiped).sort((a, b) => a - b);
+  const wipedCount = wipedArr.length;
+  const aliveCount = 9 - wipedCount;
+  const recResult = state.rsReconstructed ? rsReconstruct(rsEnc, wipedArr) : null;
+
+  let rsBannerClass = 'ok';
+  let rsBannerText = t('rsStatusReady', { alive: aliveCount });
+  if (wipedCount > 3) {
+    rsBannerClass = 'danger';
+    rsBannerText = t('rsStatusLost', { wiped: wipedCount });
+  } else if (recResult && recResult.ok && wipedCount > 0) {
+    const usedNames = recResult.chosenShards.map((i) => (i < 6 ? `D${i}` : `P${i - 6}`)).join(', ');
+    rsBannerClass = 'ok';
+    rsBannerText = t('rsStatusHealed', { wiped: wipedCount, used: usedNames });
+  } else if (wipedCount > 0) {
+    rsBannerClass = 'warn';
+    rsBannerText = t('rsStatusWiped', { wiped: wipedCount });
+  }
+
+  const shardCards = rsEnc.shards
+    .map((shard, idx) => {
+      const isParity = idx >= 6;
+      const name = isParity ? `P${idx - 6}` : `D${idx}`;
+      const isWiped = state.rsWiped.has(idx);
+      const isHealed = isWiped && recResult && recResult.ok;
+      const displayBytes = isHealed ? recResult.healedShards[idx] : shard;
+      const stateCls = isHealed ? 'healed' : isWiped ? 'wiped' : '';
+      const stateLabel = isHealed ? t('shardHealed') : isWiped ? t('shardWiped') : t('shardOnline');
+      const stateColor = isHealed ? 'var(--ok)' : isWiped ? 'var(--danger)' : 'var(--ink-muted)';
+
+      return `
+        <div class="shard-card ${isParity ? 'parity' : 'data'} ${stateCls}" data-shard-idx="${idx}" role="button" tabindex="0">
+          <div class="shard-id">
+            <span>${name}</span>
+            <span class="shard-state" style="color:${stateColor}">${escHtml(stateLabel)}</span>
+          </div>
+          <div style="font-size:10px;color:var(--ink-faint)">${escHtml(isParity ? t('shardParity') : t('shardData'))}</div>
+          <div class="shard-hex">${isWiped && !isHealed ? 'XX XX XX XX' : escHtml(bytesToHexPreview(displayBytes))}</div>
+          <div class="shard-ascii">${isWiped && !isHealed ? '--- OFFLINE ---' : isParity ? 'GF(2⁸) parity' : escHtml(bytesToAsciiPreview(displayBytes))}</div>
+        </div>
+      `;
+    })
+    .join('');
+
+  container.innerHTML = `
+    <div class="lab-header">
+      <h2>${escHtml(t('l2Title'))}</h2>
+      <p>${escHtml(t('l2Desc'))}</p>
+    </div>
+
+    <div class="stack">
+      <!-- Sub-panel A: Hamming -->
+      <div class="card">
+        <div class="card-title"><span>${escHtml(t('hamTitle'))}</span></div>
+        <p class="card-sub">${escHtml(t('hamSub'))}</p>
+
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <span style="font-size:12.5px;font-weight:600;color:var(--ink-muted);margin-right:4px;">${escHtml(t('dataNibbleLabel'))}:</span>
+            <div class="nibble-btns">${nibbleBtns}</div>
+          </div>
+          <div class="toolbar-group">
+            <label class="checkbox-pill">
+              <input type="checkbox" id="secded-toggle" ${state.hammingSecded ? 'checked' : ''}/>
+              <span>${escHtml(t('secdedToggle'))}</span>
+            </label>
+            <button class="btn btn-sm" id="btn-clear-flips">${escHtml(t('resetFlips'))}</button>
+          </div>
+        </div>
+
+        <div style="font-size:12px;font-weight:600;color:var(--ink-muted);margin-top:6px;">${escHtml(t('codewordLabel'))}</div>
+        <div class="codeword-ribbon">${cwTiles}</div>
+
+        <div class="grid-2" style="margin-top:14px;align-items:start;">
+          <div>
+            <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">${escHtml(t('vennTitle'))}</div>
+            ${renderHammingVennSvg(rxCodeword, state.hammingFlips, dec)}
+          </div>
+          <div class="stack" style="gap:10px;">
+            <div style="font-size:12.5px;font-weight:700;">${escHtml(t('syndromeTitle'))}</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div class="kpi">
+                <div class="kpi-label">${escHtml(t('syndromeBin'))}</div>
+                <div class="kpi-val" style="color:${dec.syndrome ? 'var(--danger)' : 'var(--ok)'}">
+                  ${dec.s4}${dec.s2}${dec.s1}₂ = ${dec.syndrome}
+                </div>
+                <div class="kpi-sub">${state.hammingSecded ? escHtml(t('overallS0')) + ': ' + dec.s0 : 'Hamming(7,4)'}</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-label">${escHtml(t('decodedNibble'))}</div>
+                <div class="kpi-val" style="color:${dataMatches ? 'var(--ok)' : 'var(--danger)'}">
+                  ${dec.decodedData.join('')}
+                </div>
+                <div class="kpi-sub">${escHtml(t('origNibble'))}: ${state.hammingData.join('')}</div>
+              </div>
+            </div>
+            <div style="font-family:var(--font-mono);font-size:11.5px;color:var(--ink-muted);background:var(--surface-code);padding:9px 11px;border-radius:7px;border:1px solid var(--border);line-height:1.6;">
+              s₁ = b₁⊕b₃⊕b₅⊕b₇ = ${rxCodeword[1]}⊕${rxCodeword[3]}⊕${rxCodeword[5]}⊕${rxCodeword[7]} = <strong>${dec.s1}</strong><br/>
+              s₂ = b₂⊕b₃⊕b₆⊕b₇ = ${rxCodeword[2]}⊕${rxCodeword[3]}⊕${rxCodeword[6]}⊕${rxCodeword[7]} = <strong>${dec.s2}</strong><br/>
+              s₄ = b₄⊕b₅⊕b₆⊕b₇ = ${rxCodeword[4]}⊕${rxCodeword[5]}⊕${rxCodeword[6]}⊕${rxCodeword[7]} = <strong>${dec.s4}</strong>
+            </div>
+            <div class="verdict-box ${verdictClass}">${escHtml(verdictText)}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-panel B: Reed-Solomon RS(6+3) -->
+      <div class="card">
+        <div class="card-title"><span>${escHtml(t('rsTitle'))}</span></div>
+        <p class="card-sub">${escHtml(t('rsSub'))}</p>
+
+        <div class="toolbar">
+          <div style="flex:1;min-width:240px;">
+            <input id="rs-input" type="text" class="text-input" value="${escHtml(state.rsText)}" maxlength="96" aria-label="${escHtml(t('rsInputLabel'))}"/>
+          </div>
+          <div class="toolbar-group">
+            <button class="btn btn-danger" id="btn-rs-random3">${escHtml(t('rsBtnRandom3'))}</button>
+            <button class="btn btn-primary" id="btn-rs-reconstruct">${escHtml(t('rsBtnReconstruct'))}</button>
+            <button class="btn" id="btn-rs-restore">${escHtml(t('rsBtnRestore'))}</button>
+          </div>
+        </div>
+
+        <div class="shard-grid">${shardCards}</div>
+
+        <div class="verdict-box ${rsBannerClass}">
+          <div><strong>${escHtml(rsBannerText)}</strong></div>
+          ${
+            recResult && recResult.ok
+              ? `<div style="margin-top:8px;font-family:var(--font-mono);font-size:12.5px;background:var(--surface);padding:7px 10px;border-radius:6px;border:1px solid var(--ok);">
+                  <span style="color:var(--ink-muted);font-size:11px;">${escHtml(t('rsRecoveredLabel'))}:</span>
+                  <strong>${escHtml(recResult.recoveredText)}</strong>
+                </div>`
+              : ''
+          }
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Bind Hamming data nibble buttons
+  container.querySelectorAll('[data-nibble-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.nibbleIdx);
+      state.hammingData[idx] ^= 1;
+      rerender();
+    });
+  });
+
+  // Bind SECDED toggle
+  container.querySelector('#secded-toggle').addEventListener('change', (e) => {
+    state.hammingSecded = e.target.checked;
+    if (!state.hammingSecded) state.hammingFlips.delete(0);
+    rerender();
+  });
+
+  // Bind Clear Flips
+  container.querySelector('#btn-clear-flips').addEventListener('click', () => {
+    state.hammingFlips.clear();
+    rerender();
+  });
+
+  // Bind codeword bit flip clicks
+  container.querySelectorAll('[data-flip-pos]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const pos = Number(btn.dataset.flipPos);
+      if (state.hammingFlips.has(pos)) state.hammingFlips.delete(pos);
+      else state.hammingFlips.add(pos);
+      rerender();
+    });
+  });
+
+  // Bind RS input
+  container.querySelector('#rs-input').addEventListener('input', (e) => {
+    state.rsText = e.target.value;
+    state.rsReconstructed = false;
+    rerender({ keepFocusId: 'rs-input', selStart: e.target.selectionStart, selEnd: e.target.selectionEnd });
+  });
+
+  // Bind RS shard click (toggle destroyed)
+  container.querySelectorAll('[data-shard-idx]').forEach((card) => {
+    card.addEventListener('click', () => {
+      const idx = Number(card.dataset.shardIdx);
+      if (state.rsWiped.has(idx)) state.rsWiped.delete(idx);
+      else state.rsWiped.add(idx);
+      state.rsReconstructed = false;
+      rerender();
+    });
+  });
+
+  // Bind RS Random 3 failure
+  container.querySelector('#btn-rs-random3').addEventListener('click', () => {
+    state.rsWiped.clear();
+    const pool = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    // Deterministic rotating pick or random 3
+    for (let i = 0; i < 3; i++) {
+      const pick = Math.floor(Math.random() * pool.length);
+      state.rsWiped.add(pool.splice(pick, 1)[0]);
+    }
+    state.rsReconstructed = false;
+    rerender();
+  });
+
+  // Bind RS Reconstruct
+  container.querySelector('#btn-rs-reconstruct').addEventListener('click', () => {
+    state.rsReconstructed = true;
+    rerender();
+  });
+
+  // Bind RS Reset
+  container.querySelector('#btn-rs-restore').addEventListener('click', () => {
+    state.rsWiped.clear();
+    state.rsReconstructed = false;
+    rerender();
+  });
+}
+
+return { renderEccLab };
+};
+
+__modules['render-sketch.js'] = function(__require) {
+const { 
+  runHllStreamSimulation,
+  runCmsZipfSimulation,
+ } = __require('sim-sketch.js');
+
+function escHtml(s) {
+  return String(s)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+function fmtBytes(b) {
+  if (b >= 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+  if (b >= 1024) return `${(b / 1024).toFixed(1)} KB`;
+  return `${b} B`;
+}
+
+function renderHllHistogramSvg(bins) {
+  const n = bins.length;
+  const maxCount = Math.max(1, ...bins);
+  const w = 640;
+  const h = 190;
+  const padL = 36;
+  const padR = 16;
+  const padT = 22;
+  const padB = 30;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  const barSlot = plotW / Math.max(1, n);
+  const barW = Math.max(8, barSlot * 0.72);
+
+  const bars = bins
+    .map((count, rho) => {
+      const bh = (count / maxCount) * plotH;
+      const x = padL + rho * barSlot + (barSlot - barW) / 2;
+      const y = padT + plotH - bh;
+      const lbl = count > 0 ? `<text x="${x + barW / 2}" y="${Math.max(12, y - 4)}" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="var(--ink-muted)">${count}</text>` : '';
+      return `
+        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${rho === 0 ? 'var(--ink-faint)' : 'var(--teal)'}" opacity="0.88"/>
+        ${lbl}
+        <text x="${(x + barW / 2).toFixed(1)}" y="${h - 10}" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--ink-muted)">${rho}</text>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="svg-wrap">
+      <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;margin:0 auto;max-width:100%;height:auto;">
+        <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="var(--border-strong)" stroke-width="1"/>
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="var(--border-strong)" stroke-width="1"/>
+        <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" font-size="9.5" font-family="var(--font-mono)" fill="var(--ink-faint)">${maxCount}</text>
+        <text x="${padL - 6}" y="${padT + plotH}" text-anchor="end" font-size="9.5" font-family="var(--font-mono)" fill="var(--ink-faint)">0</text>
+        ${bars}
+      </svg>
+    </div>
+  `;
+}
+
+function renderCmsHeatmapSvg(cms) {
+  const { depth, width, tables } = cms;
+  let maxVal = 1;
+  for (let r = 0; r < depth; r++) {
+    for (let c = 0; c < width; c++) {
+      if (tables[r][c] > maxVal) maxVal = tables[r][c];
+    }
+  }
+
+  const svgW = 620;
+  const padL = 38;
+  const padR = 12;
+  const padT = 10;
+  const cellH = 22;
+  const gapY = 4;
+  const svgH = padT + depth * (cellH + gapY) + 8;
+  const cellW = (svgW - padL - padR) / width;
+
+  const rects = [];
+  for (let r = 0; r < depth; r++) {
+    const y = padT + r * (cellH + gapY);
+    rects.push(
+      `<text x="${padL - 6}" y="${y + cellH / 2 + 4}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--ink-muted)">h${r + 1}</text>`
+    );
+    for (let c = 0; c < width; c++) {
+      const v = tables[r][c];
+      const intensity = Math.pow(v / maxVal, 0.55); // sqrt-ish gamma so medium buckets are visible
+      const alpha = (0.08 + intensity * 0.88).toFixed(2);
+      const x = padL + c * cellW;
+      rects.push(
+        `<rect x="${x.toFixed(1)}" y="${y}" width="${Math.max(1.5, cellW - 1).toFixed(1)}" height="${cellH}" rx="2" fill="var(--accent)" fill-opacity="${alpha}"><title>h${r + 1}[${c}] = ${v}</title></rect>`
+      );
+    }
+  }
+
+  return `
+    <div class="svg-wrap">
+      <svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" style="display:block;margin:0 auto;max-width:100%;height:auto;">
+        ${rects.join('')}
+      </svg>
+    </div>
+  `;
+}
+
+function renderSketchLab(container, state, t, rerender) {
+  const hll = runHllStreamSimulation({
+    precision: state.hllPrecision,
+    totalEvents: state.hllEvents,
+    duplicateRate: 0.22,
+    seed: 42,
+  });
+
+  const cms = runCmsZipfSimulation({
+    depth: state.cmsDepth,
+    width: state.cmsWidth,
+    numKeys: 240,
+    totalEvents: 6000,
+    zipfExponent: 1.15,
+    seed: state.cmsSeed,
+  });
+
+  const activeCms = state.cmsConservative ? cms.cuCms : cms.stdCms;
+  const maxBarVal = Math.max(
+    1,
+    ...cms.topHeavyHitters.map((r) => (state.cmsConservative ? r.cuEst : r.stdEst))
+  );
+
+  const hhRows = cms.topHeavyHitters
+    .map((row) => {
+      const est = state.cmsConservative ? row.cuEst : row.stdEst;
+      const over = est - row.exact;
+      const exactPct = ((row.exact / maxBarVal) * 100).toFixed(1);
+      const overPct = ((over / maxBarVal) * 100).toFixed(1);
+      return `
+        <div class="cms-row">
+          <div class="cms-key" title="${escHtml(row.key)}">${escHtml(row.key)}</div>
+          <div class="cms-bar-bg">
+            <div class="cms-bar-exact" style="width:${exactPct}%"></div>
+            <div class="cms-bar-over" style="width:${overPct}%"></div>
+          </div>
+          <div class="cms-nums">${row.exact} → <strong style="color:${over > 0 ? 'var(--danger)' : 'var(--ok)'}">${est}</strong>${over > 0 ? ` (+${over})` : ''}</div>
+        </div>
+      `;
+    })
+    .join('');
+
+  const relSign = hll.relErrorPct >= 0 ? '+' : '';
+  const errColor = hll.absRelErrorPct <= hll.theoreticalStdErrorPct * 1.5 ? 'var(--ok)' : 'var(--accent)';
+
+  container.innerHTML = `
+    <div class="lab-header">
+      <h2>${escHtml(t('l3Title'))}</h2>
+      <p>${escHtml(t('l3Desc'))}</p>
+    </div>
+
+    <div class="stack">
+      <!-- Sub-panel A: HyperLogLog -->
+      <div class="card">
+        <div class="card-title"><span>${escHtml(t('hllTitle'))}</span></div>
+        <p class="card-sub">${escHtml(t('hllSub'))}</p>
+
+        <div class="toolbar">
+          <div class="slider-row">
+            <label for="hll-p-slider">${escHtml(t('hllPrecision'))}: <strong style="font-family:var(--font-mono)">p = ${state.hllPrecision}</strong></label>
+            <input id="hll-p-slider" type="range" min="4" max="10" step="1" value="${state.hllPrecision}"/>
+            <span class="pill-badge">${escHtml(t('hllRegisters', { m: hll.m }))}</span>
+          </div>
+          <div class="toolbar-group">
+            <button class="btn btn-sm" data-hll-add="1000">${escHtml(t('hllBtn1k'))}</button>
+            <button class="btn btn-sm" data-hll-add="5000">${escHtml(t('hllBtn5k'))}</button>
+            <button class="btn btn-primary btn-sm" id="btn-hll-20k">${escHtml(t('hllBtn20k'))}</button>
+            <button class="btn btn-sm" id="btn-hll-reset">${escHtml(t('hllBtnReset'))}</button>
+          </div>
+        </div>
+
+        <div class="kpi-row" style="margin:12px 0;">
+          <div class="kpi">
+            <div class="kpi-label">${escHtml(t('hllExact'))}</div>
+            <div class="kpi-val">${hll.exactCount.toLocaleString()}</div>
+            <div class="kpi-sub">~${fmtBytes(hll.exactMemBytes)}</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">${escHtml(t('hllEst'))}</div>
+            <div class="kpi-val" style="color:var(--teal)">${Math.round(hll.estCount).toLocaleString()}</div>
+            <div class="kpi-sub" style="color:${errColor}">${escHtml(t('hllRelErr'))}: ${relSign}${hll.relErrorPct.toFixed(2)}%</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">${escHtml(t('hllTheory'))}</div>
+            <div class="kpi-val" style="color:var(--indigo)">±${hll.theoreticalStdErrorPct.toFixed(2)}%</div>
+            <div class="kpi-sub">m = ${hll.m} (2^${hll.precision})</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">${escHtml(t('hllMem'))}</div>
+            <div class="kpi-val" style="color:var(--accent)">${fmtBytes(hll.hllMemBytes)}</div>
+            <div class="kpi-sub">${escHtml(t('hllSmaller', { x: Math.round(hll.compressionFactor) }))}</div>
+          </div>
+        </div>
+
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">${escHtml(t('hllHistTitle'))}</div>
+        ${renderHllHistogramSvg(hll.histogram)}
+        <div style="margin-top:8px;font-size:12px;color:var(--ink-muted);font-family:var(--font-mono);">
+          ${escHtml(t('hllEventsNote', {
+            events: hll.totalEvents.toLocaleString(),
+            dups: (hll.totalEvents - hll.exactCount).toLocaleString(),
+            hllMem: fmtBytes(hll.hllMemBytes),
+            exactMem: fmtBytes(hll.exactMemBytes),
+          }))}
+        </div>
+      </div>
+
+      <!-- Sub-panel B: Count-Min Sketch -->
+      <div class="card">
+        <div class="card-title">
+          <span>${escHtml(t('cmsTitle'))}</span>
+          <span class="badge-ok">✓ ${escHtml(t('cmsInvariantOk', { total: cms.stats.distinctObserved }))}</span>
+        </div>
+        <p class="card-sub">${escHtml(t('cmsSub'))}</p>
+
+        <div class="toolbar">
+          <div class="toolbar-group" style="gap:14px;">
+            <div class="slider-row">
+              <label for="cms-d-slider">${escHtml(t('cmsDepth'))}: <strong style="font-family:var(--font-mono)">${state.cmsDepth}</strong></label>
+              <input id="cms-d-slider" type="range" min="2" max="6" step="1" value="${state.cmsDepth}"/>
+            </div>
+            <div class="slider-row">
+              <label for="cms-w-slider">${escHtml(t('cmsWidth'))}: <strong style="font-family:var(--font-mono)">${state.cmsWidth}</strong></label>
+              <input id="cms-w-slider" type="range" min="16" max="128" step="8" value="${state.cmsWidth}"/>
+            </div>
+          </div>
+          <div class="toolbar-group">
+            <label class="checkbox-pill">
+              <input type="checkbox" id="cms-cu-toggle" ${state.cmsConservative ? 'checked' : ''}/>
+              <span>${escHtml(t('cmsCuToggle'))}</span>
+            </label>
+            <button class="btn btn-sm" id="btn-cms-reseed">${escHtml(t('cmsReseed'))}</button>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:12px;align-items:start;">
+          <div>
+            <div class="toolbar" style="margin-bottom:8px;">
+              <span style="font-size:12.5px;font-weight:700;">${escHtml(t('cmsTopTitle'))}</span>
+              <div style="font-size:11px;display:flex;gap:10px;color:var(--ink-muted);">
+                <span><span style="display:inline-block;width:10px;height:10px;background:var(--teal);border-radius:2px;margin-right:3px;"></span>${escHtml(t('cmsExactLbl'))}</span>
+                <span><span style="display:inline-block;width:10px;height:10px;background:var(--danger);border-radius:2px;margin-right:3px;"></span>${escHtml(t('cmsOverLbl'))}</span>
+              </div>
+            </div>
+            ${hhRows}
+          </div>
+
+          <div class="stack" style="gap:12px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="kpi">
+                <div class="kpi-label">${escHtml(t('cmsAvgOver'))} (${escHtml(t('cmsStdErr'))})</div>
+                <div class="kpi-val" style="color:var(--danger)">+${cms.stats.stdMeanOverest.toFixed(1)}</div>
+                <div class="kpi-sub">d=${cms.depth}, w=${cms.width} · ${fmtBytes(cms.stats.memoryBytes)}</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-label">${escHtml(t('cmsAvgOver'))} (${escHtml(t('cmsCuErr'))})</div>
+                <div class="kpi-val" style="color:var(--ok)">+${cms.stats.cuMeanOverest.toFixed(1)}</div>
+                <div class="kpi-sub">${cms.stats.stdMeanOverest > 0 ? escHtml(t('cmsNoiseDrop', { pct: ((1 - cms.stats.cuMeanOverest / cms.stats.stdMeanOverest) * 100).toFixed(0) })) : '0%'}</div>
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">
+                ${escHtml(t('cmsHeatmapTitle', { d: cms.depth, w: cms.width }))}
+              </div>
+              ${renderCmsHeatmapSvg(activeCms)}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Bind HLL controls
+  container.querySelector('#hll-p-slider').addEventListener('input', (e) => {
+    state.hllPrecision = Number(e.target.value);
+    rerender();
+  });
+  container.querySelectorAll('[data-hll-add]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.hllEvents = Math.min(20000, state.hllEvents + Number(btn.dataset.hllAdd));
+      rerender();
+    });
+  });
+  container.querySelector('#btn-hll-20k').addEventListener('click', () => {
+    state.hllEvents = 20000;
+    rerender();
+  });
+  container.querySelector('#btn-hll-reset').addEventListener('click', () => {
+    state.hllEvents = 1000;
+    rerender();
+  });
+
+  // Bind CMS controls
+  container.querySelector('#cms-d-slider').addEventListener('input', (e) => {
+    state.cmsDepth = Number(e.target.value);
+    rerender();
+  });
+  container.querySelector('#cms-w-slider').addEventListener('input', (e) => {
+    state.cmsWidth = Number(e.target.value);
+    rerender();
+  });
+  container.querySelector('#cms-cu-toggle').addEventListener('change', (e) => {
+    state.cmsConservative = e.target.checked;
+    rerender();
+  });
+  container.querySelector('#btn-cms-reseed').addEventListener('click', () => {
+    state.cmsSeed += 17;
+    rerender();
+  });
+}
+
+return { renderSketchLab };
+};
+
+__modules['app.js'] = function(__require) {
+const {  PRESETS  } = __require('sim-deflate.js');
+const {  createTranslator  } = __require('i18n.js');
+const {  renderDeflateLab  } = __require('render-deflate.js');
+const {  renderEccLab  } = __require('render-ecc.js');
+const {  renderSketchLab  } = __require('render-sketch.js');
+
+function getInitialParams() {
+  const params = new URLSearchParams(window.location.search);
+  const tab = ['deflate', 'ecc', 'sketch'].includes(params.get('tab')) ? params.get('tab') : 'deflate';
+  const lang = params.get('lang') === 'zh' ? 'zh' : 'en';
+  const theme = params.get('theme') === 'dark' ? 'dark' : 'light';
+  return { tab, lang, theme };
+}
+
+function initApp() {
+  const init = getInitialParams();
+
+  const state = {
+    tab: init.tab,
+    lang: init.lang,
+    theme: init.theme,
+
+    // Lab 1 state
+    deflatePreset: 'json',
+    deflateText: PRESETS.json.text,
+
+    // Lab 2 state (pre-flip 1 bit & wipe 3 shards + heal if desired? Let's start with bit #5 flipped to show live auto-heal right away, and 3 shards wiped on RS? Even better: flip bit #5 on Hamming so Venn + syndrome immediately shine, and wipe D1, D4, P0 with reconstructed=true? Actually let's start RS with 2 shards wiped D1, D4 ready or reconstructed so first view is rich and interactive!)
+    hammingData: [1, 0, 1, 1],
+    hammingSecded: false,
+    hammingFlips: new Set([5]),
+    rsText: 'DISTRIBUTED STORAGE ROCKS!',
+    rsWiped: new Set([1, 4, 6]),
+    rsReconstructed: true,
+
+    // Lab 3 state
+    hllPrecision: 10,
+    hllEvents: 15000,
+    cmsDepth: 4,
+    cmsWidth: 48,
+    cmsConservative: false,
+    cmsSeed: 101,
+  };
+
+  const t = createTranslator(() => state.lang);
+
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+  }
+
+  function render(opts = {}) {
+    applyTheme();
+    const root = document.getElementById('app');
+
+    root.innerHTML = `
+      <div class="app-shell">
+        <header class="topbar">
+          <div class="brand">
+            <h1>${t('brandTitle')}</h1>
+            <p>${t('brandSub')}</p>
+          </div>
+          <div class="topbar-controls">
+            <span class="pill-badge">${t('offlineBadge')}</span>
+            <button class="btn" id="btn-lang">${state.lang === 'en' ? '中文' : 'EN'}</button>
+            <button class="btn" id="btn-theme">${state.theme === 'light' ? '☾ ' + t('themeDark') : '☀ ' + t('themeLight')}</button>
+          </div>
+        </header>
+
+        <nav class="tabs" role="tablist">
+          <button class="tab-btn ${state.tab === 'deflate' ? 'active' : ''}" data-tab="deflate" role="tab">${t('tabDeflate')}</button>
+          <button class="tab-btn ${state.tab === 'ecc' ? 'active' : ''}" data-tab="ecc" role="tab">${t('tabEcc')}</button>
+          <button class="tab-btn ${state.tab === 'sketch' ? 'active' : ''}" data-tab="sketch" role="tab">${t('tabSketch')}</button>
+        </nav>
+
+        <main id="lab-stage"></main>
+      </div>
+    `;
+
+    root.querySelector('#btn-lang').addEventListener('click', () => {
+      state.lang = state.lang === 'en' ? 'zh' : 'en';
+      render();
+    });
+
+    root.querySelector('#btn-theme').addEventListener('click', () => {
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      render();
+    });
+
+    root.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.tab = btn.dataset.tab;
+        render();
+      });
+    });
+
+    const stage = root.querySelector('#lab-stage');
+    if (state.tab === 'deflate') {
+      renderDeflateLab(stage, state, t, render);
+    } else if (state.tab === 'ecc') {
+      renderEccLab(stage, state, t, render);
+    } else {
+      renderSketchLab(stage, state, t, render);
+    }
+
+    if (opts.keepFocusId) {
+      const el = document.getElementById(opts.keepFocusId);
+      if (el) {
+        el.focus();
+        if (typeof opts.selStart === 'number' && el.setSelectionRange) {
+          el.setSelectionRange(opts.selStart, opts.selEnd);
+        }
+      }
+    }
+  }
+
+  render();
+}
+
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp);
+  } else {
+    initApp();
+  }
+}
+
+return { initApp };
+};
+
+__require('app.js');
+})();
+  </script>
+</body>
+</html>

@@ -1,0 +1,3375 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KernelNetLab — Interactive Linux Networking &amp; Kernel I/O Laboratory</title>
+  <style>
+/* =========================================================================
+ * KernelNetLab — Editorial Daylight Paper + Ink Dark Design System
+ * Harmonized with GoRuntimeLab, DistSysLab & LLMEngineLab (zero CDN)
+ * ========================================================================= */
+
+:root {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --surface-alt: #f4f3ee;
+  --surface-subtle: #eeede7;
+  --ink: #111318;
+  --ink-secondary: #3f4552;
+  --ink-muted: #676e7c;
+  --border: #dfddd4;
+  --border-strong: #c8c5b9;
+
+  --blue: #1d4ed8;
+  --blue-solid: #1d4ed8;
+  --blue-soft: #eff4ff;
+  --blue-border: #bfdbfe;
+
+  --teal: #0f766e;
+  --teal-soft: #ecfdf8;
+  --teal-border: #99f6e4;
+
+  --green: #15803d;
+  --green-soft: #f0fdf4;
+  --green-border: #bbf7d0;
+
+  --amber: #b45309;
+  --amber-soft: #fffbeb;
+  --amber-border: #fde68a;
+
+  --red: #dc2626;
+  --red-solid: #dc2626;
+  --red-soft: #fef2f2;
+  --red-border: #fecaca;
+
+  --purple: #6d28d9;
+  --purple-soft: #f5f3ff;
+  --purple-border: #ddd6fe;
+
+  --shadow-card: 0 1px 2px rgba(17, 19, 24, 0.04), 0 4px 12px rgba(17, 19, 24, 0.03);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+
+  --svg-bg: #ffffff;
+  --svg-panel: #f8f7f3;
+  --svg-panel-stroke: #dad8ce;
+  --svg-grid: #eceae2;
+  --svg-ink: #111318;
+  --svg-muted: #676e7c;
+  --svg-track: #e9e7de;
+}
+
+[data-theme="dark"] {
+  --bg: #111318;
+  --surface: #181b22;
+  --surface-alt: #1f232c;
+  --surface-subtle: #262b36;
+  --ink: #f3f2ed;
+  --ink-secondary: #c5c9d4;
+  --ink-muted: #8b93a6;
+  --border: #2a303d;
+  --border-strong: #3d4556;
+
+  --blue: #60a5fa;
+  --blue-solid: #2563eb;
+  --blue-soft: rgba(59, 130, 246, 0.14);
+  --blue-border: rgba(96, 165, 250, 0.35);
+
+  --teal: #2dd4bf;
+  --teal-soft: rgba(20, 184, 166, 0.14);
+  --teal-border: rgba(45, 212, 191, 0.35);
+
+  --green: #4ade80;
+  --green-soft: rgba(34, 197, 94, 0.14);
+  --green-border: rgba(74, 222, 128, 0.35);
+
+  --amber: #fbbf24;
+  --amber-soft: rgba(245, 158, 11, 0.15);
+  --amber-border: rgba(251, 191, 36, 0.35);
+
+  --red: #f87171;
+  --red-solid: #dc2626;
+  --red-soft: rgba(239, 68, 68, 0.16);
+  --red-border: rgba(248, 113, 113, 0.42);
+
+  --purple: #a78bfa;
+  --purple-soft: rgba(139, 92, 246, 0.16);
+  --purple-border: rgba(167, 139, 250, 0.38);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+
+  --svg-bg: #181b22;
+  --svg-panel: #1f232c;
+  --svg-panel-stroke: #313847;
+  --svg-grid: #272c38;
+  --svg-ink: #f3f2ed;
+  --svg-muted: #8b93a6;
+  --svg-track: #2a303d;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Top Navigation Bar */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.brand { display: flex; align-items: center; gap: 10px; }
+
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--bg);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: -0.04em;
+}
+
+.brand-name { font-weight: 700; font-size: 15px; letter-spacing: -0.02em; line-height: 1.2; }
+.brand-sub { font-size: 11px; color: var(--ink-muted); line-height: 1.2; }
+
+.lab-tabs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+
+.lab-tab {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 7px 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.lab-tab:hover { background: var(--surface-alt); color: var(--ink); }
+.lab-tab.active { background: var(--surface-alt); border-color: var(--border-strong); color: var(--ink); font-weight: 600; }
+.tab-num { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
+.lab-tab.active .tab-num { color: var(--blue); font-weight: 700; }
+
+.topbar-utils { display: flex; align-items: center; gap: 8px; }
+
+.segmented {
+  display: inline-flex;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.seg-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 4px 9px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.util-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.util-btn:hover { background: var(--surface-alt); }
+.theme-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+
+/* Container & Panels */
+.container { max-width: 1240px; margin: 0 auto; padding: 20px 24px 44px; }
+.lab-panel { display: none; }
+.lab-panel.active { display: block; }
+
+/* Editorial Header */
+.lab-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.lab-title { margin: 0 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.25; }
+.lab-lead { margin: 0; max-width: 90ch; color: var(--ink-secondary); font-size: 13.5px; line-height: 1.55; }
+
+.kbd-hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 9px;
+  white-space: nowrap;
+}
+
+/* KPI Strip */
+.kpi-grid { display: grid; gap: 10px; margin-bottom: 12px; }
+.kpi-grid-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.kpi-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kpi-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.kpi-sub { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-muted); margin-top: 2px; }
+
+.accent-blue { color: var(--blue); }
+.accent-teal { color: var(--teal); }
+.accent-green { color: var(--green); }
+.accent-amber { color: var(--amber); }
+.accent-red { color: var(--red); }
+.accent-purple { color: var(--purple); }
+
+/* Toolbars */
+.toolbar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  box-shadow: var(--shadow-card);
+}
+
+.toolbar-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.toolbar-actions { padding-top: 8px; border-top: 1px solid var(--border); }
+.btn-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 6px 11px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 110ms ease, border-color 110ms ease, opacity 110ms ease;
+}
+
+.btn:hover:not(:disabled) { background: var(--surface-alt); }
+.btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+.btn-primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn-primary:hover:not(:disabled) { opacity: 0.9; background: var(--ink); }
+.btn-accent { background: var(--blue-solid); color: #ffffff; border-color: var(--blue-solid); }
+.btn-danger { background: var(--red-solid); color: #ffffff; border-color: var(--red-solid); }
+.btn-action-blue { background: var(--blue-soft); border-color: var(--blue-border); color: var(--blue); }
+.btn-action-teal { background: var(--teal-soft); border-color: var(--teal-border); color: var(--teal); }
+.btn-action-amber { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
+.btn-action-red { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
+.btn-action-purple { background: var(--purple-soft); border-color: var(--purple-border); color: var(--purple); }
+.btn.is-active { box-shadow: inset 0 0 0 1.5px currentColor; }
+
+.slider-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.slider-inline strong {
+  font-family: var(--font-mono);
+  color: var(--ink);
+  min-width: 36px;
+  display: inline-block;
+  text-align: right;
+}
+
+.slider-inline input[type="range"] { width: 66px; accent-color: var(--blue); cursor: pointer; }
+
+.toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  cursor: pointer;
+  user-select: none;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.toggle-pill input { position: absolute; opacity: 0; width: 0; height: 0; }
+.toggle-track { width: 32px; height: 18px; border-radius: 99px; background: var(--border-strong); position: relative; flex-shrink: 0; transition: background 140ms ease; }
+.toggle-thumb { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform 140ms ease; }
+.toggle-pill input:checked + .toggle-track { background: var(--green); }
+.toggle-pill input:checked + .toggle-track .toggle-thumb { transform: translateX(14px); }
+.toggle-pill.is-off-warn { border-color: var(--red-border); background: var(--red-soft); }
+.toggle-pill.is-on-safe { border-color: var(--green-border); background: var(--green-soft); }
+.toggle-pill.is-on-amber { border-color: var(--amber-border); background: var(--amber-soft); }
+
+.spacer { flex: 1 1 auto; }
+
+/* Status Badges & Callouts */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 5px 10px;
+  border-radius: 99px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.status-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.badge-healthy { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
+.badge-warn { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
+.badge-danger { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
+.badge-info { background: var(--blue-soft); border-color: var(--blue-border); color: var(--blue); }
+
+.callout {
+  border-radius: 8px;
+  padding: 9px 13px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  line-height: 1.45;
+}
+
+.callout-info { background: var(--blue-soft); border-color: var(--blue-border); color: var(--ink); }
+.callout-warn { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); font-weight: 600; }
+.callout-danger { background: var(--red-soft); border-color: var(--red-border); color: var(--red); font-weight: 600; }
+.callout-safe { background: var(--green-soft); border-color: var(--green-border); color: var(--green); font-weight: 600; }
+
+/* Stage Cards & Charts */
+.stage-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.stage-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-alt);
+  flex-wrap: wrap;
+}
+
+.chart-title { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.legend-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--ink-secondary); }
+.swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; border: 1px solid transparent; }
+.swatch-blue { background: var(--blue); }
+.swatch-teal { background: var(--teal); }
+.swatch-green { background: var(--green); }
+.swatch-amber { background: var(--amber); }
+.swatch-red { background: var(--red); }
+.swatch-purple { background: var(--purple); }
+.swatch-dashed { background: transparent; border: 1.5px dashed var(--ink-muted); }
+
+.stage-tick { font-size: 12px; color: var(--ink-muted); }
+.svg-stage { padding: 8px 10px; background: var(--svg-bg); }
+.svg-stage svg { width: 100%; height: auto; display: block; }
+
+.two-col-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.two-col-grid .stage-card { margin-bottom: 0; }
+
+/* Kernel Trace Log */
+.trace-list {
+  padding: 8px 14px 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 116px;
+  overflow-y: auto;
+}
+
+.trace-item { display: flex; align-items: baseline; gap: 10px; line-height: 1.4; }
+.trace-tick { color: var(--ink-muted); min-width: 48px; }
+.trace-tag { padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; min-width: 72px; text-align: center; }
+.tag-info { background: var(--blue-soft); color: var(--blue); }
+.tag-ok { background: var(--green-soft); color: var(--green); }
+.tag-warn { background: var(--amber-soft); color: var(--amber); }
+.tag-err { background: var(--red-soft); color: var(--red); }
+
+/* Footer */
+.footer {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 12px 24px 28px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 980px) {
+  .kpi-grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .two-col-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 620px) {
+  .kpi-grid-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .topbar-inner { padding: 8px 14px; }
+  .container { padding: 14px; }
+}
+
+  
+/* SystemsLabs Portal Breadcrumb */
+.sl-portal-bar{background:var(--surface-alt,#f4f3ee);border-bottom:1px solid var(--border,#dfddd4);font-size:11px;line-height:1.25}
+.sl-portal-bar-inner{max-width:1320px;margin:0 auto;padding:7px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+.sl-portal-back{display:inline-flex;align-items:center;gap:6px;color:var(--ink,#111318);text-decoration:none;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;flex-shrink:0}
+.sl-portal-back:hover{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-portal-siblings a{color:var(--ink-muted,var(--ink-2,var(--muted,#676e7c)));text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-portal-siblings a:hover,.sl-portal-siblings a.sl-cur{color:var(--blue,var(--accent,var(--accent-terracotta,#1d4ed8)))}
+.sl-portal-siblings a.sl-cur{font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="sl-portal-bar" role="navigation" aria-label="SystemsLabs Portal"><div class="sl-portal-bar-inner"><a class="sl-portal-back" href="../index.html">&larr; SystemsLabs</a><div class="sl-portal-siblings"><a href="goruntimelab.html">GoRuntimeLab</a><a href="distsyslab.html">DistSysLab</a><a href="llmenginelab.html">LLMEngineLab</a><a href="kernelnetlab.html" class="sl-cur">KernelNetLab</a><a href="dbinternalslab.html">DBInternalsLab</a><a href="cpuarchlab.html">CPUArchLab</a><a href="perfqueuelab.html">PerfQueueLab</a><a href="osschedvmlab.html">OSSchedVMLab</a><a href="storageencodinglab.html">StorageEncodingLab</a><a href="crdtclocklab.html">CRDTClockLab</a><a href="parserregexlab.html">ParserRegexLab</a><a href="mlmathlab.html">MLMathLab</a><a href="gpucomputelab.html">GPUComputeLab</a><a href="warbook.html">SRE Warbook</a><a href="decisionlab.html">DecisionLab</a><a href="../index.html#essays">Essays</a></div></div></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">KN</div>
+        <div class="brand-text">
+          <div class="brand-name">KernelNetLab</div>
+          <div class="brand-sub" data-i18n="brandSubtitle">Interactive Linux Networking &amp; Kernel I/O Laboratory</div>
+        </div>
+      </div>
+
+      <nav class="lab-tabs" role="tablist" aria-label="Labs">
+        <button class="lab-tab active" role="tab" aria-selected="true" data-tab="tcp" id="tab-tcp" type="button">
+          <span class="tab-num">01</span>
+          <span class="tab-label" data-i18n="tabs.tcp">CUBIC vs BBR</span>
+        </button>
+        <button class="lab-tab" role="tab" aria-selected="false" data-tab="accept" id="tab-accept" type="button">
+          <span class="tab-num">02</span>
+          <span class="tab-label" data-i18n="tabs.accept">TCP Accept &amp; TIME_WAIT</span>
+        </button>
+        <button class="lab-tab" role="tab" aria-selected="false" data-tab="io" id="tab-io" type="button">
+          <span class="tab-num">03</span>
+          <span class="tab-label" data-i18n="tabs.io">poll · epoll · io_uring</span>
+        </button>
+      </nav>
+
+      <div class="topbar-utils">
+        <div class="segmented" role="group" aria-label="Language">
+          <button class="seg-btn active" id="lang-en" data-lang="en" type="button">EN</button>
+          <button class="seg-btn" id="lang-zh" data-lang="zh" type="button">中文</button>
+        </div>
+        <button class="util-btn" id="theme-toggle" type="button" title="Toggle theme">
+          <span class="theme-dot" aria-hidden="true"></span>
+          <span id="theme-label" data-i18n="common.themeDark">Ink Dark</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- =================================================================== -->
+    <!-- LAB 01: TCP CONGESTION CONTROL SHOWDOWN: CUBIC VS BBR               -->
+    <!-- =================================================================== -->
+    <section class="lab-panel active" id="panel-tcp" data-panel="tcp">
+      <div class="lab-header">
+        <div>
+          <div class="eyebrow" data-i18n="tcp.eyebrow">LAB 01 · TCP CONGESTION CONTROL SHOWDOWN</div>
+          <h1 class="lab-title" data-i18n="tcp.title">CUBIC vs BBR: Bufferbloat &amp; Random Packet Loss</h1>
+          <p class="lab-lead" data-i18n="tcp.lead"></p>
+        </div>
+        <div class="kbd-hint" data-i18n="common.kbdHint">Space: Play/Pause · . : Step · 1-3: Labs</div>
+      </div>
+
+      <div class="kpi-grid kpi-grid-6">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="tcp.kpiCubicBw">CUBIC Goodput</div>
+          <div class="kpi-value accent-blue" id="tcp-kpi-cubic-bw">0 Mbps</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="tcp.kpiBbrBw">BBR Goodput</div>
+          <div class="kpi-value accent-teal" id="tcp-kpi-bbr-bw">0 Mbps</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="tcp.kpiCubicRtt">CUBIC RTT</div>
+          <div class="kpi-value accent-red" id="tcp-kpi-cubic-rtt">40 ms</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="tcp.kpiBbrRtt">BBR RTT</div>
+          <div class="kpi-value accent-teal" id="tcp-kpi-bbr-rtt">40 ms</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="tcp.kpiCubicQ">CUBIC Queue Fill</div>
+          <div class="kpi-value accent-amber" id="tcp-kpi-cubic-q">0%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="tcp.kpiBbrPhase">BBR State · Queue</div>
+          <div class="kpi-value" id="tcp-kpi-bbr-phase">STARTUP</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="btn-group">
+            <button class="btn btn-primary" id="tcp-play" type="button" data-i18n="common.play">Play</button>
+            <button class="btn" id="tcp-step" type="button" data-i18n="common.step">Step</button>
+            <button class="btn" id="tcp-reset" type="button" data-i18n="common.reset">Reset</button>
+          </div>
+          <div class="slider-inline">
+            <label for="tcp-bw"><span data-i18n="tcp.bwLabel">Bandwidth</span> <strong id="tcp-bw-val">100M</strong></label>
+            <input type="range" id="tcp-bw" min="20" max="200" step="10" value="100" />
+          </div>
+          <div class="slider-inline">
+            <label for="tcp-rtprop"><span data-i18n="tcp.rtpropLabel">RTprop</span> <strong id="tcp-rtprop-val">40ms</strong></label>
+            <input type="range" id="tcp-rtprop" min="10" max="120" step="5" value="40" />
+          </div>
+          <div class="slider-inline">
+            <label for="tcp-buf"><span data-i18n="tcp.bufLabel">Buffer</span> <strong id="tcp-buf-val">6.0×</strong></label>
+            <input type="range" id="tcp-buf" min="0.5" max="8" step="0.5" value="6" />
+          </div>
+          <div class="slider-inline">
+            <label for="tcp-loss"><span data-i18n="tcp.lossLabel">Rand Loss</span> <strong id="tcp-loss-val">0.0%</strong></label>
+            <input type="range" id="tcp-loss" min="0" max="3" step="0.2" value="0" />
+          </div>
+          <span class="spacer"></span>
+          <span class="status-badge badge-info" id="tcp-status-badge">TRACKING BOTTLENECK</span>
+        </div>
+
+        <div class="toolbar-row toolbar-actions">
+          <button class="btn btn-action-amber" id="tcp-preset-bloat" type="button" data-i18n="tcp.presetBloat">Deep Bufferbloat (6× BDP)</button>
+          <button class="btn btn-action-red" id="tcp-preset-loss" type="button" data-i18n="tcp.presetLoss">2% Wi-Fi/WAN Loss</button>
+          <button class="btn btn-action-blue" id="tcp-preset-drop" type="button" data-i18n="tcp.presetDrop">BW Drop (100→40 Mbps)</button>
+          <button class="btn" id="tcp-preset-balanced" type="button" data-i18n="tcp.presetBalanced">Shallow Balanced</button>
+        </div>
+      </div>
+
+      <div class="callout callout-info" id="tcp-callout"></div>
+
+      <div class="stage-card">
+        <div class="stage-card-head">
+          <span class="chart-title" data-i18n="tcp.stagePipeTitle">Live Bottleneck Pipe &amp; Router Queue Fill Comparison</span>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch swatch-blue"></span><span data-i18n="tcp.legendCubic">CUBIC (Loss-Based)</span></span>
+            <span class="legend-item"><span class="swatch swatch-teal"></span><span data-i18n="tcp.legendBbr">BBR (Model-Based)</span></span>
+            <span class="legend-item"><span class="swatch swatch-red"></span><span data-i18n="tcp.legendDrop">Packet Loss / Tail Drop</span></span>
+          </div>
+          <div class="stage-tick mono">t = <span id="tcp-tick">0.00s</span></div>
+        </div>
+        <div class="svg-stage" id="tcp-pipe-stage"></div>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="stage-card">
+          <div class="stage-card-head">
+            <span class="chart-title" data-i18n="tcp.chartGoodputTitle">Goodput (Mbps) vs Bottleneck Link Capacity</span>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch swatch-blue"></span>CUBIC</span>
+              <span class="legend-item"><span class="swatch swatch-teal"></span>BBR</span>
+              <span class="legend-item"><span class="swatch swatch-dashed"></span><span data-i18n="tcp.legendCap">Link Capacity</span></span>
+            </div>
+          </div>
+          <div class="svg-stage" id="tcp-chart-bw"></div>
+        </div>
+        <div class="stage-card">
+          <div class="stage-card-head">
+            <span class="chart-title" data-i18n="tcp.chartRttTitle">End-to-End RTT (ms) = RTprop + Queueing Delay</span>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch swatch-blue"></span>CUBIC RTT</span>
+              <span class="legend-item"><span class="swatch swatch-teal"></span>BBR RTT</span>
+              <span class="legend-item"><span class="swatch swatch-dashed"></span>RTprop</span>
+            </div>
+          </div>
+          <div class="svg-stage" id="tcp-chart-rtt"></div>
+        </div>
+      </div>
+
+      <div class="stage-card">
+        <div class="stage-card-head">
+          <span class="chart-title" data-i18n="common.traceTitle">Kernel Telemetry &amp; Diagnostic Events</span>
+        </div>
+        <div class="trace-list" id="tcp-trace"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LAB 02: LINUX TCP ACCEPT PIPELINE & TIME_WAIT EXHAUSTION            -->
+    <!-- =================================================================== -->
+    <section class="lab-panel" id="panel-accept" data-panel="accept">
+      <div class="lab-header">
+        <div>
+          <div class="eyebrow" data-i18n="accept.eyebrow">LAB 02 · LINUX TCP HANDSHAKE &amp; SOCKET LIFECYCLE</div>
+          <h1 class="lab-title" data-i18n="accept.title">TCP Accept Pipeline &amp; TIME_WAIT Ephemeral Port Exhaustion</h1>
+          <p class="lab-lead" data-i18n="accept.lead"></p>
+        </div>
+        <div class="kbd-hint" data-i18n="common.kbdHint">Space: Play/Pause · . : Step · 1-3: Labs</div>
+      </div>
+
+      <div class="kpi-grid kpi-grid-6">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="accept.kpiAcceptQ">Accept Queue</div>
+          <div class="kpi-value accent-teal" id="acc-kpi-aq">0 / 128</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="accept.kpiListenDrops">ListenDrops</div>
+          <div class="kpi-value accent-red" id="acc-kpi-ldrops">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="accept.kpiSynQ">SYN Queue</div>
+          <div class="kpi-value accent-blue" id="acc-kpi-sq">0 / 256</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="accept.kpiTimeWait">TIME_WAIT Ports</div>
+          <div class="kpi-value accent-amber" id="acc-kpi-tw">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="accept.kpiPortAvail">Free Ephemeral Ports</div>
+          <div class="kpi-value accent-green" id="acc-kpi-free">28,232</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="accept.kpiEaddr">EADDRNOTAVAIL</div>
+          <div class="kpi-value accent-purple" id="acc-kpi-eaddr">0</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="btn-group">
+            <button class="btn btn-primary" id="acc-play" type="button" data-i18n="common.play">Play</button>
+            <button class="btn" id="acc-step" type="button" data-i18n="common.step">Step</button>
+            <button class="btn" id="acc-reset" type="button" data-i18n="common.reset">Reset</button>
+          </div>
+          <div class="slider-inline">
+            <label for="acc-rps"><span data-i18n="accept.reqRateLabel">Incoming RPS</span> <strong id="acc-rps-val">600</strong></label>
+            <input type="range" id="acc-rps" min="100" max="3000" step="100" value="600" />
+          </div>
+          <div class="slider-inline">
+            <label for="acc-drain"><span data-i18n="accept.acceptRateLabel">App accept()/s</span> <strong id="acc-drain-val">1800</strong></label>
+            <input type="range" id="acc-drain" min="100" max="3000" step="60" value="1800" />
+          </div>
+          <label class="toggle-pill" id="acc-cookie-pill">
+            <input type="checkbox" id="acc-cookie-toggle" />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span><span data-i18n="accept.syncookiesLabel">tcp_syncookies</span>: <strong id="acc-cookie-state" data-i18n="common.off">OFF</strong></span>
+          </label>
+          <label class="toggle-pill is-on-safe" id="acc-ka-pill">
+            <input type="checkbox" id="acc-ka-toggle" checked />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span><span data-i18n="accept.keepaliveLabel">HTTP Keep-Alive Pool</span>: <strong id="acc-ka-state" data-i18n="common.on">ON</strong></span>
+          </label>
+          <span class="spacer"></span>
+          <span class="status-badge badge-healthy" id="acc-status-badge">PIPELINE HEALTHY</span>
+        </div>
+
+        <div class="toolbar-row toolbar-actions">
+          <button class="btn" id="acc-preset-healthy" type="button" data-i18n="accept.presetHealthy">Healthy Baseline</button>
+          <button class="btn btn-action-amber" id="acc-preset-slow" type="button" data-i18n="accept.presetSlow">Fault: Slow App accept()</button>
+          <button class="btn btn-action-red" id="acc-preset-flood" type="button" data-i18n="accept.presetSynFlood">Fault: SYN Flood</button>
+          <button class="btn btn-action-purple" id="acc-preset-tw" type="button" data-i18n="accept.presetTimeWait">Fault: Short-Lived HTTP Burst</button>
+        </div>
+      </div>
+
+      <div class="callout callout-info" id="acc-callout"></div>
+
+      <div class="stage-card">
+        <div class="stage-card-head">
+          <span class="chart-title" data-i18n="accept.stagePipeTitle">Linux Kernel 3-Way Handshake, Queues &amp; Ephemeral Port Pool</span>
+          <div class="stage-tick mono">t = <span id="acc-tick">0s</span></div>
+        </div>
+        <div class="svg-stage" id="acc-pipe-stage"></div>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="stage-card">
+          <div class="stage-card-head">
+            <span class="chart-title" data-i18n="accept.chartQueueTitle">Accept Queue Saturation &amp; TIME_WAIT Port Occupancy (%)</span>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch swatch-teal"></span><span data-i18n="accept.legendAcceptQ">Accept Queue %</span></span>
+              <span class="legend-item"><span class="swatch swatch-amber"></span><span data-i18n="accept.legendTw">TIME_WAIT Pool %</span></span>
+            </div>
+          </div>
+          <div class="svg-stage" id="acc-chart-q"></div>
+        </div>
+        <div class="stage-card">
+          <div class="stage-card-head">
+            <span class="chart-title" data-i18n="accept.chartErrTitle">Kernel Drop &amp; Error Rate (/s)</span>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch swatch-red"></span><span data-i18n="accept.legendListenDrop">ListenDrops/s</span></span>
+              <span class="legend-item"><span class="swatch swatch-purple"></span><span data-i18n="accept.legendEaddr">EADDRNOTAVAIL/s</span></span>
+              <span class="legend-item"><span class="swatch swatch-amber"></span><span data-i18n="accept.legendSynDrop">SYN Drops/s</span></span>
+            </div>
+          </div>
+          <div class="svg-stage" id="acc-chart-err"></div>
+        </div>
+      </div>
+
+      <div class="stage-card">
+        <div class="stage-card-head">
+          <span class="chart-title" data-i18n="common.traceTitle">Kernel Telemetry &amp; Diagnostic Events</span>
+        </div>
+        <div class="trace-list" id="acc-trace"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LAB 03: SELECT/POLL VS EPOLL (LT/ET TRAP) VS IO_URING               -->
+    <!-- =================================================================== -->
+    <section class="lab-panel" id="panel-io" data-panel="io">
+      <div class="lab-header">
+        <div>
+          <div class="eyebrow" data-i18n="io.eyebrow">LAB 03 · LINUX KERNEL I/O MULTIPLEXING &amp; ASYNC RINGS</div>
+          <h1 class="lab-title" data-i18n="io.title">select/poll vs epoll (LT/ET Starvation Trap) vs io_uring</h1>
+          <p class="lab-lead" data-i18n="io.lead"></p>
+        </div>
+        <div class="kbd-hint" data-i18n="common.kbdHint">Space: Play/Pause · . : Step · 1-3: Labs</div>
+      </div>
+
+      <div class="kpi-grid kpi-grid-6">
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="io.kpiConns">Total Sockets (N)</div>
+          <div class="kpi-value" id="io-kpi-n">2,000</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="io.kpiActive">Active Ready (K)</div>
+          <div class="kpi-value accent-blue" id="io-kpi-k">20</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="io.kpiPollScan">select/poll FDs Scanned</div>
+          <div class="kpi-value accent-amber" id="io-kpi-poll">2,000</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="io.kpiHung">epoll ET Hung Sockets</div>
+          <div class="kpi-value accent-red" id="io-kpi-hung">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="io.kpiEpollSys">epoll Syscalls/tick</div>
+          <div class="kpi-value accent-blue" id="io-kpi-esys">41</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" data-i18n="io.kpiUringSys">io_uring Syscalls/tick</div>
+          <div class="kpi-value accent-teal" id="io-kpi-usys">3</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="btn-group">
+            <button class="btn btn-primary" id="io-play" type="button" data-i18n="common.play">Play</button>
+            <button class="btn" id="io-step" type="button" data-i18n="common.step">Step</button>
+            <button class="btn" id="io-reset" type="button" data-i18n="common.reset">Reset</button>
+          </div>
+          <div class="slider-inline">
+            <label for="io-n"><span data-i18n="io.connsLabel">Conns N</span> <strong id="io-n-val">2000</strong></label>
+            <input type="range" id="io-n" min="100" max="10000" step="100" value="2000" />
+          </div>
+          <div class="slider-inline">
+            <label for="io-active"><span data-i18n="io.activeLabel">Active %</span> <strong id="io-active-val">1.0%</strong></label>
+            <input type="range" id="io-active" min="0.5" max="10" step="0.5" value="1" />
+          </div>
+          <div class="segmented" role="group" aria-label="epoll mode">
+            <button class="seg-btn" id="io-mode-lt" type="button">LT</button>
+            <button class="seg-btn active" id="io-mode-et" type="button">EPOLLET</button>
+          </div>
+          <label class="toggle-pill is-off-warn" id="io-drain-pill">
+            <input type="checkbox" id="io-drain-toggle" />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span><span data-i18n="io.drainLabel">Drain Loop to EAGAIN</span>: <strong id="io-drain-state" data-i18n="common.off">OFF</strong></span>
+          </label>
+          <label class="toggle-pill" id="io-sqpoll-pill">
+            <input type="checkbox" id="io-sqpoll-toggle" />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span><span data-i18n="io.sqpollLabel">io_uring SQPOLL</span>: <strong id="io-sqpoll-state" data-i18n="common.off">OFF</strong></span>
+          </label>
+          <span class="spacer"></span>
+          <span class="status-badge badge-danger" id="io-status-badge">EPOLLET STARVATION HANG!</span>
+        </div>
+
+        <div class="toolbar-row toolbar-actions">
+          <button class="btn btn-action-red" id="io-preset-et" type="button" data-i18n="io.presetEtTrap">Bug: EPOLLET Partial Read Hang</button>
+          <button class="btn btn-action-teal" id="io-btn-rescue" type="button" data-i18n="io.btnRescue">Drain Loop until EAGAIN</button>
+          <button class="btn btn-action-amber" id="io-preset-c10k" type="button" data-i18n="io.presetC10k">C10K Idle Sweep (10k N)</button>
+          <button class="btn btn-action-purple" id="io-preset-sqpoll" type="button" data-i18n="io.presetSqpoll">io_uring SQPOLL (0 Syscalls)</button>
+        </div>
+      </div>
+
+      <div class="callout callout-danger" id="io-callout"></div>
+
+      <div class="stage-card">
+        <div class="stage-card-head">
+          <span class="chart-title" data-i18n="io.stageArchTitle">Kernel-to-User I/O Architecture &amp; Live Socket Buffer Inspector</span>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch swatch-amber"></span><span data-i18n="io.legendScan">select/poll O(N)</span></span>
+            <span class="legend-item"><span class="swatch swatch-blue"></span><span data-i18n="io.legendEpoll">epoll O(K)</span></span>
+            <span class="legend-item"><span class="swatch swatch-red"></span><span data-i18n="io.legendHung">ET Hung</span></span>
+            <span class="legend-item"><span class="swatch swatch-purple"></span><span data-i18n="io.legendUring">io_uring Ring</span></span>
+          </div>
+          <div class="stage-tick mono">tick <span id="io-tick">0</span></div>
+        </div>
+        <div class="svg-stage" id="io-arch-stage"></div>
+      </div>
+
+      <div class="stage-card">
+        <div class="stage-card-head">
+          <span class="chart-title" data-i18n="io.chartSysTitle">Syscalls per 16 I/O Ops &amp; Kernel Scan Overhead Comparison</span>
+        </div>
+        <div class="svg-stage" id="io-compare-stage"></div>
+      </div>
+
+      <div class="stage-card">
+        <div class="stage-card-head">
+          <span class="chart-title" data-i18n="common.traceTitle">Kernel Telemetry &amp; Diagnostic Events</span>
+        </div>
+        <div class="trace-list" id="io-trace"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span data-i18n="footerLeft">KernelNetLab · Deterministic Linux TCP &amp; Kernel I/O Simulator</span>
+    <span data-i18n="footerRight">100% Offline · Zero External CDN · Editorial Daylight &amp; Ink Dark</span>
+  </footer>
+
+  <script>
+(function() {
+  'use strict';
+  const __defs = Object.create(null);
+  const __cache = Object.create(null);
+  function __require(id) {
+    if (__cache[id]) return __cache[id];
+    const fn = __defs[id];
+    if (!fn) throw new Error('Missing bundled module: ' + id);
+    const exp = {};
+    __cache[id] = exp;
+    fn(exp, __require);
+    return exp;
+  }
+
+  __defs['./i18n.js'] = function(__exports, __require) {
+// =========================================================================
+// KernelNetLab — Bilingual Dictionary (EN / 中文)
+// =========================================================================
+const I18N = {
+  en: {
+    brandSubtitle: 'Interactive Linux Networking & Kernel I/O Laboratory',
+    footerLeft: 'KernelNetLab · Deterministic Linux TCP & Kernel I/O Simulator',
+    footerRight: '100% Offline · Zero External CDN · Editorial Daylight & Ink Dark',
+    tabs: {
+      tcp: 'CUBIC vs BBR',
+      accept: 'TCP Accept & TIME_WAIT',
+      io: 'poll · epoll · io_uring',
+    },
+    common: {
+      play: 'Play',
+      pause: 'Pause',
+      step: 'Step',
+      reset: 'Reset',
+      on: 'ON',
+      off: 'OFF',
+      themeDark: 'Ink Dark',
+      themeLight: 'Daylight Paper',
+      kbdHint: 'Space: Play/Pause · . : Step · 1-3: Labs',
+      traceTitle: 'Kernel Telemetry & Diagnostic Events',
+    },
+    tcp: {
+      eyebrow: 'LAB 01 · TCP CONGESTION CONTROL SHOWDOWN',
+      title: 'CUBIC vs BBR: Bufferbloat & Random Packet Loss',
+      lead: 'Both stacks run side-by-side over identical bottleneck pipes. Loss-based CUBIC fills deep router queues until tail-drop (ballooning RTT) and collapses under 1–2% random WAN loss. Model-based BBR paces at BtlBw × RTprop to keep queues tiny and shrug off non-congestion loss.',
+      kpiCubicBw: 'CUBIC Goodput',
+      kpiBbrBw: 'BBR Goodput',
+      kpiCubicRtt: 'CUBIC RTT',
+      kpiBbrRtt: 'BBR RTT',
+      kpiCubicQ: 'CUBIC Queue Fill',
+      kpiBbrPhase: 'BBR State · Queue',
+      bwLabel: 'Bandwidth',
+      rtpropLabel: 'RTprop',
+      bufLabel: 'Buffer',
+      lossLabel: 'Rand Loss',
+      presetBloat: 'Deep Bufferbloat (6× BDP)',
+      presetLoss: '2% Wi-Fi/WAN Loss',
+      presetDrop: 'BW Drop (100→40 Mbps)',
+      presetBalanced: 'Shallow Balanced',
+      stagePipeTitle: 'Live Bottleneck Pipe & Router Queue Fill Comparison',
+      chartGoodputTitle: 'Goodput (Mbps) vs Bottleneck Link Capacity',
+      chartRttTitle: 'End-to-End RTT (ms) = RTprop + Queueing Delay',
+      legendCubic: 'CUBIC (Loss-Based)',
+      legendBbr: 'BBR (Model-Based)',
+      legendCap: 'Link Capacity / RTprop',
+      legendDrop: 'Packet Loss / Tail Drop',
+      statusBloat: 'BUFFERBLOAT · CUBIC QUEUE FULL',
+      statusLossCollapse: 'LOSS COLLAPSE · CUBIC STARVED',
+      statusHealthy: 'TRACKING BOTTLENECK',
+      calloutBloat: 'Bufferbloat in action: CUBIC keeps inflating cwnd until the 6× BDP router buffer overflows, pushing RTT to {cubicRtt} ms while BBR holds {bbrRtt} ms at the same goodput.',
+      calloutLoss: 'Non-congestion loss collapse: {loss}% random drops trick CUBIC into slashing cwnd by 0.7× repeatedly ({cubicBw} Mbps), while model-based BBR sustains {bbrBw} Mbps.',
+      calloutDrop: 'Bandwidth drop (100 → 40 Mbps): Watch BBR ProbeBW (0.75× drain) and CUBIC tail-drop react to the sudden bottleneck contraction.',
+      calloutNormal: 'Side-by-side link ({bw} Mbps, {rtprop} ms RTprop, {buf}× BDP buffer, {loss}% loss). Trigger a preset to expose CUBIC failure modes.',
+      svgSender: 'Sender',
+      svgPipe: 'Bottleneck Link',
+      svgRouterQ: 'Router Queue',
+      svgReceiver: 'Receiver',
+      svgCwnd: 'cwnd',
+      svgInflight: 'inflight',
+      svgPkts: 'pkts',
+      svgBdp: 'BDP',
+    },
+    accept: {
+      eyebrow: 'LAB 02 · LINUX TCP HANDSHAKE & SOCKET LIFECYCLE',
+      title: 'TCP Accept Pipeline & TIME_WAIT Ephemeral Port Exhaustion',
+      lead: 'Trace incoming SYN packets through tcp_max_syn_backlog (SYN Queue) and min(backlog, somaxconn) (Accept Queue) to app accept() and 60s TIME_WAIT (28,232 ephemeral ports). Trigger Slow accept(), SYN Flood, or Short-Lived HTTP/1.1 bursts to observe silent kernel drops.',
+      kpiAcceptQ: 'Accept Queue',
+      kpiListenDrops: 'ListenDrops',
+      kpiSynQ: 'SYN Queue',
+      kpiTimeWait: 'TIME_WAIT Ports',
+      kpiPortAvail: 'Free Ephemeral Ports',
+      kpiEaddr: 'EADDRNOTAVAIL',
+      reqRateLabel: 'Incoming RPS',
+      acceptRateLabel: 'App accept()/s',
+      syncookiesLabel: 'tcp_syncookies',
+      keepaliveLabel: 'HTTP Keep-Alive Pool',
+      presetHealthy: 'Healthy Baseline',
+      presetSlow: 'Fault: Slow App accept()',
+      presetSynFlood: 'Fault: SYN Flood',
+      presetTimeWait: 'Fault: Short-Lived HTTP Burst',
+      stagePipeTitle: 'Linux Kernel 3-Way Handshake, Queues & Ephemeral Port Pool (32768–60999)',
+      chartQueueTitle: 'Accept Queue Saturation & TIME_WAIT Port Occupancy (%)',
+      chartErrTitle: 'Kernel Drop & Error Rate (ListenDrops / SYN Drops / EADDRNOTAVAIL)',
+      legendAcceptQ: 'Accept Queue %',
+      legendTw: 'TIME_WAIT Pool %',
+      legendListenDrop: 'ListenDrops/s',
+      legendEaddr: 'EADDRNOTAVAIL/s',
+      legendSynDrop: 'SYN Queue Drops/s',
+      statusHealthy: 'PIPELINE HEALTHY',
+      statusAcceptDrop: 'SILENT ACCEPT OVERFLOW',
+      statusSynFlood: 'SYN QUEUE SATURATED',
+      statusTwExhaust: 'EADDRNOTAVAIL STORM',
+      calloutSlow: 'Silent ListenOverflows! Accept Queue hit 100% ({aq}/{aqMax}) because app accept() drains at {appRate}/s — kernel drops completed ACKs ({drops} total) while CPU stays ~{cpu}%.',
+      calloutSynFlood: 'SYN Flood saturating tcp_max_syn_backlog ({sq}/{sqMax})! Legitimate SYNs are dropped ({synDrops}). Toggle tcp_syncookies = ON to bypass the SYN queue statelessly.',
+      calloutSynCookieSaved: 'tcp_syncookies = ON is absorbing the SYN flood statelessly ({cookies} cookies issued) — legitimate connections still reach the Accept Queue!',
+      calloutTwExhaust: 'Ephemeral Port Exhaustion! Short-lived HTTP/1.1 connections trapped {tw} / 28,232 ports in 60s TIME_WAIT → {eaddr} EADDRNOTAVAIL errors! Toggle Keep-Alive ON to recover.',
+      calloutTwDrain: 'Keep-Alive Pool ON: new TCP handshakes collapsed, existing TIME_WAIT sockets ({tw}) are draining over 60s MSL and EADDRNOTAVAIL errors dropped to 0/s.',
+      calloutHealthy: 'Kernel handshake pipeline healthy: SYN Queue {sq}/{sqMax}, Accept Queue {aq}/{aqMax}, {free} free ephemeral ports.',
+      svgClient: 'Clients',
+      svgSynQ: 'SYN Queue',
+      svgAccQ: 'Accept Queue',
+      svgApp: 'App accept()',
+      svgActive: 'ESTABLISHED',
+      svgTw: 'TIME_WAIT (60s)',
+      svgPortPool: 'Ephemeral Port Pool',
+      svgCookieArc: 'SYN Cookie Bypass',
+    },
+    io: {
+      eyebrow: 'LAB 03 · LINUX KERNEL I/O MULTIPLEXING & ASYNC RINGS',
+      title: 'select/poll vs epoll (LT/ET Starvation Trap) vs io_uring',
+      lead: 'Compare O(N) FD scanning in select/poll, O(K) ready-list delivery in epoll (Level-Triggered vs Edge-Triggered), and shared-memory SQ/CQ batching in io_uring. Switch epoll to EPOLLET + Partial Read to reproduce the classic permanent connection hang bug, then rescue it by draining to EAGAIN.',
+      kpiConns: 'Total Sockets (N)',
+      kpiActive: 'Active Ready (K)',
+      kpiPollScan: 'select/poll FDs Scanned',
+      kpiHung: 'epoll ET Hung Sockets',
+      kpiEpollSys: 'epoll Syscalls/tick',
+      kpiUringSys: 'io_uring Syscalls/tick',
+      connsLabel: 'Conns N',
+      activeLabel: 'Active %',
+      epollModeLabel: 'epoll Trigger',
+      drainLabel: 'Drain Loop to EAGAIN',
+      sqpollLabel: 'io_uring SQPOLL',
+      presetC10k: 'C10K Idle Sweep (10k N)',
+      presetEtTrap: 'Bug: EPOLLET Partial Read Hang',
+      presetSqpoll: 'io_uring SQPOLL (0 Syscalls)',
+      btnRescue: 'Drain Loop until EAGAIN',
+      stageArchTitle: 'Kernel-to-User I/O Architecture & Live Socket Buffer Inspector',
+      chartSysTitle: 'Syscalls per 16 I/O Ops & Kernel Scan Overhead Comparison',
+      legendScan: 'select/poll O(N)',
+      legendEpoll: 'epoll O(K)',
+      legendHung: 'ET Hung (Unread Stuck)',
+      legendUring: 'io_uring Batch Ring',
+      statusHealthy: 'ALL SOCKETS DRAINING',
+      statusEtHang: 'EPOLLET STARVATION HANG!',
+      statusScanBurn: 'SELECT/POLL O(N) CPU BURN',
+      calloutEtHang: 'EPOLLET Starvation Trap! {hung} sockets have unread bytes stuck in kernel sk_buff because app did a single partial read(4KB) without looping to EAGAIN — kernel will NEVER fire another edge event!',
+      calloutRescued: 'Drain loop to EAGAIN active: every triggered socket drains all buffered chunks until EAGAIN, keeping hung sockets at 0 even in EPOLLET mode.',
+      calloutSqpoll: 'io_uring SQPOLL active: kernel poller thread consumes SQEs directly from shared ring memory → 0 io_uring_enter syscalls vs {epollSys} syscalls in epoll!',
+      calloutNormal: 'Workload: N={n} sockets, K={k} active ({pct}%). select/poll scans all {n} FDs every tick ({pollUs} µs); epoll visits only {k} ready FDs; io_uring batches 16 ops per ring enter.',
+      svgSelectTitle: 'select / poll · O(N) Full Scan',
+      svgEpollTitle: 'epoll · O(K) Ready List & Buffers',
+      svgUringTitle: 'io_uring · Shared SQ/CQ Rings',
+      svgUserKernel: 'user ↔ kernel copy',
+      svgHungTag: 'HUNG · NO EDGE',
+      svgDrainedTag: 'EAGAIN OK',
+      svgLtTag: 'LT RE-ARM',
+      svgSqTitle: 'Submission Queue (SQ)',
+      svgCqTitle: 'Completion Queue (CQ)',
+    },
+  },
+  zh: {
+    brandSubtitle: '交互式 Linux 网络协议栈与内核 I/O 实验室',
+    footerLeft: 'KernelNetLab · 确定性 Linux TCP 与内核 I/O 机制模拟器',
+    footerRight: '100% 离线单文件 · 零外部 CDN · 纸张日间 / 墨黑夜间模式',
+    tabs: {
+      tcp: 'CUBIC vs BBR 拥塞控制',
+      accept: 'TCP 建连队列与 TIME_WAIT',
+      io: 'poll · epoll · io_uring',
+    },
+    common: {
+      play: '运行',
+      pause: '暂停',
+      step: '单步',
+      reset: '重置',
+      on: '开启',
+      off: '关闭',
+      themeDark: '墨黑夜间',
+      themeLight: '纸张日间',
+      kbdHint: '空格: 运行/暂停 · . : 单步 · 1-3: 切换实验',
+      traceTitle: '内核遥测与诊断事件流',
+    },
+    tcp: {
+      eyebrow: 'LAB 01 · TCP 拥塞控制同台对决',
+      title: 'CUBIC vs BBR：缓冲膨胀（Bufferbloat）与随机丢包崩塌',
+      lead: 'CUBIC 与 BBR 并行跑在完全相同的瓶颈链路上。基于丢包的 CUBIC 会不断顶满深缓冲区直到尾丢包（导致排队 RTT 暴涨 5–8 倍），并在 1–2% 随机弱网丢包下吞吐断崖暴跌；基于模型的 BBR 按 BtlBw × RTprop 精确起搏，把队列压到极低且无视非拥塞随机丢包。',
+      kpiCubicBw: 'CUBIC 有效吞吐',
+      kpiBbrBw: 'BBR 有效吞吐',
+      kpiCubicRtt: 'CUBIC 端到端 RTT',
+      kpiBbrRtt: 'BBR 端到端 RTT',
+      kpiCubicQ: 'CUBIC 路由队列占用',
+      kpiBbrPhase: 'BBR 状态 · 队列',
+      bwLabel: '瓶颈带宽',
+      rtpropLabel: '传播时延',
+      bufLabel: '路由缓冲',
+      lossLabel: '随机丢包',
+      presetBloat: '深缓冲膨胀 (6× BDP)',
+      presetLoss: '2% 弱网/WAN 随机丢包',
+      presetDrop: '带宽骤降 (100→40 Mbps)',
+      presetBalanced: '浅缓冲均衡链路',
+      stagePipeTitle: '实时瓶颈管道与路由器队列水位对比',
+      chartGoodputTitle: '有效吞吐 Goodput (Mbps) vs 链路带宽上限',
+      chartRttTitle: '端到端 RTT (ms) = 传播时延 RTprop + 排队时延',
+      legendCubic: 'CUBIC（丢包驱动）',
+      legendBbr: 'BBR（模型起搏）',
+      legendCap: '链路带宽 / RTprop 基线',
+      legendDrop: '丢包 / 队列尾丢包',
+      statusBloat: '缓冲膨胀 · CUBIC 队列打满',
+      statusLossCollapse: '随机丢包崩塌 · CUBIC 吞吐暴跌',
+      statusHealthy: '正常跟踪瓶颈带宽',
+      calloutBloat: '缓冲膨胀现场：CUBIC 持续放大 cwnd 直到 6× BDP 路由器缓存溢出，排队将 RTT 推高至 {cubicRtt} ms；同带宽下 BBR 仅 {bbrRtt} ms。',
+      calloutLoss: '非拥塞丢包崩塌：{loss}% 随机丢包诱骗 CUBIC 反复执行 0.7× 乘性减窗（跌至 {cubicBw} Mbps），而 BBR 仍稳定输出 {bbrBw} Mbps。',
+      calloutDrop: '带宽突降（100 → 40 Mbps）：观察 BBR 通过 ProbeBW 0.75× 排空阶段快速收敛，而 CUBIC 需靠队列溢出降窗。',
+      calloutNormal: '并行链路参数：{bw} Mbps 带宽、{rtprop} ms RTprop、{buf}× BDP 缓冲、{loss}% 丢包。点击预设立即复现 CUBIC 经典缺陷。',
+      svgSender: '发送端',
+      svgPipe: '瓶颈链路',
+      svgRouterQ: '路由器队列',
+      svgReceiver: '接收端',
+      svgCwnd: '拥塞窗口',
+      svgInflight: '在途包',
+      svgPkts: '包',
+      svgBdp: 'BDP',
+    },
+    accept: {
+      eyebrow: 'LAB 02 · LINUX TCP 三次握手与连接生命周期',
+      title: 'TCP Accept 建连队列溢出与 TIME_WAIT 临时端口耗尽',
+      lead: '完整还原 Linux 内核建连流水线：SYN 进入半连接队列（tcp_max_syn_backlog）→ 收到 ACK 进入全连接队列（min(backlog, somaxconn)）→ 业务 accept() 取出 → 活跃连接 → 关闭后滞留 60s TIME_WAIT（占用 28,232 个临时端口）。一键触发慢 accept()、SYN 洪泛或无 Keep-Alive 短连接风暴。',
+      kpiAcceptQ: '全连接队列 (Accept)',
+      kpiListenDrops: '累计 ListenDrops',
+      kpiSynQ: '半连接队列 (SYN)',
+      kpiTimeWait: 'TIME_WAIT 端口数',
+      kpiPortAvail: '剩余可用临时端口',
+      kpiEaddr: 'EADDRNOTAVAIL 报错',
+      reqRateLabel: '入站建连 RPS',
+      acceptRateLabel: '应用 accept()/s',
+      syncookiesLabel: 'tcp_syncookies',
+      keepaliveLabel: 'HTTP Keep-Alive 复用',
+      presetHealthy: '健康基线',
+      presetSlow: '故障：应用 accept() 变慢',
+      presetSynFlood: '故障：SYN Flood 攻击',
+      presetTimeWait: '故障：短连接 HTTP/1.1 风暴',
+      stagePipeTitle: 'Linux 内核三次握手队列与临时端口池（32768–60999）实时水位',
+      chartQueueTitle: '全连接队列饱和度 & TIME_WAIT 端口占用率 (%)',
+      chartErrTitle: '内核静默丢包与建连失败速率（ListenDrops / SYN 丢包 / EADDRNOTAVAIL）',
+      legendAcceptQ: '全连接队列 %',
+      legendTw: 'TIME_WAIT 端口池 %',
+      legendListenDrop: 'ListenDrops/s',
+      legendEaddr: 'EADDRNOTAVAIL/s',
+      legendSynDrop: 'SYN 队列丢包/s',
+      statusHealthy: '建连流水线健康',
+      statusAcceptDrop: '全连接静默溢出 (ListenDrops)',
+      statusSynFlood: '半连接队列打满 (SYN Flood)',
+      statusTwExhaust: '临时端口耗尽 (EADDRNOTAVAIL)',
+      calloutSlow: '静默 ListenOverflows！应用 accept() 仅 {appRate}/s 导致全连接队列打满（{aq}/{aqMax}），内核丢弃已完成握手的连接（累计 {drops} 次），而机器 CPU 仅 ~{cpu}%！',
+      calloutSynFlood: 'SYN 洪泛打满半连接队列（{sq}/{sqMax}），正常客户端 SYN 被丢弃（{synDrops} 次）。开启 tcp_syncookies 即可无状态绕过半连接队列！',
+      calloutSynCookieSaved: 'tcp_syncookies 已开启：内核无状态签发 SYN Cookie（已发 {cookies} 次）扛住洪泛，合法连接顺畅进入全连接队列！',
+      calloutTwExhaust: '临时端口耗尽风暴！短连接关闭后 {tw} / 28,232 个端口被 60s TIME_WAIT 锁死，爆发 {eaddr} 次 EADDRNOTAVAIL！开启 Keep-Alive 连接池立即恢复。',
+      calloutTwDrain: 'Keep-Alive 连接池已开启：新建连接骤降，存量 {tw} 个 TIME_WAIT 端口正按 60s 窗口自然排空，EADDRNOTAVAIL 速率归零！',
+      calloutHealthy: '内核建连流水线运行健康：半连接 {sq}/{sqMax}，全连接 {aq}/{aqMax}，可用临时端口 {free} 个。',
+      svgClient: '客户端请求',
+      svgSynQ: '半连接队列',
+      svgAccQ: '全连接队列',
+      svgApp: '应用 accept()',
+      svgActive: '活跃连接',
+      svgTw: 'TIME_WAIT (60s)',
+      svgPortPool: '临时端口池',
+      svgCookieArc: 'SYN Cookie 无状态旁路',
+    },
+    io: {
+      eyebrow: 'LAB 03 · LINUX 内核 I/O 多路复用与异步环形队列',
+      title: 'select/poll vs epoll（LT/ET 饥饿死等陷阱）vs io_uring',
+      lead: '同屏对比高并发 N 连接、仅 K 个活跃连接场景下三种内核 I/O 模型：select/poll 每次 O(N) 拷贝扫描全部 FD；epoll O(K) 就绪链表投递；io_uring 共享内存 SQ/CQ 批处理。切到 EPOLLET + 部分读（不读到 EAGAIN），亲眼见证未读字节滞留内核缓冲导致连接永久挂死！',
+      kpiConns: '总连接数 (N)',
+      kpiActive: '活跃就绪数 (K)',
+      kpiPollScan: 'select/poll 单轮扫描 FD',
+      kpiHung: 'epoll ET 挂死连接',
+      kpiEpollSys: 'epoll 系统调用/轮',
+      kpiUringSys: 'io_uring 系统调用/轮',
+      connsLabel: '总连接 N',
+      activeLabel: '活跃占比',
+      epollModeLabel: 'epoll 触发模式',
+      drainLabel: '循环读至 EAGAIN',
+      sqpollLabel: 'io_uring SQPOLL',
+      presetC10k: 'C10K 稀疏活跃 (N=10,000)',
+      presetEtTrap: '缺陷复现：EPOLLET 部分读挂死',
+      presetSqpoll: 'io_uring SQPOLL 零系统调用',
+      btnRescue: '开启循环读直至 EAGAIN 拯救',
+      stageArchTitle: '内核-用户态 I/O 架构全景与实时 Socket 接收缓冲区透视',
+      chartSysTitle: '每 16 次 I/O 的系统调用次数与内核扫描耗时对比',
+      legendScan: 'select/poll O(N)',
+      legendEpoll: 'epoll O(K)',
+      legendHung: 'ET 永久挂死（残余未读）',
+      legendUring: 'io_uring 共享环批处理',
+      statusHealthy: '全部 Socket 正常排空',
+      statusEtHang: 'EPOLLET 饥饿挂死！',
+      statusScanBurn: 'SELECT/POLL O(N) CPU 燃烧',
+      calloutEtHang: 'EPOLLET 经典死等陷阱！{hung} 个 Socket 在仅执行单次 4KB 部分读后，内核 sk_buff 仍有残余数据，但边缘触发永远不再上报 EPOLLIN，连接永久挂死！点击「循环读至 EAGAIN」立即拯救。',
+      calloutRescued: '循环读至 EAGAIN 已启用：每次触发都将内核缓冲区彻底排空至 EAGAIN，即使在 EPOLLET 模式下挂死连接也恒为 0。',
+      calloutSqpoll: 'io_uring SQPOLL 内核轮询线程已激活：直接从共享内存消费 SQE，本轮 io_uring_enter 系统调用降为 0（对比 epoll 需 {epollSys} 次）！',
+      calloutNormal: '当前负载：N={n} 连接，活跃 K={k}（{pct}%）。select/poll 每轮扫描 {n} 个 FD（{pollUs} µs）；epoll 仅处理 {k} 个就绪项；io_uring 每 16 个操作仅 1 次系统调用。',
+      svgSelectTitle: 'select / poll · O(N) 全量扫描',
+      svgEpollTitle: 'epoll · O(K) 就绪链表与接收缓冲',
+      svgUringTitle: 'io_uring · 共享内存 SQ/CQ 环形队列',
+      svgUserKernel: '用户态 ↔ 内核态全量拷贝',
+      svgHungTag: '挂死 · 无新边沿',
+      svgDrainedTag: 'EAGAIN 已排空',
+      svgLtTag: 'LT 持续触发',
+      svgSqTitle: '提交队列 Submission Queue (SQ)',
+      svgCqTitle: '完成队列 Completion Queue (CQ)',
+    },
+  },
+};
+function t(lang, path, vars = null) {
+  const parts = path.split('.');
+  let node = I18N[lang] || I18N.en;
+  for (const p of parts) {
+    node = node && node[p];
+  }
+  let text = typeof node === 'string' ? node : path;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) {
+      text = text.replaceAll(`{${k}}`, String(v));
+    }
+  }
+  return text;
+}
+
+__exports.I18N = I18N;
+__exports.t = t;
+
+  };
+
+  __defs['./sim-tcp.js'] = function(__exports, __require) {
+// =========================================================================
+// Lab 1 Engine: TCP Congestion Control Showdown (CUBIC vs BBR)
+// Deterministic discrete-time bottleneck link & router queue simulator.
+// =========================================================================
+
+const MSS_BYTES = 1460;
+const MSS_BITS = MSS_BYTES * 8;
+const DT_SEC = 0.05; // 50 ms per simulation tick
+const CUBIC_C = 0.4;
+const CUBIC_BETA = 0.7;
+const BBR_HIGH_GAIN = 2.89;
+const BBR_DRAIN_GAIN = 1 / 2.89;
+const BBR_PROBE_CYCLE = [1.25, 0.75, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0];
+const MAX_HISTORY = 120;
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+class TcpShowdownSim {
+  constructor(opts = {}) {
+    this.seed = opts.seed ?? 4201;
+    this.preset = opts.preset ?? 'bufferbloat';
+    this.bwMbps = opts.bwMbps ?? 100;
+    this.rtpropMs = opts.rtpropMs ?? 40;
+    this.bufBdpMult = opts.bufBdpMult ?? 6.0;
+    this.lossPct = opts.lossPct ?? 0.0;
+    this.scheduledBwDrop = opts.scheduledBwDrop ?? null;
+    this.reset();
+  }
+
+  reset() {
+    this.rng = mulberry32(this.seed);
+    this.tick = 0;
+    this.timeSec = 0;
+    this.history = [];
+    this.events = [];
+
+    const bdp = this.bdpPkts();
+    this.cubic = {
+      cwnd: Math.max(10, Math.min(20, bdp * 0.15)),
+      ssthresh: Math.max(64, bdp * 10),
+      wMax: 0,
+      lastWMax: 0,
+      epochStartSec: 0,
+      inSlowStart: true,
+      lossCooldownSec: 0,
+      queuePkts: 0,
+      goodputMbps: 0,
+      rttMs: this.rtpropMs,
+      queueDelayMs: 0,
+      tailDrops: 0,
+      randDrops: 0,
+      droppedThisTick: false,
+      dropKind: null,
+      inflightPkts: 10,
+    };
+
+    this.bbr = {
+      state: 'STARTUP',
+      btlBwPktsPerSec: Math.max(400, this.bwPktsPerSec() * 0.12),
+      bwWindow: [],
+      rtpropSec: this.rtpropMs / 1000,
+      minRttStampSec: 0,
+      pacingGain: BBR_HIGH_GAIN,
+      cwndGain: BBR_HIGH_GAIN,
+      cwnd: Math.max(10, bdp * 0.25),
+      cycleIdx: 0,
+      cycleTimerSec: 0,
+      probeRttEndSec: 0,
+      fullBw: 0,
+      fullBwCount: 0,
+      roundTimerSec: 0,
+      queuePkts: 0,
+      goodputMbps: 0,
+      rttMs: this.rtpropMs,
+      queueDelayMs: 0,
+      tailDrops: 0,
+      randDrops: 0,
+      droppedThisTick: false,
+      dropKind: null,
+      inflightPkts: 10,
+    };
+
+    this.logEvent('info', `Link ready: ${this.bwMbps} Mbps, RTprop ${this.rtpropMs} ms, Buffer ${this.bufBdpMult}× BDP, Loss ${this.lossPct.toFixed(1)}%`);
+  }
+
+  applyPreset(name) {
+    this.preset = name;
+    this.scheduledBwDrop = null;
+    if (name === 'bufferbloat') {
+      this.bwMbps = 100;
+      this.rtpropMs = 40;
+      this.bufBdpMult = 6.0;
+      this.lossPct = 0.0;
+    } else if (name === 'wanLoss') {
+      this.bwMbps = 100;
+      this.rtpropMs = 40;
+      this.bufBdpMult = 2.0;
+      this.lossPct = 2.0;
+    } else if (name === 'bwDrop') {
+      this.bwMbps = 100;
+      this.rtpropMs = 40;
+      this.bufBdpMult = 4.0;
+      this.lossPct = 0.0;
+      this.scheduledBwDrop = { atTick: 45, targetBwMbps: 40, triggered: false };
+    } else {
+      this.bwMbps = 100;
+      this.rtpropMs = 30;
+      this.bufBdpMult = 1.5;
+      this.lossPct = 0.2;
+    }
+    this.reset();
+    // Warm up 20 ticks for immediate visual clarity on preset switch
+    this.stepMany(20);
+  }
+
+  setParams({ bwMbps, rtpropMs, bufBdpMult, lossPct }) {
+    if (bwMbps !== undefined) this.bwMbps = Math.max(10, Math.min(300, Number(bwMbps)));
+    if (rtpropMs !== undefined) {
+      this.rtpropMs = Math.max(5, Math.min(200, Number(rtpropMs)));
+      this.bbr.rtpropSec = this.rtpropMs / 1000;
+    }
+    if (bufBdpMult !== undefined) this.bufBdpMult = Math.max(0.5, Math.min(8, Number(bufBdpMult)));
+    if (lossPct !== undefined) this.lossPct = Math.max(0, Math.min(5, Number(lossPct)));
+  }
+
+  bwPktsPerSec() {
+    return (this.bwMbps * 1e6) / MSS_BITS;
+  }
+
+  bdpPkts() {
+    return Math.max(4, this.bwPktsPerSec() * (this.rtpropMs / 1000));
+  }
+
+  bufPkts() {
+    return Math.max(6, this.bdpPkts() * this.bufBdpMult);
+  }
+
+  logEvent(level, msg) {
+    this.events.unshift({ tick: this.tick, level, msg });
+    if (this.events.length > 24) this.events.length = 24;
+  }
+
+  stepMany(n) {
+    for (let i = 0; i < n; i++) this.step();
+  }
+
+  step() {
+    this.tick += 1;
+    this.timeSec = +(this.tick * DT_SEC).toFixed(3);
+
+    if (this.scheduledBwDrop && !this.scheduledBwDrop.triggered && this.tick >= this.scheduledBwDrop.atTick) {
+      this.scheduledBwDrop.triggered = true;
+      const prev = this.bwMbps;
+      this.bwMbps = this.scheduledBwDrop.targetBwMbps;
+      this.logEvent('warn', `Bottleneck bandwidth dropped ${prev} → ${this.bwMbps} Mbps`);
+    }
+
+    const randA = this.rng();
+    const randB = this.rng();
+    this._stepCubic(randA);
+    this._stepBbr(randB);
+
+    this.history.push({
+      tick: this.tick,
+      bwMbps: this.bwMbps,
+      rtpropMs: this.rtpropMs,
+      cubicGoodput: this.cubic.goodputMbps,
+      bbrGoodput: this.bbr.goodputMbps,
+      cubicRtt: this.cubic.rttMs,
+      bbrRtt: this.bbr.rttMs,
+      cubicQFill: Math.min(1, this.cubic.queuePkts / this.bufPkts()),
+      bbrQFill: Math.min(1, this.bbr.queuePkts / this.bufPkts()),
+      cubicDrop: this.cubic.droppedThisTick,
+      bbrDrop: this.bbr.droppedThisTick,
+    });
+    if (this.history.length > MAX_HISTORY) this.history.shift();
+  }
+
+  _stepCubic(uRand) {
+    const c = this.cubic;
+    const capPktsPerSec = this.bwPktsPerSec();
+    const capTick = capPktsPerSec * DT_SEC;
+    const bufMax = this.bufPkts();
+    const rtpropSec = this.rtpropMs / 1000;
+
+    // Current RTT includes standing router queue delay
+    const qDelaySec = c.queuePkts / capPktsPerSec;
+    const rttSec = rtpropSec + qDelaySec;
+    const roundsThisTick = DT_SEC / rttSec;
+
+    // Sender injects packets at cwnd / RTT
+    const sent = (c.cwnd / rttSec) * DT_SEC;
+    const available = c.queuePkts + sent;
+    const drained = Math.min(available, capTick);
+    let nextQ = available - drained;
+
+    let tailDrop = 0;
+    if (nextQ > bufMax) {
+      tailDrop = nextQ - bufMax;
+      nextQ = bufMax;
+    }
+    c.queuePkts = nextQ;
+
+    // Random non-congestion loss probability across delivered stream
+    const lossProb = this.lossPct / 100;
+    let randLossEvent = false;
+    let randDropPkts = 0;
+    if (lossProb > 0 && drained > 0) {
+      // Exact probability of >=1 packet lost in this tick: 1 - (1-p)^drained
+      const pAny = 1 - Math.pow(1 - lossProb, Math.min(drained, 400));
+      randDropPkts = drained * lossProb;
+      if (uRand < pAny) {
+        randLossEvent = true;
+        c.randDrops += Math.max(1, Math.round(randDropPkts));
+      }
+    }
+
+    const goodDelivered = Math.max(0, drained - randDropPkts);
+    c.goodputMbps = +((goodDelivered / DT_SEC) * MSS_BITS / 1e6).toFixed(2);
+    c.queueDelayMs = +((c.queuePkts / capPktsPerSec) * 1000).toFixed(1);
+    c.rttMs = +(this.rtpropMs + c.queueDelayMs).toFixed(1);
+    c.inflightPkts = Math.round(Math.min(c.cwnd, this.bdpPkts() + c.queuePkts));
+
+    c.droppedThisTick = false;
+    c.dropKind = null;
+    const hasTailDrop = tailDrop > 0.5;
+    if (hasTailDrop) c.tailDrops += Math.round(tailDrop);
+
+    if ((hasTailDrop || randLossEvent) && this.timeSec >= c.lossCooldownSec) {
+      // RFC 8312 multiplicative decrease
+      if (c.cwnd < c.lastWMax) {
+        c.wMax = c.cwnd * ((1 + CUBIC_BETA) / 2); // fast convergence
+      } else {
+        c.wMax = c.cwnd;
+      }
+      c.lastWMax = c.cwnd;
+      c.cwnd = Math.max(4, c.cwnd * CUBIC_BETA);
+      c.ssthresh = c.cwnd;
+      c.inSlowStart = false;
+      c.epochStartSec = this.timeSec;
+      c.lossCooldownSec = this.timeSec + Math.max(DT_SEC, rttSec);
+      c.droppedThisTick = true;
+      c.dropKind = hasTailDrop ? 'tail' : 'random';
+      if (this.tick % 4 === 0 || hasTailDrop) {
+        this.logEvent(
+          'err',
+          hasTailDrop
+            ? `CUBIC tail-drop (queue full ${Math.round(c.queuePkts)} pkts) → cwnd×0.7 = ${Math.round(c.cwnd)}`
+            : `CUBIC hit random loss (${this.lossPct}%) → cwnd×0.7 = ${Math.round(c.cwnd)}`
+        );
+      }
+    } else if (c.inSlowStart) {
+      // Exponential slow start: cwnd doubles every RTT
+      c.cwnd = Math.min(c.ssthresh, c.cwnd * Math.pow(2, Math.min(roundsThisTick, 1.2)));
+      if (c.cwnd >= c.ssthresh) {
+        c.inSlowStart = false;
+        c.wMax = c.cwnd;
+        c.epochStartSec = this.timeSec;
+      }
+    } else {
+      // RFC 8312 W_cubic(t) = C * (t - K)^3 + W_max
+      const t = this.timeSec - c.epochStartSec + rttSec;
+      const K = Math.cbrt((c.wMax * (1 - CUBIC_BETA)) / CUBIC_C);
+      const wCubic = CUBIC_C * Math.pow(t - K, 3) + c.wMax;
+      // TCP-friendly Reno estimate
+      const wEst = c.wMax * CUBIC_BETA + (3 * (1 - CUBIC_BETA) / (1 + CUBIC_BETA)) * (t / rttSec);
+      const target = Math.max(wCubic, wEst);
+      const stepDelta = target > c.cwnd ? ((target - c.cwnd) / c.cwnd) * Math.max(1, c.cwnd * roundsThisTick) : 0.5 * roundsThisTick;
+      c.cwnd = Math.max(4, c.cwnd + Math.min(stepDelta, 40));
+    }
+  }
+
+  _stepBbr(uRand) {
+    const b = this.bbr;
+    const capPktsPerSec = this.bwPktsPerSec();
+    const capTick = capPktsPerSec * DT_SEC;
+    const bufMax = this.bufPkts();
+    const rtpropSec = this.rtpropMs / 1000;
+
+    // Periodic ProbeRTT every 5.5s (visualizable cadence)
+    if (b.state === 'PROBE_BW' && this.timeSec - b.minRttStampSec >= 5.5) {
+      b.state = 'PROBE_RTT';
+      b.probeRttEndSec = this.timeSec + 0.20;
+      b.pacingGain = 1.0;
+      b.cwndGain = 0.25;
+      this.logEvent('info', 'BBR entered PROBE_RTT (inflight capped to 4 pkts for 200ms)');
+    } else if (b.state === 'PROBE_RTT' && this.timeSec >= b.probeRttEndSec) {
+      b.state = 'PROBE_BW';
+      b.minRttStampSec = this.timeSec;
+      b.cycleIdx = 0;
+      b.cycleTimerSec = 0;
+      b.pacingGain = BBR_PROBE_CYCLE[0];
+      b.cwndGain = 2.0;
+    }
+
+    const qDelaySec = b.queuePkts / capPktsPerSec;
+    const rttSec = rtpropSec + qDelaySec;
+    const estBdp = Math.max(4, b.btlBwPktsPerSec * b.rtpropSec);
+
+    b.cwnd = b.state === 'PROBE_RTT' ? 4 : Math.max(8, b.cwndGain * estBdp);
+    const pacingRate = b.pacingGain * b.btlBwPktsPerSec;
+    const sentByPacing = pacingRate * DT_SEC;
+    const sentByCwnd = (b.cwnd / rttSec) * DT_SEC;
+    const sent = Math.min(sentByPacing, sentByCwnd);
+
+    const available = b.queuePkts + sent;
+    const drained = Math.min(available, capTick);
+    let nextQ = available - drained;
+
+    let tailDrop = 0;
+    if (nextQ > bufMax) {
+      tailDrop = nextQ - bufMax;
+      nextQ = bufMax;
+    }
+    b.queuePkts = nextQ;
+
+    const lossProb = this.lossPct / 100;
+    const randDropPkts = drained * lossProb;
+    b.droppedThisTick = tailDrop > 0.5 || (lossProb > 0 && uRand < lossProb * 6);
+    b.dropKind = tailDrop > 0.5 ? 'tail' : (b.droppedThisTick ? 'random' : null);
+    if (tailDrop > 0.5) b.tailDrops += Math.round(tailDrop);
+    if (randDropPkts > 0) b.randDrops += Math.round(randDropPkts);
+
+    // BBR measures bottleneck delivery rate (unperturbed by non-congestion random loss)
+    const deliveredRate = drained / DT_SEC;
+    b.bwWindow.push(deliveredRate);
+    if (b.bwWindow.length > 10) b.bwWindow.shift();
+    b.btlBwPktsPerSec = Math.max(200, ...b.bwWindow);
+
+    // Refresh RTprop when queue is nearly empty
+    if (rttSec < b.rtpropSec) {
+      b.rtpropSec = rttSec;
+      b.minRttStampSec = this.timeSec;
+    }
+
+    // BBR state machine transitions
+    b.roundTimerSec += DT_SEC;
+    if (b.state === 'STARTUP') {
+      b.pacingGain = BBR_HIGH_GAIN;
+      b.cwndGain = BBR_HIGH_GAIN;
+      if (b.roundTimerSec >= Math.max(DT_SEC, rttSec)) {
+        b.roundTimerSec = 0;
+        if (b.btlBwPktsPerSec >= b.fullBw * 1.22) {
+          b.fullBw = b.btlBwPktsPerSec;
+          b.fullBwCount = 0;
+        } else {
+          b.fullBwCount += 1;
+        }
+        if (b.fullBwCount >= 3) {
+          b.state = 'DRAIN';
+          b.pacingGain = BBR_DRAIN_GAIN;
+          b.cwndGain = 2.0;
+          this.logEvent('ok', `BBR exited STARTUP → DRAIN (est BtlBw ${(b.btlBwPktsPerSec * MSS_BITS / 1e6).toFixed(1)} Mbps)`);
+        }
+      }
+    } else if (b.state === 'DRAIN') {
+      b.pacingGain = BBR_DRAIN_GAIN;
+      b.cwndGain = 2.0;
+      if (b.queuePkts <= Math.max(2, estBdp * 0.12)) {
+        b.state = 'PROBE_BW';
+        b.cycleIdx = 2; // settle into 1.0× cruising
+        b.cycleTimerSec = 0;
+        b.pacingGain = BBR_PROBE_CYCLE[b.cycleIdx];
+        b.minRttStampSec = this.timeSec;
+        this.logEvent('ok', 'BBR entered PROBE_BW (cruising near 1× BDP, minimal queue)');
+      }
+    } else if (b.state === 'PROBE_BW') {
+      b.cycleTimerSec += DT_SEC;
+      const phaseDuration = Math.max(0.15, b.rtpropSec * 2.5);
+      if (b.cycleTimerSec >= phaseDuration) {
+        b.cycleTimerSec = 0;
+        b.cycleIdx = (b.cycleIdx + 1) % BBR_PROBE_CYCLE.length;
+      }
+      b.pacingGain = BBR_PROBE_CYCLE[b.cycleIdx];
+      b.cwndGain = 2.0;
+    }
+
+    const goodDelivered = Math.max(0, drained - randDropPkts);
+    b.goodputMbps = +((goodDelivered / DT_SEC) * MSS_BITS / 1e6).toFixed(2);
+    b.queueDelayMs = +((b.queuePkts / capPktsPerSec) * 1000).toFixed(1);
+    b.rttMs = +(this.rtpropMs + b.queueDelayMs).toFixed(1);
+    b.inflightPkts = Math.round(Math.min(b.cwnd, this.bdpPkts() + b.queuePkts));
+  }
+
+  snapshot() {
+    const bufPkts = this.bufPkts();
+    const bdpPkts = this.bdpPkts();
+    return {
+      tick: this.tick,
+      timeSec: this.timeSec,
+      preset: this.preset,
+      bwMbps: this.bwMbps,
+      rtpropMs: this.rtpropMs,
+      bufBdpMult: this.bufBdpMult,
+      lossPct: this.lossPct,
+      bdpPkts: Math.round(bdpPkts),
+      bufPkts: Math.round(bufPkts),
+      cubic: {
+        ...this.cubic,
+        queueFillPct: Math.min(100, Math.round((this.cubic.queuePkts / bufPkts) * 100)),
+      },
+      bbr: {
+        ...this.bbr,
+        queueFillPct: Math.min(100, Math.round((this.bbr.queuePkts / bufPkts) * 100)),
+        btlBwMbps: +((this.bbr.btlBwPktsPerSec * MSS_BITS) / 1e6).toFixed(1),
+      },
+      history: this.history,
+      events: this.events,
+    };
+  }
+}
+
+__exports.TcpShowdownSim = TcpShowdownSim;
+
+  };
+
+  __defs['./sim-accept.js'] = function(__exports, __require) {
+// =========================================================================
+// Lab 2 Engine: Linux TCP Accept Pipeline & TIME_WAIT Ephemeral Port Pool
+// Models SYN Queue (tcp_max_syn_backlog), Accept Queue (somaxconn),
+// tcp_syncookies, slow app accept(), and 60s TIME_WAIT (28,232 ports).
+// =========================================================================
+const EPHEMERAL_PORT_POOL = 28232; // Linux default 32768..60999
+const TIME_WAIT_MSL_SEC = 60;
+const MAX_HISTORY = 80;
+class TcpAcceptSim {
+  constructor(opts = {}) {
+    this.preset = opts.preset ?? 'healthy';
+    this.reqRate = opts.reqRate ?? 600;
+    this.appAcceptRate = opts.appAcceptRate ?? 1800;
+    this.synQueueMax = opts.synQueueMax ?? 256;
+    this.acceptQueueMax = opts.acceptQueueMax ?? 128;
+    this.synFloodRate = opts.synFloodRate ?? 0;
+    this.syncookies = opts.syncookies ?? false;
+    this.keepAlive = opts.keepAlive ?? true;
+    this.reset();
+  }
+
+  reset() {
+    this.tick = 0; // 1 tick = 1 virtual second
+    this.synQueueLegit = 0;
+    this.synQueueSpoof = 0;
+    this.acceptQueue = 0;
+    this.activeConns = this.keepAlive ? Math.min(160, Math.max(16, Math.round(this.reqRate / 10))) : 0;
+
+    this.twBuckets = new Array(TIME_WAIT_MSL_SEC).fill(0);
+    this.timeWaitPorts = 0;
+
+    // Cumulative & per-tick telemetry
+    this.listenOverflows = 0;
+    this.listenDrops = 0;
+    this.synQueueDrops = 0;
+    this.syncookiesSent = 0;
+    this.eaddrnotavail = 0;
+    this.acceptedTotal = 0;
+
+    this.listenDropsRate = 0;
+    this.synDropsRate = 0;
+    this.eaddrRate = 0;
+    this.acceptedRate = 0;
+    this.syncookiesRate = 0;
+    this.serverCpuPct = 18;
+    this.clientRetransmitMs = 0;
+
+    this.history = [];
+    this.events = [];
+    this.logEvent('info', `Socket listening: syn_backlog=${this.synQueueMax}, somaxconn=${this.acceptQueueMax}, ephemeral_ports=${EPHEMERAL_PORT_POOL}`);
+  }
+
+  applyPreset(name) {
+    this.preset = name;
+    if (name === 'healthy') {
+      this.reqRate = 600;
+      this.appAcceptRate = 1800;
+      this.synFloodRate = 0;
+      this.syncookies = false;
+      this.keepAlive = true;
+      this.reset();
+      this.stepMany(12);
+    } else if (name === 'slowAccept') {
+      this.reqRate = 950;
+      this.appAcceptRate = 180;
+      this.synFloodRate = 0;
+      this.syncookies = false;
+      this.keepAlive = false;
+      this.reset();
+      this.stepMany(14);
+    } else if (name === 'synFlood') {
+      this.reqRate = 550;
+      this.appAcceptRate = 1600;
+      this.synFloodRate = 3600;
+      this.syncookies = false;
+      this.keepAlive = true;
+      this.reset();
+      this.stepMany(12);
+    } else if (name === 'timeWaitStorm') {
+      this.reqRate = 1500;
+      this.appAcceptRate = 2500;
+      this.synFloodRate = 0;
+      this.syncookies = false;
+      this.keepAlive = false;
+      this.reset();
+      this.stepMany(26);
+    }
+  }
+
+  setParams({ reqRate, appAcceptRate, synFloodRate, syncookies, keepAlive }) {
+    if (reqRate !== undefined) this.reqRate = Math.max(50, Math.min(4000, Number(reqRate)));
+    if (appAcceptRate !== undefined) this.appAcceptRate = Math.max(50, Math.min(4000, Number(appAcceptRate)));
+    if (synFloodRate !== undefined) this.synFloodRate = Math.max(0, Math.min(6000, Number(synFloodRate)));
+    if (syncookies !== undefined) {
+      const changed = this.syncookies !== Boolean(syncookies);
+      this.syncookies = Boolean(syncookies);
+      if (changed) {
+        this.logEvent(this.syncookies ? 'ok' : 'warn', `sysctl net.ipv4.tcp_syncookies = ${this.syncookies ? 1 : 0}`);
+      }
+    }
+    if (keepAlive !== undefined) {
+      const changed = this.keepAlive !== Boolean(keepAlive);
+      this.keepAlive = Boolean(keepAlive);
+      if (changed) {
+        this.logEvent(
+          this.keepAlive ? 'ok' : 'warn',
+          this.keepAlive
+            ? 'HTTP Keep-Alive Pool ON → reusing persistent sockets, TIME_WAIT draining'
+            : 'HTTP Keep-Alive OFF → short-lived TCP connection per request!'
+        );
+      }
+    }
+  }
+
+  logEvent(level, msg) {
+    this.events.unshift({ tick: this.tick, level, msg });
+    if (this.events.length > 24) this.events.length = 24;
+  }
+
+  stepMany(n) {
+    for (let i = 0; i < n; i++) this.step();
+  }
+
+  step() {
+    this.tick += 1;
+
+    // 1. Expire TIME_WAIT sockets that have waited full 60s (2MSL)
+    const slot = this.tick % TIME_WAIT_MSL_SEC;
+    const expiredTw = this.twBuckets[slot];
+    this.twBuckets[slot] = 0;
+    this.timeWaitPorts = Math.max(0, this.timeWaitPorts - expiredTw);
+
+    // 2. Determine how many brand-new TCP connections clients try to open this second
+    const poolTarget = Math.min(180, Math.max(16, Math.round(this.reqRate / 10)));
+    const newTcpAttempt = this.keepAlive
+      ? Math.max(4, Math.round(this.reqRate * 0.02)) // ~2% connection churn with Keep-Alive
+      : this.reqRate;
+
+    // 3. Ephemeral port allocation check (ip_local_port_range 32768-60999 = 28,232)
+    const usedPorts = this.timeWaitPorts + this.activeConns + this.acceptQueue + this.synQueueLegit;
+    const freePorts = Math.max(0, EPHEMERAL_PORT_POOL - usedPorts);
+    const admittedClientSyns = Math.min(newTcpAttempt, freePorts);
+    const eaddrNow = newTcpAttempt - admittedClientSyns;
+    this.eaddrRate = eaddrNow;
+    this.eaddrnotavail += eaddrNow;
+
+    if (eaddrNow > 0 && (this.tick % 4 === 0 || this.eaddrnotavail === eaddrNow)) {
+      this.logEvent('err', `EADDRNOTAVAIL ×${eaddrNow}/s — ${this.timeWaitPorts}/${EPHEMERAL_PORT_POOL} ports locked in TIME_WAIT`);
+    }
+
+    // 4. SYN Queue (tcp_max_syn_backlog): half-open SYN_RECV entries.
+    // Legitimate 3-way handshakes complete in ~25ms (low concurrent occupancy),
+    // whereas spoofed SYN-flood packets never ACK and linger for seconds.
+    this.synQueueSpoof = Math.floor(this.synQueueSpoof * 0.80);
+
+    const legitOccupancyFactor = 0.04; // ~40ms average handshake residence time
+    const desiredLegitSlots = Math.max(1, Math.ceil(admittedClientSyns * legitOccupancyFactor));
+    const synFree = Math.max(0, this.synQueueMax - this.synQueueSpoof);
+
+    let legitAdmittedRatio = 1.0;
+    if (this.synFloodRate > 0) {
+      // Flood packets arrive continuously and occupy free SYN backlog slots
+      const spoofInflow = Math.round(this.synFloodRate * 0.12);
+      this.synQueueSpoof = Math.min(this.synQueueMax, this.synQueueSpoof + spoofInflow);
+      const remainingForLegit = Math.max(0, this.synQueueMax - this.synQueueSpoof);
+      legitAdmittedRatio = Math.min(1, remainingForLegit / desiredLegitSlots);
+    } else {
+      legitAdmittedRatio = Math.min(1, synFree / desiredLegitSlots);
+    }
+
+    const legitQueued = Math.round(admittedClientSyns * legitAdmittedRatio);
+    const legitOverflow = Math.max(0, admittedClientSyns - legitQueued);
+    this.synQueueLegit = Math.min(
+      Math.max(0, this.synQueueMax - this.synQueueSpoof),
+      Math.round(legitQueued * legitOccupancyFactor)
+    );
+
+    let synDropsNow = 0;
+    let cookiesNow = 0;
+    let completedHandshakes = legitQueued;
+
+    if (legitOverflow > 0) {
+      if (this.syncookies) {
+        cookiesNow = legitOverflow;
+        this.syncookiesSent += cookiesNow;
+        completedHandshakes += cookiesNow; // Stateless cookie bypasses SYN queue
+      } else {
+        synDropsNow = legitOverflow;
+        this.synQueueDrops += synDropsNow;
+      }
+    }
+    this.synDropsRate = synDropsNow;
+    this.syncookiesRate = cookiesNow;
+
+    if (synDropsNow > 0 && this.tick % 4 === 0) {
+      this.logEvent('err', `SYN Queue full (${this.synQueueSpoof + this.synQueueLegit}/${this.synQueueMax}) → dropped ${synDropsNow} legit SYNs`);
+    } else if (cookiesNow > 0 && this.tick % 6 === 0) {
+      this.logEvent('ok', `SYN Cookies bypassed full SYN Queue for ${cookiesNow} legit clients`);
+    }
+
+    // 5. Accept Queue (min(listen_backlog, net.core.somaxconn))
+    const totalPendingAccept = this.acceptQueue + completedHandshakes;
+    const acceptedNow = Math.min(totalPendingAccept, this.appAcceptRate);
+    let remainingInAcceptQ = totalPendingAccept - acceptedNow;
+    let listenDropsNow = 0;
+
+    if (remainingInAcceptQ > this.acceptQueueMax) {
+      listenDropsNow = remainingInAcceptQ - this.acceptQueueMax;
+      remainingInAcceptQ = this.acceptQueueMax;
+    }
+
+    this.acceptQueue = remainingInAcceptQ;
+    this.listenDropsRate = listenDropsNow;
+    this.listenDrops += listenDropsNow;
+    this.listenOverflows += listenDropsNow;
+    this.acceptedRate = acceptedNow;
+    this.acceptedTotal += acceptedNow;
+
+    if (listenDropsNow > 0 && (this.tick % 4 === 0 || this.listenDrops === listenDropsNow)) {
+      this.logEvent('err', `ListenOverflows/ListenDrops +${listenDropsNow}/s — Accept Queue 100% (${this.acceptQueue}/${this.acceptQueueMax})`);
+    }
+
+    // 6. Active connections & transition to 60s TIME_WAIT on close
+    if (this.keepAlive) {
+      // Pool stabilizes smoothly around poolTarget; only churn enters TIME_WAIT
+      this.activeConns = Math.round(this.activeConns * 0.65 + poolTarget * 0.35);
+      const closedIntoTw = Math.min(acceptedNow, Math.max(0, newTcpAttempt));
+      this.twBuckets[slot] = closedIntoTw;
+      this.timeWaitPorts += closedIntoTw;
+    } else {
+      // Short-lived HTTP/1.1: each accepted connection completes & immediately closes into TIME_WAIT
+      this.activeConns = Math.max(0, Math.round(acceptedNow * 0.08));
+      const closedIntoTw = acceptedNow;
+      this.twBuckets[slot] = closedIntoTw;
+      this.timeWaitPorts += closedIntoTw;
+    }
+
+    // Realistic server CPU %: stays low (~18%) when accept() is single-threaded/blocked!
+    this.serverCpuPct = Math.min(95, Math.max(8, Math.round(10 + (acceptedNow / 2400) * 65 + (this.synFloodRate > 0 ? 12 : 0))));
+    this.clientRetransmitMs = listenDropsNow > 0 ? 3000 : (synDropsNow > 0 ? 1000 : 0);
+
+    this.history.push({
+      tick: this.tick,
+      acceptQPct: Math.round((this.acceptQueue / this.acceptQueueMax) * 100),
+      synQPct: Math.min(100, Math.round(((this.synQueueSpoof + this.synQueueLegit) / this.synQueueMax) * 100)),
+      twPct: Math.min(100, +((this.timeWaitPorts / EPHEMERAL_PORT_POOL) * 100).toFixed(1)),
+      listenDropsRate: this.listenDropsRate,
+      synDropsRate: this.synDropsRate,
+      eaddrRate: this.eaddrRate,
+    });
+    if (this.history.length > MAX_HISTORY) this.history.shift();
+  }
+
+  snapshot() {
+    const synQueueUsed = Math.min(this.synQueueMax, this.synQueueSpoof + this.synQueueLegit);
+    const usedPorts = Math.min(EPHEMERAL_PORT_POOL, this.timeWaitPorts + this.activeConns + this.acceptQueue + this.synQueueLegit);
+    const freePorts = Math.max(0, EPHEMERAL_PORT_POOL - usedPorts);
+    return {
+      tick: this.tick,
+      preset: this.preset,
+      reqRate: this.reqRate,
+      appAcceptRate: this.appAcceptRate,
+      synFloodRate: this.synFloodRate,
+      syncookies: this.syncookies,
+      keepAlive: this.keepAlive,
+      synQueueUsed,
+      synQueueSpoof: this.synQueueSpoof,
+      synQueueLegit: this.synQueueLegit,
+      synQueueMax: this.synQueueMax,
+      acceptQueue: this.acceptQueue,
+      acceptQueueMax: this.acceptQueueMax,
+      activeConns: this.activeConns,
+      timeWaitPorts: this.timeWaitPorts,
+      ephemeralPoolMax: EPHEMERAL_PORT_POOL,
+      freePorts,
+      listenOverflows: this.listenOverflows,
+      listenDrops: this.listenDrops,
+      synQueueDrops: this.synQueueDrops,
+      syncookiesSent: this.syncookiesSent,
+      eaddrnotavail: this.eaddrnotavail,
+      listenDropsRate: this.listenDropsRate,
+      synDropsRate: this.synDropsRate,
+      eaddrRate: this.eaddrRate,
+      acceptedRate: this.acceptedRate,
+      syncookiesRate: this.syncookiesRate,
+      serverCpuPct: this.serverCpuPct,
+      clientRetransmitMs: this.clientRetransmitMs,
+      history: this.history,
+      events: this.events,
+    };
+  }
+}
+
+__exports.EPHEMERAL_PORT_POOL = EPHEMERAL_PORT_POOL;
+__exports.TIME_WAIT_MSL_SEC = TIME_WAIT_MSL_SEC;
+__exports.TcpAcceptSim = TcpAcceptSim;
+
+  };
+
+  __defs['./sim-io.js'] = function(__exports, __require) {
+// =========================================================================
+// Lab 3 Engine: select/poll vs epoll (LT vs ET Starvation Trap) vs io_uring
+// Deterministic kernel multiplexing, edge-triggered hang reproduction,
+// and shared-memory SQ/CQ ring buffer batching simulator.
+// =========================================================================
+
+const SAMPLE_SOCKETS = 10;
+const RING_SIZE = 16;
+const READ_CHUNK_KB = 4;
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+class KernelIoSim {
+  constructor(opts = {}) {
+    this.seed = opts.seed ?? 9001;
+    this.preset = opts.preset ?? 'etTrap';
+    this.totalConns = opts.totalConns ?? 2000;
+    this.activeRatioPct = opts.activeRatioPct ?? 1.0;
+    this.epollMode = opts.epollMode ?? 'ET'; // 'LT' | 'ET'
+    this.drainToEagain = opts.drainToEagain ?? false;
+    this.uringBatch = opts.uringBatch ?? 16;
+    this.sqpoll = opts.sqpoll ?? false;
+    this.reset();
+  }
+
+  reset() {
+    this.rng = mulberry32(this.seed);
+    this.tick = 0;
+    this.scanCursor = 0;
+
+    // Visual bank of 10 sockets showing live kernel sk_buff & edge state
+    this.sockets = Array.from({ length: SAMPLE_SOCKETS }, (_, i) => ({
+      fd: 100 + i * 7,
+      recvBufKB: 0,
+      edgeArmed: false,
+      hung: false,
+      hungTicks: 0,
+      status: 'idle', // 'idle' | 'drained' | 'lt-rearm' | 'hung'
+      readsLastTick: 0,
+    }));
+
+    // io_uring SQ & CQ 16-slot shared rings
+    this.sqHead = 0;
+    this.sqTail = 0;
+    this.cqHead = 0;
+    this.cqTail = 0;
+    this.sqSlots = new Array(RING_SIZE).fill(null);
+    this.cqSlots = new Array(RING_SIZE).fill(null);
+
+    // Per-tick & cumulative metrics
+    this.activeK = this.computeActiveK();
+    this.ioOpsPerTick = Math.max(16, this.activeK * 2);
+    this.pollFdsScanned = this.totalConns;
+    this.pollKernelUs = 0;
+    this.pollCpuPct = 0;
+    this.pollSyscallsTick = 0;
+
+    this.epollFdsChecked = this.activeK;
+    this.epollKernelUs = 0;
+    this.epollSyscallsTick = 0;
+    this.epollTotalSyscalls = 0;
+    this.epollTotalOps = 0;
+    this.hungSockets = 0;
+
+    this.uringSyscallsTick = 0;
+    this.uringTotalSyscalls = 0;
+    this.uringTotalOps = 0;
+    this.uringKernelUs = 0;
+
+    this.events = [];
+    this.logEvent('info', `Initialized N=${this.totalConns} sockets, epoll=${this.epollMode}, drain=${this.drainToEagain ? 'EAGAIN' : 'PARTIAL(4KB)'}`);
+  }
+
+  computeActiveK() {
+    return Math.max(4, Math.round((this.totalConns * this.activeRatioPct) / 100));
+  }
+
+  applyPreset(name) {
+    this.preset = name;
+    if (name === 'c10k') {
+      this.totalConns = 10000;
+      this.activeRatioPct = 1.0;
+      this.epollMode = 'LT';
+      this.drainToEagain = true;
+      this.sqpoll = false;
+    } else if (name === 'etTrap') {
+      this.totalConns = 2000;
+      this.activeRatioPct = 1.0;
+      this.epollMode = 'ET';
+      this.drainToEagain = false;
+      this.sqpoll = false;
+    } else if (name === 'uringSqpoll') {
+      this.totalConns = 5000;
+      this.activeRatioPct = 2.0;
+      this.epollMode = 'ET';
+      this.drainToEagain = true;
+      this.sqpoll = true;
+    }
+    this.reset();
+    this.stepMany(6);
+  }
+
+  setParams({ totalConns, activeRatioPct, epollMode, drainToEagain, sqpoll }) {
+    if (totalConns !== undefined) this.totalConns = Math.max(100, Math.min(10000, Number(totalConns)));
+    if (activeRatioPct !== undefined) this.activeRatioPct = Math.max(0.5, Math.min(10, Number(activeRatioPct)));
+    if (epollMode !== undefined && (epollMode === 'LT' || epollMode === 'ET')) {
+      const changed = this.epollMode !== epollMode;
+      this.epollMode = epollMode;
+      if (changed) {
+        this.logEvent('info', `Switched epoll trigger mode → ${epollMode === 'ET' ? 'EPOLLET (Edge-Triggered)' : 'Level-Triggered (LT)'}`);
+        if (epollMode === 'LT') {
+          // Level-Triggered immediately wakes any socket with unread data!
+          for (const s of this.sockets) {
+            if (s.hung && s.recvBufKB > 0) {
+              s.hung = false;
+              s.hungTicks = 0;
+              s.status = 'lt-rearm';
+            }
+          }
+          this._recomputeHungCount();
+        }
+      }
+    }
+    if (drainToEagain !== undefined) {
+      const next = Boolean(drainToEagain);
+      if (next && !this.drainToEagain) {
+        this.rescueDrain();
+      } else {
+        this.drainToEagain = next;
+      }
+    }
+    if (sqpoll !== undefined) {
+      const changed = this.sqpoll !== Boolean(sqpoll);
+      this.sqpoll = Boolean(sqpoll);
+      if (changed) {
+        this.logEvent('ok', `io_uring IORING_SETUP_SQPOLL = ${this.sqpoll ? 'ON (0 syscalls)' : 'OFF (1 enter / 16 ops)'}`);
+      }
+    }
+  }
+
+  rescueDrain() {
+    this.drainToEagain = true;
+    let rescued = 0;
+    for (const s of this.sockets) {
+      if (s.hung || s.recvBufKB > 0) {
+        s.recvBufKB = 0;
+        s.edgeArmed = false;
+        s.hung = false;
+        s.hungTicks = 0;
+        s.status = 'drained';
+        rescued += 1;
+      }
+    }
+    this._recomputeHungCount();
+    this.logEvent('ok', `Enabled read() loop until EAGAIN → drained & rescued ${rescued} stalled sockets!`);
+  }
+
+  logEvent(level, msg) {
+    this.events.unshift({ tick: this.tick, level, msg });
+    if (this.events.length > 24) this.events.length = 24;
+  }
+
+  stepMany(n) {
+    for (let i = 0; i < n; i++) this.step();
+  }
+
+  _recomputeHungCount() {
+    const hungSample = this.sockets.filter((s) => s.hung).length;
+    if (hungSample === 0) {
+      this.hungSockets = 0;
+    } else {
+      const scale = Math.max(1, Math.round(this.activeK / SAMPLE_SOCKETS));
+      this.hungSockets = hungSample * scale;
+    }
+  }
+
+  step() {
+    this.tick += 1;
+    this.activeK = this.computeActiveK();
+    this.ioOpsPerTick = Math.max(16, this.activeK * 2); // RECV + SEND pair per active socket
+
+    // Advance select/poll visual scan sweep cursor across N FDs
+    this.scanCursor = (this.scanCursor + 2) % 20;
+
+    // 1. select / poll cost model: O(N) user<->kernel fd_set copy & linear scan
+    this.pollFdsScanned = this.totalConns;
+    this.pollSyscallsTick = 1 + this.ioOpsPerTick;
+    this.pollKernelUs = Math.round(this.totalConns * 0.21 + this.activeK * 1.5);
+    this.pollCpuPct = Math.min(99, Math.max(2, Math.round((this.pollKernelUs / 2400) * 100)));
+
+    // 2. epoll (LT vs ET) packet arrival + read behavior on sample sockets
+    let arrivalsThisTick = 0;
+    for (let i = 0; i < this.sockets.length; i++) {
+      const s = this.sockets[i];
+      s.readsLastTick = 0;
+
+      // Hung sockets represent request/response clients waiting for reply — no new packets arrive!
+      if (s.hung) {
+        s.hungTicks += 1;
+        continue;
+      }
+
+      // Deterministic arrival of multi-chunk 12KB or 8KB bursts onto ~3 sockets per tick
+      const hit = ((i + this.tick * 3) % 3 === 0) || this.rng() < 0.28;
+      if (hit && arrivalsThisTick < 4) {
+        arrivalsThisTick += 1;
+        const burstKB = (i + this.tick) % 2 === 0 ? 12 : 8;
+        s.recvBufKB = Math.min(24, s.recvBufKB + burstKB);
+        s.edgeArmed = true; // Kernel records 0->nonempty or new-packet edge
+      }
+
+      if (this.epollMode === 'LT') {
+        if (s.recvBufKB > 0) {
+          if (this.drainToEagain) {
+            s.readsLastTick = Math.ceil(s.recvBufKB / READ_CHUNK_KB) + 1; // +1 returns EAGAIN
+            s.recvBufKB = 0;
+            s.edgeArmed = false;
+            s.status = 'drained';
+          } else {
+            s.readsLastTick = 1;
+            s.recvBufKB = Math.max(0, s.recvBufKB - READ_CHUNK_KB);
+            s.status = s.recvBufKB > 0 ? 'lt-rearm' : 'drained';
+          }
+        } else {
+          s.status = 'idle';
+        }
+      } else {
+        // EPOLLET (Edge-Triggered): kernel notifies ONLY when edgeArmed is true!
+        if (s.edgeArmed && s.recvBufKB > 0) {
+          s.edgeArmed = false; // Edge consumed! Kernel will NOT fire again unless new packet arrives
+          if (this.drainToEagain) {
+            s.readsLastTick = Math.ceil(s.recvBufKB / READ_CHUNK_KB) + 1;
+            s.recvBufKB = 0;
+            s.hung = false;
+            s.hungTicks = 0;
+            s.status = 'drained';
+          } else {
+            // Classic EPOLLET Bug: app reads 1 chunk (4KB) and stops!
+            s.readsLastTick = 1;
+            s.recvBufKB = Math.max(0, s.recvBufKB - READ_CHUNK_KB);
+            if (s.recvBufKB > 0) {
+              s.hung = true;
+              s.hungTicks = 1;
+              s.status = 'hung';
+              this.logEvent('err', `fd=${s.fd} EPOLLET partial read(4KB): ${s.recvBufKB}KB stuck in sk_buff — NO EDGE WILL FIRE!`);
+            } else {
+              s.status = 'drained';
+            }
+          }
+        } else if (s.recvBufKB === 0) {
+          s.status = 'idle';
+        }
+      }
+    }
+
+    this._recomputeHungCount();
+
+    // epoll O(K) kernel cost & syscalls
+    const ltExtraWakeups = (this.epollMode === 'LT' && !this.drainToEagain) ? Math.round(this.activeK * 0.6) : 0;
+    this.epollFdsChecked = this.activeK + ltExtraWakeups;
+    this.epollSyscallsTick = 1 + this.ioOpsPerTick + ltExtraWakeups;
+    this.epollKernelUs = Math.round(6 + this.epollFdsChecked * 1.4);
+    this.epollTotalSyscalls += this.epollSyscallsTick;
+    this.epollTotalOps += this.ioOpsPerTick;
+
+    // 3. io_uring shared-memory SQ/CQ ring buffer batching
+    this.uringSyscallsTick = this.sqpoll ? 0 : Math.ceil(this.ioOpsPerTick / this.uringBatch);
+    this.uringTotalSyscalls += this.uringSyscallsTick;
+    this.uringTotalOps += this.ioOpsPerTick;
+    this.uringKernelUs = Math.round(3 + this.activeK * 0.45);
+
+    // Animate 16-slot SQ & CQ ring pointers (batching 16 ops per enter)
+    const batchVis = Math.min(RING_SIZE, 6);
+    for (let k = 0; k < batchVis; k++) {
+      const sqIdx = (this.sqTail + k) % RING_SIZE;
+      const opType = (this.tick + k) % 2 === 0 ? 'RECV' : 'SEND';
+      const fd = 100 + ((this.tick + k) % SAMPLE_SOCKETS) * 7;
+      this.sqSlots[sqIdx] = { op: opType, fd, state: 'submitted' };
+      const cqIdx = (this.cqTail + k) % RING_SIZE;
+      this.cqSlots[cqIdx] = { op: opType, fd, res: opType === 'RECV' ? '4096B' : 'OK' };
+    }
+    this.sqHead = (this.sqHead + batchVis) % RING_SIZE;
+    this.sqTail = (this.sqTail + batchVis) % RING_SIZE;
+    this.cqHead = (this.cqHead + batchVis) % RING_SIZE;
+    this.cqTail = (this.cqTail + batchVis) % RING_SIZE;
+  }
+
+  snapshot() {
+    const epollSyscallsPerOp = this.epollTotalOps > 0 ? +(this.epollTotalSyscalls / this.epollTotalOps).toFixed(3) : 1.06;
+    const uringSyscallsPerOp = this.uringTotalOps > 0 ? +(this.uringTotalSyscalls / this.uringTotalOps).toFixed(3) : (this.sqpoll ? 0 : 0.063);
+    const epollPer16 = Math.ceil(epollSyscallsPerOp * 16);
+    const uringPer16 = this.sqpoll ? 0 : Math.max(1, Math.round(uringSyscallsPerOp * 16));
+    return {
+      tick: this.tick,
+      preset: this.preset,
+      totalConns: this.totalConns,
+      activeRatioPct: this.activeRatioPct,
+      activeK: this.activeK,
+      ioOpsPerTick: this.ioOpsPerTick,
+      epollMode: this.epollMode,
+      drainToEagain: this.drainToEagain,
+      uringBatch: this.uringBatch,
+      sqpoll: this.sqpoll,
+      scanCursor: this.scanCursor,
+      pollFdsScanned: this.pollFdsScanned,
+      pollKernelUs: this.pollKernelUs,
+      pollCpuPct: this.pollCpuPct,
+      pollSyscallsTick: this.pollSyscallsTick,
+      epollFdsChecked: this.epollFdsChecked,
+      epollKernelUs: this.epollKernelUs,
+      epollSyscallsTick: this.epollSyscallsTick,
+      epollSyscallsPerOp,
+      epollPer16,
+      hungSockets: this.hungSockets,
+      uringSyscallsTick: this.uringSyscallsTick,
+      uringSyscallsPerOp,
+      uringPer16,
+      uringKernelUs: this.uringKernelUs,
+      sockets: this.sockets.map((s) => ({ ...s })),
+      sqHead: this.sqHead,
+      sqTail: this.sqTail,
+      cqHead: this.cqHead,
+      cqTail: this.cqTail,
+      sqSlots: this.sqSlots,
+      cqSlots: this.cqSlots,
+      events: this.events,
+    };
+  }
+}
+
+__exports.KernelIoSim = KernelIoSim;
+
+  };
+
+  __defs['./render-tcp.js'] = function(__exports, __require) {
+// =========================================================================
+// Lab 1 SVG Renderers: Bottleneck Pipe + Dual Scrolling Charts (CUBIC vs BBR)
+// =========================================================================
+const { t } = __require('./i18n.js');
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function renderTrack(y, label, accent, flow, snap, lang, isBbr) {
+  const qPct = flow.queueFillPct;
+  const qColor = qPct >= 80 ? 'var(--red)' : qPct >= 45 ? 'var(--amber)' : accent;
+  const bdpRatio = Math.min(1, 1 / Math.max(0.5, snap.bufBdpMult));
+  const qBarW = 242;
+  const qFillW = Math.max(2, Math.round((qPct / 100) * qBarW));
+  const bdpMarkerX = 264 + Math.round(bdpRatio * qBarW);
+
+  const stateTag = isBbr
+    ? `${flow.state} (${flow.pacingGain.toFixed(2)}×)`
+    : (flow.inSlowStart ? 'SLOW START' : 'CUBIC CA');
+
+  // Animated packet pills inside the bottleneck pipe (x: 562..906)
+  const pipeX = 560;
+  const pipeW = 352;
+  const fillRatio = Math.min(1, flow.goodputMbps / Math.max(1, snap.bwMbps));
+  const pktCount = Math.max(2, Math.round(fillRatio * 10));
+  const phase = (snap.tick * 17) % 36;
+  let pktSvg = '';
+  for (let i = 0; i < pktCount; i++) {
+    const px = pipeX + 10 + ((i * 34 + phase) % (pipeW - 28));
+    const isDropDot = flow.droppedThisTick && i === pktCount - 1;
+    pktSvg += `<rect x="${px}" y="${y + 42}" width="18" height="14" rx="3" fill="${isDropDot ? 'var(--red)' : accent}" opacity="${isDropDot ? '1' : '0.88'}" />`;
+  }
+
+  const dropLabel = flow.droppedThisTick
+    ? `<rect x="${pipeX + pipeW - 96}" y="${y + 12}" width="88" height="18" rx="4" fill="var(--red-soft)" stroke="var(--red-border)" />
+       <text x="${pipeX + pipeW - 52}" y="${y + 24}" text-anchor="middle" font-size="10" font-weight="700" font-family="var(--font-mono)" fill="var(--red)">${flow.dropKind === 'tail' ? 'TAIL DROP' : 'RAND LOSS'}</text>`
+    : '';
+
+  const rttColor = flow.rttMs > snap.rtpropMs * 2.2 ? 'var(--red)' : (flow.rttMs > snap.rtpropMs * 1.4 ? 'var(--amber)' : accent);
+
+  return `
+    <!-- Track container -->
+    <rect x="10" y="${y}" width="1140" height="96" rx="9" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" />
+
+    <!-- 1. Sender Card -->
+    <rect x="20" y="${y + 10}" width="214" height="76" rx="7" fill="var(--svg-bg)" stroke="${accent}" stroke-width="1.3" />
+    <text x="32" y="${y + 28}" font-size="12.5" font-weight="700" fill="${accent}">${esc(label)}</text>
+    <rect x="32" y="${y + 35}" width="136" height="18" rx="4" fill="var(--surface-alt)" stroke="var(--border)" />
+    <text x="38" y="${y + 47}" font-size="10" font-weight="700" font-family="var(--font-mono)" fill="var(--svg-ink)">${esc(stateTag)}</text>
+    <text x="32" y="${y + 74}" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">${esc(t(lang, 'tcp.svgCwnd'))}: <tspan fill="var(--svg-ink)" font-weight="700">${Math.round(flow.cwnd)}</tspan> · ${esc(t(lang, 'tcp.svgInflight'))}: ${flow.inflightPkts}</text>
+
+    <!-- Connector Arrow 1 -->
+    <line x1="234" y1="${y + 48}" x2="252" y2="${y + 48}" stroke="var(--svg-muted)" stroke-width="1.5" />
+    <polygon points="252,${y + 44} 258,${y + 48} 252,${y + 52}" fill="var(--svg-muted)" />
+
+    <!-- 2. Bottleneck Router Queue -->
+    <rect x="258" y="${y + 10}" width="268" height="76" rx="7" fill="var(--svg-bg)" stroke="${qPct >= 80 ? 'var(--red)' : 'var(--svg-panel-stroke)'}" stroke-width="${qPct >= 80 ? '1.5' : '1'}" />
+    <text x="268" y="${y + 27}" font-size="11" font-weight="600" fill="var(--svg-ink)">${esc(t(lang, 'tcp.svgRouterQ'))} (${snap.bufBdpMult.toFixed(1)}× BDP)</text>
+    <text x="516" y="${y + 27}" text-anchor="end" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="${qColor}">${qPct}%</text>
+    <rect x="268" y="${y + 37}" width="${qBarW}" height="18" rx="4" fill="var(--svg-track)" />
+    <rect x="268" y="${y + 37}" width="${qFillW}" height="18" rx="4" fill="${qColor}" />
+    <line x1="${bdpMarkerX}" y1="${y + 34}" x2="${bdpMarkerX}" y2="${y + 58}" stroke="var(--svg-ink)" stroke-width="1.2" stroke-dasharray="2,2" />
+    <text x="268" y="${y + 73}" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">${Math.round(flow.queuePkts)} / ${snap.bufPkts} ${esc(t(lang, 'tcp.svgPkts'))}</text>
+    <text x="516" y="${y + 73}" text-anchor="end" font-size="10.5" font-family="var(--font-mono)" fill="${qColor}">+${flow.queueDelayMs.toFixed(0)} ms q</text>
+
+    <!-- Connector Arrow 2 -->
+    <line x1="526" y1="${y + 48}" x2="552" y2="${y + 48}" stroke="var(--svg-muted)" stroke-width="1.5" />
+    <polygon points="552,${y + 44} 558,${y + 48} 552,${y + 52}" fill="var(--svg-muted)" />
+
+    <!-- 3. Bottleneck Pipe -->
+    <rect x="${pipeX}" y="${y + 10}" width="${pipeW}" height="76" rx="7" fill="var(--svg-bg)" stroke="var(--svg-panel-stroke)" />
+    <text x="${pipeX + 10}" y="${y + 26}" font-size="11" font-weight="600" fill="var(--svg-muted)">${esc(t(lang, 'tcp.svgPipe'))} · ${snap.bwMbps} Mbps · ${snap.rtpropMs} ms</text>
+    ${dropLabel}
+    <rect x="${pipeX + 10}" y="${y + 37}" width="${pipeW - 20}" height="24" rx="5" fill="var(--surface-alt)" stroke="var(--border)" />
+    ${pktSvg}
+    <text x="${pipeX + 10}" y="${y + 76}" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">BDP: ${snap.bdpPkts} ${esc(t(lang, 'tcp.svgPkts'))} · Loss: ${snap.lossPct.toFixed(1)}%</text>
+    <text x="${pipeX + pipeW - 10}" y="${y + 76}" text-anchor="end" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">Drops: ${flow.tailDrops + flow.randDrops}</text>
+
+    <!-- Connector Arrow 3 -->
+    <line x1="${pipeX + pipeW}" y1="${y + 48}" x2="936" y2="${y + 48}" stroke="var(--svg-muted)" stroke-width="1.5" />
+    <polygon points="936,${y + 44} 942,${y + 48} 936,${y + 52}" fill="var(--svg-muted)" />
+
+    <!-- 4. Receiver / Telemetry Card -->
+    <rect x="942" y="${y + 10}" width="198" height="76" rx="7" fill="var(--svg-bg)" stroke="var(--svg-panel-stroke)" />
+    <text x="954" y="${y + 27}" font-size="10.5" font-weight="600" fill="var(--svg-muted)">${esc(t(lang, 'tcp.svgReceiver'))}</text>
+    <text x="954" y="${y + 52}" font-size="18" font-weight="700" font-family="var(--font-mono)" fill="${accent}">${flow.goodputMbps.toFixed(1)} <tspan font-size="11" font-weight="600">Mbps</tspan></text>
+    <text x="954" y="${y + 73}" font-size="12" font-weight="700" font-family="var(--font-mono)" fill="${rttColor}">RTT ${flow.rttMs.toFixed(0)} ms</text>
+  `;
+}
+function renderTcpPipeSvg(snap, lang) {
+  const cubicHtml = renderTrack(8, 'CUBIC (RFC 8312)', 'var(--blue)', snap.cubic, snap, lang, false);
+  const bbrHtml = renderTrack(114, 'BBR (Model-Based)', 'var(--teal)', snap.bbr, snap, lang, true);
+  return `<svg viewBox="0 0 1160 218" role="img" aria-label="CUBIC vs BBR Pipe Comparison">
+    ${cubicHtml}
+    ${bbrHtml}
+  </svg>`;
+}
+
+function buildLineChart({ history, maxY, yUnit, refKey, series, height = 198 }) {
+  const W = 560;
+  const H = height;
+  const padL = 48;
+  const padR = 16;
+  const padT = 16;
+  const padB = 26;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const count = Math.max(2, history.length);
+
+  const toX = (i) => padL + (i / Math.max(1, count - 1)) * plotW;
+  const toY = (v) => padT + plotH - (Math.max(0, Math.min(maxY, v)) / Math.max(1, maxY)) * plotH;
+
+  let grid = '';
+  for (let step = 0; step <= 4; step++) {
+    const val = (maxY * step) / 4;
+    const gy = toY(val);
+    grid += `<line x1="${padL}" y1="${gy.toFixed(1)}" x2="${W - padR}" y2="${gy.toFixed(1)}" stroke="var(--svg-grid)" stroke-width="1" />`;
+    grid += `<text x="${padL - 7}" y="${(gy + 3.5).toFixed(1)}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">${Math.round(val)}</text>`;
+  }
+
+  let refPath = '';
+  if (history.length > 1 && refKey) {
+    const pts = history.map((h, i) => `${toX(i).toFixed(1)},${toY(h[refKey]).toFixed(1)}`).join(' ');
+    refPath = `<polyline points="${pts}" fill="none" stroke="var(--svg-muted)" stroke-width="1.3" stroke-dasharray="5,4" />`;
+  }
+
+  let lines = '';
+  for (const s of series) {
+    if (history.length < 2) continue;
+    const pts = history.map((h, i) => `${toX(i).toFixed(1)},${toY(h[s.key]).toFixed(1)}`).join(' ');
+    lines += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />`;
+    if (s.dropKey) {
+      for (let i = 0; i < history.length; i++) {
+        if (history[i][s.dropKey]) {
+          lines += `<circle cx="${toX(i).toFixed(1)}" cy="${toY(history[i][s.key]).toFixed(1)}" r="2.8" fill="var(--red)" />`;
+        }
+      }
+    }
+    const last = history[history.length - 1];
+    lines += `<circle cx="${toX(history.length - 1).toFixed(1)}" cy="${toY(last[s.key]).toFixed(1)}" r="3.8" fill="${s.color}" />`;
+  }
+
+  const xLabelStart = history.length ? `t=${history[0].tick}` : 't=0';
+  const xLabelEnd = history.length ? `t=${history[history.length - 1].tick}` : 't=0';
+
+  return `<svg viewBox="0 0 ${W} ${H}">
+    <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" rx="4" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" />
+    ${grid}
+    ${refPath}
+    ${lines}
+    <text x="${padL}" y="${H - 7}" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">${xLabelStart}</text>
+    <text x="${W - padR}" y="${H - 7}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">${xLabelEnd} (${yUnit})</text>
+  </svg>`;
+}
+function renderTcpChartsSvg(snap) {
+  const hist = snap.history;
+  const maxBw = Math.max(60, snap.bwMbps * 1.15, ...hist.map((h) => Math.max(h.bwMbps, h.cubicGoodput, h.bbrGoodput) * 1.1));
+  const maxRtt = Math.max(120, snap.rtpropMs * 2.5, ...hist.map((h) => Math.max(h.cubicRtt, h.bbrRtt) * 1.12));
+
+  const goodputSvg = buildLineChart({
+    history: hist,
+    maxY: Math.ceil(maxBw / 20) * 20,
+    yUnit: 'Mbps',
+    refKey: 'bwMbps',
+    series: [
+      { key: 'cubicGoodput', color: 'var(--blue)', dropKey: 'cubicDrop' },
+      { key: 'bbrGoodput', color: 'var(--teal)' },
+    ],
+  });
+
+  const rttSvg = buildLineChart({
+    history: hist,
+    maxY: Math.ceil(maxRtt / 40) * 40,
+    yUnit: 'ms',
+    refKey: 'rtpropMs',
+    series: [
+      { key: 'cubicRtt', color: 'var(--blue)' },
+      { key: 'bbrRtt', color: 'var(--teal)' },
+    ],
+  });
+
+  return { goodputSvg, rttSvg };
+}
+
+__exports.renderTcpPipeSvg = renderTcpPipeSvg;
+__exports.renderTcpChartsSvg = renderTcpChartsSvg;
+
+  };
+
+  __defs['./render-accept.js'] = function(__exports, __require) {
+// =========================================================================
+// Lab 2 SVG Renderers: Linux TCP Accept Pipeline & TIME_WAIT Port Pool
+// =========================================================================
+const { t } = __require('./i18n.js');
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function renderAcceptPipelineSvg(snap, lang) {
+  const synPct = Math.min(100, Math.round((snap.synQueueUsed / snap.synQueueMax) * 100));
+  const spoofPct = Math.min(100, Math.round((snap.synQueueSpoof / snap.synQueueMax) * 100));
+  const accPct = Math.min(100, Math.round((snap.acceptQueue / snap.acceptQueueMax) * 100));
+  const twPct = Math.min(100, (snap.timeWaitPorts / snap.ephemeralPoolMax) * 100);
+  const actPct = Math.min(100 - twPct, (snap.activeConns / snap.ephemeralPoolMax) * 100);
+
+  const synColor = synPct >= 85 ? 'var(--red)' : synPct >= 50 ? 'var(--amber)' : 'var(--blue)';
+  const accColor = accPct >= 85 ? 'var(--red)' : accPct >= 50 ? 'var(--amber)' : 'var(--teal)';
+  const twColor = twPct >= 85 ? 'var(--red)' : 'var(--amber)';
+
+  const synBarW = 166;
+  const spoofW = Math.round((spoofPct / 100) * synBarW);
+  const legitW = Math.max(0, Math.round((synPct / 100) * synBarW) - spoofW);
+  const accBarW = 170;
+  const accFillW = Math.round((accPct / 100) * accBarW);
+
+  const poolBarW = 1100;
+  const twBarW = Math.round((twPct / 100) * poolBarW);
+  const actBarW = Math.max(snap.activeConns > 0 ? 4 : 0, Math.round((actPct / 100) * poolBarW));
+
+  // Optional SYN Cookie stateless bypass arc over SYN Queue
+  const cookieArc = snap.syncookies && snap.synFloodRate > 0
+    ? `<path d="M 168 46 Q 304 16 436 46" fill="none" stroke="var(--green)" stroke-width="2.2" stroke-dasharray="6,4" />
+       <polygon points="432,40 440,47 430,49" fill="var(--green)" />
+       <rect x="214" y="4" width="180" height="19" rx="9.5" fill="var(--green-soft)" stroke="var(--green-border)" />
+       <text x="304" y="17" text-anchor="middle" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--green)">${esc(t(lang, 'accept.svgCookieArc'))} (+${snap.syncookiesRate}/s)</text>`
+    : '';
+
+  const synDropBadge = snap.synDropsRate > 0
+    ? `<rect x="210" y="138" width="186" height="20" rx="4" fill="var(--red-soft)" stroke="var(--red-border)" />
+       <text x="303" y="151.5" text-anchor="middle" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--red)">SYN DROPS: -${snap.synDropsRate}/s</text>`
+    : '';
+
+  const accDropBadge = snap.listenDropsRate > 0
+    ? `<rect x="434" y="138" width="192" height="20" rx="4" fill="var(--red-soft)" stroke="var(--red-border)" />
+       <text x="530" y="151.5" text-anchor="middle" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--red)">ListenDrops: -${snap.listenDropsRate}/s</text>`
+    : '';
+
+  const eaddrBadge = snap.eaddrRate > 0
+    ? `<rect x="916" y="176" width="218" height="22" rx="5" fill="var(--red-soft)" stroke="var(--red-border)" />
+       <text x="1025" y="190.5" text-anchor="middle" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--red)">EADDRNOTAVAIL: ${snap.eaddrRate}/s!</text>`
+    : `<rect x="938" y="176" width="196" height="22" rx="5" fill="var(--green-soft)" stroke="var(--green-border)" />
+       <text x="1036" y="190.5" text-anchor="middle" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--green)">Free: ${snap.freePorts.toLocaleString()} ports</text>`;
+
+  return `<svg viewBox="0 0 1160 258" role="img" aria-label="Linux TCP Accept Pipeline and TIME_WAIT Pool">
+    ${cookieArc}
+
+    <!-- 1. Clients -->
+    <rect x="14" y="38" width="160" height="94" rx="8" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" />
+    <text x="26" y="57" font-size="12" font-weight="700" fill="var(--svg-ink)">${esc(t(lang, 'accept.svgClient'))}</text>
+    <text x="26" y="79" font-size="14" font-weight="700" font-family="var(--font-mono)" fill="var(--blue)">${snap.reqRate} RPS</text>
+    <text x="26" y="98" font-size="10.5" font-family="var(--font-mono)" fill="${snap.keepAlive ? 'var(--green)' : 'var(--amber)'}">${snap.keepAlive ? 'Keep-Alive: ON' : 'Short HTTP/1.1'}</text>
+    <text x="26" y="117" font-size="10.5" font-family="var(--font-mono)" fill="${snap.synFloodRate > 0 ? 'var(--red)' : 'var(--svg-muted)'}">${snap.synFloodRate > 0 ? `SYN Flood +${snap.synFloodRate}/s` : 'SYN Flood: 0/s'}</text>
+
+    <!-- Arrow Clients -> SYN Q -->
+    <line x1="174" y1="84" x2="202" y2="84" stroke="var(--svg-muted)" stroke-width="1.6" />
+    <polygon points="202,80 208,84 202,88" fill="var(--svg-muted)" />
+    <text x="191" y="76" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="var(--svg-muted)">SYN</text>
+
+    <!-- 2. SYN Queue -->
+    <rect x="210" y="38" width="186" height="94" rx="8" fill="var(--svg-panel)" stroke="${synPct >= 85 ? 'var(--red)' : 'var(--svg-panel-stroke)'}" stroke-width="${synPct >= 85 ? '1.6' : '1'}" />
+    <text x="220" y="56" font-size="11.5" font-weight="700" fill="var(--svg-ink)">${esc(t(lang, 'accept.svgSynQ'))}</text>
+    <text x="386" y="56" text-anchor="end" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="${synColor}">${synPct}%</text>
+    <text x="220" y="71" font-size="9.5" font-family="var(--font-mono)" fill="var(--svg-muted)">tcp_max_syn_backlog=${snap.synQueueMax}</text>
+    <rect x="220" y="80" width="${synBarW}" height="16" rx="4" fill="var(--svg-track)" />
+    <rect x="220" y="80" width="${spoofW}" height="16" rx="4" fill="var(--red)" />
+    <rect x="${220 + spoofW}" y="80" width="${legitW}" height="16" rx="4" fill="var(--blue)" />
+    <text x="220" y="116" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">SYN_RECV: <tspan fill="var(--svg-ink)" font-weight="700">${snap.synQueueUsed}/${snap.synQueueMax}</tspan></text>
+    ${synDropBadge}
+
+    <!-- Arrow SYN Q -> Accept Q -->
+    <line x1="396" y1="84" x2="426" y2="84" stroke="var(--svg-muted)" stroke-width="1.6" />
+    <polygon points="426,80 432,84 426,88" fill="var(--svg-muted)" />
+    <text x="414" y="76" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="var(--svg-muted)">ACK</text>
+
+    <!-- 3. Accept Queue -->
+    <rect x="434" y="38" width="192" height="94" rx="8" fill="var(--svg-panel)" stroke="${accPct >= 85 ? 'var(--red)' : 'var(--svg-panel-stroke)'}" stroke-width="${accPct >= 85 ? '1.6' : '1'}" />
+    <text x="444" y="56" font-size="11.5" font-weight="700" fill="var(--svg-ink)">${esc(t(lang, 'accept.svgAccQ'))}</text>
+    <text x="616" y="56" text-anchor="end" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="${accColor}">${accPct}%</text>
+    <text x="444" y="71" font-size="9.5" font-family="var(--font-mono)" fill="var(--svg-muted)">min(backlog,somaxconn)=${snap.acceptQueueMax}</text>
+    <rect x="444" y="80" width="${accBarW}" height="16" rx="4" fill="var(--svg-track)" />
+    <rect x="444" y="80" width="${accFillW}" height="16" rx="4" fill="${accColor}" />
+    <text x="444" y="116" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">Queued: <tspan fill="var(--svg-ink)" font-weight="700">${snap.acceptQueue}/${snap.acceptQueueMax}</tspan></text>
+    ${accDropBadge}
+
+    <!-- Arrow Accept Q -> App accept() -->
+    <line x1="626" y1="84" x2="656" y2="84" stroke="var(--svg-muted)" stroke-width="1.6" />
+    <polygon points="656,80 662,84 656,88" fill="var(--svg-muted)" />
+
+    <!-- 4. App accept() -->
+    <rect x="664" y="38" width="212" height="94" rx="8" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" />
+    <text x="676" y="57" font-size="12" font-weight="700" fill="var(--svg-ink)">${esc(t(lang, 'accept.svgApp'))}</text>
+    <text x="676" y="79" font-size="13.5" font-weight="700" font-family="var(--font-mono)" fill="${snap.appAcceptRate < 400 ? 'var(--amber)' : 'var(--teal)'}">${snap.acceptedRate} / ${snap.appAcceptRate} s⁻¹</text>
+    <text x="676" y="99" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">Server CPU: <tspan fill="var(--svg-ink)" font-weight="700">${snap.serverCpuPct}%</tspan></text>
+    <text x="676" y="117" font-size="10.5" font-family="var(--font-mono)" fill="${snap.clientRetransmitMs > 0 ? 'var(--red)' : 'var(--svg-muted)'}">${snap.clientRetransmitMs > 0 ? `SYN-ACK RTO: ${snap.clientRetransmitMs}ms` : 'Handshake: <5ms'}</text>
+
+    <!-- Arrow App -> Active -->
+    <line x1="876" y1="84" x2="906" y2="84" stroke="var(--svg-muted)" stroke-width="1.6" />
+    <polygon points="906,80 912,84 906,88" fill="var(--svg-muted)" />
+
+    <!-- 5. Active Conns -->
+    <rect x="914" y="38" width="232" height="94" rx="8" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" />
+    <text x="926" y="57" font-size="12" font-weight="700" fill="var(--svg-ink)">${esc(t(lang, 'accept.svgActive'))}</text>
+    <text x="926" y="81" font-size="18" font-weight="700" font-family="var(--font-mono)" fill="var(--blue)">${snap.activeConns.toLocaleString()}</text>
+    <text x="926" y="102" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">Close → ${esc(t(lang, 'accept.svgTw'))}</text>
+    <text x="926" y="118" font-size="10.5" font-family="var(--font-mono)" fill="${snap.keepAlive ? 'var(--green)' : 'var(--amber)'}">${snap.keepAlive ? 'Reusing persistent sockets' : 'Closing every request → TW!'}</text>
+
+    <!-- Bottom Band: Ephemeral Port Pool (28,232 ports) & 60s TIME_WAIT -->
+    <rect x="14" y="166" width="1132" height="82" rx="9" fill="var(--svg-panel)" stroke="${twPct >= 85 ? 'var(--red)' : 'var(--svg-panel-stroke)'}" stroke-width="${twPct >= 85 ? '1.6' : '1'}" />
+    <text x="30" y="190" font-size="12" font-weight="700" fill="var(--svg-ink)">${esc(t(lang, 'accept.svgPortPool'))} (ip_local_port_range 32768–60999 · 28,232 ports)</text>
+    <text x="530" y="190" font-size="11.5" font-weight="700" font-family="var(--font-mono)" fill="${twColor}">TIME_WAIT: ${snap.timeWaitPorts.toLocaleString()} (${twPct.toFixed(1)}%)</text>
+    ${eaddrBadge}
+
+    <rect x="30" y="206" width="${poolBarW}" height="24" rx="5" fill="var(--svg-track)" />
+    <rect x="30" y="206" width="${twBarW}" height="24" rx="5" fill="${twColor}" />
+    <rect x="${30 + twBarW}" y="206" width="${actBarW}" height="24" rx="5" fill="var(--teal)" />
+  </svg>`;
+}
+
+function buildMiniChart(history, maxY, yUnit, series) {
+  const W = 560;
+  const H = 186;
+  const padL = 48;
+  const padR = 16;
+  const padT = 14;
+  const padB = 24;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const count = Math.max(2, history.length);
+  const toX = (i) => padL + (i / Math.max(1, count - 1)) * plotW;
+  const toY = (v) => padT + plotH - (Math.max(0, Math.min(maxY, v)) / Math.max(1, maxY)) * plotH;
+
+  let grid = '';
+  for (let s = 0; s <= 4; s++) {
+    const val = (maxY * s) / 4;
+    const gy = toY(val);
+    grid += `<line x1="${padL}" y1="${gy.toFixed(1)}" x2="${W - padR}" y2="${gy.toFixed(1)}" stroke="var(--svg-grid)" />`;
+    grid += `<text x="${padL - 7}" y="${(gy + 3.5).toFixed(1)}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">${Math.round(val)}</text>`;
+  }
+
+  let lines = '';
+  for (const s of series) {
+    if (history.length < 2) continue;
+    const pts = history.map((h, i) => `${toX(i).toFixed(1)},${toY(h[s.key]).toFixed(1)}`).join(' ');
+    lines += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" />`;
+    const last = history[history.length - 1];
+    lines += `<circle cx="${toX(history.length - 1).toFixed(1)}" cy="${toY(last[s.key]).toFixed(1)}" r="3.5" fill="${s.color}" />`;
+  }
+
+  return `<svg viewBox="0 0 ${W} ${H}">
+    <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" rx="4" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" />
+    ${grid}
+    ${lines}
+    <text x="${padL}" y="${H - 6}" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">t=${history.length ? history[0].tick : 0}s</text>
+    <text x="${W - padR}" y="${H - 6}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">t=${history.length ? history[history.length - 1].tick : 0}s (${yUnit})</text>
+  </svg>`;
+}
+function renderAcceptChartsSvg(snap) {
+  const hist = snap.history;
+  const queueSvg = buildMiniChart(hist, 100, '%', [
+    { key: 'acceptQPct', color: 'var(--teal)' },
+    { key: 'twPct', color: 'var(--amber)' },
+  ]);
+
+  const maxErr = Math.max(100, ...hist.map((h) => Math.max(h.listenDropsRate, h.eaddrRate, h.synDropsRate) * 1.15));
+  const errSvg = buildMiniChart(hist, Math.ceil(maxErr / 50) * 50, '/s', [
+    { key: 'listenDropsRate', color: 'var(--red)' },
+    { key: 'eaddrRate', color: 'var(--purple)' },
+    { key: 'synDropsRate', color: 'var(--amber)' },
+  ]);
+
+  return { queueSvg, errSvg };
+}
+
+__exports.renderAcceptPipelineSvg = renderAcceptPipelineSvg;
+__exports.renderAcceptChartsSvg = renderAcceptChartsSvg;
+
+  };
+
+  __defs['./render-io.js'] = function(__exports, __require) {
+// =========================================================================
+// Lab 3 SVG Renderers: select/poll vs epoll (LT/ET Hang Trap) vs io_uring
+// =========================================================================
+const { t } = __require('./i18n.js');
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function renderIoArchSvg(snap, lang) {
+  // --- Column 1: select / poll O(N) full scan ---
+  const c1x = 14;
+  const cells = 20;
+  let fdGridSvg = '';
+  for (let i = 0; i < cells; i++) {
+    const col = i % 10;
+    const row = Math.floor(i / 10);
+    const rx = c1x + 16 + col * 33;
+    const ry = 76 + row * 28;
+    const isActive = i === 3 || i === 14;
+    const isScanned = i === snap.scanCursor || i === (snap.scanCursor + 1) % cells;
+    const fill = isActive ? 'var(--green)' : (isScanned ? 'var(--amber)' : 'var(--svg-track)');
+    fdGridSvg += `<rect x="${rx}" y="${ry}" width="27" height="20" rx="3.5" fill="${fill}" stroke="${isScanned ? 'var(--ink)' : 'var(--border)'}" stroke-width="${isScanned ? '1.3' : '0.7'}" />`;
+    fdGridSvg += `<text x="${rx + 13.5}" y="${ry + 13}" text-anchor="middle" font-size="8.5" font-family="var(--font-mono)" fill="${isActive || isScanned ? '#ffffff' : 'var(--svg-muted)'}">${isActive ? 'RDY' : 'idle'}</text>`;
+  }
+
+  const cpuBarW = 326;
+  const cpuFillW = Math.max(4, Math.round((snap.pollCpuPct / 100) * cpuBarW));
+  const cpuColor = snap.pollCpuPct >= 60 ? 'var(--red)' : snap.pollCpuPct >= 30 ? 'var(--amber)' : 'var(--blue)';
+
+  // --- Column 2: epoll O(K) Ready List + Socket Buffer Inspector ---
+  const c2x = 398;
+  const visibleSockets = snap.sockets.slice(0, 8);
+  let sockRows = '';
+  visibleSockets.forEach((s, idx) => {
+    const ry = 70 + idx * 25;
+    const bufW = Math.min(110, Math.round((s.recvBufKB / 24) * 110));
+    let pillFill = 'var(--surface-alt)';
+    let pillStroke = 'var(--border)';
+    let pillTextCol = 'var(--svg-muted)';
+    let pillText = 'IDLE 0KB';
+    let barColor = 'var(--blue)';
+
+    if (s.status === 'hung') {
+      pillFill = 'var(--red-soft)';
+      pillStroke = 'var(--red-border)';
+      pillTextCol = 'var(--red)';
+      pillText = t(lang, 'io.svgHungTag');
+      barColor = 'var(--red)';
+    } else if (s.status === 'lt-rearm') {
+      pillFill = 'var(--amber-soft)';
+      pillStroke = 'var(--amber-border)';
+      pillTextCol = 'var(--amber)';
+      pillText = t(lang, 'io.svgLtTag');
+      barColor = 'var(--amber)';
+    } else if (s.status === 'drained') {
+      pillFill = 'var(--green-soft)';
+      pillStroke = 'var(--green-border)';
+      pillTextCol = 'var(--green)';
+      pillText = t(lang, 'io.svgDrainedTag');
+      barColor = 'var(--green)';
+    }
+
+    sockRows += `
+      <text x="${c2x + 14}" y="${ry + 13}" font-size="10.5" font-family="var(--font-mono)" font-weight="600" fill="var(--svg-ink)">fd=${s.fd}</text>
+      <rect x="${c2x + 68}" y="${ry + 3}" width="110" height="13" rx="3" fill="var(--svg-track)" />
+      <rect x="${c2x + 68}" y="${ry + 3}" width="${bufW}" height="13" rx="3" fill="${barColor}" />
+      <text x="${c2x + 184}" y="${ry + 13}" font-size="10" font-family="var(--font-mono)" fill="${s.recvBufKB > 0 ? barColor : 'var(--svg-muted)'}">${String(s.recvBufKB).padStart(2, ' ')}KB</text>
+      <rect x="${c2x + 224}" y="${ry + 1}" width="126" height="17" rx="4" fill="${pillFill}" stroke="${pillStroke}" />
+      <text x="${c2x + 287}" y="${ry + 12.5}" text-anchor="middle" font-size="9.5" font-weight="700" font-family="var(--font-mono)" fill="${pillTextCol}">${esc(pillText)}</text>
+    `;
+  });
+
+  // --- Column 3: io_uring Shared Memory SQ / CQ Ring Buffers ---
+  const c3x = 782;
+  let sqCells = '';
+  let cqCells = '';
+  for (let i = 0; i < 16; i++) {
+    const col = i % 8;
+    const row = Math.floor(i / 8);
+    const sx = c3x + 16 + col * 41;
+    const sy = 90 + row * 22;
+    const isSqHot = ((i - snap.sqHead + 16) % 16) < 6;
+    sqCells += `<rect x="${sx}" y="${sy}" width="36" height="17" rx="3" fill="${isSqHot ? 'var(--purple-soft)' : 'var(--svg-track)'}" stroke="${isSqHot ? 'var(--purple)' : 'var(--border)'}" />`;
+    sqCells += `<text x="${sx + 18}" y="${sy + 11.5}" text-anchor="middle" font-size="8.5" font-family="var(--font-mono)" font-weight="${isSqHot ? '700' : '400'}" fill="${isSqHot ? 'var(--purple)' : 'var(--svg-muted)'}">${isSqHot ? (i % 2 === 0 ? 'RECV' : 'SEND') : `s${i}`}</text>`;
+
+    const cy = 176 + row * 22;
+    const isCqHot = ((i - snap.cqHead + 16) % 16) < 6;
+    cqCells += `<rect x="${sx}" y="${cy}" width="36" height="17" rx="3" fill="${isCqHot ? 'var(--teal-soft)' : 'var(--svg-track)'}" stroke="${isCqHot ? 'var(--teal)' : 'var(--border)'}" />`;
+    cqCells += `<text x="${sx + 18}" y="${cy + 11.5}" text-anchor="middle" font-size="8.5" font-family="var(--font-mono)" font-weight="${isCqHot ? '700' : '400'}" fill="${isCqHot ? 'var(--teal)' : 'var(--svg-muted)'}">${isCqHot ? 'CQE' : `c${i}`}</text>`;
+  }
+
+  const epollHasHang = snap.hungSockets > 0;
+  const uringBadgeBg = snap.sqpoll ? 'var(--green-soft)' : 'var(--purple-soft)';
+  const uringBadgeStroke = snap.sqpoll ? 'var(--green-border)' : 'var(--purple-border)';
+  const uringBadgeColor = snap.sqpoll ? 'var(--green)' : 'var(--purple)';
+  const uringBadgeText = snap.sqpoll
+    ? 'SQPOLL Kernel Thread · 0 syscalls'
+    : `16 ops → 1 io_uring_enter (${snap.uringSyscallsTick}/tick)`;
+
+  return `<svg viewBox="0 0 1160 288" role="img" aria-label="select/poll vs epoll vs io_uring">
+    <!-- CARD 1: select / poll -->
+    <rect x="${c1x}" y="10" width="364" height="268" rx="9" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" />
+    <text x="${c1x + 14}" y="32" font-size="12.5" font-weight="700" fill="var(--svg-ink)">${esc(t(lang, 'io.svgSelectTitle'))}</text>
+    <text x="${c1x + 14}" y="50" font-size="10.5" font-family="var(--font-mono)" fill="var(--amber)">${esc(t(lang, 'io.svgUserKernel'))} · ${snap.totalConns.toLocaleString()} FDs</text>
+    <text x="${c1x + 14}" y="68" font-size="10" font-family="var(--font-mono)" fill="var(--svg-muted)">pollfd[0..${snap.totalConns - 1}] (only ${snap.activeK} ready)</text>
+    ${fdGridSvg}
+    <rect x="${c1x + 14}" y="142" width="336" height="58" rx="6" fill="var(--svg-bg)" stroke="var(--border)" />
+    <text x="${c1x + 24}" y="160" font-size="11" font-weight="600" fill="var(--svg-ink)">Kernel FD Scan CPU Burn</text>
+    <text x="${c1x + 340}" y="160" text-anchor="end" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="${cpuColor}">${snap.pollCpuPct}% (${snap.pollKernelUs} µs)</text>
+    <rect x="${c1x + 19}" y="171" width="${cpuBarW}" height="15" rx="4" fill="var(--svg-track)" />
+    <rect x="${c1x + 19}" y="171" width="${cpuFillW}" height="15" rx="4" fill="${cpuColor}" />
+    <text x="${c1x + 16}" y="224" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">FDs Scanned/tick: <tspan fill="var(--svg-ink)" font-weight="700">${snap.pollFdsScanned.toLocaleString()}</tspan></text>
+    <text x="${c1x + 16}" y="244" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">Syscalls/tick: <tspan fill="var(--svg-ink)" font-weight="700">${snap.pollSyscallsTick}</tspan> (1 poll + ${snap.ioOpsPerTick} I/O)</text>
+    <text x="${c1x + 16}" y="264" font-size="10.5" font-family="var(--font-mono)" fill="var(--amber)">Scales O(N) — wastes CPU on idle sockets</text>
+
+    <!-- CARD 2: epoll LT/ET -->
+    <rect x="${c2x}" y="10" width="364" height="268" rx="9" fill="var(--svg-panel)" stroke="${epollHasHang ? 'var(--red)' : 'var(--svg-panel-stroke)'}" stroke-width="${epollHasHang ? '1.8' : '1'}" />
+    <text x="${c2x + 14}" y="32" font-size="12.5" font-weight="700" fill="var(--svg-ink)">${esc(t(lang, 'io.svgEpollTitle'))}</text>
+    <rect x="${c2x + 14}" y="41" width="96" height="19" rx="4" fill="${snap.epollMode === 'ET' ? 'var(--purple-soft)' : 'var(--blue-soft)'}" stroke="${snap.epollMode === 'ET' ? 'var(--purple-border)' : 'var(--blue-border)'}" />
+    <text x="${c2x + 62}" y="53.5" text-anchor="middle" font-size="10" font-weight="700" font-family="var(--font-mono)" fill="${snap.epollMode === 'ET' ? 'var(--purple)' : 'var(--blue)'}">${snap.epollMode === 'ET' ? 'EPOLLET (ET)' : 'Level (LT)'}</text>
+    <rect x="${c2x + 116}" y="41" width="142" height="19" rx="4" fill="${snap.drainToEagain ? 'var(--green-soft)' : 'var(--red-soft)'}" stroke="${snap.drainToEagain ? 'var(--green-border)' : 'var(--red-border)'}" />
+    <text x="${c2x + 187}" y="53.5" text-anchor="middle" font-size="10" font-weight="700" font-family="var(--font-mono)" fill="${snap.drainToEagain ? 'var(--green)' : 'var(--red)'}">${snap.drainToEagain ? 'Drain → EAGAIN' : 'Partial read(4KB)'}</text>
+    <text x="${c2x + 350}" y="53.5" text-anchor="end" font-size="10.5" font-family="var(--font-mono)" fill="var(--svg-muted)">O(${snap.epollFdsChecked})</text>
+    ${sockRows}
+
+    <!-- CARD 3: io_uring -->
+    <rect x="${c3x}" y="10" width="364" height="268" rx="9" fill="var(--svg-panel)" stroke="var(--svg-panel-stroke)" />
+    <text x="${c3x + 14}" y="32" font-size="12.5" font-weight="700" fill="var(--svg-ink)">${esc(t(lang, 'io.svgUringTitle'))}</text>
+    <rect x="${c3x + 14}" y="41" width="336" height="20" rx="4" fill="${uringBadgeBg}" stroke="${uringBadgeStroke}" />
+    <text x="${c3x + 182}" y="54" text-anchor="middle" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="${uringBadgeColor}">${esc(uringBadgeText)}</text>
+
+    <text x="${c3x + 16}" y="82" font-size="10.5" font-weight="600" fill="var(--purple)">${esc(t(lang, 'io.svgSqTitle'))} · head=${snap.sqHead} tail=${snap.sqTail}</text>
+    ${sqCells}
+
+    <line x1="${c3x + 38}" y1="136" x2="${c3x + 38}" y2="152" stroke="var(--teal)" stroke-width="1.8" />
+    <polygon points="${c3x + 34},149 ${c3x + 38},155 ${c3x + 42},149" fill="var(--teal)" />
+    <text x="${c3x + 50}" y="149" font-size="9.5" font-family="var(--font-mono)" fill="var(--svg-muted)">mmap zero-copy shared ring (kernel ↔ user)</text>
+
+    <text x="${c3x + 16}" y="170" font-size="10.5" font-weight="600" fill="var(--teal)">${esc(t(lang, 'io.svgCqTitle'))} · head=${snap.cqHead} tail=${snap.cqTail}</text>
+    ${cqCells}
+
+    <text x="${c3x + 16}" y="242" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">Syscalls / 16 ops: <tspan fill="var(--teal)" font-weight="700">${snap.uringPer16}</tspan> vs epoll <tspan fill="var(--blue)" font-weight="700">${snap.epollPer16}</tspan></text>
+    <text x="${c3x + 16}" y="262" font-size="11" font-family="var(--font-mono)" fill="var(--svg-muted)">Kernel time/tick: <tspan fill="var(--teal)" font-weight="700">${snap.uringKernelUs} µs</tspan> (epoll ${snap.epollKernelUs} µs)</text>
+  </svg>`;
+}
+function renderIoCompareSvg(snap) {
+  const maxSys = Math.max(20, snap.epollPer16 + 2);
+  const maxUs = Math.max(80, snap.pollKernelUs * 1.05);
+  const barW = 328;
+
+  const sysRows = [
+    { name: 'select / poll', val: Math.max(17, snap.epollPer16), color: 'var(--amber)' },
+    { name: `epoll (${snap.epollMode})`, val: snap.epollPer16, color: 'var(--blue)' },
+    { name: snap.sqpoll ? 'io_uring (SQPOLL)' : 'io_uring (batch=16)', val: snap.uringPer16, color: 'var(--teal)' },
+  ];
+
+  const usRows = [
+    { name: `select/poll (${snap.totalConns})`, val: snap.pollKernelUs, color: 'var(--amber)' },
+    { name: `epoll (K=${snap.activeK})`, val: snap.epollKernelUs, color: 'var(--blue)' },
+    { name: 'io_uring', val: snap.uringKernelUs, color: 'var(--teal)' },
+  ];
+
+  const renderGroup = (x0, title, rows, maxVal, unit) => {
+    let out = `<text x="${x0}" y="22" font-size="11.5" font-weight="700" fill="var(--svg-ink)">${esc(title)}</text>`;
+    rows.forEach((r, idx) => {
+      const y = 38 + idx * 28;
+      const w = r.val === 0 ? 4 : Math.max(8, Math.round((r.val / maxVal) * barW));
+      out += `<text x="${x0}" y="${y + 13}" font-size="11" font-family="var(--font-mono)" fill="var(--ink-secondary)">${esc(r.name)}</text>`;
+      out += `<rect x="${x0 + 148}" y="${y + 2}" width="${barW}" height="15" rx="3.5" fill="var(--svg-track)" />`;
+      out += `<rect x="${x0 + 148}" y="${y + 2}" width="${w}" height="15" rx="3.5" fill="${r.color}" />`;
+      out += `<text x="${x0 + 148 + barW + 10}" y="${y + 13}" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="${r.color}">${r.val} ${unit}</text>`;
+    });
+    return out;
+  };
+
+  return `<svg viewBox="0 0 1160 124">
+    ${renderGroup(16, 'Syscalls per 16 I/O Ops (Lower is Better)', sysRows, maxSys, 'calls')}
+    <line x1="584" y1="12" x2="584" y2="112" stroke="var(--svg-grid)" stroke-width="1" />
+    ${renderGroup(602, 'Kernel Multiplexing Cost per Tick (µs)', usRows, maxUs, 'µs')}
+  </svg>`;
+}
+
+__exports.renderIoArchSvg = renderIoArchSvg;
+__exports.renderIoCompareSvg = renderIoCompareSvg;
+
+  };
+
+  __defs['./app.js'] = function(__exports, __require) {
+// =========================================================================
+// KernelNetLab — Main Application Controller
+// Wires 3 labs, bilingual i18n, Daylight/Ink Dark themes, and tick loops.
+// =========================================================================
+const { t } = __require('./i18n.js');
+const { TcpShowdownSim } = __require('./sim-tcp.js');
+const { TcpAcceptSim } = __require('./sim-accept.js');
+const { KernelIoSim } = __require('./sim-io.js');
+const { renderTcpPipeSvg, renderTcpChartsSvg } = __require('./render-tcp.js');
+const { renderAcceptPipelineSvg, renderAcceptChartsSvg } = __require('./render-accept.js');
+const { renderIoArchSvg, renderIoCompareSvg } = __require('./render-io.js');
+const state = {
+  lang: 'en',
+  theme: 'light',
+  activeTab: 'tcp',
+  playing: { tcp: false, accept: false, io: false },
+  timers: { tcp: null, accept: null, io: null },
+};
+
+const tcpSim = new TcpShowdownSim({ preset: 'bufferbloat' });
+const accSim = new TcpAcceptSim({ preset: 'timeWaitStorm' });
+const ioSim = new KernelIoSim({ preset: 'etTrap' });
+
+// Seed each lab with immediate visual data on load
+tcpSim.applyPreset('bufferbloat');
+tcpSim.stepMany(55); // Show unmistakable 6x BDP CUBIC bufferbloat right away!
+accSim.applyPreset('timeWaitStorm');
+ioSim.applyPreset('etTrap');
+
+const $ = (id) => document.getElementById(id);
+
+function renderTrace(containerId, events) {
+  const el = $(containerId);
+  if (!el) return;
+  const tagMap = { info: 'tag-info', ok: 'tag-ok', warn: 'tag-warn', err: 'tag-err' };
+  const labelMap = { info: 'KERNEL', ok: 'RECOVER', warn: 'NOTICE', err: 'FAULT' };
+  el.innerHTML = events
+    .slice(0, 8)
+    .map((ev) => {
+      const cls = tagMap[ev.level] || 'tag-info';
+      const lbl = labelMap[ev.level] || 'INFO';
+      return `<div class="trace-item"><span class="trace-tick">t=${ev.tick}</span><span class="trace-tag ${cls}">${lbl}</span><span>${ev.msg}</span></div>`;
+    })
+    .join('');
+}
+
+function applyStaticI18n() {
+  document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    const val = t(state.lang, key);
+    if (val !== key) el.textContent = val;
+  });
+  $('theme-label').textContent = state.theme === 'dark'
+    ? t(state.lang, 'common.themeLight')
+    : t(state.lang, 'common.themeDark');
+  updatePlayLabels();
+}
+
+function updatePlayLabels() {
+  for (const [k, btnId] of [['tcp', 'tcp-play'], ['accept', 'acc-play'], ['io', 'io-play']]) {
+    const btn = $(btnId);
+    if (btn) btn.textContent = state.playing[k] ? t(state.lang, 'common.pause') : t(state.lang, 'common.play');
+  }
+}
+
+// --- Render Lab 1 (TCP CUBIC vs BBR) ---
+function renderTcp() {
+  const snap = tcpSim.snapshot();
+  const lang = state.lang;
+
+  $('tcp-kpi-cubic-bw').textContent = `${snap.cubic.goodputMbps.toFixed(1)} Mbps`;
+  $('tcp-kpi-bbr-bw').textContent = `${snap.bbr.goodputMbps.toFixed(1)} Mbps`;
+  $('tcp-kpi-cubic-rtt').textContent = `${snap.cubic.rttMs.toFixed(0)} ms`;
+  $('tcp-kpi-bbr-rtt').textContent = `${snap.bbr.rttMs.toFixed(0)} ms`;
+  $('tcp-kpi-cubic-q').textContent = `${snap.cubic.queueFillPct}%`;
+  $('tcp-kpi-bbr-phase').textContent = `${snap.bbr.state} · ${snap.bbr.queueFillPct}%`;
+  $('tcp-tick').textContent = `${snap.timeSec.toFixed(2)}s`;
+
+  // Sync sliders
+  $('tcp-bw').value = snap.bwMbps;
+  $('tcp-bw-val').textContent = `${snap.bwMbps}M`;
+  $('tcp-rtprop').value = snap.rtpropMs;
+  $('tcp-rtprop-val').textContent = `${snap.rtpropMs}ms`;
+  $('tcp-buf').value = snap.bufBdpMult;
+  $('tcp-buf-val').textContent = `${snap.bufBdpMult.toFixed(1)}×`;
+  $('tcp-loss').value = snap.lossPct;
+  $('tcp-loss-val').textContent = `${snap.lossPct.toFixed(1)}%`;
+
+  // Status badge & callout
+  const badge = $('tcp-status-badge');
+  const callout = $('tcp-callout');
+  if (snap.lossPct >= 0.8 && snap.bbr.goodputMbps > snap.cubic.goodputMbps * 1.35) {
+    badge.className = 'status-badge badge-danger';
+    badge.textContent = t(lang, 'tcp.statusLossCollapse');
+    callout.className = 'callout callout-danger';
+    callout.textContent = t(lang, 'tcp.calloutLoss', {
+      loss: snap.lossPct.toFixed(1),
+      cubicBw: snap.cubic.goodputMbps.toFixed(1),
+      bbrBw: snap.bbr.goodputMbps.toFixed(1),
+    });
+  } else if (snap.cubic.rttMs > snap.rtpropMs * 2.2) {
+    badge.className = 'status-badge badge-warn';
+    badge.textContent = t(lang, 'tcp.statusBloat');
+    callout.className = 'callout callout-warn';
+    callout.textContent = t(lang, 'tcp.calloutBloat', {
+      cubicRtt: snap.cubic.rttMs.toFixed(0),
+      bbrRtt: snap.bbr.rttMs.toFixed(0),
+    });
+  } else if (snap.preset === 'bwDrop') {
+    badge.className = 'status-badge badge-info';
+    badge.textContent = t(lang, 'tcp.statusHealthy');
+    callout.className = 'callout callout-info';
+    callout.textContent = t(lang, 'tcp.calloutDrop');
+  } else {
+    badge.className = 'status-badge badge-healthy';
+    badge.textContent = t(lang, 'tcp.statusHealthy');
+    callout.className = 'callout callout-info';
+    callout.textContent = t(lang, 'tcp.calloutNormal', {
+      bw: snap.bwMbps,
+      rtprop: snap.rtpropMs,
+      buf: snap.bufBdpMult.toFixed(1),
+      loss: snap.lossPct.toFixed(1),
+    });
+  }
+
+  $('tcp-pipe-stage').innerHTML = renderTcpPipeSvg(snap, lang);
+  const { goodputSvg, rttSvg } = renderTcpChartsSvg(snap);
+  $('tcp-chart-bw').innerHTML = goodputSvg;
+  $('tcp-chart-rtt').innerHTML = rttSvg;
+  renderTrace('tcp-trace', snap.events);
+}
+
+// --- Render Lab 2 (TCP Accept Pipeline & TIME_WAIT) ---
+function renderAccept() {
+  const snap = accSim.snapshot();
+  const lang = state.lang;
+
+  $('acc-kpi-aq').textContent = `${snap.acceptQueue} / ${snap.acceptQueueMax}`;
+  $('acc-kpi-ldrops').textContent = snap.listenDrops.toLocaleString();
+  $('acc-kpi-sq').textContent = `${snap.synQueueUsed} / ${snap.synQueueMax}`;
+  $('acc-kpi-tw').textContent = snap.timeWaitPorts.toLocaleString();
+  $('acc-kpi-free').textContent = snap.freePorts.toLocaleString();
+  $('acc-kpi-eaddr').textContent = snap.eaddrnotavail.toLocaleString();
+  $('acc-tick').textContent = `${snap.tick}s`;
+
+  $('acc-rps').value = snap.reqRate;
+  $('acc-rps-val').textContent = `${snap.reqRate}`;
+  $('acc-drain').value = snap.appAcceptRate;
+  $('acc-drain-val').textContent = `${snap.appAcceptRate}`;
+
+  $('acc-cookie-toggle').checked = snap.syncookies;
+  $('acc-cookie-state').textContent = snap.syncookies ? t(lang, 'common.on') : t(lang, 'common.off');
+  $('acc-cookie-pill').className = `toggle-pill ${snap.syncookies ? 'is-on-safe' : (snap.synDropsRate > 0 ? 'is-off-warn' : '')}`;
+
+  $('acc-ka-toggle').checked = snap.keepAlive;
+  $('acc-ka-state').textContent = snap.keepAlive ? t(lang, 'common.on') : t(lang, 'common.off');
+  $('acc-ka-pill').className = `toggle-pill ${snap.keepAlive ? 'is-on-safe' : 'is-off-warn'}`;
+
+  const badge = $('acc-status-badge');
+  const callout = $('acc-callout');
+  if (snap.eaddrRate > 0) {
+    badge.className = 'status-badge badge-danger';
+    badge.textContent = t(lang, 'accept.statusTwExhaust');
+    callout.className = 'callout callout-danger';
+    callout.textContent = t(lang, 'accept.calloutTwExhaust', {
+      tw: snap.timeWaitPorts.toLocaleString(),
+      eaddr: snap.eaddrnotavail.toLocaleString(),
+    });
+  } else if (snap.listenDropsRate > 0) {
+    badge.className = 'status-badge badge-danger';
+    badge.textContent = t(lang, 'accept.statusAcceptDrop');
+    callout.className = 'callout callout-danger';
+    callout.textContent = t(lang, 'accept.calloutSlow', {
+      aq: snap.acceptQueue,
+      aqMax: snap.acceptQueueMax,
+      appRate: snap.appAcceptRate,
+      drops: snap.listenDrops.toLocaleString(),
+      cpu: snap.serverCpuPct,
+    });
+  } else if (snap.synDropsRate > 0) {
+    badge.className = 'status-badge badge-danger';
+    badge.textContent = t(lang, 'accept.statusSynFlood');
+    callout.className = 'callout callout-danger';
+    callout.textContent = t(lang, 'accept.calloutSynFlood', {
+      sq: snap.synQueueUsed,
+      sqMax: snap.synQueueMax,
+      synDrops: snap.synQueueDrops.toLocaleString(),
+    });
+  } else if (snap.synFloodRate > 0 && snap.syncookies) {
+    badge.className = 'status-badge badge-healthy';
+    badge.textContent = t(lang, 'accept.statusHealthy');
+    callout.className = 'callout callout-safe';
+    callout.textContent = t(lang, 'accept.calloutSynCookieSaved', { cookies: snap.syncookiesSent.toLocaleString() });
+  } else if (snap.keepAlive && snap.timeWaitPorts > 4000) {
+    badge.className = 'status-badge badge-healthy';
+    badge.textContent = t(lang, 'accept.statusHealthy');
+    callout.className = 'callout callout-safe';
+    callout.textContent = t(lang, 'accept.calloutTwDrain', { tw: snap.timeWaitPorts.toLocaleString() });
+  } else {
+    badge.className = 'status-badge badge-healthy';
+    badge.textContent = t(lang, 'accept.statusHealthy');
+    callout.className = 'callout callout-info';
+    callout.textContent = t(lang, 'accept.calloutHealthy', {
+      sq: snap.synQueueUsed,
+      sqMax: snap.synQueueMax,
+      aq: snap.acceptQueue,
+      aqMax: snap.acceptQueueMax,
+      free: snap.freePorts.toLocaleString(),
+    });
+  }
+
+  $('acc-pipe-stage').innerHTML = renderAcceptPipelineSvg(snap, lang);
+  const { queueSvg, errSvg } = renderAcceptChartsSvg(snap);
+  $('acc-chart-q').innerHTML = queueSvg;
+  $('acc-chart-err').innerHTML = errSvg;
+  renderTrace('acc-trace', snap.events);
+}
+
+// --- Render Lab 3 (select/poll vs epoll vs io_uring) ---
+function renderIo() {
+  const snap = ioSim.snapshot();
+  const lang = state.lang;
+
+  $('io-kpi-n').textContent = snap.totalConns.toLocaleString();
+  $('io-kpi-k').textContent = snap.activeK.toLocaleString();
+  $('io-kpi-poll').textContent = snap.pollFdsScanned.toLocaleString();
+  $('io-kpi-hung').textContent = snap.hungSockets.toLocaleString();
+  $('io-kpi-esys').textContent = snap.epollSyscallsTick.toLocaleString();
+  $('io-kpi-usys').textContent = snap.uringSyscallsTick.toLocaleString();
+  $('io-tick').textContent = `${snap.tick}`;
+
+  $('io-n').value = snap.totalConns;
+  $('io-n-val').textContent = `${snap.totalConns}`;
+  $('io-active').value = snap.activeRatioPct;
+  $('io-active-val').textContent = `${snap.activeRatioPct.toFixed(1)}%`;
+
+  $('io-mode-lt').classList.toggle('active', snap.epollMode === 'LT');
+  $('io-mode-et').classList.toggle('active', snap.epollMode === 'ET');
+
+  $('io-drain-toggle').checked = snap.drainToEagain;
+  $('io-drain-state').textContent = snap.drainToEagain ? t(lang, 'common.on') : t(lang, 'common.off');
+  $('io-drain-pill').className = `toggle-pill ${snap.drainToEagain ? 'is-on-safe' : (snap.epollMode === 'ET' ? 'is-off-warn' : 'is-on-amber')}`;
+
+  $('io-sqpoll-toggle').checked = snap.sqpoll;
+  $('io-sqpoll-state').textContent = snap.sqpoll ? t(lang, 'common.on') : t(lang, 'common.off');
+  $('io-sqpoll-pill').className = `toggle-pill ${snap.sqpoll ? 'is-on-safe' : ''}`;
+
+  const badge = $('io-status-badge');
+  const callout = $('io-callout');
+  if (snap.hungSockets > 0) {
+    badge.className = 'status-badge badge-danger';
+    badge.textContent = t(lang, 'io.statusEtHang');
+    callout.className = 'callout callout-danger';
+    callout.textContent = t(lang, 'io.calloutEtHang', { hung: snap.hungSockets });
+  } else if (snap.sqpoll) {
+    badge.className = 'status-badge badge-healthy';
+    badge.textContent = t(lang, 'io.statusHealthy');
+    callout.className = 'callout callout-safe';
+    callout.textContent = t(lang, 'io.calloutSqpoll', { epollSys: snap.epollSyscallsTick });
+  } else if (snap.pollCpuPct >= 65) {
+    badge.className = 'status-badge badge-warn';
+    badge.textContent = t(lang, 'io.statusScanBurn');
+    callout.className = 'callout callout-warn';
+    callout.textContent = t(lang, 'io.calloutNormal', {
+      n: snap.totalConns.toLocaleString(),
+      k: snap.activeK,
+      pct: snap.activeRatioPct.toFixed(1),
+      pollUs: snap.pollKernelUs,
+    });
+  } else if (snap.epollMode === 'ET' && snap.drainToEagain) {
+    badge.className = 'status-badge badge-healthy';
+    badge.textContent = t(lang, 'io.statusHealthy');
+    callout.className = 'callout callout-safe';
+    callout.textContent = t(lang, 'io.calloutRescued');
+  } else {
+    badge.className = 'status-badge badge-healthy';
+    badge.textContent = t(lang, 'io.statusHealthy');
+    callout.className = 'callout callout-info';
+    callout.textContent = t(lang, 'io.calloutNormal', {
+      n: snap.totalConns.toLocaleString(),
+      k: snap.activeK,
+      pct: snap.activeRatioPct.toFixed(1),
+      pollUs: snap.pollKernelUs,
+    });
+  }
+
+  $('io-arch-stage').innerHTML = renderIoArchSvg(snap, lang);
+  $('io-compare-stage').innerHTML = renderIoCompareSvg(snap);
+  renderTrace('io-trace', snap.events);
+}
+
+function renderAll() {
+  renderTcp();
+  renderAccept();
+  renderIo();
+}
+
+// --- Playback Control ---
+function setPlaying(lab, run) {
+  state.playing[lab] = run;
+  if (state.timers[lab]) {
+    clearInterval(state.timers[lab]);
+    state.timers[lab] = null;
+  }
+  if (run) {
+    const intervalMs = lab === 'tcp' ? 140 : (lab === 'accept' ? 320 : 380);
+    state.timers[lab] = setInterval(() => {
+      if (lab === 'tcp') { tcpSim.step(); renderTcp(); }
+      else if (lab === 'accept') { accSim.step(); renderAccept(); }
+      else { ioSim.step(); renderIo(); }
+    }, intervalMs);
+  }
+  updatePlayLabels();
+}
+
+function switchTab(tab) {
+  state.activeTab = tab;
+  document.querySelectorAll('.lab-tab').forEach((btn) => {
+    const active = btn.dataset.tab === tab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('.lab-panel').forEach((p) => {
+    p.classList.toggle('active', p.dataset.panel === tab);
+  });
+}
+
+function setLang(lang) {
+  state.lang = lang;
+  $('lang-en').classList.toggle('active', lang === 'en');
+  $('lang-zh').classList.toggle('active', lang === 'zh');
+  applyStaticI18n();
+  renderAll();
+}
+
+function setTheme(theme) {
+  state.theme = theme;
+  document.documentElement.setAttribute('data-theme', theme);
+  applyStaticI18n();
+}
+
+function bindEvents() {
+  document.querySelectorAll('.lab-tab').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  $('lang-en').addEventListener('click', () => setLang('en'));
+  $('lang-zh').addEventListener('click', () => setLang('zh'));
+  $('theme-toggle').addEventListener('click', () => setTheme(state.theme === 'light' ? 'dark' : 'light'));
+
+  // Lab 1 bindings
+  $('tcp-play').addEventListener('click', () => setPlaying('tcp', !state.playing.tcp));
+  $('tcp-step').addEventListener('click', () => { tcpSim.step(); renderTcp(); });
+  $('tcp-reset').addEventListener('click', () => { tcpSim.reset(); tcpSim.stepMany(12); renderTcp(); });
+  $('tcp-bw').addEventListener('input', (e) => { tcpSim.setParams({ bwMbps: e.target.value }); renderTcp(); });
+  $('tcp-rtprop').addEventListener('input', (e) => { tcpSim.setParams({ rtpropMs: e.target.value }); renderTcp(); });
+  $('tcp-buf').addEventListener('input', (e) => { tcpSim.setParams({ bufBdpMult: e.target.value }); renderTcp(); });
+  $('tcp-loss').addEventListener('input', (e) => { tcpSim.setParams({ lossPct: e.target.value }); renderTcp(); });
+  $('tcp-preset-bloat').addEventListener('click', () => { tcpSim.applyPreset('bufferbloat'); tcpSim.stepMany(55); renderTcp(); });
+  $('tcp-preset-loss').addEventListener('click', () => { tcpSim.applyPreset('wanLoss'); tcpSim.stepMany(55); renderTcp(); });
+  $('tcp-preset-drop').addEventListener('click', () => { tcpSim.applyPreset('bwDrop'); tcpSim.stepMany(45); renderTcp(); });
+  $('tcp-preset-balanced').addEventListener('click', () => { tcpSim.applyPreset('balanced'); tcpSim.stepMany(40); renderTcp(); });
+
+  // Lab 2 bindings
+  $('acc-play').addEventListener('click', () => setPlaying('accept', !state.playing.accept));
+  $('acc-step').addEventListener('click', () => { accSim.step(); renderAccept(); });
+  $('acc-reset').addEventListener('click', () => { accSim.reset(); accSim.stepMany(6); renderAccept(); });
+  $('acc-rps').addEventListener('input', (e) => { accSim.setParams({ reqRate: e.target.value }); renderAccept(); });
+  $('acc-drain').addEventListener('input', (e) => { accSim.setParams({ appAcceptRate: e.target.value }); renderAccept(); });
+  $('acc-cookie-toggle').addEventListener('change', (e) => { accSim.setParams({ syncookies: e.target.checked }); accSim.step(); renderAccept(); });
+  $('acc-ka-toggle').addEventListener('change', (e) => { accSim.setParams({ keepAlive: e.target.checked }); accSim.step(); renderAccept(); });
+  $('acc-preset-healthy').addEventListener('click', () => { accSim.applyPreset('healthy'); renderAccept(); });
+  $('acc-preset-slow').addEventListener('click', () => { accSim.applyPreset('slowAccept'); renderAccept(); });
+  $('acc-preset-flood').addEventListener('click', () => { accSim.applyPreset('synFlood'); renderAccept(); });
+  $('acc-preset-tw').addEventListener('click', () => { accSim.applyPreset('timeWaitStorm'); renderAccept(); });
+
+  // Lab 3 bindings
+  $('io-play').addEventListener('click', () => setPlaying('io', !state.playing.io));
+  $('io-step').addEventListener('click', () => { ioSim.step(); renderIo(); });
+  $('io-reset').addEventListener('click', () => { ioSim.reset(); ioSim.stepMany(4); renderIo(); });
+  $('io-n').addEventListener('input', (e) => { ioSim.setParams({ totalConns: e.target.value }); ioSim.step(); renderIo(); });
+  $('io-active').addEventListener('input', (e) => { ioSim.setParams({ activeRatioPct: e.target.value }); ioSim.step(); renderIo(); });
+  $('io-mode-lt').addEventListener('click', () => { ioSim.setParams({ epollMode: 'LT' }); ioSim.step(); renderIo(); });
+  $('io-mode-et').addEventListener('click', () => { ioSim.setParams({ epollMode: 'ET' }); ioSim.step(); renderIo(); });
+  $('io-drain-toggle').addEventListener('change', (e) => { ioSim.setParams({ drainToEagain: e.target.checked }); ioSim.step(); renderIo(); });
+  $('io-sqpoll-toggle').addEventListener('change', (e) => { ioSim.setParams({ sqpoll: e.target.checked }); ioSim.step(); renderIo(); });
+  $('io-preset-et').addEventListener('click', () => { ioSim.applyPreset('etTrap'); renderIo(); });
+  $('io-btn-rescue').addEventListener('click', () => { ioSim.rescueDrain(); ioSim.step(); renderIo(); });
+  $('io-preset-c10k').addEventListener('click', () => { ioSim.applyPreset('c10k'); renderIo(); });
+  $('io-preset-sqpoll').addEventListener('click', () => { ioSim.applyPreset('uringSqpoll'); renderIo(); });
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', (e) => {
+    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      setPlaying(state.activeTab, !state.playing[state.activeTab]);
+    } else if (e.key === '.') {
+      e.preventDefault();
+      if (state.activeTab === 'tcp') { tcpSim.step(); renderTcp(); }
+      else if (state.activeTab === 'accept') { accSim.step(); renderAccept(); }
+      else { ioSim.step(); renderIo(); }
+    } else if (e.key === '1') switchTab('tcp');
+    else if (e.key === '2') switchTab('accept');
+    else if (e.key === '3') switchTab('io');
+  });
+}
+
+// URL hash support for direct deep-linking & clean headless verification
+// Example: #tab=accept&lang=zh&theme=dark&preset=timeWaitStorm
+function applyHashParams() {
+  const raw = (window.location.hash || '').replace(/^#/, '');
+  if (!raw) return;
+  const params = new URLSearchParams(raw);
+  if (params.get('lang') === 'zh') setLang('zh');
+  if (params.get('theme') === 'dark') setTheme('dark');
+  const tab = params.get('tab');
+  if (tab && ['tcp', 'accept', 'io'].includes(tab)) switchTab(tab);
+  const preset = params.get('preset');
+  if (preset) {
+    if (tab === 'tcp' || (!tab && ['bufferbloat', 'wanLoss', 'bwDrop', 'balanced'].includes(preset))) {
+      tcpSim.applyPreset(preset);
+      tcpSim.stepMany(55);
+      renderTcp();
+    } else if (tab === 'accept') {
+      accSim.applyPreset(preset);
+      if (params.get('syncookies') === '1') { accSim.setParams({ syncookies: true }); accSim.stepMany(4); }
+      renderAccept();
+    } else if (tab === 'io') {
+      ioSim.applyPreset(preset);
+      renderIo();
+    }
+  }
+}
+
+bindEvents();
+applyStaticI18n();
+renderAll();
+applyHashParams();
+
+// Expose clean hook for programmatic inspection
+window.__KNL__ = { switchTab, setLang, setTheme, tcpSim, accSim, ioSim, renderAll };
+
+  };
+
+  __require('./app.js');
+})();
+
+  </script>
+</body>
+</html>

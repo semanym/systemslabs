@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>长程自主 Coding Agent 的可靠性工程：前缀缓存、上下文腐烂与对抗证伪</title>
+<style>
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --ink-muted: #475569;
+    --ink-soft: #64748b;
+    --border: #e2e8f0;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --code-bg: #f8fafc;
+    --code-border: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 40px 20px 80px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.8;
+    -webkit-font-smoothing: antialiased;
+  }
+  article {
+    max-width: 880px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 52px 56px 64px;
+    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.04);
+  }
+  @media (max-width: 720px) {
+    article { padding: 28px 22px 40px; }
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-bottom: 18px;
+  }
+  .tag {
+    background: var(--accent-soft);
+    color: #1d4ed8;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  h1 {
+    font-size: 30px;
+    line-height: 1.32;
+    letter-spacing: -0.02em;
+    margin: 0 0 24px;
+    color: var(--ink);
+  }
+  h2 {
+    font-size: 22px;
+    line-height: 1.4;
+    margin: 44px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    color: var(--ink);
+  }
+  h3 {
+    font-size: 17.5px;
+    margin: 28px 0 10px;
+    color: var(--ink);
+  }
+  p { margin: 0 0 16px; color: #1e293b; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(37, 99, 235, 0.25); }
+  a:hover { border-bottom-color: var(--accent); }
+  ul, ol { margin: 0 0 18px; padding-left: 24px; color: #1e293b; }
+  li { margin-bottom: 8px; }
+  strong { color: var(--ink); font-weight: 700; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.88em;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  pre {
+    margin: 18px 0 22px;
+    padding: 18px 20px;
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 10px;
+    overflow-x: auto;
+    line-height: 1.6;
+  }
+  pre code {
+    background: transparent;
+    padding: 0;
+    font-size: 13.5px;
+    color: #0f172a;
+  }
+  .math-block {
+    margin: 20px 0;
+    padding: 16px 20px;
+    background: #f8fafc;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    font-family: "Times New Roman", "STIX Two Math", Georgia, serif;
+    font-size: 18px;
+    text-align: center;
+    color: var(--ink);
+    overflow-x: auto;
+  }
+  .math {
+    font-family: "Times New Roman", "STIX Two Math", Georgia, serif;
+    font-style: italic;
+    font-size: 1.05em;
+  }
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    vertical-align: middle;
+    text-align: center;
+    margin: 0 4px;
+    font-size: 0.92em;
+  }
+  .frac .num { border-bottom: 1.2px solid var(--ink); padding: 0 4px 2px; }
+  .frac .den { padding: 2px 4px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0 24px;
+    font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    text-align: left;
+  }
+  th {
+    background: #f8fafc;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  tr:nth-child(even) td { background: #fcfcfd; }
+  td.num, th.num { text-align: center; font-variant-numeric: tabular-nums; }
+  figure {
+    margin: 28px 0 32px;
+    padding: 0;
+  }
+  figure svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  blockquote {
+    margin: 18px 0;
+    padding: 12px 18px;
+    background: #f8fafc;
+    border-left: 3px solid #94a3b8;
+    color: var(--ink-muted);
+    border-radius: 0 8px 8px 0;
+  }
+  .refs {
+    margin-top: 36px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+  .refs li { margin-bottom: 6px; }
+
+/* SystemsLabs Portal Breadcrumb */
+.sl-essay-bar{max-width:880px;margin:0 auto 18px;display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;font-size:12px}
+.sl-essay-back{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface,#fff);border:1px solid var(--border,#e2e8f0);color:var(--ink,#0f172a);text-decoration:none;font-weight:600;white-space:nowrap;transition:border-color .15s,color .15s;flex-shrink:0}
+.sl-essay-back:hover{border-color:var(--accent,#2563eb);color:var(--accent,#2563eb)}
+.sl-essay-links{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+.sl-essay-links a{color:var(--ink-muted,#475569);text-decoration:none;font-weight:500;white-space:nowrap}
+.sl-essay-links a:hover{color:var(--accent,#2563eb)}
+.sl-essay-companion{margin-top:40px;padding:18px 22px;border-radius:12px;background:var(--accent-soft,#eff6ff);border:1px solid #bfdbfe;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.sl-essay-companion-title{font-size:13px;font-weight:600;color:#1d4ed8;text-transform:uppercase;letter-spacing:0.04em}
+.sl-essay-companion-sub{font-size:14px;color:var(--ink,#0f172a);margin-top:2px}
+.sl-essay-companion-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sl-essay-companion a{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;background:#1d4ed8;color:#ffffff;text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
+.sl-essay-companion a:hover{background:#1e40af}
+
+</style>
+</head>
+<body>
+<nav class="sl-essay-bar" aria-label="SystemsLabs Portal"><a class="sl-essay-back" href="../index.html">&larr; Back to SystemsLabs</a><div class="sl-essay-links"><a href="../labs/goruntimelab.html">GoRuntimeLab</a><a href="../labs/distsyslab.html">DistSysLab</a><a href="../labs/llmenginelab.html">LLMEngineLab</a><a href="../labs/kernelnetlab.html">KernelNetLab</a><a href="../labs/dbinternalslab.html">DBInternalsLab</a><a href="../labs/cpuarchlab.html">CPUArchLab</a><a href="../labs/perfqueuelab.html">PerfQueueLab</a><a href="../labs/osschedvmlab.html">OSSchedVMLab</a><a href="../labs/storageencodinglab.html">StorageEncodingLab</a><a href="../labs/crdtclocklab.html">CRDTClockLab</a><a href="../labs/parserregexlab.html">ParserRegexLab</a><a href="../labs/mlmathlab.html">MLMathLab</a><a href="../labs/gpucomputelab.html">GPUComputeLab</a><a href="../labs/warbook.html">SRE Warbook</a><a href="../labs/decisionlab.html">DecisionLab</a></div></nav>
+<article>
+  <div class="meta">
+    <span class="tag">Agent Reliability</span>
+    <span class="tag">Harness Engineering</span>
+    <span class="tag">Inference Economics</span>
+    <span>Systems Engineering Deep-Dive</span>
+  </div>
+
+  <h1>长程自主 Coding Agent 的可靠性工程：前缀缓存、上下文腐烂与对抗证伪</h1>
+
+  <p>2026 年下半年，软件工程评测出现了一组极具撕裂感的数据。在涵盖 1,865 道真实仓库任务的 SWE-bench Pro 公开榜单上，前三名模型（Claude Mythos 5、Claude Fable 5、Claude Opus 5）的差距已经压缩到 1.1 个百分点（80.3% 对 79.2%）；但在贴近真实线上值班排障的 <a href="https://arxiv.org/html/2607.28545v2">ORCA-bench</a> 上，同一批前沿模型在 Medium 难度的根因定位准确率只有 <strong>25.3%</strong>，Hard 难度更是跌至 <strong>10.0%</strong>。</p>
+
+  <p>同一代模型，为什么单题代码修复能考 80 分，放进跨小时、多步骤、状态持续演化的自主工程任务里就大面积失控？</p>
+
+  <p>原因很简单：单步推理能力已经不再是长程 Agent 的主要瓶颈，外围控制面——业界在 2026 年下半年正式确立的 <strong>Harness Engineering</strong>（上下文装配、前缀缓存保真、状态外置、沙箱事务隔离与独立验证回路）——正在决定系统约 90% 的生产可用性。<a href="https://arxiv.org/html/2608.24804">StarHarness</a> 给出了最硬的定量佐证：在基础模型完全不变（GPT-5.4）的前提下，仅靠分层搜索演化外围 Harness，就将 ITBench 的 held-out 得分拉升了 <strong>+31.7</strong>，AutomationBench 提升 <strong>+29.3</strong>。</p>
+
+  <p>这篇文章不谈提示词话术，直接从系统工程和协议底层拆解长程自主 Coding Agent 的四道生死线：复合可靠性数学、前缀缓存击穿机制、上下文腐烂的结构矛盾，以及对抗证伪与执行器隔离。</p>
+
+  <h2>一、复合可靠性数学：为什么 95% 准确率的 10 步链条只剩 59.9%</h2>
+
+  <p>很多团队设计多步 Agent 时，容易把单步 demo 的惊艳表现线性外推到生产流水线。把制造工程的串联可靠性模型套上来，直觉会立刻被打破。</p>
+
+  <p>假设一个长程编码任务需要连续完成 <span class="math">N</span> 个串行关键决策步骤（定位符号、修改接口、更新调用方、补齐单测、修复回归……），每步独立成功率为 <span class="math">p</span>，中间没有独立校验与回滚，端到端成功率就是：</p>
+
+  <div class="math-block">
+    <i>P</i><sub>e2e</sub> = <i>p</i><sup><i>N</i></sup>
+  </div>
+
+  <p>把常见数字代进去，下降速度非常残酷：</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>单步准确率 <i>p</i></th>
+        <th class="num"><i>N</i> = 5 步</th>
+        <th class="num"><i>N</i> = 10 步</th>
+        <th class="num"><i>N</i> = 20 步</th>
+        <th class="num"><i>N</i> = 50 步</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>90%</strong></td><td class="num">59.0%</td><td class="num">34.9%</td><td class="num">12.2%</td><td class="num">0.5%</td></tr>
+      <tr><td><strong>95%</strong></td><td class="num">77.4%</td><td class="num"><strong>59.9%</strong></td><td class="num"><strong>35.8%</strong></td><td class="num">7.7%</td></tr>
+      <tr><td><strong>98%</strong></td><td class="num">90.4%</td><td class="num">81.7%</td><td class="num">66.8%</td><td class="num">36.4%</td></tr>
+      <tr><td><strong>99%</strong></td><td class="num">95.1%</td><td class="num">90.4%</td><td class="num">81.8%</td><td class="num">60.5%</td></tr>
+    </tbody>
+  </table>
+
+  <p>即便单步做到 98%，50 步无校验长链的端到端成功率也只剩 36.4%。更糟糕的是，真实 LLM Agent 的每一步<strong>绝非独立事件</strong>。</p>
+
+  <p>ACM/IEEE 2026 论文 <a href="https://dl.acm.org/doi/10.1145/3793655.3793732"><em>Stalled, Biased, and Confused</em></a> 对云端排障与编码轨迹的系统解剖，提炼出长程 Agent 最致命的三类关联失效：</p>
+  <ol>
+    <li><strong>停滞（Stalled）</strong>：在一条死胡同假设上反复微调参数重试，耗尽步数与预算。</li>
+    <li><strong>确认偏误（Biased）</strong>：第 <span class="math">k</span> 步被第一个异常堆栈或错误 grep 结果锚定，把错误推断写进对话历史，随后所有步骤都在为这个错误前提寻找佐证，导致条件准确率逐轮塌陷（<span class="math">p<sub>k+1</sub> &lt; p<sub>k</sub></span>）。</li>
+    <li><strong>因果混淆（Confused）</strong>：在跨模块调用链中把下游报错表象当成上游根因，顺着表象打补丁，把代码改得越来越偏。</li>
+  </ol>
+
+  <p>行业轨迹审计（Helixbound、AWS ML Blog 2026）指出，多智能体和长程工作流约 <strong>79%</strong> 的生产事故归因于系统契约、上下文丢失与缺少验证门禁，而非模型本身智力不够。</p>
+
+  <p>数学上想把 50 步长链拉回 90% 以上，等下一代模型把单步准确率从 95% 提到 99.8% 是不现实的。唯一的工程解法，是在阶段边界插入<strong>高检出率的独立验证门禁（Verification Gate）</strong>，把全局串联失效改造成有界局部重试。</p>
+
+  <p>设单步成功率为 <span class="math">p</span>，该步后的独立验证器对错误的检出率为 <span class="math">d</span>（比如编译器、类型检查、单元测试、运行态探针），允许在干净状态下局部重试最多 <span class="math">r</span> 次，则该步<strong>漏过错误并污染下游</strong>的概率为 (1 &minus; <i>p</i>)(1 &minus; <i>d</i>)，而经局部重试后最终成功的等效单步准确率为：</p>
+
+  <div class="math-block">
+    <i>p</i><sub>eff</sub> =
+    <span class="frac"><span class="num"><i>p</i></span><span class="den"><i>p</i> + (1 &minus; <i>p</i>)(1 &minus; <i>d</i>)</span></span>
+    &middot; [1 &minus; ((1 &minus; <i>p</i>)<i>d</i>)<sup><i>r</i>+1</sup>]
+  </div>
+
+  <p>代入 <i>p</i> = 0.95、确定性门禁检出率 <i>d</i> = 0.92、最大重试 <i>r</i> = 2：等效单步准确率直接从 95% 跃升到 <strong>99.58%</strong>，50 步长链的端到端存活率从 <strong>7.7%</strong> 飙升至 <strong>81.0%</strong>；若验证器覆盖率达到 <i>d</i> = 0.98，50 步存活率可达 <strong>95.1%</strong>。</p>
+
+  <figure id="svg-fig-1">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 356" width="100%" role="img" aria-label="无校验串行链的复合衰减 vs 阶段确定性门禁局部重试">
+      <defs>
+        <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+        </marker>
+        <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+        </marker>
+        <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+      </defs>
+      <rect x="1" y="1" width="878" height="354" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="28" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="15" font-weight="700" fill="#0F172A">图 1：无校验串行链的复合衰减 vs 阶段确定性门禁局部重试</text>
+      <text x="28" y="49" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#64748B">左：不同步数 N 下的端到端存活率曲线；右：错误穿透拓扑与有界局部拦截拓扑</text>
+      <g>
+        <line x1="76" y1="82" x2="456" y2="82" stroke="#E2E8F0" stroke-width="1"/>
+        <line x1="76" y1="128" x2="456" y2="128" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3"/>
+        <line x1="76" y1="174" x2="456" y2="174" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3"/>
+        <line x1="76" y1="220" x2="456" y2="220" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3"/>
+        <line x1="76" y1="266" x2="456" y2="266" stroke="#94A3B8" stroke-width="1.2"/>
+        <line x1="76" y1="82" x2="76" y2="266" stroke="#94A3B8" stroke-width="1.2"/>
+        <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#64748B" text-anchor="end">
+          <text x="68" y="86">100%</text>
+          <text x="68" y="132">75%</text>
+          <text x="68" y="178">50%</text>
+          <text x="68" y="224">25%</text>
+          <text x="68" y="270">0%</text>
+        </g>
+        <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#64748B" text-anchor="middle">
+          <text x="76" y="283">0</text>
+          <text x="152" y="283">10</text>
+          <text x="228" y="283">20</text>
+          <text x="304" y="283">30</text>
+          <text x="380" y="283">40</text>
+          <text x="456" y="283">50 步</text>
+        </g>
+        <path d="M 76 82 L 152 84 L 228 86 L 304 88 L 380 89.5 L 456 91.2" fill="none" stroke="#059669" stroke-width="2.6"/>
+        <path d="M 76 82 L 152 89.5 L 228 96.7 L 304 103.6 L 380 110.2 L 456 116.8" fill="none" stroke="#10B981" stroke-width="2" stroke-dasharray="6 3"/>
+        <path d="M 76 82 L 152 115.7 L 228 143.1 L 304 165.7 L 380 184.0 L 456 199.0" fill="none" stroke="#2563EB" stroke-width="2" stroke-dasharray="5 4"/>
+        <path d="M 76 82 L 152 155.8 L 228 200.1 L 304 226.4 L 380 242.3 L 456 251.8" fill="none" stroke="#DC2626" stroke-width="2.6"/>
+        <path d="M 76 82 L 152 179.5 L 228 238.4 L 304 260.5 L 380 265.2 L 456 266.0" fill="none" stroke="#D97706" stroke-width="2" stroke-dasharray="2 3"/>
+        <circle cx="152" cy="155.8" r="4" fill="#DC2626"/>
+        <rect x="159" y="143" width="84" height="19" rx="4" fill="#FEF2F2" stroke="#FECACA"/>
+        <text x="201" y="156" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600" fill="#B91C1C" text-anchor="middle">N=10: 59.9%</text>
+        <circle cx="228" cy="200.1" r="4" fill="#DC2626"/>
+        <rect x="235" y="189" width="84" height="19" rx="4" fill="#FEF2F2" stroke="#FECACA"/>
+        <text x="277" y="202" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600" fill="#B91C1C" text-anchor="middle">N=20: 35.8%</text>
+        <circle cx="456" cy="91.2" r="4" fill="#059669"/>
+        <rect x="364" y="65" width="90" height="19" rx="4" fill="#ECFDF5" stroke="#A7F3D0"/>
+        <text x="409" y="78" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600" fill="#047857" text-anchor="middle">N=50: 95.1%</text>
+        <g font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.5" fill="#334155">
+          <line x1="76" y1="306" x2="96" y2="306" stroke="#059669" stroke-width="2.5"/>
+          <text x="102" y="310">门禁重试 (d=0.98)</text>
+          <line x1="214" y1="306" x2="234" y2="306" stroke="#10B981" stroke-width="2" stroke-dasharray="5 3"/>
+          <text x="240" y="310">门禁重试 (d=0.92)</text>
+          <line x1="352" y1="306" x2="372" y2="306" stroke="#2563EB" stroke-width="2" stroke-dasharray="5 3"/>
+          <text x="378" y="310">无门禁 p=0.98</text>
+          <line x1="76" y1="328" x2="96" y2="328" stroke="#DC2626" stroke-width="2.5"/>
+          <text x="102" y="332">无门禁 p=0.95</text>
+          <line x1="214" y1="328" x2="234" y2="328" stroke="#D97706" stroke-width="2" stroke-dasharray="2 3"/>
+          <text x="240" y="332">确认偏误级联 (相关衰减)</text>
+        </g>
+      </g>
+      <rect x="492" y="74" width="360" height="114" rx="8" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.2"/>
+      <text x="508" y="96" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#991B1B">反模式：无校验串联（错误直穿并污染上下文）</text>
+      <g font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11" text-anchor="middle">
+        <rect x="508" y="110" width="64" height="36" rx="5" fill="#FFFFFF" stroke="#94A3B8"/>
+        <text x="540" y="132" fill="#0F172A">Step 1</text>
+        <line x1="572" y1="128" x2="594" y2="128" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-slate)"/>
+        <rect x="598" y="110" width="68" height="36" rx="5" fill="#DC2626" stroke="#991B1B"/>
+        <text x="632" y="126" fill="#FFFFFF" font-weight="600">Step 2</text>
+        <text x="632" y="140" fill="#FEE2E2" font-size="9.5">误判写入</text>
+        <line x1="666" y1="128" x2="688" y2="128" stroke="#DC2626" stroke-width="1.5" marker-end="url(#arr-red)"/>
+        <rect x="692" y="110" width="64" height="36" rx="5" fill="#FEE2E2" stroke="#DC2626"/>
+        <text x="724" y="126" fill="#991B1B">Step 3</text>
+        <text x="724" y="140" fill="#B91C1C" font-size="9.5">锚定偏误</text>
+        <line x1="756" y1="128" x2="778" y2="128" stroke="#DC2626" stroke-width="1.5" marker-end="url(#arr-red)"/>
+        <rect x="782" y="110" width="56" height="36" rx="5" fill="#7F1D1D"/>
+        <text x="810" y="132" fill="#FFFFFF" font-weight="600">崩溃</text>
+      </g>
+      <text x="508" y="172" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.5" fill="#7F1D1D">单步幻觉进入对话历史，使后续步骤全部建立在错误前提之上</text>
+      <rect x="492" y="204" width="360" height="132" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2"/>
+      <text x="508" y="226" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#065F46">工程解：阶段确定性门禁 + 有界局部重试</text>
+      <g font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11" text-anchor="middle">
+        <rect x="508" y="242" width="84" height="40" rx="5" fill="#FFFFFF" stroke="#059669" stroke-width="1.3"/>
+        <text x="550" y="259" fill="#0F172A" font-weight="600">Execute</text>
+        <text x="550" y="274" fill="#64748B" font-size="9.5">干净上下文</text>
+        <line x1="592" y1="262" x2="622" y2="262" stroke="#059669" stroke-width="1.5" marker-end="url(#arr-green)"/>
+        <rect x="626" y="242" width="104" height="40" rx="5" fill="#059669" stroke="#047857"/>
+        <text x="678" y="259" fill="#FFFFFF" font-weight="600">Audit Gate</text>
+        <text x="678" y="274" fill="#D1FAE5" font-size="9.5">编译 / 单测 / 探针</text>
+        <line x1="730" y1="262" x2="760" y2="262" stroke="#059669" stroke-width="1.5" marker-end="url(#arr-green)"/>
+        <rect x="764" y="242" width="74" height="40" rx="5" fill="#FFFFFF" stroke="#059669" stroke-width="1.3"/>
+        <text x="801" y="259" fill="#065F46" font-weight="600">状态落盘</text>
+        <text x="801" y="274" fill="#64748B" font-size="9.5">推进下阶段</text>
+        <path d="M 678 282 L 678 308 L 550 308 L 550 286" fill="none" stroke="#DC2626" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr-red)"/>
+        <rect x="568" y="297" width="92" height="18" rx="4" fill="#FEF2F2" stroke="#FECACA"/>
+        <text x="614" y="309" font-size="9.5" fill="#B91C1C" font-weight="600">未过：局部重试 ≤2</text>
+      </g>
+      <text x="508" y="328" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.5" fill="#065F46">未经环境验证的产出不写入状态机，阻断错误跨阶段传播</text>
+    </svg>
+  </figure>
+
+  <h2>二、Prefill 的 <i>O</i>(<i>N</i><sup>2</sup>) 成本陷阱与前缀缓存击穿解剖</h2>
+
+  <p>把长程编码 Agent 真正跑上几十轮，工程师先撞上的第一只拦路虎往往表现为延迟与账单同时失控，早于准确率问题暴露。</p>
+
+  <p>设静态系统前缀（System Prompt + 工具 Schema 定义）长度为 <span class="math">S</span>，每轮交互平均追加 <span class="math">&Delta;</span> 个 tokens（模型思考、工具调用参数、工具返回的源码或终端日志），总共运行 <span class="math">T</span> 轮。因为 Transformer 自回归推理在无缓存时必须把完整历史重新做一次 Prefill，总输入计算量是标准等差数列求和：</p>
+
+  <div class="math-block">
+    Total Prefill Tokens = &sum;<sub><i>t</i>=0..<i>T</i>&minus;1</sub> (<i>S</i> + <i>t</i>&Delta;) = <i>T</i>&middot;<i>S</i> + <span class="frac"><span class="num"><i>T</i>(<i>T</i> &minus; 1)</span><span class="den">2</span></span>&Delta; = <i>O</i>(<i>T</i><sup>2</sup>&Delta;)
+  </div>
+
+  <p>算一笔真实工程账：假设一个 Coding Agent 携带 <i>S</i> = 12,000 tokens 的系统提示词与 20 个工具定义，每轮读取文件、跑测试平均增加 &Delta; = 4,000 tokens，完成一个复杂重构走了 <i>T</i> = 40 轮。</p>
+  <ul>
+    <li><strong>无前缀缓存（或每轮击穿缓存）</strong>：总计要为 40 &times; 12,000 + (40 &times; 39 / 2) &times; 4,000 = <strong>3,600,000</strong> 个全价输入 tokens 买单，且第 40 轮单次 Prefill 就要吞吐 168k tokens，首字节延迟（TTFT）轻松拖到 15 秒以上。</li>
+    <li><strong>命中稳态前缀缓存</strong>（主流模型接口对缓存命中读取提供约 90% 折扣，首次写入约 1.25&times; 计费）：只有每轮新增的 &Delta; 需要新写缓存，前面 <i>S</i> + (<i>t</i>&minus;1)&Delta; 全部走 0.1&times; 缓存读价格。等效全价付费输入直接压到约 <strong>512,000 tokens</strong>，成本降幅 <strong>85.8%</strong>，TTFT 压缩一个数量级。</li>
+  </ul>
+
+  <p>前缀缓存是长程 Agent 经济的生死线，但它在协议层极其脆弱——推理引擎的 KV-Cache 前缀匹配是<strong>严格的字节/Token 前缀树匹配</strong>，从第 1 个 token 开始逐个比对，只要中间任意位置出现 <strong>1 个 token 的变动</strong>，变动点之后的所有历史 KV 块瞬间全部失效重算。</p>
+
+  <h3>杀手 1：在 System Prompt 头部塞入动态字段</h3>
+  <p>不少团队习惯在 System Prompt 顶部写一句 <code>Current time: 2026-11-28T10:23:15Z</code> 或注入动态变化的 RAG 片段、用户当前打开的文件路径。只要这行字排在工具定义和长规则前面，每一轮请求的时间戳都在变，整个 100k 上下文的前缀缓存命中率直接归零。时间、当前焦点文件、临时状态必须下沉到最后一条 User/Tool 消息的尾部。</p>
+
+  <h3>杀手 2：<code>tools</code> 定义数组序列化不稳定</h3>
+  <p>主流协议（Anthropic Messages API、OpenAI Responses API）在服务端通常按 <code>tools → system → messages</code> 的顺序拼接并构建缓存前缀。如果你用 Go 的 <code>map[string]ToolSpec</code> 注册工具并直接遍历生成 JSON 数组，Go runtime 刻意随机化的 map 迭代顺序会让相邻两轮请求发出的 <code>tools</code> 顺序完全不同——哪怕工具内容一字未改，前缀树在第 1 个字段就失配。</p>
+
+<pre><code>// 反例：遍历 Go map 拼装工具定义，每轮 JSON 顺序随机抖动，直接击穿 Prefix Cache
+func buildToolsBroken(registry map[string]ToolSchema) []ToolSchema {
+    out := make([]ToolSchema, 0, len(registry))
+    for _, schema := range registry { // 随机顺序！
+        out = append(out, schema)
+    }
+    return out
+}
+
+// 正例：按工具名确定性排序，且对内部 JSON Schema 属性键做规范化序列化
+func buildToolsStable(registry map[string]ToolSchema) []ToolSchema {
+    names := make([]string, 0, len(registry))
+    for name := range registry {
+        names = append(names, name)
+    }
+    sort.Strings(names)
+    out := make([]ToolSchema, 0, len(names))
+    for _, name := range names {
+        out = append(out, registry[name])
+    }
+    return out
+}</code></pre>
+
+  <h3>杀手 3：中间网关擅自改写或剥离历史 <code>thinking</code> 块</h3>
+  <p>带推理能力的模型在多轮工具调用之间，要求客户端把上一轮返回的 <code>thinking</code> 块连同加密校验签名（如 <code>signature</code> / <code>thought_signature</code>）原样回传。部分中间代理为了「省 token」或兼容旧版 OpenAI SDK，在转发历史消息时把 <code>thinking</code> 块剥掉或拼接到普通 <code>text</code> 字段里。后果是双重的：一是破坏了历史消息与服务端 KV 块的字节对齐，引发前缀击穿；二是在严格校验签名的推理端点上直接触发 <code>400 invalid_signature</code> 或迫使模型丢失上一轮工具调用前的推演状态。</p>
+
+  <h3>杀手 4：自适应思考（Adaptive Thinking）带来的隐性 Output 账单</h3>
+  <p>AWS Bedrock 2026 推理成本报告专门点出一个线上高频事故：Reasoning / Thinking Tokens 按<strong>更昂贵的 Output Tokens 计费</strong>，而新一代旗舰模型即使调用方不传任何 <code>thinking</code> 参数，也可能默认以高 effort 开启自适应思考。如果网关不做语义分层，把「生成会话标题」「判断是否需要检索」「摘要压缩」这类高频辅助流量也原样打到默认高思考配置，Output 账单和尾延迟会立刻失控。主干编码推理保留高 effort 与签名透传，辅助旁路流量必须显式降低 effort 或路由到无思考快模型。</p>
+
+  <h3>多副本集群的缓存路由与 Fork 争用</h3>
+  <p>当推理部署扩展到多张 GPU 副本，传统的 Round-Robin 负载均衡本身就是缓存杀手——第 1 轮落在 Replica A，第 2 轮被轮询到冷启动的 Replica B，单机 Prefix Cache 形同虚设。</p>
+  <p>2026 年下半年开源推理基础设施的标准解法已经收敛到 <strong>KV-Event 驱动的缓存感知路由</strong>，以原生集成进 vLLM 与 SGLang 的 <a href="https://llm-d.ai/docs/0.7/well-lit-paths/precise-prefix-cache-aware"><strong>llm-d (v0.7)</strong></a> 为代表：数据面由 Envoy 承接，控制面 Endpoint Picker（EPP）订阅各个推理副本实时发出的 <code>KV-events</code> 块增删事件流，路由打分同时权衡两项指标——<code>prefix-cache-affinity</code>（命中前缀块最多的副本优先）和 <code>kv-cache-utilization</code>（避开显存逼近驱逐水位的过热节点，防止刚路由过去就把热块挤出显存）。</p>
+  <p>此外，<a href="https://arxiv.org/pdf/2607.03333">SPORK (arXiv:2607.03333)</a> 揭示了一个在多分支探索 Agent 中容易忽略的争用效应：当主 Agent 同时 Fork 出多个共享完全相同前缀的子代理请求时，如果推理引擎没有在调度层做共享前缀批处理或错峰，并发派发反而会制造高达 <strong>2.5&times; 的 Prefill 争用延迟</strong>。工程侧对并行探索型子代理，要么在网关层做短窗口错峰（让首个请求先把共享前缀写热进目标副本），要么选用支持共享前缀批处理的调度栈。</p>
+
+  <figure id="svg-fig-2">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 392" width="100%" role="img" aria-label="不可变前缀缓存三层结构 vs 单点变更引发的级联击穿">
+      <rect x="1" y="1" width="878" height="390" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="28" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="15" font-weight="700" fill="#0F172A">图 2：不可变前缀缓存三层拓扑 vs 单点变更引发的级联击穿</text>
+      <text x="28" y="49" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#64748B">KV-Cache 从第 1 个 Token 严格顺序匹配；前缀任意一处漂移，其后全部上下文失效重算</text>
+      <text x="32" y="80" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12.5" font-weight="700" fill="#065F46">A. 稳态拓扑：按变更频率由左向右单调递增（命中率 &gt; 90%）</text>
+      <rect x="32" y="92" width="218" height="58" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+      <text x="141" y="116" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#1E40AF" text-anchor="middle">L1 静态规则 + 排序 Tools</text>
+      <text x="141" y="136" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#2563EB" text-anchor="middle">KV HIT · 0.1x 计费</text>
+      <rect x="256" y="92" width="220" height="58" rx="6" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+      <text x="366" y="116" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#065F46" text-anchor="middle">L2 仓库快照 / 固定契约</text>
+      <text x="366" y="136" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#059669" text-anchor="middle">KV HIT · 跨轮复用</text>
+      <rect x="482" y="92" width="242" height="58" rx="6" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.5"/>
+      <text x="603" y="116" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#166534" text-anchor="middle">L3 历史轮次 (原样透传 Thinking)</text>
+      <text x="603" y="136" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#16A34A" text-anchor="middle">KV HIT · Append-Only</text>
+      <rect x="730" y="92" width="118" height="58" rx="6" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+      <text x="789" y="116" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12" font-weight="700" fill="#92400E" text-anchor="middle">本轮 Delta</text>
+      <text x="789" y="136" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#B45309" text-anchor="middle">仅计算增量 Δ</text>
+      <rect x="32" y="160" width="816" height="28" rx="5" fill="#F8FAFC" stroke="#CBD5E1"/>
+      <text x="440" y="178" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11" fill="#334155" text-anchor="middle">多副本推理集群：由 llm-d 订阅 KV-Events 做亲和路由（权衡 Prefix 命中率与显存驱逐水位），替代破坏缓存的 Round-Robin</text>
+      <text x="32" y="218" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12.5" font-weight="700" fill="#991B1B">B. 击穿现场：靠前位置出现 1 个变动 Token，其后整段缓存断崖失效</text>
+      <rect x="32" y="230" width="124" height="62" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+      <text x="94" y="256" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" font-weight="700" fill="#1E40AF" text-anchor="middle">System 前段</text>
+      <text x="94" y="275" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#2563EB" text-anchor="middle">KV HIT</text>
+      <rect x="162" y="230" width="114" height="62" rx="6" fill="#DC2626" stroke="#991B1B" stroke-width="1.5"/>
+      <text x="219" y="254" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">单点变异</text>
+      <text x="219" y="272" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10" fill="#FEE2E2" text-anchor="middle">时间戳 / Tools 乱序</text>
+      <rect x="282" y="230" width="566" height="62" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="6 4"/>
+      <text x="565" y="255" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12.5" font-weight="700" fill="#B91C1C" text-anchor="middle">CACHE MISS — 后续全部 KV Block 失效，退化为 O(T²·Δ) 全量重算</text>
+      <text x="565" y="276" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.8" fill="#7F1D1D" text-anchor="middle">常见元凶：① 头部注入时间/TraceID  ② Map 遍历致 Tools 顺序漂移  ③ 网关改写/剥离历史 thinking 块</text>
+      <rect x="32" y="312" width="816" height="58" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+      <text x="52" y="336" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">算账（40 轮重构任务，S=12k，Δ=4k）：</text>
+      <text x="52" y="356" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11" fill="#475569">总原始输入 3.60M Tokens</text>
+      <rect x="306" y="324" width="252" height="34" rx="6" fill="#FEF2F2" stroke="#FECACA"/>
+      <text x="432" y="345" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" font-weight="700" fill="#B91C1C" text-anchor="middle">频繁击穿：3.60M 全价（TTFT &gt; 15s）</text>
+      <rect x="572" y="324" width="260" height="34" rx="6" fill="#ECFDF5" stroke="#A7F3D0"/>
+      <text x="702" y="345" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" font-weight="700" fill="#047857" text-anchor="middle">稳态缓存：等效 0.51M（省 85.8%）</text>
+    </svg>
+  </figure>
+
+  <h2>三、Context Rot 的结构性矛盾与 MEA 外置状态机</h2>
+
+  <p>刚把前缀缓存调通，马上就会撞上长程 Agent 最深层的一对结构性矛盾——<a href="https://empromptu.ai/resources/context-rot-progressive-prompt-ephemerality"><strong>Context Rot（上下文腐烂）</strong></a>：</p>
+  <ul>
+    <li><strong>缓存经济学</strong>逼着你让上下文<strong>只增不减、前缀不可变</strong>，这样才能吃满 90% 的 KV-Cache 读折扣；</li>
+    <li><strong>Transformer 注意力物理特性</strong>却决定了一旦几十轮试错的报错日志、放弃的中间方案、过期的文件内容堆满窗口，关键约束的注意力权重就会被持续稀释，模型在 200k 窗口里开始「看漏自己刚刚写下的契约」。</li>
+  </ul>
+
+  <p>许多第一代长程框架试图用「无限单会话 + 自动 Compaction（摘要压缩）」硬撑到底：窗口快满时让模型自己写一段摘要，替换掉前面的对话继续跑。生产里跑几小时就会暴露致命缺陷——<strong>摘要是不可逆的有损压缩，而且模型倾向于把早期未验证的猜想压缩成权威陈述</strong>。压缩三次以后，原始报错行号和边界条件全丢了，只剩下自我强化的幻觉（Identity Drift）。</p>
+
+  <p>2026 年下半年，学术界和一线工程团队围绕这个矛盾达成了明确的架构转向：<strong>放弃赌单会话硬撑，改用「外置可验证状态机 + 频繁 Fresh-Context 重启执行器」</strong>。</p>
+
+  <h3>1. Manage-Execute-Audit (MEA) 循环</h3>
+  <p><a href="https://arxiv.org/abs/2608.01964">LongHorizon-Harness (arXiv:2608.01964)</a> 把这种模式形式化为 <strong>MEA 循环</strong>：</p>
+  <ul>
+    <li><strong>Manage</strong>：任务的真实状态完全剥离出对话窗口，以结构化文件或状态表存在外部（类似 <a href="https://arxiv.org/html/2610.17616v1">StateHarness</a> 维护的仓库接口契约与依赖图）。每次派发子任务前，从外置状态中精准抽取最小必要切片（Select），在一个<strong>全新干净的上下文窗口</strong>里启动执行器。</li>
+    <li><strong>Execute</strong>：执行器只负责解决当前有界子任务（例如「修改函数 A 并补齐对应单测」），窗口始终保持精干（通常 20k–50k tokens 以内），同时在子任务内部的 5–15 轮里吃满稳态前缀缓存。</li>
+    <li><strong>Audit</strong>：执行器的口头汇报没有任何写入权限。只有经过外部确定性环境验证（编译通过、测试变绿、探针返回预期）的产出，才由 Audit 阶段原子写回外置状态存储；失败尝试则只把精简的「失败签名与禁止重踩的路径」追加进失败黑名单，然后直接销毁当前污染的对话窗口。</li>
+  </ul>
+
+  <h3>2. 分层生命周期与离线巩固防漂移</h3>
+  <ul>
+    <li><strong>会话内采用分层生命周期（Progressive Prompt Ephemerality）</strong>：静态规则与工具常驻 L1 缓存；核心架构契约放 L2 稳定层；庞大的终端日志、完整 <code>git diff</code> 等临时大对象（blobs）用后即焚，只留文件路径与摘要指针。</li>
+    <li><strong>跨会话记忆采用「快追加 + 慢巩固」</strong>：<a href="https://arxiv.org/html/2607.01988v1">Episodic-to-Semantic Consolidation (arXiv:2607.01988)</a> 与 <a href="https://arxiv.org/html/2605.20616v1">Auto-Dreamer (arXiv:2605.20616)</a> 建立了清晰的防漂移不变量——在线执行时只向不可变的情节日志（append-only episodic log）追加带溯源指针的事件；离线巩固器把这些事件视作只读证据，提炼到独立的语义知识层，<strong>严禁巩固过程直接改写核心身份规则或审批策略</strong>。</li>
+    <li><strong>存储选型不迷信向量库</strong>：2026 年的多组横评实验划出了清晰分水岭。在单仓库、数百条规则规模下，纯文件型 Markdown（配合 Git 版本管理与前缀缓存）在 LoCoMo 上达到 74.0%，反而高于图数据库/向量方案（68.5%），且人类可读可审计、零运维；只有进入多实体跨会话长草堆（如 LongMemEval-M）后，混合检索才以 +15 个百分点的优势胜出并节省 51–72% prompt tokens。</li>
+  </ul>
+
+<pre><code>// VerifiedState 是唯一允许跨 Fresh Session 传递的权威真相来源
+type VerifiedState struct {
+    TaskID          string            `json:"task_id"`
+    BaseCommit      string            `json:"base_commit"`
+    // 仅 Audit 通过后追加
+    CompletedNodes  []VerifiedNode    `json:"completed_nodes"`
+    // 不可破坏的接口 / Schema 签名
+    ActiveContracts map[string]string `json:"active_contracts"`
+    // 防止下一轮 Fresh Session 重复踩坑
+    FailedAttempts  []FailureRecord   `json:"failed_attempts"`
+}
+
+type VerifiedNode struct {
+    NodeID       string   `json:"node_id"`
+    CommitSHA    string   `json:"commit_sha"`
+    TouchedFiles []string `json:"touched_files"`
+    // 例: "go test ./pkg/router -count=1 PASS (14/14)"
+    OracleProof  string   `json:"oracle_proof"`
+}
+
+type FailureRecord struct {
+    AttemptID   int    `json:"attempt_id"`
+    Hypothesis  string `json:"hypothesis"`
+    // 原始编译/单测错误签名，禁止 LLM 润色改写
+    ErrorSig    string `json:"error_sig"`
+    Reverted    bool   `json:"reverted"`
+}</code></pre>
+
+  <p>注意 <code>FailureRecord.ErrorSig</code> 的注释：<strong>严禁让执行器自己润色改写失败原因</strong>，必须把原始编译器或测试框架的 stderr 关键行直接落盘。让做错事的 Agent 总结自己为什么错，往往会把根因包装成「环境偶发波动」。</p>
+
+  <h2>四、无约束 Swarm 为何反效果：转向对抗证伪与确定性神谕</h2>
+
+  <p>2025 年流行过一阵「多智能体自由群聊（Swarm / Multi-Agent Debate）」：拉一个架构师 Agent、一个程序员 Agent、一个测试 Agent、一个产品经理 Agent 在群里自由发言讨论。2026 年的生产复盘把这种做法彻底证伪了。</p>
+
+  <p>无约束 Swarm 在生产里会同时触发三个恶果：第一，每多一轮角色互捧，完整群聊记录被反复广播，Token 消耗膨胀 <strong>3&times;–15&times;</strong>，近五分之一请求撞穿 SLA 超时；第二，同源模型共享高度相关的训练分布与盲区，A 提出一个似是而非的伪缺陷或错误补丁，B 大概率顺着 A 的语气附和，形成<strong>回音室共谋（Collusion）</strong>；第三，职责边界模糊，没有单一的权威状态写入点。</p>
+
+  <p>2026 年生产级 Agent 系统的架构选型已经收敛成一条极简决策树：</p>
+  <ol>
+    <li><strong>执行路径确定、分支可枚举</strong> &rarr; 写纯确定性代码/DAG 工作流，根本不用上 Agent；</li>
+    <li><strong>需要动态规划，但单上下文、单权限边界装得下</strong> &rarr; 优先单 Agent + MEA 外置状态；</li>
+    <li><strong>存在真实的权限隔离、上下文隔离、异构模型复核或独立并行子任务</strong> &rarr; 才引入多 Agent。</li>
+  </ol>
+
+  <h3>1. 对抗式阶段门禁：Refute-or-Promote</h3>
+  <p>针对高精度的代码审查与安全漏洞挖掘，<a href="https://arxiv.org/html/2604.19049">Refute-or-Promote (arXiv:2604.19049)</a> 提出了四件套机制，完全可以直接复用在 Coding Agent 的验收环节：</p>
+  <ul>
+    <li><strong>分层搜索（Stratified Context Hunting）</strong>：猎手 Agent 生成候选补丁或缺陷假设；</li>
+    <li><strong>对抗证伪指令（Adversarial Kill Mandate）</strong>：给下游审查 Agent 下达单边目标——尽全力证明上游产出的补丁存在边界回归、竞态条件或逻辑漏洞，绝不扮演「帮忙润色完善」的合作者；</li>
+    <li><strong>上下文不对称（Context Asymmetry）</strong>：最关键的一刀——审查者<strong>冷启动，禁止阅读执行器的思维链和自辩过程</strong>，只能拿到「目标需求 + Git Diff + 仓库源码」从零回源核查，从物理上掐断确认偏误的锚定级联；</li>
+    <li><strong>跨模型家族复核（Cross-Model Critic）</strong>：用不同厂商或不同训练谱系的模型担任审查者，捕获同源模型的相关盲区。</li>
+  </ul>
+
+  <h3>2. 用证据奖励根治共谋：PROVE</h3>
+  <p>即便加了对抗提示词，在长程博弈中执行者与审查者依然可能演化出隐蔽敷衍（审查者看都不看源码就批通过）。2026 年 11 月发表的 <a href="https://arxiv.org/html/2611.34215v1">PROVE (arXiv:2611.34215)</a> 给出了训练侧的治本思路：不再按最终表面对错给稀疏奖励，而是对多智能体协议执行强化学习，<strong>直接按判决背后可验证证据链的质量给每次工具调用分配信用</strong>。这给工程侧的启示同样直接——任何审查者的「通过」结论，如果未附带实际执行过的行号引用或测试运行输出，Harness 直接视作无效判决拒收。</p>
+
+  <h3>3. 确定性神谕作终极裁判</h3>
+  <p>Google DeepMind 在 <a href="https://google-deepmind.github.io/code-verification/">AlphaProof Code</a> 中验证 Signal 机器码安全性时，用了一条极其克制的工程纪律：<strong>Orchestrator 只负责任务拆解与调度，绝不亲自编辑目标文件；最终正确性不由任何 LLM 投票决定，而由 Lean 形式化内核 100% 确定性判真</strong>。</p>
+  <p>落到日常业务开发，你不需要 Lean 定理证明器，你手里已经有现成的确定性神谕：编译器、静态类型检查器、竞态检测器（<code>go test -race</code>）、契约测试、以及持真实浏览器/API 探针的运行态验证器。在 SRE 排障场景下，生产系统则普遍收敛到 <strong><code>solve_or_route</code> 契约</strong>——当证据图断裂或置信度低于门限时，把「查不到确凿证据、附已排除项并路由给服务 Owner」设计为合法一等分支，严禁模型硬编根因。</p>
+
+  <figure id="svg-fig-3">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 396" width="100%" role="img" aria-label="MEA 外置可验证状态机与 Refute-or-Promote 冷启动证伪架构">
+      <defs>
+        <marker id="m3-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+        </marker>
+        <marker id="m3-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+        </marker>
+        <marker id="m3-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+        </marker>
+        <marker id="m3-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+        </marker>
+      </defs>
+      <rect x="1" y="1" width="878" height="394" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+      <text x="28" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="15" font-weight="700" fill="#0F172A">图 3：MEA 外置可验证状态机与 Refute-or-Promote 冷启动证伪架构</text>
+      <text x="28" y="49" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="11.5" fill="#64748B">执行与审查之间设置上下文隔离壁垒；只有同时通过确定性神谕与对抗证伪的变更才允许推进状态</text>
+      <rect x="32" y="76" width="186" height="114" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+      <text x="125" y="99" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12.5" font-weight="700" fill="#1E40AF" text-anchor="middle">1. 外置状态存储</text>
+      <g font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.8" fill="#334155">
+        <text x="46" y="122">• 任务 DAG 与已完成节点</text>
+        <text x="46" y="142">• 已验证接口与类型契约</text>
+        <text x="46" y="162">• 原始失败签名黑名单</text>
+        <text x="46" y="180" font-size="10" fill="#2563EB">(Append-Only 权威源)</text>
+      </g>
+      <line x1="218" y1="133" x2="250" y2="133" stroke="#2563EB" stroke-width="1.6" marker-end="url(#m3-blue)"/>
+      <rect x="254" y="76" width="204" height="114" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="1.5"/>
+      <text x="356" y="99" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12.5" font-weight="700" fill="#0F172A" text-anchor="middle">2. Manage 上下文装配</text>
+      <g font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.8" fill="#334155">
+        <text x="268" y="122">• 启动全新 Fresh Session</text>
+        <text x="268" y="142">• 按需 Select 最小工作切片</text>
+        <text x="268" y="162">• 锁定 L1/L2 静态缓存前缀</text>
+        <text x="268" y="180" font-size="10" fill="#64748B">(物理根除 Context Rot)</text>
+      </g>
+      <line x1="458" y1="133" x2="524" y2="133" stroke="#475569" stroke-width="1.6" marker-end="url(#m3-slate)"/>
+      <rect x="528" y="76" width="320" height="114" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+      <text x="688" y="99" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12.5" font-weight="700" fill="#92400E" text-anchor="middle">3. Execute 执行器（CoW 事务沙箱）</text>
+      <g font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.8" fill="#451A03">
+        <text x="542" y="122">• 独立 Git Worktree + APFS/reflink 影子工作区</text>
+        <text x="542" y="142">• PGID 进程组隔离 + 三信号活性看门狗</text>
+        <text x="542" y="162">• 凭证目录默认拒绝，验收失败毫秒级原子回滚</text>
+        <text x="542" y="180" font-size="10" fill="#B45309">产出：候选 Git Diff（无直接改写主状态权限）</text>
+      </g>
+      <line x1="493" y1="208" x2="493" y2="376" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="5 4"/>
+      <rect x="441" y="206" width="104" height="22" rx="11" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.2"/>
+      <text x="493" y="221" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10" font-weight="700" fill="#B91C1C" text-anchor="middle">上下文隔离壁垒</text>
+      <line x1="590" y1="244" x2="590" y2="194" stroke="#DC2626" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#m3-red)"/>
+      <text x="598" y="222" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.5" fill="#B91C1C">未过：CoW 回滚重试</text>
+      <line x1="744" y1="190" x2="744" y2="244" stroke="#475569" stroke-width="1.6" marker-end="url(#m3-slate)"/>
+      <text x="752" y="222" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.5" fill="#334155">提交候选 Diff</text>
+      <rect x="528" y="248" width="320" height="122" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+      <text x="688" y="271" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12.5" font-weight="700" fill="#065F46" text-anchor="middle">4. 确定性神谕（Deterministic Oracle）</text>
+      <g font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.8" fill="#064E3B">
+        <text x="542" y="294">• 编译器 / 类型检查 / 竞态检测 (-race)</text>
+        <text x="542" y="314">• 单元与回归测试 / 静态安全扫描</text>
+        <text x="542" y="334">• 真实运行态探针 / 形式化校验内核</text>
+        <text x="542" y="356" font-size="10" font-weight="600" fill="#047857">铁律：机器未判绿前，不进入人工或模型审查</text>
+      </g>
+      <line x1="528" y1="305" x2="462" y2="305" stroke="#059669" stroke-width="1.8" marker-end="url(#m3-green)"/>
+      <rect x="463" y="318" width="60" height="34" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="493" y="333" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#475569" text-anchor="middle">仅传 Diff</text>
+      <text x="493" y="346" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="9.5" fill="#B91C1C" text-anchor="middle">禁传思维链</text>
+      <rect x="254" y="248" width="204" height="122" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+      <text x="356" y="271" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12.5" font-weight="700" fill="#991B1B" text-anchor="middle">5. Refute-or-Promote 审查</text>
+      <g font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.8" fill="#7F1D1D">
+        <text x="268" y="294">• 冷启动，从源码独立回核</text>
+        <text x="268" y="314">• 唯一 KPI：寻找反例证伪</text>
+        <text x="268" y="334">• 异构模型消除同源盲区</text>
+        <text x="268" y="356" font-size="10" fill="#B91C1C">无源码证据引用视作无效判决</text>
+      </g>
+      <line x1="306" y1="248" x2="306" y2="194" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#m3-red)"/>
+      <text x="314" y="222" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.5" fill="#B91C1C">Refuted: 记入黑名单</text>
+      <line x1="254" y1="305" x2="222" y2="305" stroke="#059669" stroke-width="1.8" marker-end="url(#m3-green)"/>
+      <text x="238" y="295" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#047857" text-anchor="middle">PASS</text>
+      <rect x="32" y="248" width="186" height="122" rx="8" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.5"/>
+      <text x="125" y="271" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="12.5" font-weight="700" fill="#166534" text-anchor="middle">6. Audit 原子提交</text>
+      <g font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.8" fill="#14532D">
+        <text x="46" y="294">• 合并 CoW 影子工作区</text>
+        <text x="46" y="314">• 追加 VerifiedNode 事实</text>
+        <text x="46" y="334">• 销毁临时会话释放内存</text>
+        <text x="46" y="356" font-size="10" fill="#15803D">推进至下一个 DAG 节点</text>
+      </g>
+      <line x1="125" y1="248" x2="125" y2="194" stroke="#16A34A" stroke-width="1.8" marker-end="url(#m3-green)"/>
+      <text x="134" y="222" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="600" fill="#15803D">原子写回已验证状态</text>
+    </svg>
+  </figure>
+
+  <h2>五、可落地的长程 Coding Agent Harness 工程检查清单</h2>
+
+  <p>论文讲清了架构方向，真正决定无人值守 Agent 能不能通宵稳定跑完 8 小时不出事故的，往往是操作系统和网络层的五件脏活。</p>
+
+  <h3>1. 进程组级生命周期回收（PGID + <code>killpg</code>）</h3>
+  <p>Coding Agent 经常通过 <code>bash -c</code> 调起构建工具、测试数据库或后台 dev server。如果你只记录了直接子进程 PID，在超时或取消时调用 <code>cmd.Process.Kill()</code>，杀掉的只是外层 <code>sh</code> 壳进程，孙进程会被 <code>init</code> 收养变成孤儿，持续占死端口、文件锁和内存。正确做法是在拉起任何工具子进程时强制建立独立进程组（<code>Setpgid: true</code>），并在终止时向<strong>负进程组 ID</strong> 发送信号：先 <code>SIGTERM</code> 给优雅退出留窗口，到期后 <code>SIGKILL</code> 清场。</p>
+
+<pre><code>func runToolWithPGID(ctx context.Context, name string, args ...string) ([]byte, error) {
+    cmd := exec.Command(name, args...)
+    cmd.SysProcAttr = &amp;syscall.SysProcAttr{Setpgid: true}
+
+    var buf bytes.Buffer
+    cmd.Stdout = &amp;buf
+    cmd.Stderr = &amp;buf
+
+    if err := cmd.Start(); err != nil {
+        return nil, err
+    }
+
+    done := make(chan error, 1)
+    go func() { done &lt;- cmd.Wait() }()
+
+    select {
+    case err := &lt;-done:
+        return buf.Bytes(), err
+    case &lt;-ctx.Done():
+        pgid := cmd.Process.Pid
+        // 向整个进程组（含所有子孙进程）广播 SIGTERM
+        _ = syscall.Kill(-pgid, syscall.SIGTERM)
+        select {
+        case &lt;-done:
+        case &lt;-time.After(3 * time.Second):
+            _ = syscall.Kill(-pgid, syscall.SIGKILL)
+            &lt;-done
+        }
+        return buf.Bytes(), ctx.Err()
+    }
+}</code></pre>
+
+  <h3>2. 三信号活性判活，告别单一墙钟超时</h3>
+  <p>单一墙钟超时是个两头挨打的设计：大型 Rust/C++ 项目全量编译可能需要 6 分钟（被误杀），而一个卡在等待交互输入的 <code>git rebase -i</code> 在第 1 秒就已经死锁（干等 3 分钟纯属浪费）。成熟的 Harness 监控器应使用<strong>三信号联合判活</strong>：</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>信号源</th>
+        <th>采集方式</th>
+        <th>判定语义</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>进程组活性</strong></td><td>周期采样 PGID 下所有进程的 CPU 时间片增量与状态（排除 <code>T</code>/<code>Z</code> 态）</td><td>判断计算是否仍在推进</td></tr>
+      <tr><td><strong>I/O 游标进度</strong></td><td>记录 stdout/stderr 累计字节偏移量及最近写入时间戳</td><td>区分持续吐日志与静默挂死</td></tr>
+      <tr><td><strong>工作区变更游标</strong></td><td>监听工作区 <code>mtime</code> / <code>git status --porcelain</code> 哈希变化</td><td>捕获无 stdout 输出但正在落盘构建的任务</td></tr>
+    </tbody>
+  </table>
+
+  <h3>3. 超时分层与重试放大防控</h3>
+  <ul>
+    <li><strong>HeaderTimeout（首字节/建连超时）</strong>：覆盖排队与 Prefill，大上下文场景按需放宽到 2–3 分钟；</li>
+    <li><strong>StreamIdleWatchdog（流空闲看门狗）</strong>：SSE 建立后，只要每隔几秒有 delta 或 heartbeat 到来就不中断；一旦连续 60–180 秒无任何字节，立刻断流走续传或回退；</li>
+    <li><strong>单层协调重试</strong>：严禁在「底层 HTTP SDK &times; 本地反代网关 &times; 上层 Agent Harness」三层各自配 3 次重试——否则单次上游超时会触发 3 &times; 3 &times; 3 = 27&times; 放大，直接打穿 RPM 限流并引爆重复计费。</li>
+  </ul>
+
+  <h3>4. CoW 事务性影子工作区与分支隔离</h3>
+  <p>多并发 Agent 共享同一个本地工作目录必然互相覆盖未提交文件。最低成本的并发隔离标配是 <strong>Branch-per-Task + <code>git worktree</code></strong>，免去反复整仓 clone 的 I/O 开销。更进一步，<a href="https://arxiv.org/html/2611.08516">Aegis OS (arXiv:2611.08516)</a> 验证了一条 OS 级事务路线：在内核沙箱（macOS Seatbelt <code>sandbox-exec</code> 或 Linux Bubblewrap + 默认拒绝挂载 <code>$HOME</code> 凭证目录）内，基于文件系统的 Copy-on-Write 原语（macOS APFS <code>clonefile</code>、Linux <code>ioctl(FICLONE)</code> reflink 或 Btrfs snapshot）毫秒级克隆影子工作区。跑通确定性神谕与对抗审查后原子合入，失败直接丢弃快照——权限边界从「逐条审批命令」升级为「事务提交审批」。</p>
+
+  <h3>5. 可观测性最小五元组与缓存击穿告警</h3>
+  <ol>
+    <li><code>prefix_hash</code>：按 <code>tools + system + history[:n-1]</code> 计算的 SHA-256，精确比对相邻两轮前缀是否发生意外漂移；</li>
+    <li><code>cache_read_tokens</code> 与 <code>cache_creation_tokens</code>：实时计算缓存命中率；</li>
+    <li><code>reasoning_output_tokens</code>：单独拆分思考 token 占比，监控是否被辅助旁路流量误开高 effort；</li>
+    <li><code>ttft_ms</code> 与 <code>stream_idle_max_ms</code>：剥离 Prefill 排队延迟与流式卡顿；</li>
+    <li><code>audit_verdict</code>：记录该轮产出通过了哪几项确定性神谕检查，还是被哪条证伪规则打回。</li>
+  </ol>
+  <blockquote>立一条最实用的自动化告警：同一会话内，若连续两轮 <code>turn &gt;= 2</code> 出现 <code>cache_read_tokens == 0</code> 且 <code>prefix_hash</code> 发生变化，立即标红报 Prefix Cache 击穿。</blockquote>
+
+  <h2>结语</h2>
+  <p>前沿基础模型的竞争正在迅速收敛，但能把 Coding Agent 稳定放进通宵无人值守生产流水线的团队依然凤毛麟角。真正拉开差距的，归根到底是经典的系统工程基本功：用确定性门禁对抗串联概率衰减，用严格的不可变前缀拓扑守住 KV-Cache 经济性，用外置状态机和 Fresh Session 物理切断上下文腐烂，用冷启动对抗证伪和机器神谕取代自欺欺人的模型自评，再把进程组回收、活性探针和 CoW 事务沙箱垫在最底层。</p>
+  <p><strong>模型能力决定单步上限，Harness 工程决定长程下限。</strong></p>
+
+  <section class="refs">
+    <h3>References</h3>
+    <ul>
+      <li><strong>LongHorizon-Harness</strong>: <em>Advancing Long-Horizon Agents for Real-World Tasks</em> (arXiv:2608.01964, 2026)</li>
+      <li><strong>StateHarness</strong>: <em>Maintaining Evolving Project State for Long-Horizon Coding Agents</em> (arXiv:2610.17616, 2026)</li>
+      <li><strong>Aegis OS</strong>: <em>A Transactional Multi-Tenant Operating System Runtime for Eliminating Authorization Fatigue in Autonomous Coding Agents</em> (arXiv:2611.08516, 2026)</li>
+      <li><strong>ORCA-bench</strong>: <em>How Ready Are Language Model Agents for Oncall?</em> (arXiv:2607.28545, 2026)</li>
+      <li><strong>StarHarness</strong>: <em>Evolving Harnesses with Stratified Search for Enterprise Environments</em> (arXiv:2608.24804, 2026)</li>
+      <li><strong>Stalled, Biased, and Confused</strong>: <em>Uncovering Reasoning Failures in LLMs for Cloud-Based RCA</em> (ACM/IEEE FM+SE 2026)</li>
+      <li><strong>Refute-or-Promote</strong>: <em>Adversarial Stage-Gated Multi-Agent Review</em> (arXiv:2604.19049, 2026)</li>
+      <li><strong>PROVE</strong>: <em>Protocol Reinforcement from Verified Evidence</em> (arXiv:2611.34215, 2026)</li>
+      <li><strong>Episodic-to-Semantic Consolidation Without Identity Drift</strong> (arXiv:2607.01988, 2026) &amp; <strong>Auto-Dreamer</strong> (arXiv:2605.20616, 2026)</li>
+      <li><strong>SPORK</strong>: <em>Self-Speculative Forking to Accelerate Agentic LLM Inference</em> (arXiv:2607.03333, 2026)</li>
+      <li><strong>llm-d v0.7</strong>: <em>Precise Prefix Cache Aware Routing</em> (vLLM / SGLang Integration Docs, 2026)</li>
+      <li><strong>AlphaProof Code</strong>: <em>Verifying Signal's Security at the Machine-Code Level</em> (Google DeepMind, 2026)</li>
+    </ul>
+  </section>
+
+<aside class="sl-essay-companion"><div><div class="sl-essay-companion-title">Companion Interactive Lab · 配套交互实验</div><div class="sl-essay-companion-sub">LLMEngineLab — PagedAttention, Chunked Prefill & SpecDec</div></div><div class="sl-essay-companion-actions"><a href="../labs/llmenginelab.html">Launch LLMEngineLab &rarr;</a></div></aside>
+</article>
+</body>
+</html>
